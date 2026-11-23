@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-11-23 — Cloud-session set-up and the first build
+
+**What.** `.claude/hooks/session-start.sh` (from the old app, adapted) prepares a cloud session: Android SDK platform
+36.1, build-tools 36.0.0, platform-tools, `local.properties`, the Maven mirror for Gradle, and a warm-up of the unit
+tests. `gradlew` is now executable in git (ADNS stored it without the executable bit; its workflow worked around it).
+
+**Why.** Plan Task 2: the app must build and test in every session and in CI.
+
+**Verified.** First build of the unchanged ADNS code (Gradle 9.4.1, AGP 9.2.1, JDK 21): unit tests **224 passed, 0
+failed** in each flavor; both release APKs built; `compileFossDebugAndroidTestKotlin` passes. Lint fails on the
+imported code (430 `MissingTranslation`, 54 warnings, 1 hint): plan Task 5. The hook's syntax was checked
+(`bash -n`); a full fresh-container run of the hook was not done.
+
+**Size.** foss release APK 4,145,562 bytes; normal 4,149,066 bytes (unsigned, first build).
+
+**What to test on your phone**
+1. Nothing yet: no app change.
+
+---
+
 ## 2026-11-23 — Remove ADNS-only files
 
 **What.** Deleted files that belong to the ADNS project, not to our app: its release workflow

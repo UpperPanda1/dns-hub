@@ -98,9 +98,8 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-> **[unverified] until the ADNS source is imported and built** (plan Tasks 1–2). ADNS could not be built in the old
-> sandbox: the session's permission system blocked running downloaded build code (2026-11-23). The first session
-> that builds it fixes this section and removes this note.
+**Status [run 2026-11-23]:** tests 224/224 per flavor; both release APKs build; the instrumented tests compile. Lint
+fails on the imported code (430 `MissingTranslation` + 54 warnings + 1 hint) until plan Task 5 adds the baseline.
 
 ```bash
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
@@ -116,12 +115,15 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
 
 - **Results:** `app/build/test-results/testFossDebugUnitTest/*.xml`, report in `app/build/reports/tests/`. ADNS has
   **224 tests per flavor**, so the gate runs 448. `compileFossDebugAndroidTestKotlin` only *compiles* the instrumented
-  tests, so they can't rot; running them needs a device. The task name is [unverified]: check with
-  `./gradlew tasks --all | grep -i androidTest`.
-- **SDK:** `platforms;android-36.1` (`compileSdk { version = release(36) { minorApiLevel = 1 } }`), the build-tools
-  AGP 9.2.1 asks for, platform-tools. Cloud sessions: `.claude/hooks/session-start.sh` installs them (plan Task 2).
+  tests, so they can't rot; running them needs a device (the task is hidden from `tasks --all` but works [run]).
+- **SDK:** `platforms;android-36.1` (`compileSdk { version = release(36) { minorApiLevel = 1 } }`), build-tools
+  **36.0.0** (AGP 9.2.1 installed it by itself [run]), platform-tools. Cloud sessions:
+  `.claude/hooks/session-start.sh` installs them and writes `local.properties`.
+- **`gradlew` must be executable:** ADNS committed it as `100644`; we set `100755` in git [run].
 - **Maven Central answers the cloud sandbox with HTTP 429** [old, 2026-10-31/11-15]. The hook writes a Gradle init
-  script that redirects to Google's mirror; whether it works with Gradle 9.4.1 is [unverified].
+  script that redirects to Google's mirror; the first Gradle 9.4.1 build succeeded with it in place [run]; whether
+  the mirror was actually needed was not checked.
+- **First full gate** takes ~9 min in the cloud sandbox (downloads included) [run].
 - **Lint** (plan Task 5): `warningsAsErrors` + a committed baseline for the imported code's warnings. New warnings
   are fixed, never baselined. Task 5 disables `MissingTranslation`, with its reason written next to it: translations
   arrive later via Weblate (in ADNS, German has 227 of 432 strings), so every new string would fail otherwise.
