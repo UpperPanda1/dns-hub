@@ -1,7 +1,20 @@
 # Bootstrap from ADNS Implementation Plan
 
+> **Status: done 2026-11-23** (all tasks; only Task 7 Step 4, the first dry run on GitHub, is left to the owner).
+> Results and evidence: `CHANGES.md` entries of 2026-11-23. Where the execution differed from the plan:
+> - Task 2: `gradlew` had no executable bit in ADNS's tree; fixed in git (`100755`). Lint failed on the import as
+>   expected (430 `MissingTranslation` + 54 + 1), so Tasks 2–4 ran the gate with lint expected to fail until Task 5.
+> - Task 5: besides `MissingTranslation`, the three "newer version available" checks were disabled (their result
+>   changes with every upstream release); baseline = 34 issues + 1 hint.
+> - Task 6: "ADNS" was replaced by "DNS Hub" in all string files and in the default NextDNS device name; the
+>   "Created by Eyal Meirom" line became a credit line; the translation card is hidden (`AppLinks.TRANSLATIONS = null`);
+>   the icon is a new working icon; ADNS's WebP launcher icons were deleted.
+> - Task 7: signing retest result = the old app's (only apksigner 34, v1 off passes); reproducibility proven across
+>   two clones; the workflow's scripts were rehearsed locally (GitHub run still to do).
+> - Parity: a build of the unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, no subagents: CLAUDE.md §3)
-> to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Turn the repository (ADNS `v2.1.9` with its full history, plus our docs, `LICENSE`, `NOTICE`) into a
 building, tested, linted app that is ADNS `v2.1.9` under our own name, package and id, with CI and a release workflow, every commit passing the gate.
@@ -46,10 +59,10 @@ This task removes what belongs to ADNS's project, not to our app.
 `assets/` (ADNS's banner and screenshots), `fastlane/` (ADNS's store texts; ours in Task 6). Keep `readme.md` until
 Task 6 replaces it. Never touch `app/src/main/assets/` (the NextDNS catalogs).
 
-- [ ] **Step 1:** `git rm -r -q .github/workflows/release.yml .github/FUNDING.yml latest.md .idea assets fastlane`
-- [ ] **Step 2: Verify.** `git status --short` lists only those paths; `app/src/main/assets/locales/nextdns/en.json`
+- [x] **Step 1:** `git rm -r -q .github/workflows/release.yml .github/FUNDING.yml latest.md .idea assets fastlane`
+- [x] **Step 2: Verify.** `git status --short` lists only those paths; `app/src/main/assets/locales/nextdns/en.json`
   still exists.
-- [ ] **Step 3: Commit** `Remove ADNS-only files (release workflow, funding, store texts)`, with a CHANGES entry.
+- [x] **Step 3: Commit** `Remove ADNS-only files (release workflow, funding, store texts)`, with a CHANGES entry.
   The gate can't run yet (Task 2): say so in the message.
 
 ### Task 2: Cloud-session set-up and the first green gate
@@ -60,15 +73,15 @@ Task 6 replaces it. Never touch `app/src/main/assets/` (the NextDNS catalogs).
   owner's own GPL repository, adapted)
 - Modify: `CLAUDE.md` §6 (remove the [unverified] note, record what ran), `BUILDING.md` status note, `handoff.md` §1
 
-- [ ] **Step 1:** Adapt the hook: `SDK_PACKAGES=("platforms;android-36.1" "platform-tools" "build-tools;<version AGP
+- [x] **Step 1:** Adapt the hook: `SDK_PACKAGES=("platforms;android-36.1" "platform-tools" "build-tools;<version AGP
   9.2.1 asks for>")`, matching presence checks, warm-up `testFossDebugUnitTest lintFossDebug`.
-- [ ] **Step 2:** `CLAUDE_CODE_REMOTE=true .claude/hooks/session-start.sh` → the "Ready" line. If Gradle 9 rejects the
+- [x] **Step 2:** `CLAUDE_CODE_REMOTE=true .claude/hooks/session-start.sh` → the "Ready" line. If Gradle 9 rejects the
   init script, fix it; note the change in CLAUDE.md §12.
-- [ ] **Step 3:** `./gradlew tasks --all | grep -i androidTest` → put the real compile task name into the gate.
-- [ ] **Step 4:** Run the gate on the **unchanged** import. Expected: BUILD SUCCESSFUL; 224 tests per flavor
+- [x] **Step 3:** `./gradlew tasks --all | grep -i androidTest` → put the real compile task name into the gate.
+- [x] **Step 4:** Run the gate on the **unchanged** import. Expected: BUILD SUCCESSFUL; 224 tests per flavor
   (`app/build/test-results/testFossDebugUnitTest/*.xml`). Lint may report issues: record the count, don't fix them
   (Task 5). If the gate can't pass without a code change, stop and report.
-- [ ] **Step 5:** Clean `foss` release size → CHANGES. **Commit** `Add cloud session set-up for SDK 36.1 and Gradle 9`.
+- [x] **Step 5:** Clean `foss` release size → CHANGES. **Commit** `Add cloud session set-up for SDK 36.1 and Gradle 9`.
 
 ### Task 3: Rename the package and the app id (mechanical)
 
@@ -77,23 +90,23 @@ Task 6 replaces it. Never touch `app/src/main/assets/` (the NextDNS catalogs).
 `applicationId`); `settings.gradle.kts` (`rootProject.name = "dns-hub"`); `app/proguard-rules.pro`; any XML naming
 the package.
 
-- [ ] **Step 1:** List: `grep -rln 'com\.eyalm\.adns' app settings.gradle.kts`. `git mv` the directories; replace
+- [x] **Step 1:** List: `grep -rln 'com\.eyalm\.adns' app settings.gradle.kts`. `git mv` the directories; replace
   `com.eyalm.adns` → `org.rafee_m.dnshub` in `*.kt`, `*.aidl`, `*.kts`, `*.pro`, `*.xml`.
-- [ ] **Step 2: Verify.** `grep -rn 'com\.eyalm\.adns\|com/eyalm/adns' app settings.gradle.kts` → nothing. The gate
+- [x] **Step 2: Verify.** `grep -rn 'com\.eyalm\.adns\|com/eyalm/adns' app settings.gradle.kts` → nothing. The gate
   passes with **the same test count as Task 2**. The release APK's id is `org.rafee_m.dnshub`
   (`$ANDROID_HOME/build-tools/*/aapt2 dump badging <apk> | head -1`).
-- [ ] **Step 3: Commit** `Rename package and app id to org.rafee_m.dnshub`. No other change. CHANGES entry: the app now
+- [x] **Step 3: Commit** `Rename package and app id to org.rafee_m.dnshub`. No other change. CHANGES entry: the app now
   installs beside ADNS, and nothing carries over from an installed ADNS.
 
 ### Task 4: CI workflow
 
 **Files:** Create `.github/workflows/ci.yml` (the old repository's `android` job, adapted; no `pages` job).
 
-- [ ] **Step 1:** Job `android`, `ubuntu-latest`: checkout; `setup-java` 21 temurin with Gradle cache;
+- [x] **Step 1:** Job `android`, `ubuntu-latest`: checkout; `setup-java` 21 temurin with Gradle cache;
   `"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1"` (runners may not have it); the gate;
   `foss` release APK size on the step summary; reports on failure; APKs as artifact.
-- [ ] **Step 2: Verify** with `actionlint` (if it can't be installed: YAML syntax only, and say so).
-- [ ] **Step 3: Commit** `Add CI: tests, lint and release builds for both flavors`.
+- [x] **Step 2: Verify** with `actionlint` (if it can't be installed: YAML syntax only, and say so).
+- [x] **Step 3: Commit** `Add CI: tests, lint and release builds for both flavors`.
 
 ### Task 5: Lint gate with a baseline
 
@@ -101,12 +114,12 @@ the package.
 file("lint-baseline.xml"); disable += "MissingTranslation" }`, with a comment giving the reason (translations come via
 Weblate; ADNS's German has 227 of 432 strings). Create `app/lint-baseline.xml` (generated).
 
-- [ ] **Step 1:** `./gradlew tasks --all | grep -i baseline` (expected `updateLintBaseline…`); run it for `fossDebug`.
+- [x] **Step 1:** `./gradlew tasks --all | grep -i baseline` (expected `updateLintBaseline…`); run it for `fossDebug`.
   A plain lint run that *creates* a baseline ends in a failure on purpose ("Created baseline file"). That is expected.
-- [ ] **Step 2:** `./gradlew lintFossDebug` → PASS; record the baselined count in CLAUDE.md §6.
-- [ ] **Step 3: Mutation check:** add an unused `<string name="lint_probe">x</string>` (`UnusedResources`) → FAIL
+- [x] **Step 2:** `./gradlew lintFossDebug` → PASS; record the baselined count in CLAUDE.md §6.
+- [x] **Step 3: Mutation check:** add an unused `<string name="lint_probe">x</string>` (`UnusedResources`) → FAIL
   naming it; remove → PASS. If `UnusedResources` is off, use `java.text.SimpleDateFormat("yyyy")` (`SimpleDateFormat`).
-- [ ] **Step 4: Commit** `Fail the build on new lint warnings (baseline for imported code)`.
+- [x] **Step 4: Commit** `Fail the build on new lint warnings (baseline for imported code)`.
 
 ### Task 6: Our identity
 
@@ -120,27 +133,27 @@ Full list: PROJECT.md §6 "Our identity". One commit per step.
   `internal fun shouldCheckForUpdates(isFoss: Boolean): Boolean`; `checkForUpdate` returns early when
   `shouldCheckForUpdates(BuildConfig.IS_FOSS)` is false.
 
-- [ ] **Step 1: Failing tests:** `` `update check asks our repository` ``
+- [x] **Step 1: Failing tests:** `` `update check asks our repository` ``
   (`assertEquals("https://api.github.com/repos/UpperPanda1/dns-hub/releases", RELEASES_API_URL)`) and
   `` `foss builds never check for updates` `` (`assertFalse(shouldCheckForUpdates(isFoss = true))`,
   `assertTrue(shouldCheckForUpdates(isFoss = false))`). Run → FAIL (symbols missing).
-- [ ] **Step 2:** Implement; remove the `IS_FOSS` check from `MainActivity` (the ViewModel guards now); change the
+- [x] **Step 2:** Implement; remove the `IS_FOSS` check from `MainActivity` (the ViewModel guards now); change the
   `HomeScreen` releases link. Tests → PASS; gate. Mutation: make `shouldCheckForUpdates` always `true` → the foss test
   fails; restore. **Commit** `Point the update check at this repository`.
-- [ ] **Step 3:** `app_name` = "DNS Hub"; version (RELEASE.md §1 #2); `adb_grant_command` →
+- [x] **Step 3:** `app_name` = "DNS Hub"; version (RELEASE.md §1 #2); `adb_grant_command` →
   `adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS`, filled with `context.packageName` where shown
   (so `.debug` works). Gate. **Commit** `Name the app DNS Hub and fix the ADB grant command`.
-- [ ] **Step 4:** Links in `SetupGuideCatalog` (ADNS download guide), `MainSettingsScreen` (adns.eyalm.dev) and
+- [x] **Step 4:** Links in `SetupGuideCatalog` (ADNS download guide), `MainSettingsScreen` (adns.eyalm.dev) and
   `LanguageScreen` (Weblate project) → ours, or removed until we have one (owner decides per link). Gate.
   **Commit** `Replace ADNS links with ours`.
-- [ ] **Step 5:** Icons: bring `artwork/icon.svg` + `tools/icon` from the old repository and adapt them to ADNS's
+- [x] **Step 5:** Icons: bring `artwork/icon.svg` + `tools/icon` from the old repository and adapt them to ADNS's
   files: `mipmap-anydpi-v26/ic_launcher*.xml` (`@color/ic_launcher_background`, `@drawable/ic_launcher_monochrome`),
   PNG mipmaps (delete or regenerate), `ic_qs_adns`, `ic_splash_icon`, `ic_adns_filled`. Look at
   `tools/icon/preview.png`. Gate. **Commit** `Add the DNS Hub icon`.
-- [ ] **Step 6:** About-screen credit (ADNS, MIT, with the `NOTICE` text); `README.md` (what it is, credit, licence,
+- [x] **Step 6:** About-screen credit (ADNS, MIT, with the `NOTICE` text); `README.md` (what it is, credit, licence,
   link to BUILDING.md); store texts in `fastlane/metadata/android/en-US/`. **Commit** `Credit ADNS in the app and add
   README and store texts`.
-- [ ] **Step 7: Verify** `grep -rniE 'eyalm|adns\.eyalm|/adns|ic_adns|ic_qs_adns' app settings.gradle.kts` leaves only
+- [x] **Step 7: Verify** `grep -rniE 'eyalm|adns\.eyalm|/adns|ic_adns|ic_qs_adns' app settings.gradle.kts` leaves only
   the credit (renaming the drawables is optional and goes in its own commit).
 
 ### Task 7: Release workflow
@@ -148,12 +161,12 @@ Full list: PROJECT.md §6 "Our identity". One commit per step.
 **Files:** Create `.github/workflows/release.yml` (ours, ported from the old repository; flavors). Modify
 `RELEASE.md` §4 (signing table, once retested).
 
-- [ ] **Step 1:** Port: trigger tag `v*`; manual run = dry run with a throw-away key (artifacts only, no release, no
+- [x] **Step 1:** Port: trigger tag `v*`; manual run = dry run with a throw-away key (artifacts only, no release, no
   tag); tag vs `versionName` and changelog checks; gate; unsigned `foss` + `normal`; sign with **v2 on** (minSdk 27);
   `apksigcopier compare` per flavor; publish `DNS-Hub-<version>-foss.apk` and `-normal.apk` only on a tag.
-- [ ] **Step 2: Signing retest** (RELEASE.md §4): apksigner 34 v1 off / 34 default / newest default, each through
+- [x] **Step 2: Signing retest** (RELEASE.md §4): apksigner 34 v1 off / 34 default / newest default, each through
   `apksigcopier compare` and `apksigner verify -v` (v2 "true"); keep the passing one; write the table.
-- [ ] **Step 3: Commit** `Add release workflow with tag checks and F-Droid signature check`.
+- [x] **Step 3: Commit** `Add release workflow with tag checks and F-Droid signature check`.
 - [ ] **Step 4 (owner):** dry run on GitHub; confirm it created no release and no tag.
 
 ---

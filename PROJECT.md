@@ -118,6 +118,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | Package | What lives there | Key files |
 |---|---|---|
 | (root) | Application, 3 activities, Shizuku user service | `AdnsApplication`, `MainActivity` (467), `OnboardingActivity`, `ProviderLoginActivity`, `PrivilegedService` (AIDL `IPrivilegedService`) |
+| (root, ours) | the app's own web addresses | `AppLinks` (repository; translation project = `null` for now) |
 | `data/` | cross-cutting repositories | `TokenManager` (encrypted key + e-mail), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
 | `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts) |
 | `data/nextdns/api/` | NextDNS endpoints and DTOs | `NextDnsApi` (main), `NextDnsCookieAuthApi`, `NextDnsApiKeyAuthApi`, `NextDnsIpv4Api`, `NextDnsLinkIpApi`, interceptors, `NextDnsErrorParser`, `NextDnsResponseMapper`, `NextDnsApiCall` |
@@ -151,9 +152,9 @@ notes; pushing a change to it on `master` releases).
 | Java | source/target 11; JDK 21 in ADNS's release workflow | |
 | Flavors | `normal` (update check), `foss` (none) | dimension `version`, `BuildConfig.IS_FOSS` |
 | Release | R8 + resource shrinking; `dependenciesInfo` excluded (reproducible) | |
-| applicationId | `com.eyalm.adns` (debug `.debug`) → ours: `org.rafee_m.dnshub` | |
-| Version | `versionCode 23`, `versionName "2.1.9"` | ours restarts? see RELEASE.md §1 |
-| Lint | defaults, no gate | ours: §8 step 4 |
+| applicationId / package | **`org.rafee_m.dnshub`** (debug `.debug`); ADNS: `com.eyalm.adns` | renamed 2026-11-23 |
+| Version | **`versionCode 1`, `versionName "0.1.0"`** (ADNS was 23 / 2.1.9) | new app id = new app |
+| Lint | **gate**: `warningsAsErrors` + `app/lint-baseline.xml` (34 + 1 hint from ADNS) | CLAUDE.md §6 |
 
 ---
 
@@ -293,9 +294,15 @@ or a DTO with `@SerializedName` on every field) → repository function returnin
 
 **Change colours:** `ui/theme/Color.kt` (light and dark schemes); check contrast; OLED overrides are in `Theme.kt`.
 
-**Change the app icon:** edit `artwork/icon.svg`, run `tools/icon` (BUILDING.md), commit the generated files.
+**Change the app icon:** edit `artwork/icon.svg` (rules at its top: a 24 × 24 glyph inside a 108 × 108 adaptive
+icon), run `tools/icon` (BUILDING.md, "Development tools"), look at `tools/icon/preview.png`, commit the generated
+files (six resource files + the store icon; the generator lists them). The drawables `ic_qs_adns` and
+`ic_adns_filled` keep ADNS's names so no code had to change.
 
-**Our identity, every place ADNS names itself** [src]: `applicationId` and `rootProject.name = "adns"`; `app_name`;
+**Change one of the app's own links:** `AppLinks.kt`. Setting `AppLinks.TRANSLATIONS` to a project URL brings back
+the "Help translate" card on the Language screen (and update `LanguageScreenTest`).
+
+**Our identity: done 2026-11-23** (plan Tasks 3 and 6). For reference, where ADNS named itself [src]: `applicationId` and `rootProject.name = "adns"`; `app_name`;
 `adb_grant_command` (use `%1$s` filled from `context.packageName`, so `.debug` works too); update check
 `MainViewModel.kt:90` (move the `IS_FOSS` guard from `MainActivity.kt:296` into the ViewModel so it's testable);
 `HomeScreen.kt:156`; `SetupGuideCatalog.kt:326` (github.com/eyalm2000/adns); `MainSettingsScreen.kt:294`
@@ -332,28 +339,21 @@ Don't port branding, release workflow, Weblate runs or features we don't want.
 
 ## 8. Roadmap
 
-Each step = one or more commits, each passing the gate. Detailed plan for steps 1–5:
-`docs/superpowers/plans/2026-11-23-bootstrap-from-adns.md`.
+Each step = one or more commits, each passing the gate.
 
-0. **Done (2026-11-23):** repository, docs, `LICENSE` (GPL-3.0), `NOTICE` (ADNS, MIT).
-1. **Base:** ADNS `v2.1.9` with its full history (done 2026-11-23); remove ADNS-only files (release workflow, funding,
-   store texts).
-2. **Sandbox and first gate:** `.claude/hooks/session-start.sh` for SDK 36.1 + AGP 9's build-tools; the gate on the
-   unchanged import; fix CLAUDE.md §6 with what really ran.
-3. **Rename** the package `com.eyalm.adns` → `org.rafee_m.dnshub`, namespace, applicationId, `rootProject.name`
-   (mechanical; its own commit; the gate proves nothing else changed).
-4. **CI** (`ci.yml`) and **lint gate** (baseline, `warningsAsErrors`, `MissingTranslation` off).
-5. **Identity:** name, links, icon (`tools/icon`), update-check URL, About credits with ADNS's MIT notice, README.
-6. **Release path:** our `release.yml` (tag checks, apksigcopier) for both flavors; signing retest.
-7. **Fixes before features**, one commit each: exported toggle (`MainActivity` trampoline/token +
-   `savedInstanceState` guard), expiry race (compare the request's key), device-transfer excludes for the
-   credential/Tink prefs, update-check robustness (`MainViewModel.kt:84-121`: any different tag counts as newer; a
-   `null` body and an empty `tag_name` crash).
-8. **Several accounts** (§5.3): brainstorm → plan → build in steps (account store, credential store, request tagging,
-   sign-in returning a credential, capabilities redesign, switcher UI, migration of the existing single account).
-9. **AdGuard DNS** (§5.4): API access check → auth → servers/devices → settings → filter lists/user rules → stats/log.
-10. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
-11. Store texts, screenshots, IzzyOnDroid request; F-Droid main later (RELEASE.md).
+**Done (2026-11-23)**, plan `docs/superpowers/plans/2026-11-23-bootstrap-from-adns.md`:
+repository with ADNS's history; docs, `LICENSE` (GPL-3.0), `NOTICE`; ADNS-only files removed; cloud-session set-up;
+package/app id `org.rafee_m.dnshub`; CI; lint gate; identity (name, links, icon, update check, credit, README, store
+texts); release workflow (signing retested, builds reproducible).
+
+**Next**, plan `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`:
+
+1. **Release readiness:** first CI run on GitHub, release dry run, release key, 0.1.0 tag, F-Droid recipe (D7).
+2. **Fixes found in review**, one commit each: exported toggle, expiry race, device-transfer excludes, update-check
+   robustness.
+3. **Several accounts** (§5.3): brainstorm → plan → build in steps.
+4. **AdGuard DNS** (§5.4): API access check first.
+5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a
 separate redesign.
@@ -367,7 +367,7 @@ separate redesign.
 | Unit tests | 224 imported `@Test`s per flavor: parsers, validation, registries, capability rules, Wi-Fi engine, Private DNS controller, codecs, string contract; repositories against `MockWebServer` | CLAUDE.md §6 |
 | Instrumented | 4 files in `app/src/androidTest` (Compose UI) | the gate compiles them; running needs a device |
 | Lint | Android lint per flavor | CLAUDE.md §6 |
-| CI | **to add** (ADNS has none for tests) | §8 step 4 |
+| CI | `.github/workflows/ci.yml`: the gate on every push/PR; `release.yml`: tag → signed, F-Droid-checked APKs | RELEASE.md §4 |
 
 Mutation checks are ours to add: for each important rule we touch (key-to-host, expiry, login classification,
 capabilities), break it once and record which test failed in the CHANGES entry.
@@ -376,12 +376,12 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 
 ## 10. Known limitations and what is not verified
 
-- Nothing of this codebase has been **built or run by us** yet (CLAUDE.md §6 note).
+- Built, tested, linted and checked for reproducibility here (2026-11-23), but **never run on a phone**.
 - NextDNS API is beta; password login and several endpoints are **undocumented** (`docs/API.md` §2.3).
 - AdGuard API availability for free accounts, rate limits, and the device DoT hostname format: **not stated** / not
   checked.
-- NextDNS string catalog: licence unknown (CLAUDE.md §14 D6).
+- NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
 - Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
-  (§8 step 7); the exact Tink failure mode is unverified.
+  (§8 step 2); the exact Tink failure mode is unverified.
 - No phone or emulator: Private DNS writes, Shizuku, tile, Wi-Fi rules, notifications, Compose rendering are
   unverified by us.

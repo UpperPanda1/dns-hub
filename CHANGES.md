@@ -19,6 +19,33 @@ Template:
 
 ---
 
+## 2026-11-23 — Docs: bootstrap results, owner decisions, next-steps plan
+
+**What.**
+- Docs now match what was built and verified: `CLAUDE.md` (status, facts, D6–D8, TODO), `PROJECT.md` (file map,
+  versions, recipes, roadmap), `BUILDING.md` (verified versions, signing, reproducibility), `RELEASE.md` (to-do, store
+  files, F-Droid first with a recipe draft, risks), `handoff.md` (state, open tasks, start prompt), `NOTICE`.
+- The bootstrap plan is marked done, with where the execution differed.
+- New plan: `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`. Phase 1 is release readiness, Phase 2
+  the four fixes found in review (ready to execute), Phases 3–5 several accounts, AdGuard DNS and the app lock (each
+  starts with brainstorming).
+
+**Owner decisions recorded.** D7: GitHub and F-Droid first, reproducible builds. D8: minSdk 27. D6 explained:
+`app/src/main/assets/locales/nextdns/` holds NextDNS's dashboard texts (42 languages, 2.4 MB, licence unknown);
+still open.
+
+**Why.** CLAUDE.md §4 step 5: docs change with the work.
+
+**Verified.** Every `file.md §N` reference, relative link and heading anchor resolves (script check). No doc still says
+"not built".
+
+**Size.** No app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
 ## 2026-11-23 — Release workflow: signed, F-Droid-checked APKs
 
 **What.** `.github/workflows/release.yml` (ported from NextDNS Manager+, adapted to two flavors): on a tag

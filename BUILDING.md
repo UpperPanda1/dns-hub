@@ -2,8 +2,8 @@
 
 From nothing to a running build, with Android Studio or the command line.
 
-> **Status: [unverified].** Versions come from ADNS's build files (tag `v2.1.9`, read 2026-11-23). Nobody has built
-> this repository yet. The first session that builds it must correct this page and remove this note.
+> **Status [run 2026-11-23]:** built, tested and linted with exactly these versions in the cloud sandbox (Linux,
+> JDK 21). Android Studio and Windows/macOS were not tried.
 
 **Contents:** [Requirements](#requirements) · [Get the source](#get-the-source) · [Android Studio](#option-a-android-studio)
 · [Command line](#option-b-command-line) · [Flavors](#flavors) · [Before you send a change](#before-you-send-a-change)
@@ -14,9 +14,9 @@ From nothing to a running build, with Android Studio or the command line.
 
 | What | Version | Where it is set |
 |---|---|---|
-| JDK | 21 (ADNS's release workflow); 17 may work: **untested** | Studio's bundled JDK is fine |
+| JDK | **21** (CI and the release workflow use Temurin 21); 17: untested | Studio's bundled JDK is fine |
 | Android SDK Platform | **36.1** (`platforms;android-36.1`) | `app/build.gradle.kts` `compileSdk { version = release(36) { minorApiLevel = 1 } }` |
-| Build-Tools | the version AGP 9.2.1 asks for (Gradle names it in the error if missing) | — |
+| Build-Tools | **36.0.0** (AGP 9.2.1 installs it by itself if missing); **34.0.0** only to sign releases | — |
 | Gradle | 9.4.1, downloaded by the wrapper | `gradle/wrapper/gradle-wrapper.properties` |
 | AGP / Kotlin / Compose BOM | 9.2.1 / 2.2.10 / 2026.02.01 | `gradle/libs.versions.toml` |
 | Node.js *(optional)* | 18+ | only for `tools/icon` |
@@ -77,7 +77,7 @@ One commit per feature or fix (CLAUDE.md §5).
 
 | Tool | What | Run |
 |---|---|---|
-| `tools/icon/` | makes the launcher icon files and the store icon from `artwork/icon.svg` | `cd tools/icon && npm install && npx playwright install chromium && npm run generate` |
+| `tools/icon/` | makes the six icon resources (launcher, themed, splash, tile, Settings) and the store icon from `artwork/icon.svg`; also writes `tools/icon/preview.png` to look at | `cd tools/icon && npm install && npx playwright install chromium && npm run generate` |
 
 ## Reproducible builds
 
@@ -90,13 +90,16 @@ cmp a/app/build/outputs/apk/foss/release/*.apk b/app/build/outputs/apk/foss/rele
 ```
 
 Rules: build a clean, committed tree; no `-P` flags in release builds; re-check after any AGP/Gradle/Kotlin upgrade.
-ADNS reports reproducible builds on rbtlog [src: README badge]; for our builds: **not yet proven**.
+Proven [run 2026-11-23, commit `1e90e86`]: two fresh clones at different paths gave identical APKs for both flavors.
+Build from a **normal clone**, never a `git worktree` (AGP can't read git there and the APK records
+`NO_VALID_GIT_FOUND` instead of the commit).
 
 ## Release builds and signing
 
-`assemble*Release` gives an unsigned APK; the release workflow signs it (RELEASE.md §4). The signing options are
-**not settled**: the old app needed apksigner 34 with v1 off to pass F-Droid's `apksigcopier compare`, while ADNS
-signs with the newest apksigner and default options. RELEASE.md §4 says how to retest.
+`assemble*Release` gives an unsigned APK; the release workflow signs it with **apksigner 34, v1 off**, the only
+combination that passes F-Droid's `apksigcopier compare` for this app (tested 2026-11-23, RELEASE.md §4). Don't sign
+releases with Gradle or a newer apksigner. To try a release build on your own phone, sign a copy yourself:
+`<sdk>/build-tools/34.0.0/apksigner sign --ks your.jks --v1-signing-enabled false --out test.apk <unsigned.apk>`.
 
 ## Troubleshooting
 

@@ -35,7 +35,7 @@ License; the combined work, including all changes and additions, is distributed 
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-The text catalogs in app/src/main/assets/locales/nextdns/ (once imported) are NextDNS's own dashboard strings, as
+The text catalogs in app/src/main/assets/locales/nextdns/ are NextDNS's own dashboard strings, as
 bundled by ADNS. They are not covered by either licence above; their terms are not known.
 
 NextDNS and AdGuard are trademarks of their respective owners. DNS Hub is not affiliated with either.
