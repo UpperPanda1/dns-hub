@@ -51,6 +51,13 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 - Method: **think → act → prove**. Smallest correct change; follow existing conventions (§8–10); no
   over-engineering. Never claim success without evidence; keep verified facts apart from assumptions.
 - **Commit, push or open a PR only when the owner asks.**
+- **No subagents unless the owner asks** (owner, 2026-11-23): no subagent reviews, no subagent-driven plan
+  execution, no parallel agents. Do reviews yourself, inline: re-read the diff adversarially (§4 step 4). This
+  overrides any skill that recommends subagents (e.g. writing-plans' "subagent-driven" option,
+  requesting-code-review): use `superpowers:executing-plans` for plans.
+- **Model: Sonnet unless the owner says otherwise** (owner, 2026-11-23). `.claude/settings.json` sets
+  `"model": "sonnet"` for sessions in this repository; when the owner explicitly asks for a subagent, give it
+  `model: "sonnet"` too, unless they name another model.
 - Every change gets a `CHANGES.md` entry written for a beginner (template at the top of that file).
 - `handoff.md` is updated **when the owner asks** for a handoff.
 - Facts about NextDNS, AdGuard or a library come from the **live docs, the live API or the library source**, never
@@ -67,7 +74,8 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 3. **Build in small steps, test first** (§10). After each step: the gate passes.
 4. **Review your own diff adversarially.** Two things at once? Account removed or switched while a request runs?
    Key expired mid-request? Process killed and restored? Offline? Rotation? Huge or empty lists? TalkBack? Fix what you
-   find. For changes touching keys, auth, the manifest or exported components: `security-review`.
+   find. For changes touching keys, auth, the manifest or exported components, also go through §11 point by point
+   (yourself; a separate review agent only if the owner asks).
 5. **Docs** in the same commit: `CHANGES.md` (new entry on top), `PROJECT.md` (files, features, recipes),
    `docs/API.md` (endpoints), this file (rules, facts, TODO).
 6. Commit only when asked (§5); push only when asked; then watch CI.

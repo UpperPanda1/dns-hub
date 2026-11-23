@@ -1,7 +1,7 @@
 # Bootstrap from ADNS Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, no subagents: CLAUDE.md §3)
+> to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Turn the repository (docs, `LICENSE`, `NOTICE` only) into a building, tested, linted app that is ADNS
 `v2.1.9` under our own name, package and id, with CI and a release workflow, every commit passing the gate.
@@ -80,7 +80,8 @@ screenshots), `fastlane/` (ADNS's store texts and images; ours in Task 6), `late
 ### Task 2: Cloud-session set-up and the first green gate
 
 **Files:**
-- Create: `.claude/hooks/session-start.sh`, `.claude/settings.json` (from `UpperPanda1/nextdnsmanager-plus`, the
+- Create: `.claude/hooks/session-start.sh`; add its `SessionStart` hook to the existing `.claude/settings.json`
+  (keep `"model": "sonnet"`) (hook from `UpperPanda1/nextdnsmanager-plus`, the
   owner's own GPL repository, adapted)
 - Modify: `CLAUDE.md` §6 (remove the [unverified] note, record what ran), `BUILDING.md` status note, `handoff.md` §1
 
