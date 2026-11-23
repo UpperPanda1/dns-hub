@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-11-23 — ADNS history as the base; subagent model rule
+
+**What.** `main` was rebuilt (owner's request): ADNS's full history up to `v2.1.9` (`76b100a`, 304 commits, original
+authors) is now the base, and our two commits sit on top, unchanged except that `LICENSE` is GPL-3.0 (ADNS's MIT text
+is in `NOTICE`). The model rule is corrected: the owner picks the main session's model; subagents the owner asks for
+use Sonnet. `.claude/settings.json` no longer sets a model. The bootstrap plan's Task 1 is now "remove ADNS-only
+files".
+
+**Why.** Owner, 2026-11-23: keep ADNS's history; the earlier Sonnet rule meant subagents, not the main session.
+
+**Verified.** `git rev-list --count 76b100a` = 304; `git diff` of our files between the old and the new `main`
+shows no change; no ADNS tag was pushed. **Not verified:** the build (plan Task 2).
+
+**Size.** No build yet.
+
+**What to test on your phone**
+1. Nothing yet.
+
+---
+
 ## 2026-11-23 — Repository start: docs, licence and notice
 
 **What.** The first commit of DNS Hub:
@@ -28,7 +48,7 @@ Template:
 - **Licence:** `LICENSE` = GPL-3.0. `NOTICE` = ADNS's MIT notice (its code will be imported) plus a note on NextDNS's
   bundled strings.
 
-No app code yet: plan Task 1 imports ADNS `v2.1.9` (`76b100a`) once, without its history.
+No app code yet in this commit (see the entry above for how ADNS's code arrived).
 
 **Why.** DNS Hub is a separate, native, API-based app that starts from ADNS's source (decisions D1–D4, owner,
 2026-11-23). It replaces the WebView app NextDNS Manager+, whose Java/WebView docs no longer applied.

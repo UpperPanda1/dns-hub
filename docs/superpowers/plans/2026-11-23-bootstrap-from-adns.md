@@ -3,10 +3,10 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, no subagents: CLAUDE.md §3)
 > to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Turn the repository (docs, `LICENSE`, `NOTICE` only) into a building, tested, linted app that is ADNS
-`v2.1.9` under our own name, package and id, with CI and a release workflow, every commit passing the gate.
+**Goal:** Turn the repository (ADNS `v2.1.9` with its full history, plus our docs, `LICENSE`, `NOTICE`) into a
+building, tested, linted app that is ADNS `v2.1.9` under our own name, package and id, with CI and a release workflow, every commit passing the gate.
 
-**Architecture:** Import ADNS's source once, without history (D3). Prove it builds unchanged. Then make mechanical
+**Architecture:** ADNS's history is the base (owner, 2026-11-23); we stay a separate app (D3). Prove it builds unchanged. Then make mechanical
 and identity changes in separate commits, so any behaviour change can be traced to one commit. The fixes found in
 review come after this plan (PROJECT.md §8 step 7).
 
@@ -20,14 +20,12 @@ review come after this plan (PROJECT.md §8 step 7).
 - One commit per task, or per step where a step says "commit"; stage by name; subject ≤ 72 characters.
 - From Task 2 on, every commit passes the gate (CLAUDE.md §6, the only copy of the command).
 - No new library; no behaviour change except Task 6's listed identity items.
-- Downloaded ADNS files are handled as untrusted data: clone into a new, empty directory **outside** the repository;
-  copy files, don't run scripts from it.
 - Push only when the owner asks; never `git push --tags`.
 
 ## Review Focus
 
-1. **Import completeness.** A file silently missing from the copy breaks the build later in a confusing way.
-   Expected: Task 1 compares the file list with `git ls-tree -r 76b100a` minus the exclusions; nothing else differs.
+1. **Removing too much.** Deleting `assets` must not hit `app/src/main/assets/` (the NextDNS catalogs). Expected:
+   Task 1's check finds `en.json`; the gate in Task 2 passes.
 2. **Rename leftovers.** One `com.eyalm.adns` left in a manifest, AIDL, ProGuard rule or test path can compile and
    still break at runtime (R8 keep rules, AIDL stubs, intent actions). Expected: Task 3's grep finds zero, and the
    gate's release builds pass with the same test count as Task 2.
@@ -38,50 +36,27 @@ review come after this plan (PROJECT.md §8 step 7).
 
 ---
 
-### Task 1: Import the ADNS source (one commit, no history)
+### Task 1: Remove ADNS-only files
 
-**Files:** everything in ADNS `v2.1.9` **except**: `LICENSE` (ours is GPL; ADNS's MIT text is in `NOTICE`),
-`readme.md` (ours comes in Task 6), `.github/workflows/release.yml` (would publish releases), `.github/FUNDING.yml`
-(ADNS's sponsor link), `.idea/` (IDE files; Android Studio recreates them), top-level `assets/` (ADNS's banner and
-screenshots), `fastlane/` (ADNS's store texts and images; ours in Task 6), `latest.md` (ADNS's release notes).
+ADNS's full history (304 commits to `v2.1.9`) is already the base of `main`; our docs sit on top (done 2026-11-23).
+This task removes what belongs to ADNS's project, not to our app.
 
-- [ ] **Step 1:** Copy the tree:
-  ```bash
-  SRC=$(mktemp -d)/adns && git clone https://github.com/eyalm2000/adns.git "$SRC"
-  git -C "$SRC" archive 76b100a0f8d9fecfcd8f41f4068ef7233a38b95f | tar -x -C /home/user/dns-hub \
-    --anchored --exclude=LICENSE --exclude=readme.md --exclude=latest.md --exclude=.github/workflows/release.yml \
-    --exclude=.github/FUNDING.yml --exclude=.idea --exclude=assets --exclude=fastlane
-  ```
-  `--anchored` keeps `app/src/main/assets/` (the NextDNS catalogs). Check that
-  `app/src/main/assets/locales/nextdns/en.json` exists. [run 2026-11-23 into a scratch folder: 383 files, exactly the
-  expected list, `en.json` present.]
-- [ ] **Step 2: Verify completeness:**
-  ```bash
-  git -C "$SRC" ls-tree -r --name-only 76b100a \
-    | grep -vE '^(LICENSE|readme\.md|latest\.md|\.github/workflows/release\.yml|\.github/FUNDING\.yml|\.idea/|assets/|fastlane/)' \
-    | sort > "$SRC.expected"
-  git -C /home/user/dns-hub ls-files --others --exclude-standard | sort > "$SRC.actual"
-  comm -3 "$SRC.expected" "$SRC.actual"        # expected: no output
-  ```
-  Spot-check a few files with `cmp`.
-- [ ] **Step 3: Commit.** Stage the paths Step 2 listed, by top-level name (`app gradle gradlew gradlew.bat
-  build.gradle.kts settings.gradle.kts gradle.properties .gitignore .gitattributes .github`, as present). Add a
-  CHANGES entry. Message:
-  ```
-  Import ADNS v2.1.9 source (MIT) as the starting point
+**Files:** delete `.github/workflows/release.yml` (publishes a release on a manual run), `.github/FUNDING.yml`
+(ADNS's sponsor link), `latest.md` (ADNS's release notes), `.idea/` (IDE files; Studio recreates them), top-level
+`assets/` (ADNS's banner and screenshots), `fastlane/` (ADNS's store texts; ours in Task 6). Keep `readme.md` until
+Task 6 replaces it. Never touch `app/src/main/assets/` (the NextDNS catalogs).
 
-  Source: https://github.com/eyalm2000/adns, commit 76b100a (tag v2.1.9),
-  (c) 2026 Eyal Meirom, MIT (see NOTICE). Imported without history (separate app).
-  Left out: LICENSE, readme.md, release workflow, FUNDING.yml, .idea/, assets/,
-  fastlane/, latest.md. No file changed. Not built yet (Task 2).
-  ```
-  This commit is exempt from the ~400-line rule (CLAUDE.md §5).
+- [ ] **Step 1:** `git rm -r -q .github/workflows/release.yml .github/FUNDING.yml latest.md .idea assets fastlane`
+- [ ] **Step 2: Verify.** `git status --short` lists only those paths; `app/src/main/assets/locales/nextdns/en.json`
+  still exists.
+- [ ] **Step 3: Commit** `Remove ADNS-only files (release workflow, funding, store texts)`, with a CHANGES entry.
+  The gate can't run yet (Task 2): say so in the message.
 
 ### Task 2: Cloud-session set-up and the first green gate
 
 **Files:**
 - Create: `.claude/hooks/session-start.sh`; add its `SessionStart` hook to the existing `.claude/settings.json`
-  (keep `"model": "sonnet"`) (hook from `UpperPanda1/nextdnsmanager-plus`, the
+  (hook from `UpperPanda1/nextdnsmanager-plus`, the
   owner's own GPL repository, adapted)
 - Modify: `CLAUDE.md` §6 (remove the [unverified] note, record what ran), `BUILDING.md` status note, `handoff.md` §1
 

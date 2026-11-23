@@ -37,7 +37,7 @@ This file is loaded automatically in every session. It holds the rules; the othe
 **DNS Hub** is a native Android app (Kotlin, Jetpack Compose, Material 3). It manages **NextDNS** and **AdGuard DNS**
 accounts through their APIs, without loading their web dashboards, and can switch Android's Private DNS. It starts
 from the source of **ADNS** (`eyalm2000/adns`, tag `v2.1.9`, commit `76b100a`, MIT, © 2026 Eyal Meirom), imported
-**once, without its git history**, as a **separate app**: own package, own id, own repository, GPL-3.0. ADNS's UI is
+**with its full git history** (304 commits; our commits on top), as a **separate app**: own package, own id, own repository, GPL-3.0. ADNS's UI is
 kept, with small changes of our own during implementation. Additions, in roadmap order (PROJECT.md §8): own
 identity, CI and lint gate, fixes found in review, **several accounts**, **AdGuard DNS**, app lock. The previous app,
 NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed only process and lessons
@@ -55,9 +55,9 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
   execution, no parallel agents. Do reviews yourself, inline: re-read the diff adversarially (§4 step 4). This
   overrides any skill that recommends subagents (e.g. writing-plans' "subagent-driven" option,
   requesting-code-review): use `superpowers:executing-plans` for plans.
-- **Model: Sonnet unless the owner says otherwise** (owner, 2026-11-23). `.claude/settings.json` sets
-  `"model": "sonnet"` for sessions in this repository; when the owner explicitly asks for a subagent, give it
-  `model: "sonnet"` too, unless they name another model.
+- **Subagent model: Sonnet** (owner, 2026-11-23). When the owner asks for a subagent, start it with
+  `model: "sonnet"` unless they name another model. The main session's model is the owner's choice: never change
+  it, and don't set a model in settings files.
 - Every change gets a `CHANGES.md` entry written for a beginner (template at the top of that file).
 - `handoff.md` is updated **when the owner asks** for a handoff.
 - Facts about NextDNS, AdGuard or a library come from the **live docs, the live API or the library source**, never
@@ -371,7 +371,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 |---|---|---|
 | D1 | Name / repository / id | **DNS Hub** (working name), `UpperPanda1/dns-hub`, `org.rafee_m.dnshub` proposed (owner, 2026-11-23) |
 | D2 | Licence | **GPL-3.0-only**; ADNS's MIT notice kept in `NOTICE` (owner, 2026-11-23) |
-| D3 | Relation to ADNS | **Separate app:** own package and id, ADNS imported once without history, no upstream syncing; fixes ported by hand when useful (owner, 2026-11-23) |
+| D3 | Relation to ADNS | **Separate app:** own package and id, ADNS's history kept as the base (owner, 2026-11-23), no upstream syncing; fixes ported by hand when useful (owner, 2026-11-23) |
 | D4 | UI | **Keep ADNS's UI**, small own touches during implementation (owner, 2026-11-23) |
 | D5 | Keep ADNS's Private DNS client (Shizuku/ADB, Wi-Fi rules, tile, notifications) | open (recommended: keep) |
 | D6 | NextDNS string catalog (2.5 MB of NextDNS's text, licence unknown) | open (keep for now; check before F-Droid main) |

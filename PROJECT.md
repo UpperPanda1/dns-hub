@@ -336,7 +336,8 @@ Each step = one or more commits, each passing the gate. Detailed plan for steps 
 `docs/superpowers/plans/2026-11-23-bootstrap-from-adns.md`.
 
 0. **Done (2026-11-23):** repository, docs, `LICENSE` (GPL-3.0), `NOTICE` (ADNS, MIT).
-1. **Import** the ADNS `v2.1.9` source once, without history (minus its release workflow and funding file).
+1. **Base:** ADNS `v2.1.9` with its full history (done 2026-11-23); remove ADNS-only files (release workflow, funding,
+   store texts).
 2. **Sandbox and first gate:** `.claude/hooks/session-start.sh` for SDK 36.1 + AGP 9's build-tools; the gate on the
    unchanged import; fix CLAUDE.md §6 with what really ran.
 3. **Rename** the package `com.eyalm.adns` → `org.rafee_m.dnshub`, namespace, applicationId, `rootProject.name`

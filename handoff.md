@@ -7,8 +7,8 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | | |
 |---|---|
 | App | **DNS Hub** (working name): NextDNS + AdGuard DNS manager on Android, Kotlin/Compose, GPL-3.0 |
-| Repository | `UpperPanda1/dns-hub`: docs, `LICENSE`, `NOTICE` only. **App code not imported yet** (plan Task 1) |
-| Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT), to be imported once without history; ADNS sha last looked at: `76b100a` |
+| Repository | `UpperPanda1/dns-hub` `main`: ADNS `v2.1.9` with full history (304 commits) + our docs, `LICENSE`, `NOTICE`. Not built yet |
+| Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT), history is the base of `main`; ADNS sha last looked at: `76b100a` |
 | Build / tests / lint | none yet. After import, expect 224 unit tests per flavor; lint result unknown |
 | CI | none yet (plan Task 4) |
 | Phone test | none |
@@ -76,9 +76,9 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: Bootstrap plan Tasks 1–3: ADNS v2.1.9 imported, building, and renamed to org.rafee_m.dnshub.
-Acceptance: three commits as the plan describes (the Task 1 import commit is exempt from the gate, which can't run
-  yet: say so in its message); the gate passes after Tasks 2 and 3 with the same test count;
+Goal: Bootstrap plan Tasks 1–3: ADNS-only files removed, the app building, and renamed to org.rafee_m.dnshub.
+Acceptance: three commits as the plan describes (the Task 1 commit is exempt from the gate, which can't run yet:
+  say so in its message); the gate passes after Tasks 2 and 3 with the same test count;
   grep finds no com.eyalm.adns; CLAUDE.md §6 and handoff §1 updated with the real numbers.
 Out of scope: identity (Task 6), CI, any behaviour change.
 Notes: commit, but don't push until I say so.
