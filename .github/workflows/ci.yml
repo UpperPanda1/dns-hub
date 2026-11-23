@@ -1,0 +1,65 @@
+# Continuous integration: runs on every push and pull request. A red ✗ on GitHub means something below failed;
+# open the run and the failing step's log says what. Nothing here publishes anything.
+#
+# Job `android` runs THE GATE (CLAUDE.md §6): unit tests of both flavors, Android lint of both flavors, release
+# builds of both flavors, and a compile of the instrumented tests. The APKs are attached to the run
+# (Actions → the run → Artifacts → apks-<commit>); test and lint reports are attached when something fails.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, still-running check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+
+      # compileSdk is 36.1 (app/build.gradle.kts); GitHub's runner image may not have that platform yet.
+      - name: Install Android SDK platform 36.1
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" > /dev/null
+
+      # The same command a developer runs locally: CLAUDE.md §6, "THE GATE".
+      - name: Test, lint and build (the gate)
+        run: >-
+          ./gradlew --no-daemon
+          testFossDebugUnitTest testNormalDebugUnitTest lintFossDebug lintNormalDebug
+          assembleFossRelease assembleNormalRelease compileFossDebugAndroidTestKotlin
+
+      - name: Report release APK sizes
+        run: |
+          for f in app/build/outputs/apk/*/release/*.apk; do
+            echo "$(basename "$f"): $(stat -c %s "$f") bytes" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ github.sha }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: apks-${{ github.sha }}
+          path: app/build/outputs/apk/*/release/*.apk

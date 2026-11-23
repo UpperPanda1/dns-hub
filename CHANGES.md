@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-11-23 — CI: the gate on every push
+
+**What.** `.github/workflows/ci.yml`: on every push and pull request, GitHub runs the gate (CLAUDE.md §6) on
+Ubuntu with JDK 21, after installing SDK platform 36.1. Release APK sizes go on the run's summary page; the APKs are
+attached as artifacts; test and lint reports are attached when something fails.
+
+**Why.** Plan Task 4: every commit is checked the same way, on a clean machine.
+
+**Verified.** The YAML parses (Python `yaml`); job and step structure checked by reading. `actionlint` couldn't be
+installed here (blocked by the sandbox). **Not verified:** a run on GitHub: the first push shows it. Until plan Task 5
+the run fails at lint, on purpose (imported code's 430 `MissingTranslation` errors).
+
+**Size.** No app change.
+
+**What to test on your phone**
+1. Nothing: no app change.
+
+---
+
 ## 2026-11-23 — Own package and app id: org.rafee_m.dnshub
 
 **What.** The Kotlin package, Gradle `namespace` and `applicationId` change from `com.eyalm.adns` to
