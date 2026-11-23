@@ -98,8 +98,10 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-11-23]:** tests 224/224 per flavor; both release APKs build; the instrumented tests compile. Lint
-fails on the imported code (430 `MissingTranslation` + 54 warnings + 1 hint) until plan Task 5 adds the baseline.
+**Status [run 2026-11-23]:** the gate passes: tests 224/224 per flavor; lint clean in both flavors (34 imported issues
++ 1 hint in the baseline); both release APKs build; the instrumented tests compile. **Parity:** a build of the
+unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
+`version-control-info.textproto` differ).
 
 ```bash
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
@@ -124,9 +126,14 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
   script that redirects to Google's mirror; the first Gradle 9.4.1 build succeeded with it in place [run]; whether
   the mirror was actually needed was not checked.
 - **First full gate** takes ~9 min in the cloud sandbox (downloads included) [run].
-- **Lint** (plan Task 5): `warningsAsErrors` + a committed baseline for the imported code's warnings. New warnings
-  are fixed, never baselined. Task 5 disables `MissingTranslation`, with its reason written next to it: translations
-  arrive later via Weblate (in ADNS, German has 227 of 432 strings), so every new string would fail otherwise.
+- **Lint:** `warningsAsErrors`, `abortOnError`, baseline `app/lint-baseline.xml` (34 issues + 1 hint from ADNS,
+  generated from `normalDebug`, valid for both flavors). New warnings are **fixed, never baselined**; regenerate the
+  baseline only in a commit that says why. Disabled, with reasons in `app/build.gradle.kts`: `MissingTranslation`
+  (Weblate later; German has 227 of 432 strings) and the "newer version available" checks (`NewerVersionAvailable`,
+  `GradleDependency`, `AndroidGradlePluginVersion`: their result changes with every upstream release, which would
+  break the build without a code change). Mutation-checked: an unused `<string>` fails lint (`UnusedResources`) [run].
+- **Reproducible builds:** build from a **normal clone**, never a `git worktree`: AGP can't read git there and writes
+  `NO_VALID_GIT_FOUND` into `META-INF/version-control-info.textproto`, so the APK differs [run 2026-11-23].
 - **R8 / Gson:** see §9 "JSON models". Every change to a model gets a **release** build in the gate: a debug build
   never shows R8 bugs.
 

@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-11-23 — Lint gate with a baseline
+
+**What.** `app/build.gradle.kts` gets a `lint {}` block: every lint warning fails the build (`warningsAsErrors`).
+The 34 issues (+1 hint) that ADNS's code already had are listed in `app/lint-baseline.xml` and ignored. Switched off,
+with the reason next to each: `MissingTranslation` (translations come later through Weblate) and the three "a newer
+version exists" checks (their result changes whenever a library publishes a release, which would break the build
+without any change by us; versions are pinned for reproducible builds).
+
+**Why.** Plan Task 5: new code must stay lint-clean; old warnings mustn't block us.
+
+**Verified.** `lintFossDebug` and `lintNormalDebug`: "no new issues". Mutation check: an unused
+`<string name="lint_probe">` made `lintFossDebug` fail with `UnusedResources`; removed, lint passed again.
+
+**Parity with ADNS (checked in this round).** The unchanged import (commit `5b22fca`) built here is byte-identical to
+ADNS's official v2.1.9 release APK in all 436 app files, for both flavors. Only ADNS's signature files and
+`META-INF/version-control-info.textproto` (which commit it was built from) differ.
+
+**Size.** No app change.
+
+**What to test on your phone**
+1. Nothing: no app change.
+
+---
+
 ## 2026-11-23 — CI: the gate on every push
 
 **What.** `.github/workflows/ci.yml`: on every push and pull request, GitHub runs the gate (CLAUDE.md §6) on

@@ -69,6 +69,22 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    // Android lint is a gate (CLAUDE.md §6): every warning fails the build. The warnings the imported ADNS code
+    // already had are listed in lint-baseline.xml and ignored; anything new must be fixed, not added there.
+    // Regenerate the baseline only on purpose: ./gradlew updateLintBaselineFossDebug updateLintBaselineNormalDebug
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        // Translations arrive later through Weblate (in ADNS, German has 227 of 432 strings), so every new English
+        // string would otherwise fail the build until all 40+ languages had it.
+        disable += "MissingTranslation"
+        // "A newer version of X exists" checks: their result changes whenever a library publishes a release, so the
+        // build would start failing without any change here (and NewerVersionAvailable calls the network). Versions
+        // are pinned on purpose for reproducible builds; upgrades are deliberate commits.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
 }
 
 dependencies {
