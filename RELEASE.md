@@ -17,7 +17,7 @@ to ADNS's build. Facts marked **[old]** were proven for the old app and must be 
 | 4 | Licence: `LICENSE` (GPL-3.0) and `NOTICE` (ADNS's MIT notice) | ✅ done 2026-11-23; About-screen credit still to do (plan Task 6) |
 | 5 | Store texts and screenshots (§2) | to do (phone) |
 | 6 | Signing key + 4 GitHub secrets (§3) | owner, once |
-| 7 | Our `release.yml` (§4) replacing ADNS's | to do |
+| 7 | Our `release.yml` (§4) | ✅ added 2026-11-23; rehearsed locally; first GitHub dry run still to do |
 | 8 | Phone test (CHANGES.md checklists) | owner |
 
 ## 2. Store files
@@ -45,36 +45,39 @@ certificate's SHA-256 (lower case, no colons) is needed by F-Droid's `AllowedAPK
 
 ## 4. Publishing a release on GitHub
 
-**ADNS's workflow** [src]: on push to `master` touching `latest.md`, **or a manual run** (`workflow_dispatch`) → build
-both flavors → sign with the newest build-tools `apksigner`, default options → GitHub release `v<versionName>` with
-`latest.md` as notes. No tests, no tag check. It arrives with the import and would publish a real release once
-secrets named `KEYSTORE_BASE64` etc. exist: **left out of the import** (plan Task 1).
+The workflow is `.github/workflows/release.yml` (ported from NextDNS Manager+, adapted to two flavors). Its scripts
+were rehearsed locally on 2026-11-23 (version check with a right and a wrong tag, signing with a test key, F-Droid's
+check, summary: all as intended [run]). **It has not run on GitHub yet:** start with a dry run.
 
-**Ours** (to port from the old app's `release.yml`, adapted to flavors): trigger = tag `v*`; checks tag ==
-`versionName`, changelog `<versionCode>.txt` exists and ≤ 500; runs the gate; builds unsigned `foss` and `normal`;
-signs; runs `apksigcopier compare` against a second unsigned build; publishes `DNS-Hub-<version>-foss.apk` and
-`-normal.apk` with SHA-256s and the key fingerprint on the summary page. Manual run = dry run with a throw-away key.
+**Dry run (publishes nothing):** Actions → **Release** → *Run workflow* → key `test` (throw-away key made in the run)
+or `real` (your four secrets, to read **your** fingerprint before the first tag). Output: the signed APKs as a 7-day
+download on the run page. A pull request that changes `release.yml` or `app/build.gradle.kts` also does a dry run.
 
-**Signing options must be retested** (the old app's table is [old]):
+**What a run does:** checks the tag equals `v<versionName>` and that `changelogs/<versionCode>.txt` exists (≤ 500
+characters) → runs the gate → builds unsigned `foss` and `normal` APKs (no `-P` flags: exactly what F-Droid builds)
+→ signs each with **apksigner 34, v1 off** → runs F-Droid's check (`apksigcopier compare`) on each → writes SHA-256s
+and the key fingerprint to the summary → on a tag only: creates the release "DNS Hub <version>" with
+`DNS-Hub-<version>-foss.apk` and `DNS-Hub-<version>-normal.apk`.
 
-| Signed with | Old app's result (2026-11-19) |
+**Why this signing** [run 2026-11-23, this app's foss APK, apksigcopier 1.1.1]:
+
+| Signed with | `apksigcopier compare` |
 |---|---|
-| apksigner 34, `--v1-signing-enabled false` | passed `apksigcopier compare` 1.1.1 |
-| apksigner 34, default | failed ("CHUNKED_SHA512 digest mismatch") |
-| apksigner 35, v1 off | failed |
+| apksigner 34, `--v1-signing-enabled false` | **passes**; signature schemes v2 + v3, verified for `--min-sdk-version 27` |
+| apksigner 34, default options | fails |
+| apksigner 36, v1 off | fails |
+| apksigner 36, default options | fails |
 
-ADNS signs with the newest apksigner, default options, and its rbtlog badge reports reproducible [src]. Retest: build
-the unsigned APK, sign a copy with each candidate, then run the old workflow's check on each:
-`apksigcopier compare --unsigned --verify-cmd "<build-tools>/apksigner verify" signed.apk unsigned.apk`. Keep the
-combination that passes and update this table.
+Same result as the old app (2026-11-19). v2 is required: with minSdk 27, a v3-only signature wouldn't install on
+Android 8.1 (v3 is verified from API 28).
 
-**Keep v2 signing on.** With minSdk 27, v3-only signatures don't work: v3 is verified only from API 28. The old
-app's "v3 only is enough (Android 10+)" reasoning does not carry over [old reasoning; check `apksigner verify -v`
-output on the first signed APK].
+**Reproducible** [run 2026-11-23, commit `1e90e86`]: two fresh clones at different paths built byte-identical
+unsigned APKs for both flavors (foss `8714847c…`, normal `97c724b1…`). Build from a normal clone, never a
+`git worktree` (CLAUDE.md §6).
 
 **Every release:** raise `versionCode`, set `versionName` (literal values); write `changelogs/<versionCode>.txt`;
-`CHANGES.md` entry; CI green; tag `v<versionName>` on a clean commit and push **that tag by name** (never
-`git push --tags`: it would push ADNS's tags); watch Actions → Release; install the APK.
+`CHANGES.md` entry; CI green; tag `v<versionName>` on a clean commit and push **that tag by name**
+(`git push origin v0.1.0`, never `git push --tags`); watch Actions → Release; install the APK.
 
 **Never reuse a versionCode** that users may have installed. **A wrong tag:** delete the release and the tag on GitHub
 and locally (`git tag -d v…`), fix, tag again.
@@ -98,7 +101,7 @@ and locally (`git tag -d v…`), fix, tag again.
 |---|---|---|
 | 1 | NextDNS string catalog (2.5 MB of NextDNS's text) — licence unknown | D6; ask before F-Droid main |
 | 2 | Trademarks in the name | neutral name (D1) |
-| 3 | Signing options unproven for this app | §4 retest before the first tag |
+| 3 | Release workflow never run on GitHub | dry run with the test key, then with the real key (§4) |
 | 4 | Sensitive permissions (`WRITE_SECURE_SETTINGS`, background location) | explain in the description and in-app |
 | 5 | Undocumented NextDNS endpoints break | fail soft; check ADNS for a fix and port it (PROJECT.md §7) |
 | 6 | Release workflow never run on GitHub | dry run first |

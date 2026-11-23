@@ -19,6 +19,34 @@ Template:
 
 ---
 
+## 2026-11-23 — Release workflow: signed, F-Droid-checked APKs
+
+**What.** `.github/workflows/release.yml` (ported from NextDNS Manager+, adapted to two flavors): on a tag
+`v<versionName>` it checks the tag and the changelog, runs the gate, builds unsigned foss and normal APKs, signs them
+with apksigner 34 (v1 off), runs F-Droid's signature check on each, and publishes `DNS-Hub-<version>-foss.apk` and
+`DNS-Hub-<version>-normal.apk` with their SHA-256s. A manual run is a dry run (throw-away key or your real key) and
+publishes nothing.
+
+**Why.** Plan Task 7; owner D7 (GitHub and F-Droid first, reproducible).
+
+**Verified.**
+- Signing retest on this app's APK: only apksigner 34 with v1 off passes `apksigcopier compare` 1.1.1 (34 default,
+  36 v1-off and 36 default fail). The passing APK carries v2 + v3 signatures, verified for minSdk 27.
+- Reproducible: two fresh clones at different paths built byte-identical unsigned APKs, both flavors (commit
+  `1e90e86`).
+- The workflow's scripts were run locally: version check (right tag passes, wrong tag fails), signing with a test key,
+  F-Droid's check (both flavors pass), summary.
+- The foss APK contains no update-check code (no GitHub URL in its dex; R8 removed it). The normal APK does.
+**Not verified:** a run on GitHub (secrets, runner image): do the dry run first (RELEASE.md §4).
+
+**Size.** foss and normal unsigned release APKs 4,113,688 bytes each (the WebP icons are gone; equal size by chance,
+the contents differ).
+
+**What to test on your phone**
+1. After the first dry run: install `DNS-Hub-0.1.0-foss.apk` from the run's artifact; it installs and starts.
+
+---
+
 ## 2026-11-23 — ADNS credit in the app; README and store texts
 
 **What.**
