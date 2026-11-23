@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,7 +45,8 @@ fun AdbActivationScreen(
     onStopMonitoring: () -> Unit = {},
 ) {
     val clipboardManager = LocalClipboardManager.current
-    val adbCommand = stringResource(R.string.adb_grant_command)
+    // The real package name, not a fixed one: debug builds are `….debug`, and `pm grant` must name this exact app.
+    val adbCommand = stringResource(R.string.adb_grant_command, LocalContext.current.packageName)
 
     DisposableEffect(Unit) {
         onStartMonitoring()

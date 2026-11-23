@@ -45,8 +45,8 @@ android {
         applicationId = "org.rafee_m.dnshub"
         minSdk = 27
         targetSdk = 36
-        versionCode = 23
-        versionName = "2.1.9"
+        versionCode = 1
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

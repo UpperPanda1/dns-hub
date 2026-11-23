@@ -19,6 +19,34 @@ Template:
 
 ---
 
+## 2026-11-23 — The app is called DNS Hub; ADB command names this app
+
+**What.**
+- App name "DNS Hub" (launcher, About, all texts): every "ADNS" in `strings.xml` and its 23 translations became
+  "DNS Hub" (brand names aren't translated). Some languages attach grammar to the name (e.g. French `d'DNS Hub`,
+  Turkish suffixes); translators can polish that later.
+- The NextDNS device name the app sets by default is "DNS Hub" (hostname `DNS--Hub-<id>.dns.nextdns.io`; NextDNS shows
+  `--` as a space).
+- The ADB instruction is filled with the app's real package name (`%1$s` ← `packageName`), so it's right for the
+  release build (`org.rafee_m.dnshub`) and the debug build (`….debug`).
+- Version restarts: `versionCode 1`, `versionName 0.1.0` (new app id = new app; RELEASE.md §1 #2).
+
+**Why.** Plan Task 6, step 3.
+
+**Verified.** `NextDnsProfileHostnameTest` updated first (failed against the old name, then passed). Gate: 226 tests per
+flavor, lint clean, release builds pass, instrumented tests compile. `aapt2 dump badging`: `application-label:'DNS Hub'`,
+`versionCode='1' versionName='0.1.0'`. **Not verified:** how translations read; the ADB screen on a phone.
+
+**Size.** Not measured for this step.
+
+**What to test on your phone**
+1. Launcher and app title say "DNS Hub".
+2. Onboarding → ADB: the command shows `org.rafee_m.dnshub` (release) or `org.rafee_m.dnshub.debug` (debug); running it
+   from a computer grants the permission.
+3. NextDNS logs show the device as "DNS Hub" after linking a profile.
+
+---
+
 ## 2026-11-23 — Update check asks this repository; foss never asks
 
 **What.** The "new version available" check (normal flavor only) now asks `UpperPanda1/dns-hub` instead of ADNS's

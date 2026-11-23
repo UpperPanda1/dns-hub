@@ -6,9 +6,9 @@ import org.junit.Test
 
 class NextDnsProfileHostnameTest {
     @Test
-    fun `profile hostname uses ADNS as the default device name`() {
+    fun `profile hostname uses DNS Hub as the default device name`() {
         assertEquals(
-            "ADNS-29a59d.dns.nextdns.io",
+            "DNS--Hub-29a59d.dns.nextdns.io",
             nextDnsProfileHostname("29a59d"),
         )
     }

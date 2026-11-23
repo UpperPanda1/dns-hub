@@ -6,10 +6,10 @@
     <string name="add_specific_domains_to_the_allowlist">Zulässige Domains hinzufügen, entfernen und bearbeiten</string>
     <string name="add_specific_domains_to_the_denylist">Blockierte Domains hinzufügen, entfernen und bearbeiten</string>
     <string name="add_the_quick_settings_tile">Schnelleinstellungs Kachel hinzufügen</string>
-    <string name="add_the_quick_settings_tile_to_your_device">Fügt eine ADNS Kachel in den Schnelleinstellungen hinzu</string>
+    <string name="add_the_quick_settings_tile_to_your_device">Fügt eine DNS Hub Kachel in den Schnelleinstellungen hinzu</string>
     <string name="adguard_dns">AdGuard</string>
-    <string name="adns_uses_your_credentials_only_to_automatically_create_your_nextdns_api_key_which_is_then_stored">ADNS nutzt Ihre Anmeldeinformationen nur, um automatisch einen NextDNS API Schlüssel zu erstellen, welcher anschließend verschlüsselt gespeichert wird. ihre E-Mail und Ihr Passwort werden nie gespeichert.</string>
-    <string name="adns_uses_your_nextdns_api_key_to_fetch_and_configure_your_profiles_your_api_key_is_stored_securel">ADNS verwendet Ihren NextDNS-API-Schlüssel, um Ihre Profile abzurufen und zu konfigurieren. Ihr API-Schlüssel wird sicher und verschlüsselt auf Ihrem Gerät gespeichert.</string>
+    <string name="adns_uses_your_credentials_only_to_automatically_create_your_nextdns_api_key_which_is_then_stored">DNS Hub nutzt Ihre Anmeldeinformationen nur, um automatisch einen NextDNS API Schlüssel zu erstellen, welcher anschließend verschlüsselt gespeichert wird. ihre E-Mail und Ihr Passwort werden nie gespeichert.</string>
+    <string name="adns_uses_your_nextdns_api_key_to_fetch_and_configure_your_profiles_your_api_key_is_stored_securel">DNS Hub verwendet Ihren NextDNS-API-Schlüssel, um Ihre Profile abzurufen und zu konfigurieren. Ihr API-Schlüssel wird sicher und verschlüsselt auf Ihrem Gerät gespeichert.</string>
     <string name="allowlist">Zulassungsliste</string>
     <string name="api_key">API-Schlüssel</string>
     <string name="api_key_account">API-Schlüssel Komto</string>
@@ -116,12 +116,12 @@
     <string name="use_a_custom_hostname_for_the_dns_server">Verwende einen benutzerdefinierten Hostnamen für den DNS-Server.</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Version v%1$s ist verfügbar.\nMöchtest du diese herunterladen?</string>
     <string name="waiting_for_permission">Warte auf Berechtigung…</string>
-    <string name="welcome_to_adns">Willkommen bei ADNS</string>
+    <string name="welcome_to_adns">Willkommen bei DNS Hub</string>
     <string name="you_can_create_one_at_the_nextdns_website">"Du kannst einen auf der NextDNS-Website erstellen: "</string>
     <string name="your_dns_settings_have_been_updated">Deine DNS Einstellungen wurden aktualisiert.</string>
     <string name="youre_almost_there">Du hast es fast geschafft!</string>
     <string name="language">Sprache</string>
-    <string name="help_translate_adns">Helfe beim Über setzen von ADNS</string>
+    <string name="help_translate_adns">Helfe beim Über setzen von DNS Hub</string>
     <string name="help_translate_adns_description">Trage Übersetzungen bei oder verbessere eine bestehende Sprache auf Weblate.</string>
     <string name="open_weblate">Weblate öffnen</string>
     <string name="stats">Statistiken</string>
@@ -147,7 +147,7 @@
     <string name="device">Gerät</string>
     <string name="client">Client</string>
     <string name="dns_disable_off">privates DNS ausschalten</string>
-    <string name="dns_disable_off_description">Android nutzt Privates DNS erst wieder, wenn ADNS es erneut aktiviert.</string>
+    <string name="dns_disable_off_description">Android nutzt Privates DNS erst wieder, wenn DNS Hub es erneut aktiviert.</string>
     <string name="control_only_mode_description">NextDNS verwalten, ohne die Geräteenstellungen am privaten DNS zu ändern.</string>
     <string name="failed_to_load_logs_check_your_connection">Laden der Protokolle fehlgeschlagen, überprüfe die Internetverbindung.</string>
     <string name="blocked_by">Blockiert durch</string>
@@ -160,9 +160,9 @@
     <string name="not_linked">Nicht verknüpft</string>
     <string name="setup_profile_required">Wähle ein Profil, bevor du mit der Einrichtung beginnst.</string>
     <string name="select_profile">Profil wählen</string>
-    <string name="setup_adns_shizuku">ADNS + Shizuku</string>
+    <string name="setup_adns_shizuku">DNS Hub + Shizuku</string>
     <string name="setup_adns_shizuku_requirements">Android 9 oder höher, mit aktiviertem Shizuku oder ADB-Zugriff</string>
-    <string name="setup_adns_shizuku_step_1">1. Installieren ADNS und aktivire es.</string>
+    <string name="setup_adns_shizuku_step_1">1. Installieren DNS Hub und aktivire es.</string>
     <string name="setup_adns_shizuku_step_2">Wählen den Anbieter „NextDNS (Erweitert)“ und melde dich an.</string>
     <string name="setup_adns_shizuku_step_3">Wählen dieses Profil aus, wenn du dazu aufgefordert wirst.</string>
     <string name="setup_open_configuration_profile">Konfigurationsprofil-Generator öffnen</string>
@@ -206,7 +206,7 @@
     <string name="rename">Umbenennen</string>
     <string name="already_linked">Bereits verknüpft</string>
     <string name="wifi_rules_enable_description">DNS in bestimmten Netzwerken deaktivieren</string>
-    <string name="runtime_notification_channel_description">Zeigt den Status von ADNS Private DNS an und hält aktivierte WLAN-Regeln aufrecht.</string>
+    <string name="runtime_notification_channel_description">Zeigt den Status von DNS Hub Private DNS an und hält aktivierte WLAN-Regeln aufrecht.</string>
     <string name="wifi_rules">WLAN Regeln</string>
     <string name="wifi_rules_description">Bei Übereinstimmung eines vom Benutzer definierten WLAN-Namens, wird Privates DNS deaktiviert.</string>
     <string name="wifi_rules_enable">WLAN Regeln aktivieren</string>
@@ -218,13 +218,13 @@
     <string name="runtime_notification_wifi_monitoring">WLAN-Regeln überwachen das verbundene Netzwerk.</string>
     <string name="wifi_rules_suspended">Privates DNS ist in einem ausgewählten WLAN-Netzwerk pausiert.</string>
     <string name="runtime_notification_wifi_suspended">Privates DNS ist durch eine WLAN-Regel pausiert.</string>
-    <string name="runtime_notification_wifi_external_change">Privates DNS wurde außerhalb von ADNS geändert, diese WLAN-Regel ist bis zum Wechsel des Netzwerks deaktiviert.</string>
+    <string name="runtime_notification_wifi_external_change">Privates DNS wurde außerhalb von DNS Hub geändert, diese WLAN-Regel ist bis zum Wechsel des Netzwerks deaktiviert.</string>
     <string name="runtime_service_wifi_reason">Der Laufzeitservice ist aktiv, da WLAN-Regeln aktiviert sind.</string>
     <string name="wifi_rules_remove_message">Privates DNS wird für diesen WLAN-Namen nicht mehr deaktiviert.</string>
     <string name="wifi_rules_permission_needed">Standortberechtigung wird ausschließlich zum Auslesen des Namens des verbundenen WLAN-Netzwerks benötigt.</string>
     <string name="wifi_rules_location_disabled">Aktiviere die Standortbestimmung, um den Namen des verbundenen WLAN-Netzwerks verfügbar zu machen.</string>
     <string name="wifi_rules_identity_unavailable">Android blendet den Namen des verbundenen WLAN aus. Es wurden keine Änderungen am DNS vorgenommen.</string>
-    <string name="wifi_rules_already_disabled">Dieses WLAN stimmt überein, aber „Privates DNS“ war bereits deaktiviert. ADNS hat dies nicht angefordert.</string>
+    <string name="wifi_rules_already_disabled">Dieses WLAN stimmt überein, aber „Privates DNS“ war bereits deaktiviert. DNS Hub hat dies nicht angefordert.</string>
     <string name="wifi_rules_inactive">WLAN-Regeln sind deaktiviert.</string>
-    <string name="wifi_rules_external_change">Privates DNS wurde außerhalb von ADNS geändert. ADNS wird bis zum Verlassen des WLAN Netzwerks keine Änderungen vornehmen.</string>
+    <string name="wifi_rules_external_change">Privates DNS wurde außerhalb von DNS Hub geändert. DNS Hub wird bis zum Verlassen des WLAN Netzwerks keine Änderungen vornehmen.</string>
 </resources>

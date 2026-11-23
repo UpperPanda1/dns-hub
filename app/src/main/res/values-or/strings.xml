@@ -9,8 +9,8 @@
     <string name="add_the_quick_settings_tile">Quick setting ଶୀର୍ଷକ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="add_the_quick_settings_tile_to_your_device">Quick setting ଶୀର୍ଷକ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="adguard_dns">ଆଡ୍ଗାର୍ଡ</string>
-    <string name="adns_uses_your_credentials_only_to_automatically_create_your_nextdns_api_key_which_is_then_stored">ADNS କେବଳ ଆପଣଙ୍କର NextDNS API କୀ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସୃଷ୍ଟି କରିବା ପାଇଁ ଆପଣଙ୍କର ପରିଚୟପତ୍ର ବ୍ୟବହାର କରେ, ଯାହା ତାପରେ ଏକ ଏନକ୍ରିପ୍ଟେଡ୍ ଫର୍ମାଟରେ ସଂରକ୍ଷିତ ହୁଏ। ଆପଣଙ୍କର ଇମେଲ୍ ଏବଂ ପାସୱାର୍ଡ କେବେବି ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ।</string>
-    <string name="adns_uses_your_nextdns_api_key_to_fetch_and_configure_your_profiles_your_api_key_is_stored_securel">ଆପଣଙ୍କର ପ୍ରୋଫାଇଲଗୁଡ଼ିକୁ ଆଣିବା ଏବଂ ବିନ୍ୟାସ କରିବା ପାଇଁ ADNS ଆପଣଙ୍କର NextDNS API କୀ ବ୍ୟବହାର କରେ। ଆପଣଙ୍କର API କୀ ଆପଣଙ୍କ ଡିଭାଇସରେ ଏକ ଏନକ୍ରିପ୍ଟ ହୋଇଥିବା ଫର୍ମାଟରେ ସୁରକ୍ଷିତ ଭାବରେ ଷ୍ଟୋର୍ କରାଯାଇଛି।</string>
+    <string name="adns_uses_your_credentials_only_to_automatically_create_your_nextdns_api_key_which_is_then_stored">DNS Hub କେବଳ ଆପଣଙ୍କର NextDNS API କୀ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସୃଷ୍ଟି କରିବା ପାଇଁ ଆପଣଙ୍କର ପରିଚୟପତ୍ର ବ୍ୟବହାର କରେ, ଯାହା ତାପରେ ଏକ ଏନକ୍ରିପ୍ଟେଡ୍ ଫର୍ମାଟରେ ସଂରକ୍ଷିତ ହୁଏ। ଆପଣଙ୍କର ଇମେଲ୍ ଏବଂ ପାସୱାର୍ଡ କେବେବି ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ।</string>
+    <string name="adns_uses_your_nextdns_api_key_to_fetch_and_configure_your_profiles_your_api_key_is_stored_securel">ଆପଣଙ୍କର ପ୍ରୋଫାଇଲଗୁଡ଼ିକୁ ଆଣିବା ଏବଂ ବିନ୍ୟାସ କରିବା ପାଇଁ DNS Hub ଆପଣଙ୍କର NextDNS API କୀ ବ୍ୟବହାର କରେ। ଆପଣଙ୍କର API କୀ ଆପଣଙ୍କ ଡିଭାଇସରେ ଏକ ଏନକ୍ରିପ୍ଟ ହୋଇଥିବା ଫର୍ମାଟରେ ସୁରକ୍ଷିତ ଭାବରେ ଷ୍ଟୋର୍ କରାଯାଇଛି।</string>
     <string name="allowlist">ଅନୁମତି ସୂଚୀ</string>
     <string name="api_key">ଏପିଆଇ ଚାବି</string>
     <string name="api_key_account">ଏପିଆଇ କୁଞ୍ଜୀ</string>
