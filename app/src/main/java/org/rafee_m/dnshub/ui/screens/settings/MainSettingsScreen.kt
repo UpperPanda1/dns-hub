@@ -324,7 +324,7 @@ fun MainSettingsScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.version_ncreated_by_eyal_meirom, BuildConfig.VERSION_NAME),
+                            text = stringResource(R.string.version_and_credit, BuildConfig.VERSION_NAME),
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium,

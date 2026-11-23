@@ -116,7 +116,6 @@
     <string name="unknown_error">שגיאה לא ידועה</string>
     <string name="uptime">זמן פעילות</string>
     <string name="use_a_custom_hostname_for_the_dns_server">השתמש בשם מארח מותאם אישית עבור שרת ה-DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">גרסה %1$s\nנוצר על ידי אייל מירום</string>
     <string name="version_v_is_available_would_you_like_to_download_it">גרסה v%1$s זמינה.\nהאם ברצונך להוריד אותה?</string>
     <string name="waiting_for_permission">ממתין להרשאה…</string>
     <string name="welcome_to_adns">ברוכים הבאים ל-DNS Hub</string>

@@ -112,7 +112,6 @@
     <string name="unknown_error">অজানা ত্রুটি</string>
     <string name="uptime">আপটাইম</string>
     <string name="use_a_custom_hostname_for_the_dns_server">DNS সার্ভারের জন্য কাস্টম হোস্টনেম ব্যবহার করুন।</string>
-    <string name="version_ncreated_by_eyal_meirom">ভার্সন %1$s\nতৈরি করেছেন আইয়াল মেইরম</string>
     <string name="version_v_is_available_would_you_like_to_download_it">ভার্সন v%1$s উপলব্ধ রয়েছে।\nআপনি কি এটি ডাউনলোড করতে চান?</string>
     <string name="waiting_for_permission">অনুমতির জন্য অপেক্ষা করা হচ্ছে…</string>
     <string name="welcome_to_adns">DNS Hub এ স্বাগতম</string>

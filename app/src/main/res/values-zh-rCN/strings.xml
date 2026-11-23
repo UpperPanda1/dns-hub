@@ -72,7 +72,6 @@
     <string name="wifi_location_permission_description">Android 系统需要获取精确位置权限才能读取已连接的 Wi-Fi 名称。DNS Hub 不会使用设备位置信息。</string>
     <string name="wifi_background_location_description">请始终允许位置信息访问权限，以便Android可以在设备重启后自动重新应用Wi-Fi规则。DNS Hub只会读取已连接的Wi-Fi名称。</string>
     <string name="wifi_background_location_title">需要后台位置信息访问权限</string>
-    <string name="version_ncreated_by_eyal_meirom">版本 %1$s\n由 Eyal Meirom 开发</string>
     <string name="version_v_is_available_would_you_like_to_download_it">版本 v%1$s 已可用。\n是否立即下载？</string>
     <string name="wifi_err_detect_ssid">无法检测到 Wi-Fi 名称</string>
     <string name="wifi_location_permission_title">需要位置权限</string>

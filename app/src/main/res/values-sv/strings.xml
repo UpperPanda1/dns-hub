@@ -113,7 +113,6 @@
     <string name="unknown_error">Okänt fel</string>
     <string name="uptime">Drifttid</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Använd ett anpassat värdnamn för DNS-servern.</string>
-    <string name="version_ncreated_by_eyal_meirom">Version %1$s\nSkapad av Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Version v%1$s finns tillgänglig.\nVill du hämta den?</string>
     <string name="waiting_for_permission">Väntar på behörighet …</string>
     <string name="welcome_to_adns">Välkommen till DNS Hub</string>

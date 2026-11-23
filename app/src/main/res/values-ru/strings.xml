@@ -113,7 +113,6 @@
     <string name="unknown_error">Неизвестная ошибка</string>
     <string name="uptime">Время работы</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Использовать свое имя хоста для DNS сервера</string>
-    <string name="version_ncreated_by_eyal_meirom">Версия %1$s\nСоздатель Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Доступна версия v%1$s.\nХотите ее скачать?</string>
     <string name="waiting_for_permission">Ожидание разрешения…</string>
     <string name="welcome_to_adns">Добро пожаловать в DNS Hub</string>

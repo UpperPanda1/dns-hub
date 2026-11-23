@@ -113,7 +113,6 @@
     <string name="unknown_error">Bilinmeyen hata</string>
     <string name="uptime">Çalışma süresi</string>
     <string name="use_a_custom_hostname_for_the_dns_server">DNS sunucusu için özel bir sunucu adı kullanın.</string>
-    <string name="version_ncreated_by_eyal_meirom">Sürüm %1$s\nEyal Meirom tarafından oluşturuldu</string>
     <string name="version_v_is_available_would_you_like_to_download_it">v%1$s sürümü mevcut.\nİndirmek ister misiniz?</string>
     <string name="waiting_for_permission">İzin bekleniyor…</string>
     <string name="welcome_to_adns">DNS Hub\'ye Hoş Geldiniz</string>

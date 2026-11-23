@@ -122,7 +122,6 @@
     <string name="unknown_error">Kesalahan tidak dikenal</string>
     <string name="uptime">Waktu Aktif</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Gunakan nama host kustom untuk server DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">Versi %1$s\nDibuat oleh Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Versi v%1$s tersedia.\nApakah Anda ingin mengunduhnya?</string>
     <string name="waiting_for_permission">Menunggu izin…</string>
     <string name="welcome_to_adns">Selamat datang di DNS Hub</string>

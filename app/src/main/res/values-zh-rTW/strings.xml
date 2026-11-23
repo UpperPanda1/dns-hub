@@ -115,7 +115,6 @@
     <string name="unknown_error">未知的錯誤</string>
     <string name="uptime">運作時間</string>
     <string name="use_a_custom_hostname_for_the_dns_server">為 DNS 伺服器設定自訂 hostname。</string>
-    <string name="version_ncreated_by_eyal_meirom">版本 %1$s\n由 Eyal Meirom 開發</string>
     <string name="version_v_is_available_would_you_like_to_download_it">版本已可更新到 v%1$s。\n要下載嗎？</string>
     <string name="waiting_for_permission">正在等待授權…</string>
     <string name="welcome_to_adns">歡迎使用 DNS Hub</string>

@@ -126,7 +126,6 @@
     <string name="unknown_error">Непозната грешка</string>
     <string name="uptime">Време на работа</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Користи приспособено име на хост за DNS серверот.</string>
-    <string name="version_ncreated_by_eyal_meirom">Верзија %1$s\nСоздадено од Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Достапна е верзија v%1$s.\nСакате ли да ја преземете?</string>
     <string name="waiting_for_permission">Се чека дозвола…</string>
     <string name="welcome_to_adns">Добредојдовте во DNS Hub</string>

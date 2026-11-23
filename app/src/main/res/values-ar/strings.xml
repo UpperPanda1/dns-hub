@@ -116,7 +116,6 @@
     <string name="unknown_error">خطأ غير معروف</string>
     <string name="uptime">وقت التشغيل</string>
     <string name="use_a_custom_hostname_for_the_dns_server">إستخدم إسم مضيف مخصص لخادم نطاقات الأسماء.</string>
-    <string name="version_ncreated_by_eyal_meirom">إصدار %1$s\nصنع بواسطة Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">الإصدار v%1$s متاح الأن.\nهل تريد تحميله؟</string>
     <string name="waiting_for_permission">بإنتظار الإذن…</string>
     <string name="welcome_to_adns">مرحبا بك في DNS Hub</string>

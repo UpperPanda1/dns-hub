@@ -1,0 +1,25 @@
+DNS Hub manages your DNS service from Android, natively, and switches Android's built-in Private DNS (DNS-over-TLS) with one tap. No VPN is used.
+
+<b>Private DNS switch</b>
+<ul>
+<li>Turn Private DNS on or off with one tap, a Quick Settings tile or a launcher shortcut</li>
+<li>Wi-Fi rules: pause Private DNS on chosen networks</li>
+<li>Providers: AdGuard, Cloudflare, Google, Quad9, OpenDNS, NextDNS or your own hostname</li>
+</ul>
+Changing Private DNS needs a one-time permission grant through Shizuku or ADB (instructions in the app). Exact Wi-Fi network names need location permission; it is used for Wi-Fi rules only.
+
+<b>NextDNS, without the web page</b>
+<ul>
+<li>Every profile setting: security, privacy, parental control, block and allow lists, rewrites</li>
+<li>Analytics and logs</li>
+<li>Setup guides for other devices</li>
+</ul>
+You need a NextDNS account. If you sign in with e-mail and password, they are used once to create an API key, which is stored encrypted on your phone; the password is never stored. You can also paste an API key.
+
+<b>Private by design</b>
+No analytics, no crash reporting, no tracking. This build talks only to your DNS provider and NextDNS.
+
+<b>Coming</b>
+Several accounts, AdGuard DNS, app lock.
+
+DNS Hub is based on ADNS by Eyal Meirom (MIT). It is not affiliated with NextDNS or AdGuard.

@@ -113,7 +113,6 @@
     <string name="unknown_error">Erro desconhecido</string>
     <string name="uptime">Tempo de atividade</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Use um nome de host personalizado para o servidor DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">Versão %1$s\nCriado por Eyal Meiorom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">A versão v%1$s está disponível.\nVocê gostaria de baixá-lo?</string>
     <string name="waiting_for_permission">Aguardando permissão…</string>
     <string name="welcome_to_adns">Bem-vindo ao DNS Hub</string>

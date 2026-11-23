@@ -1,0 +1,1 @@
+Manage NextDNS natively and switch Android Private DNS with one tap

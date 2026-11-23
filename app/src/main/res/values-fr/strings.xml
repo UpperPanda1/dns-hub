@@ -114,7 +114,6 @@
     <string name="tile_added">Tuile ajoutée !</string>
     <string name="the_public_google_dns_server">Le serveur DNS public Google.</string>
     <string name="the_public_adguard_dns_server_blocks_ads_and_trackers">Le serveur DNS public AdGuard.</string>
-    <string name="version_ncreated_by_eyal_meirom">Version %1$s\n\nCréé par Eyal Meirom</string>
     <string name="uptime">Temps de disponibilité</string>
     <string name="unknown_error">Erreur inconnue</string>
     <string name="your_dns_settings_have_been_updated">Vos paramètres DNS ont été mis à jour.</string>

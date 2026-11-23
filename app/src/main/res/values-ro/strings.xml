@@ -120,7 +120,6 @@
     <string name="unknown_error">Eroare necunoscută</string>
     <string name="uptime">Cât timp a fost pornit</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Folosește un domeniu personalizat pentru server-ul DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">Versiunea %1$s\nCreată de Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Versiunea V%1$s este disponibilă.\nDorești să o descarci?</string>
     <string name="waiting_for_permission">Se așteaptă permisiunea…</string>
     <string name="welcome_to_adns">Bun Venit la DNS Hub</string>

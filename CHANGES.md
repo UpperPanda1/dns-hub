@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-11-23 — ADNS credit in the app; README and store texts
+
+**What.**
+- Settings' app card said "Created by Eyal Meirom"; it now says "Version 0.1.0 · Based on ADNS by Eyal Meirom (MIT
+  licence)". The old string and its 19 translations were removed (they made the wrong claim); the new one is English
+  until translators add it.
+- `README.md` (replacing ADNS's `readme.md`): what the app does today, what's planned, how to build, credits, licence.
+- F-Droid store texts in `fastlane/metadata/android/en-US/`: `title.txt`, `short_description.txt` (68 characters),
+  `full_description.txt` (1,331), `changelogs/1.txt` (207). They say what Shizuku/ADB and location are used for.
+
+**Why.** Plan Task 6, step 6: MIT asks for ADNS's notice to stay with its code (it's in `NOTICE`; the app now says so
+too), and F-Droid needs store texts.
+
+**Verified.** Gate: 228 tests per flavor, lint clean, release builds pass. `grep -rniE 'eyalm|adns\.eyalm|/adns' app
+settings.gradle.kts` finds nothing (plan Task 6, step 7). Text lengths within F-Droid's limits (50/80/4000/500).
+**Not verified:** the card on a phone.
+
+**Size.** Not measured for this step.
+
+**What to test on your phone**
+1. Settings → bottom card: "DNS Hub", "Version 0.1.0", "Based on ADNS by Eyal Meirom (MIT licence)".
+
+---
+
 ## 2026-11-23 — DNS Hub icon (working icon)
 
 **What.** A new icon replaces ADNS's purple shield: a white shield with a small hub cut out of it (one central node,

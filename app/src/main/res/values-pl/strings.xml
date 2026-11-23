@@ -110,7 +110,6 @@
     <string name="unknown_error">Nieznany błąd</string>
     <string name="uptime">Czas pracy</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Użyj niestandardowej nazwy hosta dla serwera DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">Wersja %1$s\nStworzone przez Eyala Meiroma</string>
     <string name="version_v_is_available_would_you_like_to_download_it">Dostępna jest wersja v%1$s.\nCzy chcesz pobrać?</string>
     <string name="waiting_for_permission">Czekam na pozwolenie…</string>
     <string name="welcome_to_adns">Witaj w DNS Hub</string>

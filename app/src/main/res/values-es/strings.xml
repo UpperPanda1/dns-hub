@@ -120,7 +120,6 @@
     <string name="unknown_error">Error desconocido</string>
     <string name="uptime">Tiempo activo</string>
     <string name="use_a_custom_hostname_for_the_dns_server">Utilice un nombre de host personalizado para el servidor DNS.</string>
-    <string name="version_ncreated_by_eyal_meirom">Versión %1$s\nCreado por Eyal Meirom</string>
     <string name="language_description">Seleccione el idioma de la aplicación</string>
     <string name="language">Idioma</string>
     <string name="automatically_bypass_age_verification_checks_used_by_certain_websites_such_as_adult_content_sites">Evita automáticamente los controles de verificación de edad utilizados por ciertos sitios web, como los sitios de contenido de adultos, para verificar la edad de un visitante antes de permitir el acceso.</string>

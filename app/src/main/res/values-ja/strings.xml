@@ -116,7 +116,6 @@
     <string name="unknown_error">不明なエラー</string>
     <string name="uptime">連続稼働時間</string>
     <string name="use_a_custom_hostname_for_the_dns_server">DNSサーバーにカスタムホスト名を使用します。</string>
-    <string name="version_ncreated_by_eyal_meirom">バージョン %1$s\n製作者:Eyal Meirom</string>
     <string name="version_v_is_available_would_you_like_to_download_it">バージョン v%1$s が利用可能です。\nダウンロードしますか？</string>
     <string name="waiting_for_permission">許可を待っています…</string>
     <string name="welcome_to_adns">DNS Hubへようこそ</string>

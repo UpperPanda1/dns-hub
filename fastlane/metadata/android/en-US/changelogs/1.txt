@@ -1,0 +1,1 @@
+First version of DNS Hub, based on ADNS 2.1.9: Private DNS switch (Shizuku or ADB), Wi-Fi rules, Quick Settings tile, and native NextDNS management through its API. New name, icon and package; no analytics.
