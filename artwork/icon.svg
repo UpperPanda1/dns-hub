@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The app icon. EDIT THIS FILE to change the icon everywhere, then run tools/icon (BUILDING.md, "Development tools")
+  and commit the generated files.
+  Rules the generator (tools/icon/generate.mjs) needs:
+    * viewBox "0 0 108 108" = an Android adaptive icon (108 x 108 dp). Only the middle 66 x 66 (from 21 to 87)
+      is sure to be visible on every launcher shape; the generator stops if the foreground reaches outside it.
+    * <rect id="background" fill="#RRGGBB"/>: one flat colour.
+    * <g id="foreground" transform="translate(x y) scale(s)">: <path> elements only, drawn in a 24 x 24 box (like a
+      Material icon), each with d, fill="#RRGGBB", optional fill-rule="evenodd" (holes). The same 24 x 24 drawing
+      becomes the Quick Settings tile, the notification icon, the splash icon and the themed (one-colour) icon.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <rect id="background" width="108" height="108" fill="#2E6B5E"/>
+  <!-- DNS Hub (working icon): a shield (protection; Material Icons "shield", Apache-2.0) with a hub cut out of it:
+       one central node and three linked accounts or services. -->
+  <g id="foreground" transform="translate(24 24) scale(2.5)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zM10,11.5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0zM6.6,8.2a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0zM14.6,8.2a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0zM10.6,16.6a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0z"/>
+  </g>
+</svg>

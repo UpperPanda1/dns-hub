@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from artwork/icon.svg by tools/icon/generate.mjs. Don't edit by hand: edit the SVG and run the
+     generator (BUILDING.md, "Development tools"). -->
 <resources>
-    <color name="ic_launcher_background">#6D65D0</color>
+    <color name="ic_launcher_background">#2E6B5E</color>
 </resources>

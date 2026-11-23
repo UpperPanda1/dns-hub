@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-11-23 — DNS Hub icon (working icon)
+
+**What.** A new icon replaces ADNS's purple shield: a white shield with a small hub cut out of it (one central node,
+three linked ones) on teal `#2E6B5E`. It is drawn once, in `artwork/icon.svg`. `tools/icon/generate.mjs` (adapted from
+the old app) writes every icon file from it: launcher foreground and background, themed icon (Android 13+), splash
+icon, Quick Settings tile / notification icon, the large icon in Settings, and the 512 px store icon. ADNS's WebP
+launcher icons are deleted: with minSdk 27 every phone uses the adaptive icon.
+
+**Why.** Plan Task 6, step 5: a fork needs its own icon (F-Droid), and ADNS's must not appear anywhere.
+
+**Verified.** The generator checks that the drawing stays in its 24 × 24 box and in the launcher safe zone (it spans
+31.5–76.5 × 26.5–81.5 of 21–87). `tools/icon/preview.png` (circle, rounded square, themed, tile) was looked at. Gate
+passes (228 tests per flavor, lint clean). **Not verified:** the icon on a phone (launcher, tile, notification, splash).
+
+**Size.** Not measured for this step.
+
+**What to test on your phone**
+1. Launcher: teal icon with the shield and four dots, in round and square launcher shapes.
+2. Android 13+ themed icons on: the shield follows the wallpaper colour.
+3. Quick Settings tile and the status notification show the white shield.
+4. App start: the splash shows the shield.
+
+---
+
 ## 2026-11-23 — Our links instead of ADNS's
 
 **What.** New `AppLinks` holds the app's own web addresses. The Settings app card (was adns.eyalm.dev) and the setup
