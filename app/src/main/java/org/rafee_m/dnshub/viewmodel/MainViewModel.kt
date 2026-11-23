@@ -27,6 +27,18 @@ import org.json.JSONArray
 import java.util.Locale
 
 
+/** GitHub's API for this repository's releases: the only non-DNS host the app contacts (`normal` flavor only). */
+internal const val RELEASES_API_URL = "https://api.github.com/repos/UpperPanda1/dns-hub/releases"
+
+/** The page the "update available" dialog opens in the browser. */
+internal const val RELEASES_PAGE_URL = "https://github.com/UpperPanda1/dns-hub/releases"
+
+/**
+ * The `foss` flavor (F-Droid) must make no request except to DNS services, so it never checks for updates.
+ * A plain function, so the rule is unit-tested (`UpdateCheckTest`) instead of hidden in a composable.
+ */
+internal fun shouldCheckForUpdates(isFoss: Boolean): Boolean = !isFoss
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = DnsRepository(application)
@@ -82,12 +94,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkForUpdate(onResult: (String?) -> Unit) {
+        if (!shouldCheckForUpdates(BuildConfig.IS_FOSS)) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
 
                 val client = OkHttpClient()
                 val request = Request.Builder()
-                    .url("https://api.github.com/repos/eyalm2000/adns/releases")
+                    .url(RELEASES_API_URL)
                     .build()
 
                 val response = client.newCall(request).execute()

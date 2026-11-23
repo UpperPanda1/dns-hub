@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-11-23 — Update check asks this repository; foss never asks
+
+**What.** The "new version available" check (normal flavor only) now asks `UpperPanda1/dns-hub` instead of ADNS's
+repository, and the dialog's Download button opens our releases page. The rule "the foss flavor never checks" moved
+from the screen into `shouldCheckForUpdates(isFoss)` next to `MainViewModel.checkForUpdate`, which returns at once in
+foss builds.
+
+**Why.** Plan Task 6, step 1–2: users must be pointed at our releases, and the F-Droid (foss) build must make no
+request other than to DNS services.
+
+**Verified.** New `UpdateCheckTest` (2 tests): written first, failed (symbols missing), then passed. Mutation: making
+`shouldCheckForUpdates` always `true` failed `foss builds never check for updates`; restored. Gate: 226 tests per flavor,
+lint clean, release builds pass. **Not verified:** the dialog on a phone. (Known, unchanged: any release tag other than
+our version counts as "newer"; fixed later, PROJECT.md §8 step 7.)
+
+**Size.** Not measured for this step (no clean build).
+
+**What to test on your phone**
+1. Normal build, once a release exists on GitHub with a different version: the dialog appears; Download opens
+   github.com/UpperPanda1/dns-hub/releases.
+2. Foss build: no dialog, ever.
+
+---
+
 ## 2026-11-23 — Lint gate with a baseline
 
 **What.** `app/build.gradle.kts` gets a `lint {}` block: every lint warning fails the build (`warningsAsErrors`).

@@ -293,19 +293,18 @@ fun Greeting(
     }
     val latestVersion = remember { mutableStateOf<String?>(null) }
 
-    if (!BuildConfig.IS_FOSS) {
-        LaunchedEffect(Unit) {
-            checkForUpdate { version ->
-                latestVersion.value = version
-            }
+    // checkForUpdate itself refuses in the foss flavor (shouldCheckForUpdates); the dialog only shows a result.
+    LaunchedEffect(Unit) {
+        checkForUpdate { version ->
+            latestVersion.value = version
         }
+    }
 
-        latestVersion.value?.let { version ->
-            UpdateDialog(
-                version = version,
-                onClose = { latestVersion.value = null }
-            )
-        }
+    latestVersion.value?.let { version ->
+        UpdateDialog(
+            version = version,
+            onClose = { latestVersion.value = null }
+        )
     }
 
     LaunchedEffect(capabilities.visibleTabs, capabilities.defaultTab) {

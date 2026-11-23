@@ -153,7 +153,7 @@ fun UpdateDialog(
         ),
         confirmLabel = stringResource(R.string.download),
         onConfirm = {
-            val url = "https://github.com/eyalm2000/adns/releases"
+            val url = org.rafee_m.dnshub.viewmodel.RELEASES_PAGE_URL
             val intent = Intent(Intent.ACTION_VIEW, url.toUri())
             try {
                 context.startActivity(intent)
