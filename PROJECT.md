@@ -3,8 +3,8 @@
 The map of the code: what the app is, how ADNS (our base) is built, where everything lives, how each feature works,
 how to change things, and what we are going to build. Facts carry an evidence label (CLAUDE.md §12 legend). ADNS
 facts were read at tag `v2.1.9` (`76b100a`) on 2026-11-23. File paths are relative to the Kotlin package root
-unless they start with `app/`: `app/src/main/java/com/eyalm/adns/` in ADNS, **`app/src/main/java/org/rafee_m/dnshub/`
-after plan Task 3** (same sub-paths; only the root changes). Line numbers refer to ADNS `v2.1.9` and drift as we edit:
+unless they start with `app/`: **`app/src/main/java/org/rafee_m/dnshub/`** (in ADNS: `com/eyalm/adns/`; same
+sub-paths). Line numbers refer to ADNS `v2.1.9` and drift as we edit:
 search for the named symbol.
 
 ## Contents

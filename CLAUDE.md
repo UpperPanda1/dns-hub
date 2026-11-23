@@ -156,7 +156,7 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
 ## 8. Architecture rules
 
 ADNS's layering [src]; PROJECT.md §2–3 shows where each part lives. Paths below are relative to the Kotlin
-package root (`com/eyalm/adns/` until plan Task 3 renames it to `org/rafee_m/dnshub/`).
+package root `app/src/main/java/org/rafee_m/dnshub/` (ADNS: `com/eyalm/adns/`, renamed 2026-11-23).
 
 - **Layers:** `ui/` (composables only) → `viewmodel/` (state holders) → `data/` (repositories, models, validation,
   Retrofit APIs, Android adapters); `domain/` holds pure rules (`AppCapabilities`, `ApiResult`) with no `android.*`

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "adns"
+rootProject.name = "dns-hub"
 include(":app")

@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-11-23 — Own package and app id: org.rafee_m.dnshub
+
+**What.** The Kotlin package, Gradle `namespace` and `applicationId` change from `com.eyalm.adns` to
+`org.rafee_m.dnshub` (253 files moved: main, test, androidTest, AIDL), with `proguard-rules.pro`, the ADB grant
+command in `strings.xml` and `rootProject.name` (`dns-hub`). Nothing else.
+
+**Why.** Plan Task 3: DNS Hub is a separate app. It now installs **beside** ADNS; nothing carries over from an
+installed ADNS (settings, sign-in).
+
+**Verified.** `grep` finds no `com.eyalm.adns` in `app/` or the Gradle files. Gate after a clean build: tests 224/224
+per flavor (same as before the rename); both release builds pass; instrumented tests compile; lint unchanged (430
+errors, 54 warnings, 1 hint: Task 5). `aapt2 dump badging` on the foss release APK: `package: name='org.rafee_m.dnshub'`.
+
+**Size.** foss 4,145,562 → 4,145,578 bytes (+16); normal 4,149,066 → 4,149,082 (+16).
+
+**What to test on your phone**
+1. Install the debug build next to ADNS: both apps appear and run independently.
+2. Onboarding starts fresh (no ADNS settings carried over).
+
+---
+
 ## 2026-11-23 — Cloud-session set-up and the first build
 
 **What.** `.claude/hooks/session-start.sh` (from the old app, adapted) prepares a cloud session: Android SDK platform

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.eyalm.adns"
+    namespace = "org.rafee_m.dnshub"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -42,7 +42,7 @@ android {
     }
     
     defaultConfig {
-        applicationId = "com.eyalm.adns"
+        applicationId = "org.rafee_m.dnshub"
         minSdk = 27
         targetSdk = 36
         versionCode = 23

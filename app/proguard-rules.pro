@@ -10,22 +10,22 @@
 -keep class com.google.gson.reflect.TypeToken
 -keep class * extends com.google.gson.reflect.TypeToken
 
--keep class com.eyalm.adns.data.models.** { *; }
--keep class com.eyalm.adns.data.nextdns.api.** { *; }
--keep class com.eyalm.adns.data.wifi.WifiSsid { *; }
--keep class com.eyalm.adns.data.wifi.WifiRuleSuspension { *; }
--keep class com.eyalm.adns.data.wifi.WifiSuspensionPhase { *; }
--keep class com.eyalm.adns.data.wifi.StoredWifiRulesSnapshot { *; }
--keep class com.eyalm.adns.data.wifi.WifiRulesConfiguration { *; }
--keep class com.eyalm.adns.data.runtime.RuntimeMonitoringPreferences { *; }
--keep class com.eyalm.adns.data.runtime.RuntimeMonitoringSystemState { *; }
--keep class com.eyalm.adns.data.runtime.RuntimeMonitoringState { *; }
--keep class com.eyalm.adns.data.runtime.RuntimeServicePlan { *; }
--keep class com.eyalm.adns.data.activation.ActivationState { *; }
--keep class com.eyalm.adns.data.activation.ActivationMode { *; }
--keep class com.eyalm.adns.domain.AppCapabilities { *; }
--keep class com.eyalm.adns.domain.AppDestination { *; }
--keep class com.eyalm.adns.domain.MainTab { *; }
+-keep class org.rafee_m.dnshub.data.models.** { *; }
+-keep class org.rafee_m.dnshub.data.nextdns.api.** { *; }
+-keep class org.rafee_m.dnshub.data.wifi.WifiSsid { *; }
+-keep class org.rafee_m.dnshub.data.wifi.WifiRuleSuspension { *; }
+-keep class org.rafee_m.dnshub.data.wifi.WifiSuspensionPhase { *; }
+-keep class org.rafee_m.dnshub.data.wifi.StoredWifiRulesSnapshot { *; }
+-keep class org.rafee_m.dnshub.data.wifi.WifiRulesConfiguration { *; }
+-keep class org.rafee_m.dnshub.data.runtime.RuntimeMonitoringPreferences { *; }
+-keep class org.rafee_m.dnshub.data.runtime.RuntimeMonitoringSystemState { *; }
+-keep class org.rafee_m.dnshub.data.runtime.RuntimeMonitoringState { *; }
+-keep class org.rafee_m.dnshub.data.runtime.RuntimeServicePlan { *; }
+-keep class org.rafee_m.dnshub.data.activation.ActivationState { *; }
+-keep class org.rafee_m.dnshub.data.activation.ActivationMode { *; }
+-keep class org.rafee_m.dnshub.domain.AppCapabilities { *; }
+-keep class org.rafee_m.dnshub.domain.AppDestination { *; }
+-keep class org.rafee_m.dnshub.domain.MainTab { *; }
 
 -keep class rikka.shizuku.** { *; }
 -keep interface rikka.shizuku.** { *; }
