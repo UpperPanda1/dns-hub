@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-11-23 — Remove ADNS-only files
+
+**What.** Deleted files that belong to the ADNS project, not to our app: its release workflow
+(`.github/workflows/release.yml`, which could publish a release on a manual run), its sponsor link
+(`.github/FUNDING.yml`), its release notes (`latest.md`), Android Studio settings (`.idea/`, recreated by Studio),
+its banner and screenshots (top-level `assets/`) and its store texts (`fastlane/`; ours come later).
+
+**Why.** Plan Task 1: DNS Hub is a separate app.
+
+**Verified.** `git status` lists only those paths; `app/src/main/assets/locales/nextdns/en.json` is still there. The
+gate can't run until Task 2.
+
+**Size.** No build yet.
+
+**What to test on your phone**
+1. Nothing: no app change.
+
+---
+
 ## 2026-11-23 — ADNS history as the base; subagent model rule
 
 **What.** `main` was rebuilt (owner's request): ADNS's full history up to `v2.1.9` (`76b100a`, 304 commits, original

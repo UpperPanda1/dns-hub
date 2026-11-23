@@ -1,1 +1,0 @@
-Added localization for Chinese (Simplified).

@@ -1,4 +1,0 @@
-- Added 10 new NextDNS security settings, including unreleased settings
-- Added client information to log details
-- Added Indonesian translation
-- Minor bug fixes and improvements

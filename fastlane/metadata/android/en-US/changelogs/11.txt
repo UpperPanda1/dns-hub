@@ -1,1 +1,0 @@
-Added localization for Portuguese (Brazil), Spanish, Azerbaijani, and Russian.

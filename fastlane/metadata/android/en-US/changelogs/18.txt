@@ -1,2 +1,0 @@
-- Added Japanese, Traditional Chinese, and Turkish localization
-- Other minor fixes and localization updates
