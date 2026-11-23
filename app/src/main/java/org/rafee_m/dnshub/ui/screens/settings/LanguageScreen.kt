@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.settings
 
 import androidx.compose.foundation.layout.Spacer
+import org.rafee_m.dnshub.AppLinks
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
@@ -18,8 +19,6 @@ import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.ExpressiveCardHeader
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.segmentPosition
-
-private const val WEBLATE_PROJECT_URL = "https://hosted.weblate.org/projects/adns/"
 
 @Composable
 fun LanguageScreen(onBack: () -> Unit) {
@@ -48,16 +47,19 @@ fun LanguageScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
             }
         }
-        item {
-            Spacer(Modifier.height(16.dp))
-            ExpressiveCard {
-                ExpressiveCardHeader(
-                    title = stringResource(R.string.help_translate_adns),
-                    description = stringResource(R.string.help_translate_adns_description),
-                )
+        // Shown only once DNS Hub has its own translation project (AppLinks.TRANSLATIONS).
+        AppLinks.TRANSLATIONS?.let { translationsUrl ->
+            item {
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { uriHandler.openUri(WEBLATE_PROJECT_URL) }) {
-                    Text(stringResource(R.string.open_weblate))
+                ExpressiveCard {
+                    ExpressiveCardHeader(
+                        title = stringResource(R.string.help_translate_adns),
+                        description = stringResource(R.string.help_translate_adns_description),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { uriHandler.openUri(translationsUrl) }) {
+                        Text(stringResource(R.string.open_weblate))
+                    }
                 }
             }
         }

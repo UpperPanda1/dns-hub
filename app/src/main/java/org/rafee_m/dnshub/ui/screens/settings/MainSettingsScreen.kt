@@ -291,7 +291,7 @@ fun MainSettingsScreen(
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                     onClick = {
-                        val url = "https://adns.eyalm.dev"
+                        val url = org.rafee_m.dnshub.AppLinks.REPOSITORY
                         val intent = Intent(Intent.ACTION_VIEW, url.toUri())
                         try {
                             context.startActivity(intent)

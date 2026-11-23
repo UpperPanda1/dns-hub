@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-11-23 — Our links instead of ADNS's
+
+**What.** New `AppLinks` holds the app's own web addresses. The Settings app card (was adns.eyalm.dev) and the setup
+guide's "Download" link (was ADNS's GitHub) now open `github.com/UpperPanda1/dns-hub`. The Language screen's "Help
+translate" card is hidden while DNS Hub has no translation project of its own (`AppLinks.TRANSLATIONS = null`); it
+pointed at ADNS's Weblate project.
+
+**Why.** Plan Task 6, step 4: no link may send our users to the ADNS project.
+
+**Verified.** New `AppLinksTest` (2 tests). The instrumented `LanguageScreenTest` now expects the card to be absent
+(compiled, not run: needs a device). `grep` finds no `eyalm`, `adns.eyalm` or `weblate.org` in the Kotlin code. Gate:
+228 tests per flavor, lint clean, release builds pass.
+
+**Size.** Not measured for this step.
+
+**What to test on your phone**
+1. Settings → the app card at the bottom opens github.com/UpperPanda1/dns-hub.
+2. Settings → Language: no "Help translate" card.
+3. NextDNS setup guide → "DNS Hub + Shizuku" → the download link opens our repository.
+
+---
+
 ## 2026-11-23 — The app is called DNS Hub; ADB command names this app
 
 **What.**

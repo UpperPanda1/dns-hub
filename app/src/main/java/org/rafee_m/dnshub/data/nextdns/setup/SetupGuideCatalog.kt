@@ -323,7 +323,7 @@ object SetupGuideCatalogFactory {
             ),
             SetupGuideBlock.ExternalLink(
                 GuideRichText(context.getString(R.string.download_adns)),
-                "https://github.com/eyalm2000/adns"
+                org.rafee_m.dnshub.AppLinks.REPOSITORY
             )
         ),
 
