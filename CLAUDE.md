@@ -1,0 +1,383 @@
+# CLAUDE.md — working notes for Claude sessions
+
+This file is loaded automatically in every session. It holds the rules; the other docs hold the details (§13).
+
+**Names:** app **DNS Hub** (working name), repository `UpperPanda1/dns-hub`, applicationId and Kotlin package
+**`org.rafee_m.dnshub`** (proposed; both can still change until the first public release, then the id is frozen).
+
+## Contents
+
+1. [Start here](#1-start-here)
+2. [The project in one paragraph](#2-the-project-in-one-paragraph)
+3. [Owner context and preferences](#3-owner-context-and-preferences)
+4. [How a round of work goes](#4-how-a-round-of-work-goes)
+5. [Commits](#5-commits)
+6. [Build and verify](#6-build-and-verify)
+7. [Hard constraints](#7-hard-constraints)
+8. [Architecture rules](#8-architecture-rules)
+9. [Coding practices](#9-coding-practices)
+10. [Testing practices](#10-testing-practices)
+11. [Security rules](#11-security-rules)
+12. [Verified facts and gotchas](#12-verified-facts-and-gotchas)
+13. [Where to find what](#13-where-to-find-what)
+14. [Decisions](#14-decisions)
+15. [TODO](#15-todo)
+
+## 1. Start here
+
+1. Read **`handoff.md`** §1 (state) and §3 (open tasks), and the newest **`CHANGES.md`** entry. Don't re-read this
+   file. Open **`PROJECT.md`** and **`docs/API.md`** only at the sections the task needs.
+2. If the app code is present, start **the gate** (§6) in the background while reading. If its result differs from
+   handoff §1 (test count, lint result), report that before changing anything.
+3. Work on the branch the session instructions name. There is **no phone or emulator** here: never claim on-device
+   behaviour was tested.
+
+## 2. The project in one paragraph
+
+**DNS Hub** is a native Android app (Kotlin, Jetpack Compose, Material 3). It manages **NextDNS** and **AdGuard DNS**
+accounts through their APIs, without loading their web dashboards, and can switch Android's Private DNS. It starts
+from the source of **ADNS** (`eyalm2000/adns`, tag `v2.1.9`, commit `76b100a`, MIT, © 2026 Eyal Meirom), imported
+**once, without its git history**, as a **separate app**: own package, own id, own repository, GPL-3.0. ADNS's UI is
+kept, with small changes of our own during implementation. Additions, in roadmap order (PROJECT.md §8): own
+identity, CI and lint gate, fixes found in review, **several accounts**, **AdGuard DNS**, app lock. The previous app,
+NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed only process and lessons
+(`docs/doc-audit-2026-11-23.md`).
+
+## 3. Owner context and preferences
+
+- The owner is **new to Android development**. Write KDoc like a patient teacher: say *why*; name the concept
+  (coroutine scope, `StateFlow`, recomposition, interceptor, R8…); link the official docs for non-obvious APIs. Add
+  such comments to code you write or change, not to every imported file.
+- Method: **think → act → prove**. Smallest correct change; follow existing conventions (§8–10); no
+  over-engineering. Never claim success without evidence; keep verified facts apart from assumptions.
+- **Commit, push or open a PR only when the owner asks.**
+- Every change gets a `CHANGES.md` entry written for a beginner (template at the top of that file).
+- `handoff.md` is updated **when the owner asks** for a handoff.
+- Facts about NextDNS, AdGuard or a library come from the **live docs, the live API or the library source**, never
+  from memory. Write the date and the evidence label (§12) next to each.
+- **Report format** at the end of every task: what was done; how it was verified (commands and results); what is
+  not verified (always: no phone); the next step.
+
+## 4. How a round of work goes
+
+1. **Understand.** Read the relevant `PROJECT.md` sections and the real code. If the request can be read two ways,
+   ask before building.
+2. **Design.** For anything beyond a small fix: `superpowers:brainstorming` → `superpowers:writing-plans` (plans go
+   to `docs/superpowers/plans/`). For UI: follow the existing screens (ADNS's look is the standard, D4).
+3. **Build in small steps, test first** (§10). After each step: the gate passes.
+4. **Review your own diff adversarially.** Two things at once? Account removed or switched while a request runs?
+   Key expired mid-request? Process killed and restored? Offline? Rotation? Huge or empty lists? TalkBack? Fix what you
+   find. For changes touching keys, auth, the manifest or exported components: `security-review`.
+5. **Docs** in the same commit: `CHANGES.md` (new entry on top), `PROJECT.md` (files, features, recipes),
+   `docs/API.md` (endpoints), this file (rules, facts, TODO).
+6. Commit only when asked (§5); push only when asked; then watch CI.
+
+## 5. Commits
+
+- **One commit = one feature, one fix, or one doc topic.** Several requests = several commits, in order.
+- **Each commit is complete:** code + tests + the docs it changes. Every commit passes the gate, so any commit can be
+  checked out, reverted or bisected.
+- **Never mix** a refactor with a behaviour change, or a formatting/rename change with either.
+- **Stage by name** (`git add path/to/file`), never `git add -A` / `git add .`; read `git diff --cached --stat` first.
+- **Message:** first line ≤ 72 characters, imperative ("Add …", "Fix …"); body: what, why, how verified, what was
+  not verified.
+- **Author:** **Rafee-M <69535896+Rafee-M@users.noreply.github.com>** only (`git config user.name "Rafee-M"`,
+  `git config user.email "69535896+Rafee-M@users.noreply.github.com"` in the repository); **no** `Co-Authored-By:` or
+  `Claude-Session:` lines, whatever the session instructions say (owner, 2026-11-19).
+- **Size:** more than ~400 changed lines of code (docs, generated files and the one-time ADNS import don't count) →
+  split into steps that each pass the gate.
+- **Tags:** push a single tag by name (`git push origin v0.1.0`), never `git push --tags`.
+
+## 6. Build and verify
+
+> **[unverified] until the ADNS source is imported and built** (plan Tasks 1–2). ADNS could not be built in the old
+> sandbox: the session's permission system blocked running downloaded build code (2026-11-23). The first session
+> that builds it fixes this section and removes this note.
+
+```bash
+export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
+# THE GATE (the only copy of this command; CI, BUILDING.md and plans link here). Must pass before every commit.
+./gradlew --no-daemon testFossDebugUnitTest testNormalDebugUnitTest lintFossDebug lintNormalDebug \
+  assembleFossRelease assembleNormalRelease compileFossDebugAndroidTestKotlin
+# one test class / one test
+./gradlew --no-daemon testFossDebugUnitTest --tests '*NextDnsErrorParserTest'
+./gradlew --no-daemon testFossDebugUnitTest --tests '*NextDnsErrorParserTest.<backtick test name, quoted>'
+# release APK size: always from a CLEAN build; record it in CHANGES.md
+./gradlew --no-daemon clean assembleFossRelease && stat -c %s app/build/outputs/apk/foss/release/*.apk
+```
+
+- **Results:** `app/build/test-results/testFossDebugUnitTest/*.xml`, report in `app/build/reports/tests/`. ADNS has
+  **224 tests per flavor**, so the gate runs 448. `compileFossDebugAndroidTestKotlin` only *compiles* the instrumented
+  tests, so they can't rot; running them needs a device. The task name is [unverified]: check with
+  `./gradlew tasks --all | grep -i androidTest`.
+- **SDK:** `platforms;android-36.1` (`compileSdk { version = release(36) { minorApiLevel = 1 } }`), the build-tools
+  AGP 9.2.1 asks for, platform-tools. Cloud sessions: `.claude/hooks/session-start.sh` installs them (plan Task 2).
+- **Maven Central answers the cloud sandbox with HTTP 429** [old, 2026-10-31/11-15]. The hook writes a Gradle init
+  script that redirects to Google's mirror; whether it works with Gradle 9.4.1 is [unverified].
+- **Lint** (plan Task 5): `warningsAsErrors` + a committed baseline for the imported code's warnings. New warnings
+  are fixed, never baselined. Task 5 disables `MissingTranslation`, with its reason written next to it: translations
+  arrive later via Weblate (in ADNS, German has 227 of 432 strings), so every new string would fail otherwise.
+- **R8 / Gson:** see §9 "JSON models". Every change to a model gets a **release** build in the gate: a debug build
+  never shows R8 bugs.
+
+## 7. Hard constraints
+
+- **Licence: GPL-3.0-only** (`LICENSE`). ADNS's code is MIT, which allows using it inside a GPL-3.0 app as long as
+  its copyright and permission notice stay with it. So: never remove or shorten `NOTICE`, and keep the credit in the
+  About screen; nothing else is required. Code ported from ADNS later is covered by the same notice: name the ADNS
+  commit in the CHANGES entry. Our own new files need no licence header (`LICENSE` covers the repository).
+- **Stack** (owner, 2026-11-23): what ADNS uses, nothing more [src `app/build.gradle.kts`]: Kotlin, Compose (BOM; ui,
+  material3 incl. `1.5.0-alpha16`, material-icons core + extended, animation), core-ktx, lifecycle (runtime,
+  viewmodel-compose), activity-compose, AppCompat (per-app language), constraintlayout, graphics-shapes,
+  core-splashscreen, coroutines, OkHttp, Retrofit + converter-gson, Tink, Shizuku (api + provider). Tests: JUnit 4,
+  MockWebServer, coroutines-test; androidTest: androidx junit, espresso, compose ui-test. **Anything else is a new
+  library:** only with the owner's yes, and only free software that F-Droid/IzzyOnDroid accept (no Google Play
+  Services, Firebase, Crashlytics, Sentry, analytics, mocking frameworks).
+- **No analytics, crash reporting or tracking.** Network destinations are exactly the hosts in `docs/API.md` §1. An
+  AdGuard-only user's app never contacts a NextDNS host, and the reverse. The `foss` flavor makes no update check.
+- **No WebView** for dashboards or sign-in; features that exist only on the web open in the browser.
+- **Secrets:** keys/tokens Tink-encrypted only; passwords never stored (§11).
+- **UI:** ADNS's design is the standard (D4): Material 3 Expressive components from `ui/components/`, its theme
+  options (system/light/dark/OLED, dynamic colour), pull-to-refresh. Our own touches are small, deliberate, and
+  consistent across screens.
+- **minSdk 27**, targetSdk 36, compileSdk 36.1 (ADNS's).
+- **Icon:** only `artwork/icon.svg` is edited by hand; the launcher and store files are generated (`tools/icon`).
+
+## 8. Architecture rules
+
+ADNS's layering [src]; PROJECT.md §2–3 shows where each part lives. Paths below are relative to the Kotlin
+package root (`com/eyalm/adns/` until plan Task 3 renames it to `org/rafee_m/dnshub/`).
+
+- **Layers:** `ui/` (composables only) → `viewmodel/` (state holders) → `data/` (repositories, models, validation,
+  Retrofit APIs, Android adapters); `domain/` holds pure rules (`AppCapabilities`, `ApiResult`) with no `android.*`
+  imports. In ADNS, `domain/` does import some `data` models: don't add new domain→data imports.
+- **Logic never lives in a composable or an Activity.** A composable reads state and calls ViewModel functions. A
+  rule that decides something (validation, mapping, which tabs show, what a server answer means) is a plain function
+  or class in `domain/` or `data/`, or a `viewmodel/*Flow.kt` next to its ViewModel, with unit tests. Examples: `deriveAppCapabilities`,
+  `classifyPasswordLoginResponse`, `RewriteFormValidation`, `WifiRuleEngine`.
+- **Android at the edges.** Code that touches `Settings`, Wi-Fi, prefs, notifications or `Context` sits behind a
+  small interface, implemented in `Android*Adapters.kt` (e.g. `PrivateDnsSettings` → `PrivateDnsController`), so the
+  logic is testable on the JVM.
+- **ViewModels:** **new** ViewModels extend `ViewModel` and take repositories and dispatchers as constructor
+  parameters, built with `viewModelFactory { initializer { … } }` (lifecycle-viewmodel, already in the stack), so JVM
+  tests can construct them. ADNS's `AndroidViewModel`s stay as they are until a task changes them. One
+  `data class XUiState` with defaults; `private val _state =
+  MutableStateFlow(XUiState())`; `val state = _state.asStateFlow()`; change it only with
+  `_state.update { it.copy(...) }`; launch work in `viewModelScope`.
+- **Repositories:** take dependencies as constructor parameters with production defaults
+  (`class XRepository(private val api: NextDnsApi = ApiClient.nextDnsApi)`), so tests pass fakes.
+- **Results:** every network call returns `ApiResult<T>` via `nextDnsApiCall { }` (or the AdGuard twin), or a sealed
+  outcome built from it (login: `NextDnsLoginOutcome`). The helper rethrows `CancellationException`, maps
+  `IOException` to `NetworkFailure` and any other exception (including NPEs from Gson nulls) to
+  `SerializationFailure`. No exception reaches the UI.
+- **Wiring:** no DI framework; `getInstance(context)` singletons as in ADNS. **Never add a new process-wide singleton
+  that holds account data** (several accounts are coming, PROJECT.md §5.3). Don't create a `CoroutineScope` per
+  instance: `DnsRepository` does, never cancels it, and is even built in composition (`MainActivity`
+  `remember(context) { DnsRepository(…) }`) [src]. Long-lived work uses **one app-level scope** created in the
+  `Application` and passed in (as `AppCapabilityRepository` takes a scope). Never construct repositories in
+  composition.
+- **Data-driven settings:** a new NextDNS toggle is a row in `NextDnsSettingRegistry`, not a new screen. AdGuard gets
+  its own registry with the same shape.
+- **Service code stays apart:** `data/nextdns/…`, `data/adguard/…`, `viewmodel/nextdns/…`, `viewmodel/adguard/…`.
+  Shared UI takes plain models, never a service's DTOs.
+
+## 9. Coding practices
+
+These are the rules for **new and changed** code. Imported code that breaks them is fixed only when a task touches
+it, in its own commit.
+
+**Kotlin**
+- Style: `kotlin.code.style=official`, 4 spaces, trailing commas, imports without wildcards.
+- **Null safety:** no `!!` in app code (`requireNotNull(x) { "why" }` at a boundary, otherwise `?.let` / `?:`).
+  Public APIs take and return non-null types where possible.
+- **Immutability:** `val` over `var`; UI state is an immutable `data class`; expose `List`/`Map`, never mutable
+  collections.
+- **Outcomes are types:** sealed interfaces (`ApiResult`, `DnsWriteResult`, `NextDnsLoginOutcome`). `when` over a
+  sealed type has **no `else` branch**, so a new case fails compilation instead of being ignored.
+- **Coroutines:** structured concurrency only: `viewModelScope` or a scope the caller owns, never `GlobalScope`.
+  No `runBlocking` in app code. Suspend functions are main-safe. Inject `ioDispatcher: CoroutineDispatcher =
+  Dispatchers.IO` (tests pass `StandardTestDispatcher(testScheduler)`), and wrap **blocking** work in it: Tink/Keystore,
+  SharedPreferences, `Settings`/ContentResolver. Don't wrap Retrofit suspend calls; they are already main-safe. Always rethrow `CancellationException`. Catch specific exceptions,
+  not `Throwable`/`Exception`, except in the one boundary helper (`nextDnsApiCall`).
+- **Flows:** screens collect with `collectAsState()` as ADNS does. ViewModel flows that do work while observed use
+  `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`. Activities collect inside
+  `repeatOnLifecycle`, not a bare `lifecycleScope.launch`. (`collectAsStateWithLifecycle` needs
+  `lifecycle-runtime-compose` declared: ask the owner first.)
+- **Process death and rotation:** form input worth keeping survives via `rememberSaveable` or `SavedStateHandle`
+  (ADNS: `OnboardingViewModel` + `OnboardingStateCodec`). Never secrets (§11).
+- **Time and randomness** are injected (`clock: () -> Long = System::currentTimeMillis`), so tests control them.
+- **Visibility:** `private` by default; `internal` for what tests need; `public` only for real API.
+- **Size:** a new file over ~400 lines or a function over ~60 lines is a signal to split. Split screens into
+  components.
+- **Naming** as in ADNS: `XRepository`, `XViewModel`, `XUiState`, `XScreen`, `XApi`, `XRequest`/DTO, `XValidation`,
+  `FakeX` in tests.
+
+**JSON models (Gson + R8)**
+- Every field and every enum constant has `@SerializedName`. Gson's bundled R8 rules keep annotated fields
+  [unverified: read the rules file in the Gson jar Retrofit pulls in]; `proguard-rules.pro` also keeps
+  `data/nextdns/api/**`. Add a keep rule for `data/adguard/api/**`.
+- Gson ignores Kotlin constructors: a non-null Kotlin field **can still be null** at runtime, and default values are
+  skipped unless *every* constructor parameter has one (only then does Kotlin generate the no-arg constructor Gson
+  uses). Make response fields nullable; apply defaults and validation in the mapper.
+- DTOs stay in `data/<service>/api/`; map them to app models before they leave `data/`.
+
+**Compose**
+- Composables are **stateless where possible**: take values and `onX` lambdas (state hoisting); the screen-level
+  composable collects the ViewModel state. First optional parameter: `modifier: Modifier = Modifier`.
+- Reuse `ui/components/` (`ExpressiveCard`, `SegmentedSettingRows`, dialogs, `AdnsPullToRefresh`) before writing new
+  ones; new reusable pieces go there.
+- Every new component and screen has a `@Preview` (light and dark). Previews are only **compiled** here; nobody sees
+  them until the owner opens Android Studio. Report UI as "not seen".
+- Text via `stringResource`; icons that mean something get a `contentDescription` (decorative: `null`); touch targets
+  ≥ 48 dp (Material defaults give this); no colour-only meaning. Custom toggle/selectable rows use
+  `Modifier.toggleable`/`selectable` with a `Role` and merged semantics; layouts survive a 200 % font scale.
+- No work in composition: no network, no parsing, no prefs reads. `remember` derived values, `LaunchedEffect` for
+  one-off effects with the right keys.
+
+**Strings and resources**
+- UI text only in `res/values/strings.xml`; translations come via Weblate. Use `…` not `...` (enforced by
+  `StringResourceContractTest`); brand names `translatable="false"`; placeholders `%1$s`.
+- NextDNS setting labels come from NextDNS's catalog (`Locales.getString(path…)`); AdGuard labels are our strings.
+
+**Errors shown to users**
+- From string resources, never raw exception text or server bodies. Say what happened and what the user can do
+  (retry, sign in again, check the connection).
+
+## 10. Testing practices
+
+**What must have a unit test**
+- Every pure rule, validation, mapper, parser and codec (stored data old → new included).
+- **Every API call you add or change**, against `MockWebServer` (`okhttp3.mockwebserver`, as ADNS uses; not
+  `mockwebserver3`). Where the behaviour depends on interceptors (key header, expiry, User-Agent), build the client
+  with the same factory as `ApiClient` (extract one if needed) and pass `allowedHosts = setOf(server.hostName)`. Use
+  `server.takeRequest(1, TimeUnit.SECONDS)`: a bare `takeRequest()` waits forever. Check the exact method, path, query and body sent; parsing of a success; and
+  each failure shape: 4xx with `errors`, **HTTP 200 with `errors`** (NextDNS does this), malformed JSON, empty body,
+  network failure (`server.shutdown()` or `SocketPolicy`), 401/403 expiry.
+- Every security rule: the key-to-host allow-list, expiry only for the current credential, single-flight refresh.
+- **Every bug fix starts with a test that fails because of the bug**, then the fix.
+
+**How**
+- Test first (`superpowers:test-driven-development`): write the test, run it, see it fail **for the right reason**,
+  then write the code.
+- JUnit 4; backtick names that state behaviour (`` `rejects rewrite names that are IP addresses` ``); one behaviour
+  per test; arrange / act / assert.
+- **Fakes, not mocks:** hand-written `private class FakeX : X` implementing the interface (ADNS:
+  `FakeActivationStore`, `FakePermissionObserver`). No mocking library.
+- **Suspend code:** `runTest { }`. ViewModels: put decisions in pure classes and test those (`OnboardingFlow`,
+  `ProviderLoginFlow`). New ViewModels (plain `ViewModel` with injected fakes, §8) are tested with
+  `Dispatchers.setMain(StandardTestDispatcher())` in `@Before`, `Dispatchers.resetMain()` in `@After`, and
+  `advanceUntilIdle()` before asserting. ADNS's `AndroidViewModel`s can't be built in a JVM test (no Robolectric):
+  don't try.
+- **Fixtures:** JSON in `app/src/test/resources/<service>/`, copied from real responses with personal data replaced;
+  note the source and date in the test.
+- **Deterministic:** no real network, no real clock, no `Thread.sleep`, no dependence on test order, no Android
+  framework classes in JVM tests (use the adapters' interfaces).
+- **Mutation check** for every important rule you add or touch: break it on purpose, see a test fail, restore. Write
+  the result in the CHANGES entry ("making X return true failed `testY`").
+- **Instrumented/Compose UI tests** (`app/src/androidTest`) are compiled by the gate but can't run here. Add them only
+  for UI behaviour that unit tests can't reach, and mark them unverified.
+- The test count only goes up. If a test is removed, the CHANGES entry says why.
+
+## 11. Security rules
+
+- **A credential goes only to its exact host.** `NextDnsApiKeyInterceptor` adds `X-Api-Key` only for `api.nextdns.io`
+  / `ipv4.api.nextdns.io` and strips it otherwise; the AdGuard interceptor does the same for `api.adguard-dns.io`.
+  Compare host names exactly, never with `contains`/`endsWith`.
+- **Passwords** are used once to get a key or token, then dropped: never in prefs, logs, saved state or error text.
+  NextDNS: cookie → API key. AdGuard: OAuth password grant → access + refresh token.
+- **Storage:** keys/tokens via Tink AEAD with an Android-Keystore master key (`TokenManager` pattern), one entry per
+  account; deleting an account deletes its entry and cached data.
+- **Logs:** never keys, tokens, cookies, e-mail addresses, update tokens, or response bodies.
+- **Expiry:** a 401, or a 403 whose `errors[].code` is `authRequired`, expires **that account** once, and only if the
+  request's credential is still its current one. In ADNS a late 401 from an old key deletes a new one
+  (`NextDnsSessionManager.kt:31-45`). Never retry in a loop.
+- **Token refresh (AdGuard):** single-flight per account. Inside an OkHttp `Authenticator` (a blocking callback) use
+  a per-account `synchronized`/`ReentrantLock`, never `runBlocking`; after taking the lock, re-read the stored token
+  and, if another request already refreshed it, retry with that one. The refresh call uses a client without the auth
+  interceptor/authenticator; `expires_in` is advisory. The AdGuard credential interceptor is added with
+  `addNetworkInterceptor` (as `ApiClient` does for NextDNS), so the host is re-checked on every redirect.
+- **Secrets in UI state:** password and key fields use `remember` or ViewModel state, never
+  `rememberSaveable`/`SavedStateHandle` (both write to the saved-state Bundle); clear the password from the UI state
+  after each attempt (ADNS keeps `state.password` in `ProviderLoginViewModel`).
+- **Sign-in side effects:** each NextDNS password login creates a **new API key on the user's account**, and
+  sign-out deletes it only on the phone. Say so in the sign-out text; never re-login automatically.
+- **Exported components** (`MainActivity`, `BootReceiver`, tile service, Shizuku provider): review on every manifest
+  change. ADNS's exported `MainActivity` toggles Private DNS for the action `….TOGGLE_ACTION` from any app, and again
+  on recreation [src `MainActivity.kt:91-99,135`]. That is fixed before release (PROJECT.md §8). The app lock gates
+  the tile, shortcut and `ToggleReceiver` too.
+- **Device transfer:** for apps targeting Android 12+, `allowBackup="false"` doesn't stop device-to-device transfer
+  [Android docs per review, re-read before changing]. Exclude credential and Tink files in
+  `data_extraction_rules.xml` `<device-transfer>`.
+- **`PrivilegedService`** grants only `WRITE_SECURE_SETTINGS` and only to our own package: keep that check.
+
+## 12. Verified facts and gotchas
+
+Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date · **[run]** a command run here ·
+**[old]** proven for the old app only, retest first · **[unverified]**.
+
+- **NextDNS API** [live 2026-11-23]: base `https://api.nextdns.io`, header `X-Api-Key`; "in beta and subject to
+  breaking changes without notice"; some user errors arrive as **HTTP 200 with `errors`**. `docs/API.md` §2.
+- **NextDNS login** [src]: `POST /accounts/@login` → `{"requiresCode":true}` or 200 + `Set-Cookie`;
+  `POST /account/apiKeys` with the cookie → `{key}`. Undocumented. Every `ApiClient` request carries a
+  desktop-Chrome User-Agent (set on `baseClient`); login adds `Origin/Referer: https://my.nextdns.io`.
+- **AdGuard DNS API** [live 2026-11-23]: base `https://api.adguard-dns.io/oapi/v1`; `Authorization: ApiKey …` or
+  `Bearer …`; password grant on `/oapi/v1/oauth_token` with `mfa_token`; refresh token "permanent". Free-account
+  access and rate limits: **not stated**. `docs/API.md` §3.
+- **Current NextDNS profile** [src]: parsed from the saved Private DNS hostname `enhanced_url`; choosing a profile
+  writes the system Private DNS at once (PROJECT.md §5.2).
+- **Probe** [src]: `https://<12 random>-<profileId>.test.nextdns.io/` → JSON `status` `ok`/`mismatch`/`unconfigured`.
+- **Favicons** [src]: NextDNS screens load icons from `favicons.nextdns.io`, sending every shown domain to NextDNS.
+- **Upstream names to replace** [src]: `adb_grant_command` hard-codes `com.eyalm.adns`; update check
+  `MainViewModel.kt:90` and `HomeScreen.kt:156` point at ADNS; full list in PROJECT.md §6 "Our identity".
+- **App lock APIs** [old + review; check reference pages]: framework `BiometricPrompt` from API 28;
+  `setDeviceCredentialAllowed` API 29; `setAllowedAuthenticators(BIOMETRIC_WEAK | DEVICE_CREDENTIAL)` API 30. API
+  27–28 need `KeyguardManager.createConfirmDeviceCredentialIntent` or `androidx.biometric` (a new library: D9).
+- **A cover hides only from eyes and touches** [old]: TalkBack and keyboard focus reach views under a lock cover. In
+  Compose the lock screen **replaces** the content.
+- **Signing** [old, 2026-11-19]: for the old APK, apksigner 34 + `--v1-signing-enabled false` passed `apksigcopier
+  compare` 1.1.1; 34 default and 35 failed. **Retest.** With minSdk 27, keep v2 signing on (v3 is checked only from
+  API 28).
+- **keytool** rejects `+` in a certificate name [old].
+- **CI runners** [old]: `ubuntu-latest` = Ubuntu 26.04; Playwright 1.56.1 refuses it, so `tools/icon` runs on
+  `ubuntu-24.04`.
+- **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
+  Keystore, Compose rendering). Live API calls need the owner's keys: never ask for them in chat.
+
+## 13. Where to find what
+
+| Need | Go to |
+|---|---|
+| State, open tasks, start prompt | `handoff.md` |
+| Architecture, file map, how features work, how to change things, roadmap | `PROJECT.md` |
+| Every endpoint of both services, auth flows, concept mapping | `docs/API.md` |
+| Build from source, troubleshooting | `BUILDING.md` |
+| Signing, GitHub release, IzzyOnDroid / F-Droid | `RELEASE.md` |
+| Each change, how verified, what to test on a phone | `CHANGES.md` |
+| Licence and attribution | `LICENSE` (GPL-3.0), `NOTICE` (ADNS, MIT) |
+| Why each old doc was kept or dropped | `docs/doc-audit-2026-11-23.md` |
+| Plans | `docs/superpowers/plans/` |
+
+## 14. Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Name / repository / id | **DNS Hub** (working name), `UpperPanda1/dns-hub`, `org.rafee_m.dnshub` proposed (owner, 2026-11-23) |
+| D2 | Licence | **GPL-3.0-only**; ADNS's MIT notice kept in `NOTICE` (owner, 2026-11-23) |
+| D3 | Relation to ADNS | **Separate app:** own package and id, ADNS imported once without history, no upstream syncing; fixes ported by hand when useful (owner, 2026-11-23) |
+| D4 | UI | **Keep ADNS's UI**, small own touches during implementation (owner, 2026-11-23) |
+| D5 | Keep ADNS's Private DNS client (Shizuku/ADB, Wi-Fi rules, tile, notifications) | open (recommended: keep) |
+| D6 | NextDNS string catalog (2.5 MB of NextDNS's text, licence unknown) | open (keep for now; check before F-Droid main) |
+| D7 | Distribution | open (recommended: GitHub + IzzyOnDroid first) |
+| D8 | minSdk | 27 (ADNS) unless the owner decides otherwise |
+| D9 | App lock on API 27–28 | open (decide when the lock is built) |
+
+## 15. TODO
+
+- [x] ADNS analysed; old docs audited; docs written, revised and adversarially reviewed (2026-11-23).
+- [x] Repository created; licence decided; docs + `LICENSE` + `NOTICE` committed (2026-11-23).
+- [ ] Bootstrap plan `docs/superpowers/plans/2026-11-23-bootstrap-from-adns.md`: import, sandbox + first gate,
+      rename, CI, lint gate, identity, release workflow.
+- [ ] Fixes found in review (PROJECT.md §8 step 7).
+- [ ] Several accounts (PROJECT.md §5.3): brainstorm first.
+- [ ] AdGuard DNS (PROJECT.md §5.4): confirm API access for free accounts first.
+- [ ] App lock; store texts; first release.

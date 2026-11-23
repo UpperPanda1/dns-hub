@@ -1,0 +1,41 @@
+DNS Hub
+Copyright (C) 2026 Rafee-M
+
+DNS Hub is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 as published by the Free Software Foundation (see LICENSE). It is distributed WITHOUT ANY
+WARRANTY; see LICENSE for details.
+
+-------------------------------------------------------------------------------------------------------------------
+Third-party code
+-------------------------------------------------------------------------------------------------------------------
+
+DNS Hub is based on ADNS by Eyal Meirom (https://github.com/eyalm2000/adns), version 2.1.9 (commit 76b100a),
+which is licensed under the MIT License reproduced below. Code taken from ADNS remains available under the MIT
+License; the combined work, including all changes and additions, is distributed under GPL-3.0.
+
+    MIT License
+
+    Copyright (c) 2026 Eyal Meirom
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The text catalogs in app/src/main/assets/locales/nextdns/ (once imported) are NextDNS's own dashboard strings, as
+bundled by ADNS. They are not covered by either licence above; their terms are not known.
+
+NextDNS and AdGuard are trademarks of their respective owners. DNS Hub is not affiliated with either.
