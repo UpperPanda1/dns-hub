@@ -19,6 +19,48 @@ Template:
 
 ---
 
+## 2026-11-26 — Docs: AdGuard DNS API researched, integration plan
+
+**What.**
+- `docs/API.md` §3–§5 rewritten from AdGuard's live sources: all 48 operations of the OpenAPI spec v1.17.4 with
+  request, response, access level and whether DNS Hub will use them; every data shape the app reads or writes; the
+  three pagination styles; time windows; deprecations (v1 lists removed January 2027); sign-in and token rules;
+  what exists only on the website; the changelog v1.0 → v1.17.4; a larger NextDNS ↔ AdGuard concept table; the
+  open questions that need a real account.
+- New plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`: today's layout and every place the app is
+  tied to NextDNS (with file:line); the target UI (context chip, account sheet, Home "Connected" card, regrouped
+  Settings, service shapes, usage bars); the architecture (accounts, credentials, one HTTP client with account tags,
+  AdGuard API layer, plain dashboard models, new capability rules, Private DNS link); each AdGuard feature screen by
+  screen (requests, display, edits, validation); avenues not in the request; acceptance criteria AG-1…AG-20;
+  Slices 0–12; risks; verification gaps; open decisions D10–D14.
+- `PROJECT.md` §5.4/§8/§10, `CLAUDE.md` §9 (new "AdGuard code" rules), §12, §13, §14 (D10–D14), §15, `handoff.md`
+  §1–§4, and the roadmap plan's Phase 4 now point at the new plan.
+
+**Why.** Owner asked for a complete AdGuard DNS plan, cohesive with NextDNS, with the app made less NextDNS-bound,
+and docs that future sessions can work from.
+
+**Verified.**
+- Sources read 2026-11-26: the overview page; the OpenAPI file (the two published copies are byte-identical); the
+  changelog file the changelog page loads (`https://adguard-dns.io/api/CHANGELOG.md`); AdGuard's Android setup guide
+  in their knowledge-base repository. The spec was dumped by a script (48 operations, 104 schemas) and every
+  table row checked against the dump.
+- Unauthenticated probes of `api.adguard-dns.io` (no account, fake e-mail on the `.invalid` domain): 401 bodies,
+  400 `ErrorResponse`, password grant without `client_id`, `revoke_token` answer (recorded as [probe]).
+- Library facts read from the jars in the Gradle cache: material3 1.5.0-alpha16 has `MaterialShapes`
+  (`Cookie9Sided`, `Clover4Leaf`) and `LinearWavyProgressIndicator`; Retrofit 3.0.0 has `@Tag`; Compose
+  `ui-graphics` has `PathParser`.
+- The gate ran on the unchanged code at the start of the session: green, 228 tests per flavor, lint clean.
+- Every `file.md §N` reference and relative link in the changed docs resolves (script check).
+- **Not verified:** anything that needs a real AdGuard account (marked [verify] in `docs/API.md` §5); no app code
+  changed, so nothing on a phone.
+
+**Size.** No app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
 ## 2026-11-23 — Docs: bootstrap results, owner decisions, next-steps plan
 
 **What.**

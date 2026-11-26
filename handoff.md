@@ -2,14 +2,14 @@
 
 Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
-## 1. State right now (2026-11-23)
+## 1. State right now (2026-11-26)
 
 | | |
 |---|---|
 | App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); AdGuard DNS and several accounts planned. Kotlin/Compose, GPL-3.0 |
 | Repository | `UpperPanda1/dns-hub`, branch `main`: ADNS `v2.1.9` history (304 commits) + our commits on top |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
-| Gate | **green** [run 2026-11-23]: 228 tests per flavor (224 ADNS + 4 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile. First run in a fresh sandbox ~9 min |
+| Gate | **green** [run 2026-11-26, 6 min 51 s]: 228 tests per flavor (224 ADNS + 4 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile. First run in a fresh sandbox ~7–9 min |
 | Release APKs | 4,113,688 bytes each (unsigned, foss and normal) |
 | Reproducible | yes: two fresh clones → identical APKs (commit `1e90e86`) |
 | Parity with ADNS | unchanged import = ADNS's official v2.1.9 APK in all 436 app files |
@@ -26,7 +26,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `docs/API.md` | every endpoint of both services; auth flows; concept mapping; open API questions | an endpoint is added or a fact re-read |
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
-| `docs/superpowers/plans/` | **current: `2026-11-23-roadmap-after-bootstrap.md`**; done: `2026-11-23-bootstrap-from-adns.md` | while a plan runs |
+| `docs/superpowers/plans/` | **current: `2026-11-23-roadmap-after-bootstrap.md`** (phases) and **`2026-11-26-adguard-dns-integration.md`** (Phase 4 in detail, with the account foundation of Phase 3); done: `2026-11-23-bootstrap-from-adns.md` | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
@@ -35,10 +35,17 @@ Plan: `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`.
 
 1. **Phase 1, release readiness:** first CI run on GitHub (after a push); release dry run (test key, then real key);
    owner: release key + secrets, D6 (NextDNS string catalog), final name, screenshots; tag `v0.1.0`; F-Droid recipe.
-2. **Phase 2, fixes found in review** (ready to execute): shortcut toggle (2.1), expiry race (2.2), device transfer
-   (2.3), update-check robustness (2.4).
-3. **Phases 3–5:** several accounts, AdGuard DNS, app lock: each starts with brainstorming and its own plan.
-4. **Owner decisions** when they come up: D5, D6, D9 (CLAUDE.md §14).
+2. **Phase 2, fixes found in review** (on hold, owner 2026-11-26): shortcut toggle (2.1), expiry race (2.2), device
+   transfer (2.3), update-check robustness (2.4). Checked against the code on 2026-11-26: all four are real; 2.3 is
+   worse than written (after a transfer Tink's `AndroidKeysetManager.build()` throws, so `saveApiKey` would crash
+   every sign-in; read in the Tink 1.22.0 bytecode); 2.4's "`JSONArray(null)`" can't happen (OkHttp 5.4.0
+   `Response.body` is `@NotNull`), but an empty `tag_name` crashes and the "dismissed" flag isn't per version. Owner
+   questions still open: per-version dismissal (2.4), self-recovering `TokenManager` (2.3), order.
+3. **Phase 4, AdGuard DNS + service-neutral app:** plan `2026-11-26-adguard-dns-integration.md`. Waits for the owner's
+   decisions **D10–D14** and a **test API key** (secure form only) for Slice 0. Slices 1–2 (API layer, auth) don't
+   depend on the decisions.
+4. **Phases 3 and 5:** several accounts (with D10 = A it is the AdGuard plan's Slice 3), app lock.
+5. **Owner decisions** when they come up: D5, D6, D9, D10–D14 (CLAUDE.md §14).
 
 ## 4. Prompt for a new session
 
@@ -83,9 +90,13 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: Roadmap plan Phase 2 (Tasks 2.1–2.4): the four fixes found in review.
-Acceptance: four commits, one per task, each with failing-first tests, a mutation check and a CHANGES entry; the gate
-  passes after each; the fact checks in Tasks 2.1 and 2.3 recorded with links in CLAUDE.md §12.
-Out of scope: several accounts, AdGuard, UI changes beyond what the fixes need.
-Notes: commit, but don't push until I say so.
+Goal: AdGuard plan (docs/superpowers/plans/2026-11-26-adguard-dns-integration.md) Slice 0 and Slice 1.
+Acceptance: Slice 0: every [verify] row of docs/API.md §5 (item 1) answered or marked still open, scrubbed fixtures in
+  app/src/test/resources/adguard/; Slice 1: its commits, tests first against MockWebServer, AG-5 and AG-6 covered,
+  gate green after each commit.
+Out of scope: UI, accounts (Slice 3), writes to my AdGuard account beyond the throwaway test server.
+Notes: decisions D10–D14: <answers>. Ask for the test API key with the secure credential form, never in chat.
+  Commit, but don't push until I say so.
 ```
+
+The Phase 2 fixes (on hold) use the same box with Goal "Roadmap plan Phase 2 (Tasks 2.1–2.4)".
