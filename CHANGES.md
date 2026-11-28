@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-11-28 — Docs: AdGuard write tests, owner decisions D15/D16
+
+**What.**
+- Write tests on a **throwaway server** (owner's yes; created, tested, deleted; the Default server was only read):
+  settings PUT is partial; the official `filter_list` and `rules` are **replaced** by what is sent (one entry removed
+  the AdGuard DNS filter on the test server); private per-item writes work, and `web_service_groups` answers 500 yet
+  applies; touching schedule periods → 400 "Periods must not overlap"; foreign `X-Account-Id` → 403 on both APIs;
+  `revoke_token` (query form) ends exactly one token pair. Recorded in `docs/API.md` §3.1/§3.2/§3.5/§3.9/§5.
+- Owner decisions: **D15** AdGuard's own dashboard wording; **D16** official API first, private API only for parity
+  gaps (R21 risk accepted). Plan §0.2/§0.6/§11, `CLAUDE.md` §9/§14 updated; the per-item private writes are no longer
+  the default for lists the official API can write.
+
+**Why.** Owner's answers and "test as you need".
+
+**Verified.** Every write went to the temporary server; it was deleted and the server list re-read (1 server).
+The wrong-2FA-code answer could not be measured: shortly after a verified sign-in AdGuard accepted a fake code and
+issued a token, which was revoked at once (its access and refresh tokens then failed; the kept token still works).
+**Not verified:** API key on the private API; team accounts (`X-Account-Id` switching, VIEWER writes).
+**Size.** no app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
 ## 2026-11-28 — AdGuard sign-in and token handling (plan Slice 2, no UI)
 
 **What.**

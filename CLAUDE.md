@@ -260,10 +260,9 @@ it, in its own commit.
 - Use only `/oapi/v2/` lists and non-deprecated fields (schedule `periods`, not `from_time`/`to_time`/`enabled`); a
   test fails on a deprecated path.
 - Never parse a 401 body (it is empty). Map unknown `error_code`s to "unknown"; never show `message`.
-- Settings writes: only the changed nested field; for filter lists, blocked services, parental categories and
-  service groups use the private **per-item** endpoints (`docs/API.md` §3.5); other lists (`rules`, clients) are
-  sent **complete** (read-modify-write) until replace-vs-merge is verified; re-read after every write (200 has no
-  body); one write at a time per (account, server).
+- Settings writes: only the changed nested field, through the **official** settings PUT (D16); one write at a time
+  per (account, server). Private per-item endpoints only where the official API can't do it: service **groups**
+  (no official field). Parental categories are written officially but **read** privately (official can't read them).
 - **Private dashboard API** (`/api/v1/`, plan D16): only for data the official API lacks; calls live in
   `AdGuardWebApi` only; a failure degrades that one feature to "Open on the website" (AG-23). Opening a screen sends
   only GETs (AG-24).
@@ -271,7 +270,11 @@ it, in its own commit.
   are wrapped so `toString()` hides them; never logged or saved (AG-21). No DTO declares `icon_url`
   (`icons.adguard.org` is never contacted, AG-22).
 - The Private DNS hostname comes from the device's `dns_over_tls_url`, never from string-building with the id.
-- AdGuard labels are our strings (`R.string`), never `Locales.getString` (NextDNS's catalog, D6).
+- AdGuard labels are `R.string` entries holding **AdGuard's own dashboard wording** (D15; AdGuard key in a comment),
+  never `Locales.getString` (NextDNS's catalog, D6).
+- Official list writes (`filter_list`, `rules`, `blocked_services`, clients) send the **complete** list: AdGuard
+  replaces the list with what is sent [live 2026-11-28]. Every write is followed by a re-read, and the re-read wins
+  over the write's status code (a private write answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
 - Counters (`queries`, `blocked`, `used`) are `Long`.
@@ -435,8 +438,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D12 | Signature UI touches (context chip, account sheet, Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28) |
 | D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
-| D15 | AdGuard strings | open; recommended our own wording (AdGuard's dashboard text has no stated licence) |
-| D16 | AdGuard private dashboard API | **allowed** (owner, 2026-11-28); recommended official-first rule (plan §0.2) |
+| D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
+| D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 
 ## 15. TODO
 

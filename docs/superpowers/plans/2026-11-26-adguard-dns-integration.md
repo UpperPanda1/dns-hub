@@ -67,6 +67,7 @@ against the owner's account on 2026-11-28; the web dashboard was crawled page by
 | F11 | The website **creates** objects when some pages open (`setup_id`, `auto_connect_address`) | new AG-24: no write on navigation |
 | F12 | `Accept-Language` localises filter list names | send the app language on AdGuard requests |
 | F13 | Starter limits: 300 K requests, 5 devices, 2 servers, 100 user rules, 100 access rules, 0 dedicated IPs | usage bars, limit pre-checks |
+| F14 | Write tests on a throwaway server (owner's yes, 2026-11-28): settings PUT is **partial**; official `filter_list` and `rules` are **replaced** by what is sent; private per-item writes work; private `web_service_groups` answers **500 yet applies**; touching schedule periods → 400; foreign `X-Account-Id` → 403 on both APIs; `revoke_token` (query) kills exactly one token pair | official list writes send the complete list; every write is followed by a re-read whose result wins over the write's status (AG-7); R8 resolved for the four per-item endpoints |
 
 ### 0.2 Decisions: basis and what each one affects
 
@@ -77,8 +78,8 @@ against the owner's account on 2026-11-28; the web dashboard was crawled page by
 | D12 | Signature touches as §2.7: service shape badges, context chip, Home "Connected" card, status headline with ADNS's playful line as subtitle, usage bars | `MaterialShapes.Cookie9Sided`/`Clover4Leaf` and `LinearWavyProgressIndicator` exist in `material3-android 1.5.0-alpha16` (read in the AAR's `classes.jar`), which the app declares (`app/build.gradle.kts:118`) | Slice 6 (`ServiceBadge`, `ContextChip`, `AccountSheet`, `ConnectedCard`, `UsageBar`); Home headline strings; alpha API risk kept inside two components (§8) |
 | D13 | Web-service icons: **letter badge** first; drawing `icon_svg` later as its own tested step | `ListIcon.Text` exists; Compose `PathParser` exists (`ui-graphics-android`); `icon_svg` is inline SVG with `<path d=…>` (sample read) | Services screen (Slice 8) and Stats rows: letter badges; no remote icons anywhere on AdGuard screens (AG-13, AG-22) |
 | D14 | Scope: **parity with the web dashboard** (inventory §3) instead of the v1 subset; website-only: billing, promo, trial, survey, theme, language, members/invitations, custom-domain certificates, setup ID | owner's goal ("Parity with web dashboard"); inventory lists what each page shows | adds Slices 8b, 9b, 10b (§0.4) and the parity table (§0.3) |
-| D15 | **Strings: our own wording** in `strings.xml`; short functional labels may match AdGuard's; descriptions/help texts are written by us with the same meaning — **recommended; owner to confirm** | AdGuard's 1,733 dashboard strings are AdGuard's text with no stated licence (same question as D6 for NextDNS) | every AdGuard string; translations via Weblate later; no copy of AdGuard's string table in the repository |
-| D16 | Private API **allowed** (owner); rule for using it (my call, recommended): **official endpoint when it gives the same data; private only for data the official API lacks**; private calls isolated in `AdGuardWebApi`; a private failure degrades that one feature to "Open on the website" | F1, F9; the private API has no version or changelog (API.md §3.9), the official one is versioned with a changelog | packages (`data/adguard/web/`), Slice 1 (1e), error handling (AG-23), the parity table's Source column; API-key accounts: private features shown as "Sign in with your password to use this" until API-key access to `/api/v1/` is verified |
+| D15 | **Strings: AdGuard's own wording** (owner, 2026-11-28): AdGuard screens use the dashboard's English labels and descriptions (inventory §3–§4), as our `strings.xml` entries | owner's choice; the text has no stated licence (like D6 for NextDNS's catalog), so it is listed with D6 for the pre-release licence check | every AdGuard string comes from the captured string table (scratchpad, 2026-11-28; re-captured with the read-only crawler when needed); only the strings a screen uses are copied, with the AdGuard key in a comment; translations later |
+| D16 | **Official API first; the private API only where the official one doesn't give complete parity** (owner, 2026-11-28; this also accepts R21, the risk that AdGuard changes the private API without notice); private calls isolated in `AdGuardWebApi`; a private failure degrades that one feature (AG-23) | F1, F9, F14; the private API has no version or changelog (API.md §3.9), the official one is versioned with a changelog | packages (`data/adguard/web/`), Slice 1 (1e), error handling (AG-23), the parity table's Source column; API-key accounts: private features shown as "Sign in with your password to use this" until API-key access to `/api/v1/` is verified |
 
 ### 0.3 Parity table (web page → DNS Hub screen)
 
@@ -152,7 +153,7 @@ Each finding was checked before it was accepted. "Accepted" changes this plan; t
 | R5 | Slice 2 needs `AccountId`, which Slice 3 introduces; where does the per-account lock live? | accepted | `AccountId` (value class) moves to Slice 2; the lock map is a class (`AdGuardRefreshLocks`) created by the app-level owner and passed in, never an `object` |
 | R6 | Slice 3 too large and mixes refactor with behaviour; Slices 8/9 need sub-commits; §7 vs §0.4 commit lists | accepted | Slice 3 = (3a) stores + migration, (3b) tag-based credential lookup (refactor), (3c) per-account expiry fix (test fails first), (3d) backup/transfer rules. Slices 8/8b/9: one commit per screen/card group. **§0.4 wins over §7** |
 | R7 | Slice 1a looks stale (`ApiResult` already moved) | that is this session's own work in progress | no change |
-| R8 | Private **writes** were never tried live (only [bundle]) | accepted | No private write is coded before the Slice 0 write check (owner's yes, throwaway server) shows its answer; until then the parity table marks them "unverified" |
+| R8 | Private **writes** were never tried live (only [bundle]) | accepted | **Done 2026-11-28 (F14)** for filters, services, categories, groups; other private writes are still checked on a throwaway server before they are coded |
 | R9 | `X-Account-Id` on the private API is assumed | accepted | [unverified]. Private features run **only for the login's own account** until a team account proves the header works there; for other accounts they fall back to official data or a website link |
 | R10 | D16 applied inconsistently (Devices, Servers, Stats use P where O has an alternative) | partly accepted: some P-only fields exist (device connection protocol, previous-period totals, top clients, encrypted share) | Rule refined: **one primary source per screen**; P is primary only when the screen shows a P-only field, named in the parity table; otherwise O |
 | R11 | "Open on the website" is too weak for core screens | accepted | Home, Stats, Devices and Logs have an **official fallback** (fewer cards/columns, never a blank screen); AG-23 updated |
@@ -165,7 +166,7 @@ Each finding was checked before it was accepted. "Accepted" changes this plan; t
 | R18 | Parity gaps (Setup ID, rules import/export/editor, export logs, rate limit, account clear, reconnect, regenerate DoH, deny other protocols, log types filter, date range, "not applied" banner, paid blocking mode) | accepted | added to the parity table as rows with status "built later" or "website link"; AG-25 needs an explicit status per row |
 | R19 | 30 s auto refresh vs "no polling" | accepted | auto refresh is **off by default**, opt-in on the Logs screen, only while visible, minimum 30 s, stops on any error |
 | R20 | `baseClient` sets a Chrome User-Agent | accepted | AdGuard clients replace it with `DNSHub/<version> (Android)` (Slice 2) |
-| R21 | Terms-of-service / suspension risk of the private API not stated | accepted | **owner question** (D16 asks the owner to accept the risk explicitly) |
+| R21 | Terms-of-service / suspension risk of the private API not stated | accepted | **owner accepted** (D16, 2026-11-28) |
 | R22 | `requests` limit period unverified | accepted | usage bar shows "829 of 300,000 requests" without "per month" until verified |
 
 **AG-21 (widened):** every `*_with_auth_url` field (official and private), `linked_ip_*_url` and `ddns_domain_bind_url`
@@ -394,9 +395,13 @@ ui/components/         ServiceBadge, ContextChip, AccountSheet, ConnectedCard, U
   reads the tagged account's credential, sets `Authorization: ApiKey …` or `Bearer …` and `X-Account-Id` when the
   account has one; otherwise strips both headers.
 - `AdGuardTokenAuthenticator` (OkHttp `Authenticator`, blocking): on 401 for an OAuth account, under a per-account
-  `ReentrantLock`: re-read the stored token; if it changed since the request, retry with it; else refresh with
-  `AdGuardAuthApi` (a client **without** the interceptor/authenticator), store, retry once. Give up (return `null`)
-  if the request already carried a retry header, the refresh fails, or the account is gone. API-key accounts: no
+  `ReentrantLock`: compare the token the request carried (`CredentialStamp`, R1) with the stored one; if it changed,
+  retry with it; else refresh with `AdGuardAuthApi` (a client **without** the interceptor/authenticator), store,
+  retry. Give up (return `null`) if the previous answer of the call was already a 401 (at most one refresh per call),
+  the refresh fails, or the account is gone. **Built 2026-11-28.** Wiring (Slice 3): one OkHttp client per account
+  via `newBuilder()` with `AdGuardRequestTagInterceptor(accountId)` (adds the `AccountId` and a fresh stamp), one
+  `AdGuardApi` per client; so API methods carry no `@Tag`. Proactive refresh before `expiresAtMillis` is not built
+  yet (Slice 3). API-key accounts: no
   refresh; 401 → expire the account **if the key that was sent is still the current one** (same rule as roadmap
   Task 2.2).
 - NextDNS keeps its interceptors; Slice 3 moves its key lookup to the account tag as well.
@@ -410,7 +415,8 @@ ui/components/         ServiceBadge, ContextChip, AccountSheet, ConnectedCard, U
 `adGuardApiCall { }` = the NextDNS twin: rethrow `CancellationException`, `IOException` → `NetworkFailure`, other →
 `SerializationFailure`. `AdGuardErrorParser` turns `ErrorResponse` into `ApiResult.ServerFailure(status,
 problems = [ApiProblem(code, field)])`; empty 401 → `ServerFailure(401, [])`; the 404 `{message,status}` and 400
-`{success,error}` shapes (F5) → `ServerFailure(status, [])`; anything unreadable → `ServerFailure(status, [])`. A pure function
+`{success,error}` shapes (F5) → `ServerFailure(status, [])`; anything unreadable → `ServerFailure(status, [])`. The
+mapper is `ApiResult.adGuardProblem()` (built 2026-11-28). A pure function
 `adGuardProblemKind(result): AdGuardProblem` maps to `Offline`, `Expired`, `LimitReached(field?)`,
 `PlanRequired`, `Forbidden`, `Invalid(fields)`, `NotFound`, `Unknown` for the UI strings. `ApiResult` moves from
 `domain/nextdns/` to `domain/` in a refactor-only commit (both services use it).
@@ -495,8 +501,8 @@ editor as §4.8). Body example: `{"safebrowsing_settings":{"block_nrd":true}}`.
   `OTHER`); search; each row = `ToggleSettingRow` with rules count and "updated 3 days ago". Custom lists: status
   chip (Normal / Failing / Too large / Disabled; Not ready / Over limit); add, sync, remove through the private API
   (Slice 8b, after the R8 write check; until then "Manage custom lists on the website").
-- Write: one list at a time through the private `PUT …/settings/filters {filter_id, enabled}` once R8 verifies it;
-  fallback: read-modify-write of the full `filter_list` (official).
+- Write (D16, F14): official settings PUT with the **complete** `filter_list` (AdGuard replaces the list with what is
+  sent), then re-read. The private per-item endpoint is not used: the official API covers this write.
 - Row tap → sheet with description, homepage (browser), source URL (copy).
 
 ### 4.5 Parental control
@@ -510,7 +516,9 @@ editor as §4.8). Body example: `{"safebrowsing_settings":{"block_nrd":true}}`.
   screen shows "Set categories on the website" (no write-only switches that might show the wrong state, AG-23).
 - **Service groups** (private `blocked_groups`, 12 ids): chips above the services list, as on the website.
 - **Schedule** (`screen_time_schedule`): a week view, one row per day, up to 5 periods each; "All day" shortcut
-  (00:00–23:59); copy a day to other days. Wording: **"Pause parental control during these times"** (corrected
+  (00:00–23:59); copy a day to other days. Write the **whole** `daily_schedule` back, and keep a day whose
+  deprecated `enabled` is `false` out of the write unless the user edits it: sending it with its (empty) `periods`
+  would erase its stored periods (spec; review #9). Wording: **"Pause parental control during these times"** (corrected
   2026-11-28, F8: AdGuard's periods are pauses; the website says "Pause schedule", "Add pause"). Validation (pure, tested
   `AdGuardScheduleValidation`): ≤ 5 periods, `start ≤ end`, no overlap including touching boundaries, no
   cross-midnight, hours 0–23, minutes 0–59. Send `periods` only.
@@ -825,8 +833,8 @@ Decided 2026-11-28; basis and effects in **§0.2**.
 | D12 | Signature touches and Home headline | **as §2.7** (owner, 2026-11-28) |
 | D13 | Web-service icons | **letter badge** first (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; §0.3) |
-| D15 | Strings | our own wording — recommended, **owner to confirm** |
-| D16 | Private dashboard API | **allowed** (owner, 2026-11-28); official-first rule recommended (§0.2) |
+| D15 | Strings | **AdGuard's own wording** (owner, 2026-11-28) |
+| D16 | Private dashboard API | **official first, private only for parity gaps** (owner, 2026-11-28) |
 
 ## 12. Self-review
 
@@ -839,4 +847,4 @@ Decided 2026-11-28; basis and effects in **§0.2**.
   `AdGuardStatsRegistry`, `AdGuardScheduleValidation`, `AccessClientValidation`, `PrivateDnsLink`,
   `adGuardPrivateDnsHostname`, `UiText`, `ServiceBadge`, `ContextChip`, `AccountSheet`, `ConnectedCard`.
 - Facts carry labels; [verify] items are listed in API.md §5 and Slice 0.
-- Decided 2026-11-28: D10–D14, D16 (owner); open: D15, the R21 risk acceptance (owner).
+- Decided 2026-11-28: D10–D16 and the R21 risk (owner).

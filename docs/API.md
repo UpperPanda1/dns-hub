@@ -147,7 +147,9 @@ marked [verify] need a write test.
 - **HTTP 429** is documented only for **resource caps** ("Devices count reached the limit", "DNS servers count
   reached the limit", dedicated IPv4) with no body schema. `TOO_MANY_REQUESTS` exists as a code. A real rate limit is
   **not stated**. Treat 429 as "limit reached or too many requests": show the limit message, never retry in a loop.
-- **No 403 is documented.** `ACCESS_FORBIDDEN` exists as a code; a VIEWER writing probably gets it [verify].
+- **No 403 is documented, but it exists:** an `X-Account-Id` the login can't reach → **403 with an empty body**, on
+  the official and the private API [live 2026-11-28]. A VIEWER writing probably gets 403 or `ACCESS_FORBIDDEN`
+  [verify with a team account].
 - Licences (`LicenseInfo`): `license_type` `STARTER`/`PERSONAL`/`TEAM`/`ENTERPRISE`, `status`
   `VALID`/`EXPIRED`/`BLOCKED`, `expiration_date`. **A free account may use the API**: the owner's `STARTER`
   account (`status VALID`, `expiration_date null`) got 200 on every read [live 2026-11-28].
@@ -181,10 +183,10 @@ marked [verify] need a write test.
 | Wrong password | same | **401** `{"error":"unauthorized","error_code":"bad_credentials","error_description":"Sorry, unrecognized username or password"}` [probe] |
 | Missing field | same | **400** `ErrorResponse` (`fields[].field` = `username`) [probe] |
 | 2FA needed | same, without `mfa_token` | **401** `{"error":"unauthorized","error_code":"2fa_required","error_description":"2FA is required"}` [live 2026-11-28]. Then the same request **with** `mfa_token=<6 digits>` → 200 [live 2026-11-28] |
-| Wrong 2FA code | same, with `mfa_token` | not documented [verify]; classify every other 401 `error_code` as "invalid code" only when a code was sent |
+| Wrong 2FA code | same, with `mfa_token` | not documented. **Not measurable here [live 2026-11-28]:** shortly after a successful 2FA sign-in from the same IP, a grant with the fake code `000000` **succeeded** (and the website skipped 2FA too): AdGuard appears to trust a recently verified client for a while. Classify every other 401 `error_code` as "invalid code" only when a code was sent |
 | **Refresh** | `POST /oapi/v1/oauth_token`: `grant_type=refresh_token`, `refresh_token` | 200 new `access_token`, the **same** `refresh_token`, `expires_in` 604,799 [live 2026-11-28]. **The previous access token stops working at once** (next request with it → 401) [live 2026-11-28]: requests already in flight with the old token fail, so the authenticator must retry them with the newer stored token instead of refreshing again |
 | Bad refresh token | same | **401** `{"error":"invalid_grant","error_code":null,"error_description":"Invalid refresh token"}` [probe] → account expired |
-| **Sign out** | `POST /oapi/v1/revoke_token` | spec: **query** parameter `refresh_token`; overview: form field `token=`. Our probe with `?refresh_token=invalid` → **200, empty body** [probe], so a 200 proves nothing. Send both forms? No: send the spec form; treat any answer as done (local deletion happens regardless) |
+| **Sign out** | `POST /oapi/v1/revoke_token?refresh_token=<token>` (spec form) | **200, empty body; afterwards that pair's access token → 401 and its refresh token → `invalid_grant`; other token pairs of the same login keep working** [live 2026-11-28]. A fake token also gets 200 [probe], so the answer itself proves nothing; local deletion happens regardless |
 | Auth code + PKCE, Implicit | `GET /oapi/v1/oauth_authorize` | need a `client_id` from b2b@adguard.com: **not for us** (would also need a browser redirect back to the app) |
 
 **Rules for our implementation**
@@ -363,15 +365,27 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
 ### 3.5 How the app changes a setting (write semantics)
 
 - **Send only what changed**, nested: turning on NRD blocking = `PUT /oapi/v1/dns_servers/{id}/settings` with
-  `{"safebrowsing_settings":{"block_nrd":true}}`. The update type has no required fields; "partial" is stated only
-  for server/device PUT, **not** for settings [verify: send one field, read back all]. The website itself sends
+  `{"safebrowsing_settings":{"block_nrd":true}}`. **Verified partial [live 2026-11-28, throwaway server]:** only
+  `safebrowsing_settings.block_nrd` changed; every other field kept its value.
+- **Official list fields [live 2026-11-28]:** `filter_lists_settings.filter_list` is **replaced** (sending one entry
+  removed every other list, including AdGuard DNS filter); `user_rules_settings.rules` is replaced;
+  `blocked_services` stayed a 141-entry catalog with only the sent id enabled (consistent with merge-by-id and with
+  replace-plus-defaults, so still send it complete); `blocked_filtering_categories` written officially is readable
+  through the private API. Rule: official list writes always send the **complete** list.
+- **Validation answers [live 2026-11-28]:** touching schedule periods → 400 `FIELD_WRONG_VALUE` on
+  `…daily_schedule[0].periods` ("Periods must not overlap"); `block_ttl_seconds: 99999` → 400 `FIELD_WRONG_VALUE`
+  on `block_ttl_seconds`. A failed write changes nothing. The schedule read also returns the deprecated
+  `from_time`/`to_time`/`enabled` next to `periods` (ignore them). The website itself sends
   whole sub-objects through private endpoints (`PUT /api/v1/dns_servers/{id}/settings`, `…/settings/parental`)
   [bundle 2026-11-28].
-- **Per-item writes exist in the private API** [bundle 2026-11-28, `serialize()` bodies]: one filter list
+- **Per-item writes exist in the private API** [bundle 2026-11-28, `serialize()` bodies; **live 2026-11-28**: filters,
+  web_services and filtering_categories answered 200 and changed exactly one item (categories merged);
+  `web_service_groups` answered **500 but applied** the change (group on, its 12 services on): never trust a write's
+  status alone, always re-read]: one filter list
   `PUT /api/v1/dns_servers/{id}/settings/filters {filter_id, enabled}`; one blocked service
   `PUT …/settings/parental/web_services {id, enabled}`; one category `PUT …/settings/parental/filtering_categories
-  {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. These avoid
-  the replace-vs-merge question for those lists (plan D16).
+  {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. Under D16
+  (official first) the app uses only the groups endpoint (no official field); the others are fallbacks.
 - **Lists inside settings** (`filter_list`, `blocked_services`, `blocked_filtering_categories`, `rules`,
   `allowed_clients`…): whether an update **replaces** the whole list or **merges** items by id is **not stated**
   [verify]. Until verified, the app does **read → change one item → send the complete list** for every list, so both
@@ -420,7 +434,7 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 - **Size:** 126 `/api/v1/` operations plus 2 `/public_api/v1/` (the official API has 48) [bundle]. Full list with
   methods: `tools/adguard-api/private-api-paths.txt` (snapshot 2026-11-28); to see what AdGuard changed, run
   `tools/adguard-api/extract_private_paths.py` on a fresh copy of the public bundle and diff (no sign-in needed). The
-  ones the plan uses are listed below. **[unverified]:** whether the private API honours `X-Account-Id` (plan R9),
+  ones the plan uses are listed below. **[unverified]:** whether the private API **switches** to another account with `X-Account-Id` (it does **validate** it: a foreign id → 403 [live 2026-11-28]; plan R9),
   whether an API key works on it, and every private **write** (only GETs were tried; plan R8).
 - **No version, no changelog, no promise.** AdGuard can change or remove any of it. Rules for the app (plan D16):
   official endpoint first when it gives the same data; private only where the official API lacks the data;
@@ -496,10 +510,11 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    `stats/time` units (ms) and buckets (hourly/daily); `blocked_filtering_categories` read-back (private API only);
    query-log `pages`; locale header (`Accept-Language`); `dns_proto_type` (string); 2FA-required answer; token
    lifetime (7 days); refresh keeps the refresh token and kills the old access token.
-   **Still open** (need a write, i.e. the owner's yes, ideally on a throwaway server): settings PUT partial or not;
-   official list fields replaced or merged; private per-item write answers; wrong-2FA-code answer; `revoke_token`
-   form; whether an **API key** works on the private API; `ACCESS_FORBIDDEN` for VIEWERs (needs a team account);
-   `requests` limit period.
+   **Answered by write tests on a throwaway server, 2026-11-28:** settings PUT is partial; `filter_list` and `rules`
+   are replaced; private per-item writes work (one answers 500 yet applies); `revoke_token` (query form) works;
+   foreign `X-Account-Id` → 403. **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client);
+   whether an **API key** works on the private API (owner has no key); account switching via `X-Account-Id` and
+   VIEWER writes (need a team account); `requests` limit period.
 2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
    (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).
