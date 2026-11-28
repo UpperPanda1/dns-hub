@@ -452,5 +452,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 2 fixes found in review.
   - [ ] Phase 3 several accounts (brainstorm first).
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
-        (revised 2026-11-28: dashboard parity, D10–D14 decided, Slice 0 done read-only; next Slices 1–2).
+        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2; next Slice 3, then 1e, 4,
+        5, screens from Slice 6; handoff §3).
   - [ ] Phase 5 app lock.
