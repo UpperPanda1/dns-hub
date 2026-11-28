@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-11-28 — Account model, stored entry format and the sign-in matching rule
+
+**What.** First part of several-accounts plan Task 2, pure Kotlin only (no Android, nothing calls it yet):
+`domain/account/Account.kt` (`Account` without secrets, `DnsService`, `MAX_ACCOUNTS = 20`),
+`data/account/AccountCredential.kt` (`AccountCredential`: NextDNS key, AdGuard key or OAuth pair; `StoredAccount`),
+`AccountEntryCodec` (the JSON inside one encrypted entry, written with Gson's tree API so R8 can't break it; anything
+unknown decodes to `null`) and `admitSignIn` (same e-mail ignoring case, same key, or "sign in again" of an API-key
+account → that account; else new, refused at 20). Every `toString()` hides e-mail and secrets.
+**Why.** Owner decisions A1, A5 (design doc of 2026-11-28); split from the store so each commit stays reviewable.
+**Verified.** gate passed (334 tests per flavor, +18: codec 11, matching 7). Mutation checks: see the next entry. **Not verified:** nothing to see on a phone.
+**Size.** not measured (unused code).
+
+**What to test on your phone**
+1. Nothing.
+
+---
+
 ## 2026-11-28 — Keep encrypted credentials out of backup and device transfer
 
 **What.** `data_extraction_rules.xml` (Android 12+) now excludes `secure_prefs.xml` and `tink_prefs_internal.xml`
