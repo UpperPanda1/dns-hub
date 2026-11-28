@@ -2,7 +2,9 @@
 
 Everything the app sends to a DNS service, in one place. Sources: NextDNS's public docs
 (https://nextdns.github.io/api/), AdGuard's overview (https://adguard-dns.io/kb/private-dns/api/overview/) and
-OpenAPI spec (https://api.adguard-dns.io/swagger/openapi.json, version 1.17.4) and changelog, **[live 2026-11-23]**, AdGuard re-read in full **[live 2026-11-26]** (§3); ADNS's
+OpenAPI spec (https://api.adguard-dns.io/swagger/openapi.json, version 1.17.4) and changelog, **[live 2026-11-23]**, AdGuard re-read in full **[live 2026-11-26]** (§3) and
+checked against the owner's real account plus the web dashboard's private API **[live 2026-11-28]** (§3.9,
+`docs/adguard-dashboard-inventory.md`); ADNS's
 Retrofit interfaces **[src, v2.1.9]**. Re-read the live docs before relying on a row older than a few months.
 
 **Rule:** every endpoint the app calls is listed here, labelled **documented** (in the service's public docs) or
@@ -25,7 +27,8 @@ Retrofit interfaces **[src, v2.1.9]**. Re-read the live docs before relying on a
 | `link-ip.nextdns.io` | link current IP via the profile's update token | the token is in the URL path (treat the URL as secret) |
 | `<12 random>-<profileId>.test.nextdns.io` | "am I using NextDNS?" probe (`nextDnsProbeUrl`) | none (profile id in the name) |
 | `favicons.nextdns.io` | domain icons on NextDNS screens (`NextDnsFavicon.kt:32`, `ListIconView.kt`) | none, but **every shown domain is sent**; NextDNS screens only |
-| `api.adguard-dns.io` | AdGuard DNS API | `Authorization: ApiKey …` or `Bearer …` |
+| `api.adguard-dns.io` | AdGuard DNS API: official `/oapi/…` (§3.1–3.8) and the web dashboard's private `/api/v1/…` (§3.9, same token, same host) | `Authorization: ApiKey …` or `Bearer …` |
+| `icons.adguard.org` | **never contacted.** Private-API responses carry icon URLs on this host (`…/icon?domain=<domain>`); loading them would send every shown domain to AdGuard's icon service. The app ignores these fields | — |
 | `api.github.com` | update check, **`normal` flavor only**, our repository | none |
 
 Any other host is a bug: add a row here first. Credentials are attached by an interceptor that checks the **exact**
@@ -102,8 +105,13 @@ OpenAPI 3.0.1, 48 operations, 104 schemas); the changelog (https://adguard-dns.i
 → v1.17.4 2026-10-30). The reference and changelog **pages** are empty HTML shells filled in by JavaScript ("Loading
 API reference…"): read the two files above instead. AdGuard's Android guide:
 https://raw.githubusercontent.com/AdguardTeam/KnowledgeBaseDNS/master/docs/private-dns/connect-devices/mobile-and-desktop/android.md.
-**[probe]** = an unauthenticated request we sent on 2026-11-26 (no account, no personal data). Nothing here was tried
+**[probe]** = an unauthenticated request we sent on 2026-11-26 (no account, no personal data). Until 2026-11-28 nothing here was tried
 with a real account yet: rows marked **[verify]** need the owner's test API key (plan Slice 0).
+
+**Update 2026-11-28 [live]:** the owner's account (free Starter plan) was read with an OAuth token from the password
+grant (+2FA). Every read-only official operation answered 200 (raw answers kept in the session scratchpad only;
+scrubbed copies are test fixtures). Facts confirmed or corrected that day carry **[live 2026-11-28]**; rows still
+marked [verify] need a write test.
 
 ### 3.1 Basics
 
@@ -119,7 +127,12 @@ with a real account yet: rows marked **[verify]** need the owner's test API key 
 - **No authentication** = 401 with an **empty body** and
   `www-authenticate: Bearer resource_metadata="https://api.adguard-dns.io/.well-known/oauth-protected-resource"`
   [probe]; that URL answers 404 [probe]. A wrong API key → the same empty 401 [probe]. So a 401 never has a body to
-  parse.
+  parse. An invalid/old **Bearer** token → 401, empty body, `www-authenticate: Bearer error="invalid_token", …`
+  [live 2026-11-28]; the private API answers the same empty 401.
+- **Three error body shapes exist** [live 2026-11-28], so the parser must accept all and fall back to "unknown":
+  1. `ErrorResponse` (below) for validation errors;
+  2. **404** for an unknown id: `{"message":"Not Found","status":"404"}`;
+  3. **400** for a bad query parameter (e.g. `timespan=BOGUS`): `{"success":false,"error":"Invalid request parameter"}`.
 - Errors (`ErrorResponse`): `{"error_code": ErrorCodes, "message": string|null, "fields": [{"field", "error_code",
   "message"}]}`. Real example [probe]: `POST /oauth_token` with no username → **400**
   `{"error_code":"BAD_REQUEST","message":null,"fields":[{"field":"username","error_code":"FIELD_WRONG_VALUE","message":"username is required"}]}`.
@@ -136,16 +149,20 @@ with a real account yet: rows marked **[verify]** need the owner's test API key 
   **not stated**. Treat 429 as "limit reached or too many requests": show the limit message, never retry in a loop.
 - **No 403 is documented.** `ACCESS_FORBIDDEN` exists as a code; a VIEWER writing probably gets it [verify].
 - Licences (`LicenseInfo`): `license_type` `STARTER`/`PERSONAL`/`TEAM`/`ENTERPRISE`, `status`
-  `VALID`/`EXPIRED`/`BLOCKED`, `expiration_date`. Whether a free account may use the API: **not stated** [verify].
-- Localisation: `/oapi/v2/filter_lists` "INTERNAL filters are localized according to the request locale"; the header
-  is not named (probably `Accept-Language`) [verify].
+  `VALID`/`EXPIRED`/`BLOCKED`, `expiration_date`. **A free account may use the API**: the owner's `STARTER`
+  account (`status VALID`, `expiration_date null`) got 200 on every read [live 2026-11-28].
+- Localisation: `/oapi/v2/filter_lists` "INTERNAL filters are localized according to the request locale": the header
+  is **`Accept-Language`** (`de` → "AdGuard DNS-Filter" and a German description) [live 2026-11-28].
+- v1 lists that the spec declares as `*/*` are served as `application/json;charset=utf-8` [live 2026-11-28].
 - Pagination, three shapes (all cursor-based):
   1. **v2 lists** (`/v2/devices`, `/v2/dns_servers`) and **stats lists** (countries, domains, devices, companies,
      companies/detailed): query `limit` (1–1000, default 10) + `cursor`; response `navigation {next?, prev?}`, each
      `{page_cursor, page_number}`. Next page = `navigation.next.page_cursor`; none = last page. "Filtering
      parameters, if specified for the initial request, must be provided on each page request as well."
   2. **Query log**: `limit` (≤ 1000, default 20) + `cursor`; response `pages: [{current, page_cursor, page_number}]`.
-     Next page = the entry after the one with `current: true` [verify the exact meaning].
+     Next page = the entry after the one with `current: true` [live 2026-11-28: 829 entries, `limit=100` → 9 pages
+     numbered 1–9, page 1 `current: true`]. The cursor is readable text `<fromMillis>:<toMillis>:<page>:<limit>:<total>`
+     (e.g. `…:2:100:829`); treat it as opaque anyway.
   3. Deprecated `pages` on `CompanyDetailedQueriesStatsList` (removal January 2027): ignore.
 - **Time windows** (stats + query log, v1.17.4): `timespan` = `LAST_HOUR_1`, `LAST_HOUR_24`, `LAST_DAYS_7`,
   `LAST_DAYS_30`, `LAST_DAYS_90`; when given, `time_from_millis`/`time_to_millis` are ignored; otherwise **both**
@@ -160,12 +177,12 @@ with a real account yet: rows marked **[verify]** need the owner's test API key 
 | Flow | Request | Answer |
 |---|---|---|
 | **API key** | user pastes the key; verify with `GET /oapi/v1/user` (`Authorization: ApiKey …`) | 200 `{email}`; bad key → 401, empty body [probe] |
-| **Password** | `POST /oapi/v1/oauth_token`, `application/x-www-form-urlencoded`: `grant_type=password`, `username` (e-mail), `password`, `mfa_token` (only if 2FA is on). **No `client_id` needed:** without one the server checks the credentials [probe] | 200 `AccessTokenResponse {access_token, token_type: "bearer", refresh_token, expires_in}` (overview example `expires_in` 2,620,978 s ≈ 30 days) |
+| **Password** | `POST /oapi/v1/oauth_token`, `application/x-www-form-urlencoded`: `grant_type=password`, `username` (e-mail), `password`, `mfa_token` (only if 2FA is on). **No `client_id` needed:** without one the server checks the credentials [probe] | 200 `AccessTokenResponse {access_token, token_type: "bearer", refresh_token, expires_in}`; real `expires_in` = **604,799 s (7 days)** [live 2026-11-28] (the overview's example says ≈ 30 days) |
 | Wrong password | same | **401** `{"error":"unauthorized","error_code":"bad_credentials","error_description":"Sorry, unrecognized username or password"}` [probe] |
 | Missing field | same | **400** `ErrorResponse` (`fields[].field` = `username`) [probe] |
-| 2FA needed | same, without `mfa_token` | spec example only: 401 `error_code` **`2fa_required`**, `error_description` "2FA is required" [verify] |
+| 2FA needed | same, without `mfa_token` | **401** `{"error":"unauthorized","error_code":"2fa_required","error_description":"2FA is required"}` [live 2026-11-28]. Then the same request **with** `mfa_token=<6 digits>` → 200 [live 2026-11-28] |
 | Wrong 2FA code | same, with `mfa_token` | not documented [verify]; classify every other 401 `error_code` as "invalid code" only when a code was sent |
-| **Refresh** | `POST /oapi/v1/oauth_token`: `grant_type=refresh_token`, `refresh_token` | 200 new `access_token` (the overview example returns the **same** `refresh_token`); refresh token "is permanent" |
+| **Refresh** | `POST /oapi/v1/oauth_token`: `grant_type=refresh_token`, `refresh_token` | 200 new `access_token`, the **same** `refresh_token`, `expires_in` 604,799 [live 2026-11-28]. **The previous access token stops working at once** (next request with it → 401) [live 2026-11-28]: requests already in flight with the old token fail, so the authenticator must retry them with the newer stored token instead of refreshing again |
 | Bad refresh token | same | **401** `{"error":"invalid_grant","error_code":null,"error_description":"Invalid refresh token"}` [probe] → account expired |
 | **Sign out** | `POST /oapi/v1/revoke_token` | spec: **query** parameter `refresh_token`; overview: form field `token=`. Our probe with `?refresh_token=invalid` → **200, empty body** [probe], so a 200 proves nothing. Send both forms? No: send the spec form; treat any answer as done (local deletion happens regardless) |
 | Auth code + PKCE, Implicit | `GET /oapi/v1/oauth_authorize` | need a `client_id` from b2b@adguard.com: **not for us** (would also need a browser redirect back to the app) |
@@ -173,7 +190,12 @@ with a real account yet: rows marked **[verify]** need the owner's test API key 
 **Rules for our implementation**
 - API key and password both reach the same end state: an account with a credential in the encrypted store.
   An API key **cannot be revoked by the app** (no endpoint): sign-out text says "revoke it in the AdGuard dashboard".
-- Google/Apple sign-in accounts have no password: they must use an API key.
+- Google/Apple sign-in accounts have no password: they must use an API key. (The website sign-in at
+  `auth.adguardaccount.com` also offers Facebook and a one-time e-mail code [site 2026-11-28]; none of these are
+  OAuth grants the app can use.)
+- The same Bearer token works on the private `/api/v1/` (§3.9) [live 2026-11-28]. Whether an **API key** works there
+  is [verify] (the owner has no API key yet); until verified, private-API features need a password sign-in and show
+  "Sign in with your password to use this" for API-key accounts.
 - Store `access_token`, `refresh_token`, `expiresAt = now + expires_in` (advisory). Send
   `Authorization: Bearer <token>` whatever case `token_type` has.
 - Refresh **before** a request when `expiresAt` is within 5 minutes, and **once** after a 401 (OkHttp
@@ -249,7 +271,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 
 | Path | Response | Paginated | Use |
 |---|---|---|---|
-| `/oapi/v1/stats/time` | `TimeQueriesStatsList {stats: [{time_millis, value: QueriesStats}]}` | no | v1: chart + totals (sum of points). Spec example `time_millis: 1655804673` looks like **seconds** [verify]; bucket size not stated [verify] |
+| `/oapi/v1/stats/time` | `TimeQueriesStatsList {stats: [{time_millis, value: QueriesStats}]}` | no | v1: chart + totals (sum of points). `time_millis` is **milliseconds** (the spec example looks like seconds); buckets: `LAST_HOUR_24` → 25 hourly points, `LAST_DAYS_30` → 31 daily points; the points sum to the website's total (164 / 829) [live 2026-11-28]. `value` also has `companies` |
 | `/oapi/v1/stats/domains` | `{stats: [{domain, value}], navigation}` | yes | v1: "Top domains" (sorted by **queries**; there is no "top blocked domains" endpoint) |
 | `/oapi/v1/stats/companies` | `{stats: [{company_name, value}], navigation}` | yes | v1: "Top companies" |
 | `/oapi/v1/stats/companies/detailed` | `{stats: [{company_name, domains_count, top_queries_domain, top_blocked_domain?, value}], navigation}` | yes | v1: company detail sheet |
@@ -271,8 +293,10 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 `QueryLogItem`: `domain`, `time_millis`, `time_iso`, `device_id`, `dns_server_id`, `company_id`, `category_type`,
 `dnssec`, `filtering_info {filtering_status, filtering_type, filter_id?, filter_rule?, blocked_service_id?,
 filtering_category_id?}`, optional `asn`, `network`, `client_country`, `response_country`, `dns_request_type`
-(e.g. `TypeA`), `dns_response_type` (`RcodeSuccess`, `RcodeNameError`, …), `dns_proto_type {value: int}` (int
-value; meaning not documented [verify]). Status values: `UNKNOWN`, `NONE`, `REQUEST_BLOCKED`, `RESPONSE_BLOCKED`,
+(spec e.g. `TypeA`; **real: `A`, `AAAA`, `HTTPS`** [live 2026-11-28]), `dns_response_type` (`RcodeSuccess`,
+`RcodeNameError`, …), `dns_proto_type` (spec `{value: int}`; **real: a plain string `"DOH"`** [live 2026-11-28]; the
+website's enum is `DOH DOT DOQ PLAIN_UDP PLAIN_TCP DNSCRYPT_UDP DNSCRYPT_TCP` [bundle]). Parse both fields as
+strings and map unknown values to "other". `time_millis` is **milliseconds** [live 2026-11-28]. Status values: `UNKNOWN`, `NONE`, `REQUEST_BLOCKED`, `RESPONSE_BLOCKED`,
 `REQUEST_ALLOWED`, `RESPONSE_ALLOWED`, `MODIFIED`. Reason values (`FilteringActionSource`): `FILTERS`,
 `USER_FILTER`, `SAFEBROWSING`, `PARENTAL_SAFE_SEARCH`, `PARENTAL_YOUTUBE`, `PARENTAL_ADULT`,
 `PARENTAL_BLOCKED_SERVICE`, `PARENTAL_FILTERING_CATEGORY`, `PARENTAL_SCHEDULE`, `NEWLY_REGISTERED_DOMAINS`,
@@ -294,7 +318,7 @@ optional, extra limits in brackets):
 | `safebrowsing_settings` | `{enabled, block_dangerous_domains, block_nrd, typosquatting_protection_enabled, homoglyph_protection_enabled, blocking_mode_settings}` | Security group; `enabled` controls the whole group (v1.5) |
 | `filter_lists_settings` | `{enabled, filter_list: [{filter_id, enabled}]}` | blocklists |
 | `user_rules_settings` | response `{enabled, rules[], rules_count}`; update `{enabled?, rules?: [string ≤ 1024]}` | custom rules (AdGuard syntax, e.g. `\|\|example.org^`, `@@\|\|example.org^`) |
-| `parental_control_settings` | response `{enabled, block_adult_websites_enabled, engines_safe_search_enabled, youtube_safe_search_enabled, blocked_services: [{id, enabled}], screen_time_schedule}`; update adds **`blocked_filtering_categories: [{id ≤ 64, enabled}]`** | parental control. **The response has no `blocked_filtering_categories`**: the app cannot read which categories are blocked [verify: maybe in `blocked_services`] |
+| `parental_control_settings` | response `{enabled, block_adult_websites_enabled, engines_safe_search_enabled, youtube_safe_search_enabled, blocked_services: [{id, enabled}], screen_time_schedule}`; update adds **`blocked_filtering_categories: [{id ≤ 64, enabled}]`** | parental control. **The official response has no `blocked_filtering_categories`** [live 2026-11-28]; the private `GET /api/v1/dns_servers/{id}/settings/parental` has it (25 `{id, enabled}`) plus `blocked_groups` (12 `{group_name, enabled}`) (§3.9) |
 | `access_settings` | `{enabled, allowed_clients[], blocked_clients[], blocked_domain_rules[≤1024], block_known_scanners}` | who may use the server: IPs, CIDRs, ASNs; `allowed_clients` wins over `blocked_clients` |
 | `blocking_mode_settings` | `{blocking_mode NONE/NULL_IP/REFUSED/NXDOMAIN/CUSTOM_IP, ipv4_blocking_address?, ipv6_blocking_address?}` | answer for blocked domains |
 | `block_ttl_seconds` | int (update 0–3600) | TTL of blocked answers |
@@ -305,7 +329,9 @@ optional, extra limits in brackets):
 | `auto_connect_devices_enabled` | bool | allow automatic device connection by link |
 
 **Schedule** (`screen_time_schedule`, v1.17): `{daily_schedule: [{day_of_week MONDAY…SUNDAY, periods:
-[{start {hours 0–23, minutes 0–59}, end}]}]}`. Periods are **inactivity (blocked) times**; up to **5 per day**;
+[{start {hours 0–23, minutes 0–59}, end}]}]}`. Periods are times when **parental control is inactive (paused)**:
+the website calls the editor "Pause schedule — Set when to pause Parental control", buttons "Add pause"/"Edit pause"
+[site 2026-11-28] (corrected; this row said "blocked times" until 2026-11-28). Up to **5 per day**;
 boundaries inclusive, so adjacent periods count as overlapping and are rejected; `start ≤ end`; no period crosses
 midnight; "all day" = one period 00:00–23:59; empty list = no schedule that day. Don't send the deprecated
 `enabled`/`from_time`/`to_time`. A day disabled through the old `enabled` flag is returned with an empty list
@@ -321,18 +347,31 @@ in the v1.17.4 schema. `DNSAddresses`: `dns_over_tls_url` (e.g. `tls://b3e82cd1.
 **Android Private DNS hostname for a device.** AdGuard's Android guide says: enter
 **`{Your_Device_ID}.d.adguard-dns.com`** ("Android devices only support DNS-over-TLS"). The spec's example
 `dns_over_tls_url` is `tls://b3e82cd1.adguard-dns.com` (no `.d.`). **Rule:** derive the hostname from the device's
-own `dns_over_tls_url` (strip `tls://`, validate with `PrivateDnsHostname.parse`), never build it from the id
-[verify the real value with the test account].
+own `dns_over_tls_url` (strip `tls://`, validate with `PrivateDnsHostname.parse`), never build it from the id.
+**Real value [live 2026-11-28]:** `tls://<8-hex id>.d.adguard-dns.com` (with `.d.`, as the Android guide says),
+DoH `https://d.adguard-dns.com/dns-query/<id>`, DoQ `quic://<id>.d.adguard-dns.com`.
+**`dns_over_https_with_auth_url` contains a password** (`https://<id>:<password>@d.adguard-dns.com/dns-query`), and
+so do its `adguard_*_with_auth_url` twins [live 2026-11-28]: treat these fields as secrets (never log, never keep in
+saved state, show only on tap).
 
 **Limits** (`AccountLimits`): `devices`, `dns_servers`, `user_rules`, `access_rules` (= blocked clients + blocked
-domain rules), `dedicated_ipv4`, `requests` (monthly queries? unit not stated [verify]). Going over → 400
+domain rules), `dedicated_ipv4`, `requests`, each `{used, limit}`. Starter [live 2026-11-28]: requests 829 / 300,000 (the website
+shows "829 of 300K"; the private API adds `daily_average_requests_count`; period: monthly per AdGuard's plans page
+[unverified]), devices 2/5, dns_servers 1/2, access_rules 0/100, user_rules 0/100, dedicated_ipv4 0/0. Going over → 400
 `FIELD_REACHED_LIMIT` (rules) or 429 (devices, servers, IPs).
 
 ### 3.5 How the app changes a setting (write semantics)
 
 - **Send only what changed**, nested: turning on NRD blocking = `PUT /oapi/v1/dns_servers/{id}/settings` with
   `{"safebrowsing_settings":{"block_nrd":true}}`. The update type has no required fields; "partial" is stated only
-  for server/device PUT, **not** for settings [verify: send one field, read back all].
+  for server/device PUT, **not** for settings [verify: send one field, read back all]. The website itself sends
+  whole sub-objects through private endpoints (`PUT /api/v1/dns_servers/{id}/settings`, `…/settings/parental`)
+  [bundle 2026-11-28].
+- **Per-item writes exist in the private API** [bundle 2026-11-28, `serialize()` bodies]: one filter list
+  `PUT /api/v1/dns_servers/{id}/settings/filters {filter_id, enabled}`; one blocked service
+  `PUT …/settings/parental/web_services {id, enabled}`; one category `PUT …/settings/parental/filtering_categories
+  {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. These avoid
+  the replace-vs-merge question for those lists (plan D16).
 - **Lists inside settings** (`filter_list`, `blocked_services`, `blocked_filtering_categories`, `rules`,
   `allowed_clients`…): whether an update **replaces** the whole list or **merges** items by id is **not stated**
   [verify]. Until verified, the app does **read → change one item → send the complete list** for every list, so both
@@ -350,14 +389,14 @@ domain rules), `dedicated_ipv4`, `requests` (monthly queries? unit not stated [v
 - The only AdGuard host is `api.adguard-dns.io` (§1). Links to features that exist only on the website open in the
   browser: `https://adguard-dns.io/en/dashboard/` (API keys page: `…/user-settings/api-keys`).
 
-### 3.7 Not in the API (website only)
+### 3.7 Not in the official API
 
-Adding/removing **custom filter lists** (v2 only lists them), **linked IP** (the website gives a
-`https://linkip.adguard-dns.com/linkip/{ServerID}/{UniqueKey}` URL; not in the API), API key management, account
-members/invitations (error codes exist, endpoints don't), custom domains/certificates (error codes only), query log
-export, a live query stream, reading back blocked parental categories (§3.4). DNS rewrites exist only as user-rule
-syntax (`$dnsrewrite`) [unverified: AdGuard rule syntax docs]. The app links to the website for these, without a
-WebView.
+Adding/removing **custom filter lists** (v2 only lists them), **linked IP**, API key management, account
+members/invitations, custom domains/certificates, query log export, reading back blocked parental categories
+(§3.4), account log/statistics settings (retention, time zone, the account-wide protection switch), clear
+logs/statistics per server or device, settings export/import/reset. **All of these exist in the private dashboard
+API (§3.9)** [bundle + live-private 2026-11-28]. DNS rewrites exist only as user-rule syntax (`$dnsrewrite`)
+[unverified: AdGuard rule syntax docs]. Never a WebView: features the app doesn't build open the website.
 
 ### 3.8 Changelog highlights (why some fields exist)
 
@@ -369,6 +408,57 @@ paginated lists**, v1 lists deprecated · v1.16 `GET /user`, `GET /account/licen
 v1.17.1 DoH password endpoints, `doh_auth_enabled` · v1.17.2 **`/accounts`, `X-Account-Id`**, access levels ·
 v1.17.3 `stats/filter_lists`, **v2 filter lists** · v1.17.4 `timespan`. The API changes about monthly: re-read the
 changelog at the start of every AdGuard task and record the version here.
+
+### 3.9 Private dashboard API (`/api/v1/…`) [live-private 2026-11-28]
+
+The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocumented** API. Facts:
+
+- **Host and auth:** `https://api.adguard-dns.io/api/v1/…` (also reachable as `https://adguard-dns.io/api/v1/…`;
+  the website uses the latter); header `Authorization: Bearer <token>`; **the token from the official password
+  grant works** (all 45 GETs tried answered 200). Bad token → 401, empty body. The website gets its token through
+  a browser sign-in at `auth.adguardaccount.com` (client `adguard-dns-website`): the app never uses that.
+- **Size:** 126 `/api/v1/` operations plus 2 `/public_api/v1/` (the official API has 48) [bundle]. Full list with
+  methods: `tools/adguard-api/private-api-paths.txt` (snapshot 2026-11-28); to see what AdGuard changed, run
+  `tools/adguard-api/extract_private_paths.py` on a fresh copy of the public bundle and diff (no sign-in needed). The
+  ones the plan uses are listed below. **[unverified]:** whether the private API honours `X-Account-Id` (plan R9),
+  whether an API key works on it, and every private **write** (only GETs were tried; plan R8).
+- **No version, no changelog, no promise.** AdGuard can change or remove any of it. Rules for the app (plan D16):
+  official endpoint first when it gives the same data; private only where the official API lacks the data;
+  every private call is in its own Retrofit interface (`AdGuardWebApi`) and DTO set; a private feature that fails
+  with 404/400/parse error shows "This feature isn't available right now. Open it on the website." and never
+  crashes or blocks other screens; one source test lists every private path used, so drift is visible.
+- **Response shapes differ from the official API:** e.g. account limits are flat
+  (`used_devices_count`/`max_devices_count`), query-log rows nest `request`/`response`/`device`/`dns_server`
+  objects with names and a `unique_id`, time series come as `{stats: [{time_iso, time_millis, count}], overall}`.
+- **Secrets inside responses:** `linked_ip_bind_url`, `linked_ip_status_url`, `ddns_domain_bind_url` contain a bind
+  token; DoH-with-auth URLs contain a password. **Remote icons:** `icon_url` fields point at `icons.adguard.org`
+  (never loaded, §1).
+- **Side effects on GET-looking pages:** the website calls `POST …/setup_id` and `POST …/auto_connect_address` when a
+  page opens; the app makes such calls only on an explicit user action.
+
+| Area | Operation (private) | Gives the app | Official alternative |
+|---|---|---|---|
+| Dashboard | `GET stats/dashboard?timespan` | totals + hourly/daily series for queries, blocked, companies, and **previous-period totals** (`prev_overall_stats`) | `stats/time` (no previous period) |
+| Dashboard | `GET dashboard/dns_servers?timespan&limit&cursor&devices_per_server_limit` | servers with settings, activity, and their devices with activity in one call | `v2/dns_servers` + `v2/devices` + `stats/devices` |
+| Stats | `GET stats/general?timespan&dns_servers&devices&countries` | everything on the Statistics page: categories with %, companies (with description), countries, domains, **top clients (ASN, network)**, **encrypted share**, blocked parental categories, blocked filter lists | 7 official stats calls, no clients/encrypted |
+| Stats | `GET stats/companies?timespan&…&sort=QUERIES\|BLOCKED&limit&cursor` | company table with **blocked-first** sort and per-company request types | `stats/companies/detailed` (no sort) |
+| Stats | `GET stats/traffic_geo?…` | destinations by country with client location | `stats/countries` |
+| Stats/Logs | `GET stats/{countries,companies,devices,dns_servers}_filter/selector?timespan`, `stats/categories_filter` | the filter dropdown contents | build from other lists |
+| Logs | `GET query_log/scrollable?time_from_millis&time_to_millis&cursor&limit&dns_servers&devices&countries&companies&statuses&categories&parental_filtering_categories&search` | rows with company/device/server names inline | `query_log` (ids only) |
+| Logs | `DELETE query_log`; `DELETE dns_servers/{id}/clear_log_stats?…`; `DELETE devices/{id}/clear_log_stats?…`; `DELETE account/clear_log_stats?…` | clear logs and/or stats per account, server or device | `DELETE /oapi/v1/query_log` (account logs only) |
+| Settings | `GET/PUT dns_servers/{id}/settings/parental`, `PUT …/parental/{web_services,web_service_groups,filtering_categories}`, `GET …/parental/schedule`, `PUT/DELETE …/parental/schedule/{day}` | parental incl. **readable categories and groups**, per-item writes | settings PUT (official: categories write-only) |
+| Settings | `PUT dns_servers/{id}/settings/filters {filter_id, enabled}`; `GET/POST filters/custom`, `POST filters/custom/preview`, `POST filters/custom/sync`, `DELETE filters/custom/{id}` | per-list toggle; **custom blocklists** | settings PUT (whole list) |
+| Settings | `POST dns_servers/{id}/settings/export`, `…/import`, `PUT …/settings/reset`, `DELETE dns_servers/{id}/devices_detailed` | export/import/reset settings, remove all devices | — |
+| Settings | `GET devices/{id}/filtering_info?domain` | "Check a domain" (is it blocked, by what) | — |
+| Devices | `GET dns_servers/{id}/devices_detailed?timespan&limit&cursor`, `…/devices_detailed/{device}` | devices with requests, blocked, last activity, protocol | `v2/devices` + `stats/devices` |
+| Devices | `DELETE/POST devices/{id}/doh_password`, `PUT …/doh_password/reset`; `DELETE devices/{id}/linked_ip`; `GET devices/ddns`, `POST/DELETE devices/{id}/ddns` | DoH password, linked IP, DDNS | DoH password endpoints exist officially since v1.17.1 |
+| Account | `GET/PUT account/settings` | account protection switch, stats e-mails, **query log on/off + retention**, statistics retention, time zone | — |
+| Account | `GET account/timezones`, `GET account` (profile + flat limits + `daily_average_requests_count`) | time-zone picker; usage | `account/limits` |
+| Account | `GET/POST api_tokens`, `PUT/DELETE api_tokens/{id}` | API keys | — |
+| Account | `GET custom_domains`, `GET dedicated_addresses/ipv4`, `GET account/members` | read-only lists (Team plans) | `dedicated_addresses/ipv4` |
+| Account | `GET accessible_accounts` | same as official `accounts` | `accounts` |
+| Not used | billing, checkout, trial, survey, coupons, EULA, invitations, member settings, mobile config e-mails, setup IDs, auto-connect address, custom-domain certificates | website-only | — |
+
 
 ## 4. Concept mapping
 
@@ -387,7 +477,7 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
 | Native trackers, TLDs | `privacy/natives`, `security/tlds` | none | NextDNS only |
 | Custom rules | denylist / allowlist (domains) | user rules (AdGuard syntax) | NextDNS: two domain lists. AdGuard: one "Rules" screen with "Block domain"/"Allow domain" helpers that write `\|\|d^` / `@@\|\|d^` |
 | Rewrites | `/rewrites` | user rules `$dnsrewrite` | NextDNS only (AdGuard: later, via rules) |
-| Parental | safe search, YouTube, services, categories, recreation time (= allowed time) | safe search, YouTube, adult sites, services, categories (write-only), schedule (= **blocked** time) | shared toggles and service list; two schedule editors with opposite wording |
+| Parental | safe search, YouTube, services, categories, recreation time (= allowed time) | safe search, YouTube, adult sites, services (+ 12 groups), categories (readable only through the private API, §3.9), pause schedule (= parental control off = allowed time; corrected 2026-11-28) | shared toggles and service list; both schedules mean "time when blocking is relaxed", so the editors can share a layout; each keeps its service's word ("recreation" / "pause") |
 | Access control | none | `access_settings` | AdGuard only |
 | Blocking answer | `settings` (block page) | `blocking_mode_settings`, `block_ttl_seconds` | "Advanced" page per service |
 | Devices | names inside the hostname, seen in analytics | device objects with own addresses and protection | AdGuard: "Devices" page; both: device filter in Stats/Logs |
@@ -402,12 +492,16 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
 
 ## 5. Open questions
 
-1. AdGuard [verify with the test key, plan Slice 0]: free-account access; the real `dns_over_tls_url` (`.d.` or
-   not); `stats/time` seconds vs milliseconds and bucket size; settings PUT partial, lists replaced or merged;
-   `blocked_filtering_categories` read-back; query-log `pages` meaning; `requests` limit unit; locale header;
-   `ACCESS_FORBIDDEN` for VIEWERs; `dns_proto_type` values.
-2. AdGuard [needs a password test on a phone or by the owner]: the exact 2FA-required and wrong-code answers; what
-   `revoke_token` really expects.
+1. AdGuard, **answered 2026-11-28** [live]: free-account access (yes); `dns_over_tls_url` (`tls://<id>.d.adguard-dns.com`);
+   `stats/time` units (ms) and buckets (hourly/daily); `blocked_filtering_categories` read-back (private API only);
+   query-log `pages`; locale header (`Accept-Language`); `dns_proto_type` (string); 2FA-required answer; token
+   lifetime (7 days); refresh keeps the refresh token and kills the old access token.
+   **Still open** (need a write, i.e. the owner's yes, ideally on a throwaway server): settings PUT partial or not;
+   official list fields replaced or merged; private per-item write answers; wrong-2FA-code answer; `revoke_token`
+   form; whether an **API key** works on the private API; `ACCESS_FORBIDDEN` for VIEWERs (needs a team account);
+   `requests` limit period.
+2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
+   (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).
 4. NextDNS: how stable are the undocumented endpoints? Partial answer [src, git history]: `NextDnsCookieAuthApi.kt`
    (login) last changed 2026-07-08 (`322bced`) and `NextDnsApi.kt` 2026-08-16 (`979ae39`, additions). So there was

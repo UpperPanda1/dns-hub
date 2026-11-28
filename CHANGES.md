@@ -19,6 +19,37 @@ Template:
 
 ---
 
+## 2026-11-28 — Docs: AdGuard web dashboard inventory, live API facts, plan revised for dashboard parity
+
+**What.**
+- New `docs/adguard-dashboard-inventory.md`: every page of AdGuard's web dashboard (what it shows, controls,
+  filters, sort options, the requests it makes) and how DNS Hub will show it.
+- `docs/API.md` §1, §3, §4, §5: facts measured on the owner's account (free Starter plan) and a new §3.9 on the
+  dashboard's **private** API (`/api/v1/…`, 126 operations; the official sign-in token works there).
+- Plan `2026-11-26-adguard-dns-integration.md`: new §0 (facts F1–F13; decisions D10–D16 with their basis and what they
+  affect; parity table; revised slices; AG-21–AG-26; the Sonnet review's 22 findings and how each was resolved).
+  Stale passages fixed.
+- `CLAUDE.md` §9 (AdGuard rules), §12 (facts), §13, §14 (D10–D16); `PROJECT.md` §3 and §5.4.
+- New `tools/adguard-api/`: `extract_private_paths.py` + `private-api-paths.txt`, to see what AdGuard changed in its
+  private API by diffing the public dashboard bundle (no sign-in needed).
+
+**Why.** Owner asked for parity with AdGuard's web dashboard, a NextDNS-like sign-in, and allowed the private API.
+
+**Verified.** All facts are labelled with their source: [live 2026-11-28] = the owner's account read with an OAuth
+token from the password grant + 2FA; every official read-only operation answered 200; 45 private GETs answered 200.
+[site] = the signed-in dashboard, crawled in a headless browser that **blocked every non-GET request**. It blocked
+three POSTs that the website sends just from opening a page. [bundle] = AdGuard's public dashboard JavaScript.
+Library facts behind D12/D13 were re-read in the jars. The Sonnet review's critical finding R1 was checked in
+OkHttp's bytecode before it was accepted. **Not verified:** any write (no write was sent to the owner's account);
+private API with an API key or another account (`X-Account-Id`); AdGuard's terms for the private API (owner
+question).
+**Size.** no app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
 ## 2026-11-26 — Docs: AdGuard DNS API researched, integration plan
 
 **What.**
