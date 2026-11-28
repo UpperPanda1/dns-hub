@@ -57,7 +57,6 @@ import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
-import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.domain.AppCapabilities
@@ -76,6 +75,7 @@ import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
 import org.rafee_m.dnshub.ui.screens.settings.SettingsTabRouter
 import org.rafee_m.dnshub.ui.screens.updatedForcedActivationVisibility
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
 import org.rafee_m.dnshub.viewmodel.MainViewModel
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.RuntimeMonitoringViewModel
@@ -266,14 +266,13 @@ fun Greeting(
         dnsRepository.updateShortcuts()
         RuntimeServiceController.sync(context.applicationContext)
     }
-    val onNavigateToProviders = remember(context) {
-        { providerId: String ->
-            val intent = Intent(context, ProviderLoginActivity::class.java).apply {
-                putExtra("provider", providerId)
-            }
-            context.startActivity(intent)
+    val openSignIn = remember(context) {
+        { purpose: ProviderLoginPurpose ->
+            context.startActivity(ProviderLoginActivity.intent(context, purpose))
         }
     }
+    // Change Provider → NextDNS without an account: ADNS's set-up flow (it applies the chosen profile).
+    val onNavigateToProviders = remember(openSignIn) { { _: String -> openSignIn(ProviderLoginPurpose.SetUp) } }
     val nextDnsSessionManager = remember(context) {
         NextDnsSessionManager.getInstance(context.applicationContext)
     }
@@ -286,7 +285,7 @@ fun Greeting(
             confirmLabel = stringResource(R.string.sign_in),
             onConfirm = {
                 nextDnsSessionManager.dismissReauthenticationRequest()
-                onNavigateToProviders(DnsProviderCatalog.NEXTDNS.value)
+                openSignIn(ProviderLoginPurpose.SignInAgain)
             },
             onDismiss = nextDnsSessionManager::dismissReauthenticationRequest,
         )

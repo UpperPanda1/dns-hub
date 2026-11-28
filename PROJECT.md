@@ -188,10 +188,15 @@ notes; pushing a change to it on `master` releases).
   then remembers it for the active account; deleting the profile the phone uses picks a fallback as before. Device name in the hostname shows in NextDNS logs. Roles (`ProfileRole`) limit editing on shared
   profiles (`editable` flags in ViewModels).
 - Sign-in runs in **two** places sharing `ProviderLoginViewModel`: `ProviderLoginActivity` and `OnboardingActivity`'s
-  `OnboardingStep.ProviderLogin`. `NextDnsAuthRepository.persistSession` stores the sign-in in the account store
-  (matching e-mail or key → that account) and activates it **right after verification, before the profile is
-  chosen**: cancelling at the profile step keeps the new login. API-key accounts have no e-mail; the UI shows
-  `R.string.api_key_account`.
+  `OnboardingStep.ProviderLogin`. `NextDnsAuthRepository.persistSession` stores the verified key in the account store
+  (matching e-mail or key → that account) **before the profile is chosen** and returns only the `AccountId`; the key
+  never reaches the ViewModel. API-key accounts have no e-mail; the UI shows `R.string.api_key_account`.
+- **Purposes** (`ProviderLoginPurpose`, intent extra `ProviderLoginPurpose.EXTRA`, read from the `SavedStateHandle`):
+  `SetUp` (Change Provider, onboarding; activates at sign-in, the profile is applied to Private DNS, success screen),
+  `AddAccount` (stored inactive, activated when the profile is chosen; profile step uses
+  `ApiClient.nextDnsApiFor(id)`; no Private DNS write, no success screen), `SignInAgain` (session-expired dialog;
+  e-mail prefilled; completes at once if the remembered profile still exists; no Private DNS write). A 21st account
+  is refused **before** any network call (`AccountRepository.admission`).
 - Tabs: Stats/Logs exist only while the Private DNS selection is `Enhanced(NEXTDNS)`; `NextDnsControlOnly` with another
   provider counts as incompatible and forces Activation (`deriveAppCapabilities`, `AppCapabilities.kt:45-51`).
 
@@ -204,7 +209,7 @@ things assume one account: `TokenManager` (one key), `NextDnsSessionManager` (on
 | Piece | Today | Target |
 |---|---|---|
 | Account model | implicit | `data class Account(id: AccountId, service: DnsService, label: String, email: String?)`; `AccountStore` (list + active id, plain prefs, no secrets); label typed by the user or the e-mail, never a translated string |
-| Sign-in | auth repository writes the global store before the profile step | auth returns a **credential**; the caller stores it under a new `AccountId` only when the flow finishes. Both login paths (ProviderLogin and Onboarding) change |
+| Sign-in | auth repository writes the global store before the profile step | **built 2026-11-28:** the auth repository stores the key as an account (matching e-mail or key → that account) and returns its `AccountId`; `ProviderLoginPurpose` decides activation and whether Private DNS is written |
 | Secrets | `TokenManager` one key | **built 2026-11-28:** `AccountRepository` (`data/account/`), prefs file `accounts`: `order`, `active`, one `entry.<id>` = Base64(Tink AEAD(JSON), associated data = id) holding e-mail, profile, AdGuard account id and credential (NextDNS key, AdGuard key or OAuth pair). One shared Keystore AEAD (`KeystoreAead`). Today's key + e-mail + Private DNS profile migrate once to account #1 |
 | Session | singleton; a late 401 can delete a new key | **built 2026-11-28:** `NextDnsSessionManager.state` = the active account's session from the store; `unauthorized(account, keySent)` expires that account only if `keySent` is still its key; the "sign in again" dialog only for the active account |
 | HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |

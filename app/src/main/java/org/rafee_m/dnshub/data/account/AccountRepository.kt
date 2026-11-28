@@ -98,6 +98,17 @@ class AccountRepository internal constructor(
     fun nextDnsKey(id: AccountId): String? = (credential(id) as? AccountCredential.NextDnsApiKey)?.key
 
     /**
+     * Where a sign-in would go, asked **before** the network: a 21st password sign-in would otherwise create an API
+     * key on the user's NextDNS account only to be refused here ([admitSignIn]).
+     */
+    fun admission(
+        service: DnsService,
+        email: String?,
+        credential: AccountCredential?,
+        target: AccountId?,
+    ): AccountAdmission = admitSignIn(snapshot.accounts, service, email, credential, target)
+
+    /**
      * Stores a finished sign-in: into the matching account if there is one ([admitSignIn]), else as a new one.
      * The remembered profile of a matched account is kept. The account becomes active if [activate] is true or if
      * no account is active yet.

@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -32,6 +34,7 @@ import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.ProviderLoginViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginResult
 import org.rafee_m.dnshub.viewmodel.ProviderLoginStep
+import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
 
 class ProviderLoginActivity : AppCompatActivity() {
 
@@ -145,5 +148,12 @@ class ProviderLoginActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Opens the NextDNS sign-in for [purpose] (what finishing it does: [ProviderLoginPurpose]). */
+        fun intent(context: Context, purpose: ProviderLoginPurpose): Intent =
+            Intent(context, ProviderLoginActivity::class.java)
+                .putExtra(ProviderLoginPurpose.EXTRA, purpose.storageValue)
     }
 }

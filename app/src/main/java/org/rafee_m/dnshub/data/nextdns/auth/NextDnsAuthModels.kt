@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub.data.nextdns.auth
 
+import org.rafee_m.dnshub.domain.account.AccountId
+
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 
 enum class NextDnsLoginMode {
@@ -23,6 +25,12 @@ sealed interface NextDnsLoginFailure {
     data object InvalidApiKey : NextDnsLoginFailure
     data object Offline : NextDnsLoginFailure
     data object ServerUnavailable : NextDnsLoginFailure
+
+    /** 20 accounts exist and this sign-in is none of them (checked before any network call). */
+    data object AccountLimitReached : NextDnsLoginFailure
+
+    /** The verified key couldn't be saved on the phone (encryption or disk). Retrying reuses the same key. */
+    data object StorageFailed : NextDnsLoginFailure
     data object Unknown : NextDnsLoginFailure
 }
 
@@ -39,8 +47,10 @@ data class NextDnsLoginUiState(
 )
 
 sealed interface NextDnsLoginOutcome {
+    /** The key works and is stored in [accountId]; the ViewModel never sees the key itself. */
     data class Authenticated(
         val profiles: List<NextDnsProfile>,
+        val accountId: AccountId,
     ) : NextDnsLoginOutcome
 
     data object RequiresTwoFactor : NextDnsLoginOutcome

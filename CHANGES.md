@@ -19,6 +19,41 @@ Template:
 
 ---
 
+## 2026-11-28 — Each NextDNS sign-in is stored as an account; what finishing it does depends on why it opened
+
+**What.** Several-accounts plan Task 4. `ProviderLoginPurpose` (new, `viewmodel/ProviderLoginFlow.kt`) says why the
+sign-in screen was opened; `ProviderLoginActivity.intent(context, purpose)` passes it as an extra and the ViewModel
+reads it from its `SavedStateHandle` (Android hands intent extras to it as default arguments: read in the
+androidx.activity 1.8.2 bytecode, `getDefaultViewModelCreationExtras`).
+- `SetUp` — Change Provider → NextDNS and onboarding: as before (account active at once, the chosen profile is
+  applied to Private DNS, "settings updated" screen).
+- `AddAccount` — for the next change's "Add account" button: the account is stored but becomes active only when its
+  profile is chosen; creating a profile in that step goes to the new account (`ApiClient.nextDnsApiFor`); **Private
+  DNS is not touched** and there is no success screen.
+- `SignInAgain` — the "session expired" dialog now uses it: the e-mail is filled in (API-key accounts open on the key
+  tab), the new key replaces the refused one, and if the account's remembered profile still exists the screen closes
+  at once without asking for a profile again. Private DNS is not touched.
+- The key no longer reaches the ViewModel: `NextDnsAuthRepository.login` stores it and returns the `AccountId`.
+- A 21st account is refused **before** the network (a password sign-in would otherwise create a key on the NextDNS
+  account first): "You can add up to 20 accounts. Remove one to add another." A failed save says "Couldn't save the
+  account on this phone. Please try again." (new `NextDnsLoginFailure` cases).
+**Why.** Owner decision A3 (switching or adding accounts never writes Private DNS) and A1 (20 accounts).
+**Verified.** gate passed (381 tests per flavor, +9; lint clean). New `ProviderLoginFlowTest` cases (purpose rules,
+no success step, sign-in-again shortcut, unknown extra → `SetUp`) and `AccountRepositoryTest` `the admission check
+before sign-in sees the stored accounts`. Mutation checks: letting `AddAccount` write Private DNS failed `adding an
+account activates it only when saved and never writes Private DNS`; skipping the "remembered profile still exists"
+check failed `signing in again asks for a profile when the remembered one is gone`. **Not verified:** the
+ViewModel itself (an `AndroidViewModel`, not constructible in JVM tests) and anything on a phone.
+**Size.** not measured.
+
+**What to test on your phone**
+1. Let the session expire (or revoke the API key on the NextDNS website), open the app, tap "Sign in" in the dialog:
+   your e-mail is filled in; after signing in the screen closes by itself and Stats/Logs work again.
+2. Change Provider → NextDNS while signed out: sign in, pick a profile, "Finish": Private DNS uses that profile (as
+   before).
+
+---
+
 ## 2026-11-28 — The app uses the account store; a refused key signs out only its own account
 
 **What.** Several-accounts plan Task 3, part 2. The app now reads keys and e-mails from the account store instead of

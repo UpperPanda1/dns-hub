@@ -253,4 +253,19 @@ class AccountRepositoryTest {
 
         assertEquals(0, legacy.cleared)
     }
+
+    @Test
+    fun `the admission check before sign-in sees the stored accounts`() = runTest {
+        val repository = repository()
+        repeat(20) { repository.signIn("user$it@example.com", "key-$it", activate = false) }
+
+        assertEquals(
+            AccountAdmission.LimitReached,
+            repository.admission(DnsService.NEXTDNS, "new@example.com", credential = null, target = null),
+        )
+        assertEquals(
+            AccountAdmission.Existing(AccountId("id-4")),
+            repository.admission(DnsService.NEXTDNS, "user3@example.com", credential = null, target = null),
+        )
+    }
 }

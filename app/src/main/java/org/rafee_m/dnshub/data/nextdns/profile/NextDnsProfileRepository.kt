@@ -10,6 +10,7 @@ import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
@@ -47,6 +48,11 @@ class NextDnsProfileRepository(
     context: Context,
     private val api: NextDnsApi = ApiClient.nextDnsApi,
     private val accounts: AccountRepository = AccountRepositories.getInstance(context),
+    /**
+     * Set only together with `api = ApiClient.nextDnsApiFor(accountId)`: calls then belong to that account even
+     * while another one is active (adding an account). `null`: the active account.
+     */
+    private val accountId: AccountId? = null,
 ) {
     private val appContext = context.applicationContext
     private val sharedPreferences =
@@ -67,7 +73,8 @@ class NextDnsProfileRepository(
         return account.email ?: appContext.getString(R.string.api_key_account)
     }
 
-    fun isSignedIn(): Boolean = accounts.nextDnsSession.value == NextDnsManagementSession.Active
+    fun isSignedIn(): Boolean = accountId?.let { accounts.nextDnsKey(it) != null }
+        ?: (accounts.nextDnsSession.value == NextDnsManagementSession.Active)
 
     private fun activeNextDnsAccount(): Account? =
         accounts.active.value?.takeIf { it.service == DnsService.NEXTDNS }
