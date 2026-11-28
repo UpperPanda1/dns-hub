@@ -10,7 +10,7 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
 class TokenManager private constructor(context: Context) {
     private val prefs = context.applicationContext
-        .getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
+        .getSharedPreferences(SECURE_PREFS_FILE, Context.MODE_PRIVATE)
 
     private val apiKeyLock = Any()
     private val emailLock = Any()
@@ -31,7 +31,7 @@ class TokenManager private constructor(context: Context) {
         AeadConfig.register() // Registers the encryption algorithms with Tink
 
         val keysetHandle = AndroidKeysetManager.Builder()
-            .withSharedPref(context, "tink_keyset", "tink_prefs_internal")
+            .withSharedPref(context, "tink_keyset", TINK_PREFS_FILE)
             .withKeyTemplate(AesGcmKeyManager.aes256GcmTemplate())
             .withMasterKeyUri("android-keystore://secure_string_master_key")
             .build()
@@ -114,6 +114,12 @@ class TokenManager private constructor(context: Context) {
     }
 
     companion object {
+        /** SharedPreferences file with the encrypted legacy API key and e-mail. */
+        internal const val SECURE_PREFS_FILE = "secure_prefs"
+
+        /** SharedPreferences file where Tink keeps its (Keystore-wrapped) keyset. */
+        internal const val TINK_PREFS_FILE = "tink_prefs_internal"
+
         @Volatile
         private var instance: TokenManager? = null
 
@@ -122,4 +128,14 @@ class TokenManager private constructor(context: Context) {
                 instance ?: TokenManager(context.applicationContext).also { instance = it }
             }
     }
+}
+
+/**
+ * Every SharedPreferences file that holds secrets or the key that decrypts them. `BackupRulesContractTest` checks that
+ * each one is excluded from cloud backup and device-to-device transfer (`res/xml/data_extraction_rules.xml`,
+ * `res/xml/backup_rules.xml`): restored on another phone they would be unreadable, because the Android Keystore key
+ * that wraps Tink's keyset never leaves the original device.
+ */
+internal object CredentialFiles {
+    val ALL: List<String> = listOf(TokenManager.SECURE_PREFS_FILE, TokenManager.TINK_PREFS_FILE)
 }

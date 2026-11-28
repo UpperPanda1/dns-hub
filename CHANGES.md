@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-11-28 — Keep encrypted credentials out of backup and device transfer
+
+**What.** `data_extraction_rules.xml` (Android 12+) now excludes `secure_prefs.xml` and `tink_prefs_internal.xml`
+from both **cloud backup** and **device-to-device transfer**; `backup_rules.xml` (Android 11 and lower) excludes them
+too. The file names are constants (`TokenManager.SECURE_PREFS_FILE`, `TINK_PREFS_FILE`) collected in
+`CredentialFiles.ALL`, and the new `BackupRulesContractTest` checks that every file in that list is excluded in all
+three places. `app/build.gradle.kts` declares `src/main/res` as an input of the unit-test tasks.
+**Why.** Roadmap Task 2.3. Android's docs [live 2026-11-28]: on some devices `allowBackup="false"` doesn't stop
+device transfer. The copied files would arrive without the Android Keystore key that unlocks them (that key never
+leaves the old phone), and Tink would then throw on every sign-in. The Gradle input fixes a trap found while
+testing: Gradle didn't know the test reads resource files, so after an XML-only edit it reported the old result as
+"up-to-date" instead of re-running the test (StringResourceContractTest had the same blind spot).
+**Verified.** gate passed (316 tests per flavor, lint clean); mutation check: deleting the `<device-transfer>` exclude
+of `tink_prefs_internal.xml` failed the test with "device-transfer must exclude tink_prefs_internal.xml" (before the
+Gradle input was declared, the same mutation passed because the test task was skipped); **not verified:** an actual
+transfer between two phones (no phone).
+**Size.** not measured (two small XML files).
+
+**What to test on your phone**
+1. Optional, needs two phones: move the app with Android's "copy apps and data" setup. On the new phone DNS Hub opens
+   without a crash and asks you to sign in again.
+
+---
+
 ## 2026-11-28 — Fix AdGuard API/auth findings of the adversarial code review
 
 **What.** Owner asked for a critical review by a Sonnet sub-agent of the AdGuard code (commits `c1b2671`,

@@ -350,9 +350,11 @@ it, in its own commit.
   change. ADNS's exported `MainActivity` toggles Private DNS for the action `….TOGGLE_ACTION` from any app, and again
   on recreation [src `MainActivity.kt:91-99,135`]. That is fixed before release (PROJECT.md §8). The app lock gates
   the tile, shortcut and `ToggleReceiver` too.
-- **Device transfer:** for apps targeting Android 12+, `allowBackup="false"` doesn't stop device-to-device transfer
-  [Android docs per review, re-read before changing]. Exclude credential and Tink files in
-  `data_extraction_rules.xml` `<device-transfer>`.
+- **Device transfer:** for apps targeting Android 12+, "on devices from some device manufacturers"
+  `allowBackup="false"` stops cloud backup but not device-to-device transfer [live 2026-11-28,
+  https://developer.android.com/identity/data/autobackup]. Every secret file is in `CredentialFiles.ALL`
+  (`data/TokenManager.kt`) and excluded in `data_extraction_rules.xml` (`<cloud-backup>` + `<device-transfer>`) and
+  `backup_rules.xml` (Android ≤ 11); `BackupRulesContractTest` checks all three.
 - **`PrivilegedService`** grants only `WRITE_SECURE_SETTINGS` and only to our own package: keep that check.
 
 ## 12. Verified facts and gotchas
