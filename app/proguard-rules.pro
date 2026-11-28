@@ -15,6 +15,7 @@
 # AdGuard DNS DTOs (official api/ and private web/): Gson reads their fields by reflection (CLAUDE.md §9).
 -keep class org.rafee_m.dnshub.data.adguard.api.** { *; }
 -keep class org.rafee_m.dnshub.data.adguard.web.** { *; }
+-keep class org.rafee_m.dnshub.data.adguard.auth.AdGuardTokenResponseDto { *; }
 -keep class org.rafee_m.dnshub.data.wifi.WifiSsid { *; }
 -keep class org.rafee_m.dnshub.data.wifi.WifiRuleSuspension { *; }
 -keep class org.rafee_m.dnshub.data.wifi.WifiSuspensionPhase { *; }

@@ -19,6 +19,46 @@ Template:
 
 ---
 
+## 2026-11-28 — AdGuard sign-in and token handling (plan Slice 2, no UI)
+
+**What.**
+- `data/adguard/auth/`: `AdGuardAuthApi` (password grant with optional 2FA code, refresh grant, revoke),
+  `AdGuardAuthRepository`, `classifyPasswordGrant` (every answer → `Success`, `TwoFactorRequired`,
+  `InvalidCredentials`, `InvalidCode`, `TooManyAttempts`, `Offline`, `Unknown`), `AdGuardCredential` (API key or
+  OAuth pair; `toString()` hides the secrets).
+- `data/network/AdGuardCredentialInterceptor`: adds `ApiKey …`/`Bearer …` and `X-Account-Id` only for the exact host
+  `api.adguard-dns.io`, only to requests tagged with an `AccountId`; API keys only on `/oapi/…`, tokens on `/oapi/…`
+  and the private `/api/…`; strips any preset header; records what it sent in a `CredentialStamp` tag.
+- `data/network/AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`): on a 401, under a per-account lock, retries
+  with the newer token if another request already refreshed; otherwise refreshes once; a refused refresh signs the
+  account out, a failed one doesn't; a 401 on a private path never refreshes or signs out.
+- `domain/account/AccountId` (introduced early, plan R5). R8 keep rule for the token DTO.
+- Not wired into `ApiClient` yet: the account store that supplies credentials is Slice 3.
+
+**Why.** Owner's request (AdGuard as a provider with a NextDNS-like sign-in, D11) and plan Slice 2. Two facts measured
+today shaped it: AdGuard **invalidates the old access token the moment a refresh succeeds**, so requests already on
+their way fail and must be retried with the new token, not trigger a second refresh; and OkHttp's `Authenticator`
+can't see headers added by a network interceptor (checked in OkHttp 5.4.0's `BridgeInterceptor` bytecode), hence the
+`CredentialStamp`.
+
+**Verified.** gate passed (300 tests per flavor, lint clean). 26 new tests here: classifier table; exact form bodies
+(MockWebServer); exact host, path rules, header stripping, cross-host redirect; 5 parallel 401s → 1 refresh; in-flight
+401 after a refresh → retry without refresh; refused/failed refresh; late 401 for an old API key doesn't sign out.
+Mutation checks: removing the host check failed `other paths, other hosts…` and `a redirect to another host…`;
+removing the lock failed `parallel 401s refresh exactly once…`; removing the "token changed" re-read failed
+`parallel 401s…` and `a 401 for a token already replaced…`. Two test bugs were found by these checks and fixed: the
+redirect test first used a non-API path (the path rule hid a missing host rule), and the parallel test passed
+without the lock by timing luck (now it forces the overlap). **Not verified:** a wrong-2FA-code answer (not
+documented, not tried), `revoke_token` against a real token (not tried: it would sign the owner out), whether an
+API key works on the private API; nothing on a phone.
+**Size.** foss release APK 4,113,688 → 4,146,456 bytes (+32,768, both entries of today together; clean builds). The
+new code isn't called yet; the growth is mostly the DTO classes R8 must keep.
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
 ## 2026-11-28 — AdGuard official API layer (plan Slice 1b–1d, no UI)
 
 **What.**
