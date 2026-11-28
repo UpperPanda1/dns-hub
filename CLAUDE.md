@@ -392,6 +392,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   27–28 need `KeyguardManager.createConfirmDeviceCredentialIntent` or `androidx.biometric` (a new library: D9).
 - **A cover hides only from eyes and touches** [old]: TalkBack and keyboard focus reach views under a lock cover. In
   Compose the lock screen **replaces** the content.
+- **OkHttp network headers** [run 2026-11-28, OkHttp 5.4.0, `NextDnsClientsTest`]: an application interceptor sees
+  a header that a *network* interceptor added only through `response.networkResponse?.request`; its own
+  `chain.request()` never has it. (AdGuard's `Authenticator` can't use this, hence `CredentialStamp`.)
 - **Signing** [run 2026-11-23, this app]: only apksigner **34** with `--v1-signing-enabled false` passes F-Droid's
   `apksigcopier compare` 1.1.1 (34 default, 36 v1-off, 36 default fail); it signs v2 + v3, verified for minSdk 27.
   `release.yml` pins exactly that. RELEASE.md §4.

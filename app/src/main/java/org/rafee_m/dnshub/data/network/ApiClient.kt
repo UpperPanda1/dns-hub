@@ -4,13 +4,12 @@ import android.content.Context
 import org.rafee_m.dnshub.data.TokenManager
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
-import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyInterceptor
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCookieAuthApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsIpv4Api
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsLinkIpApi
-import org.rafee_m.dnshub.data.nextdns.api.NextDnsSessionExpiryInterceptor
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.connection.NextDnsConnectionApi
+import org.rafee_m.dnshub.domain.account.AccountId
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -22,6 +21,7 @@ object ApiClient {
     private const val API_HOST = "api.nextdns.io"
     private const val IPV4_API_BASE_URL = "https://ipv4.api.nextdns.io/"
     private const val IPV4_API_HOST = "ipv4.api.nextdns.io"
+    private val SINGLE_ACCOUNT = AccountId("single")
     private const val LINK_IP_BASE_URL = "https://link-ip.nextdns.io/"
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
@@ -64,19 +64,14 @@ object ApiClient {
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
 
-        val authenticatedClient = baseClient.newBuilder()
-            .addInterceptor(
-                NextDnsSessionExpiryInterceptor(
-                    onUnauthorized = sessionManager::unauthorized,
-                )
-            )
-            .addNetworkInterceptor(
-                NextDnsApiKeyInterceptor(
-                    apiKeyProvider = tokenManager::getApiKey,
-                    allowedHosts = setOf(API_HOST, IPV4_API_HOST),
-                )
-            )
-            .build()
+        // One account for now: the key still comes from TokenManager (the account store is wired in next).
+        val authenticatedClient = nextDnsAccountClient(
+            base = baseClient,
+            account = { SINGLE_ACCOUNT },
+            apiKey = { tokenManager.getApiKey() },
+            onUnauthorized = { _, _ -> sessionManager.unauthorized() },
+            allowedHosts = setOf(API_HOST, IPV4_API_HOST),
+        )
 
         val cookieAuthClient = baseClient.newBuilder()
             .addInterceptor { chain ->

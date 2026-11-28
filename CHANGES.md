@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-11-28 — NextDNS requests carry their account (refactor, no behaviour change)
+
+**What.** Several-accounts plan Task 3, part 1. Every authenticated NextDNS request is now labelled with an
+`AccountId` by the new `NextDnsAccountTagInterceptor` (an OkHttp *request tag*: travels with the request, never sent).
+`NextDnsApiKeyInterceptor` asks for the key **of the tagged account** (no tag → no key), and
+`NextDnsSessionExpiryInterceptor` reports **which account and which key** NextDNS refused. The three are put together
+in one place, `nextDnsAccountClient` (`data/network/NextDnsClients.kt`). `ApiClient` still passes one fixed account
+and `TokenManager`'s key, so the app behaves exactly as before; the next change feeds them from the account store.
+**Why.** So each request keeps the account it started with even if the user switches meanwhile, and a 401 can expire
+only the account and key it belongs to (CLAUDE.md §11, roadmap Task 2.2). Refactor first, behaviour next (CLAUDE.md
+§5).
+**Verified.** gate passed (366 tests per flavor, +8; lint clean). New `NextDnsClientsTest` (MockWebServer, the real
+interceptor chain): key per active account, fixed-account client, no key without an account or for another host, a
+401 reports the key that was **sent** even when the stored key changed while the request was on the way. Mutation
+checks: reading the key from the interceptor's own request instead of `networkResponse.request` failed the expiry
+tests; sending a key for an untagged request failed `a request that belongs to no account gets no key`.
+`NextDnsSessionExpiryInterceptorTest` now builds its client through the factory (its first test was renamed: "once
+per session" moves to the account store in the next change). **Not verified:** nothing changes on a phone.
+**Size.** not measured (refactor).
+
+**What to test on your phone**
+1. Nothing new: signing in, browsing settings, Stats and Logs work as before.
+
+---
+
 ## 2026-11-28 — Encrypted account store, with migration of today's NextDNS sign-in
 
 **What.** New package `data/account/` (several-accounts plan, Task 2; nothing uses it yet, Task 3 wires it in):
