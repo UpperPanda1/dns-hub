@@ -1,0 +1,35 @@
+{
+  "stats": [
+    {
+      "domain": "example.com",
+      "value": {
+        "queries": 20,
+        "blocked": 0,
+        "companies": 0
+      }
+    },
+    {
+      "domain": "example.net",
+      "value": {
+        "queries": 14,
+        "blocked": 0,
+        "companies": 0
+      }
+    },
+    {
+      "domain": "cdn.example.org",
+      "value": {
+        "queries": 11,
+        "blocked": 0,
+        "companies": 0
+      }
+    }
+  ],
+  "navigation": {
+    "next": {
+      "page_number": 2,
+      "page_cursor": "MTc5NTc3MDg1MjgwMDoxNzk1ODU3MjUyODAwOjI6MTA6Mjg"
+    },
+    "prev": null
+  }
+}

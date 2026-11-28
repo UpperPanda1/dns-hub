@@ -1,0 +1,32 @@
+{
+  "stats": [
+    {
+      "country": "",
+      "value": {
+        "queries": 34,
+        "blocked": 0,
+        "companies": 2
+      }
+    },
+    {
+      "country": "QN",
+      "value": {
+        "queries": 34,
+        "blocked": 0,
+        "companies": 7
+      }
+    },
+    {
+      "country": "ES",
+      "value": {
+        "queries": 30,
+        "blocked": 0,
+        "companies": 1
+      }
+    }
+  ],
+  "navigation": {
+    "next": null,
+    "prev": null
+  }
+}

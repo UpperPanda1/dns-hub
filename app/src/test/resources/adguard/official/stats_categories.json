@@ -1,0 +1,24 @@
+{
+  "stats": [
+    {
+      "category_type": "ADS",
+      "queries": 5
+    },
+    {
+      "category_type": "TRACKERS",
+      "queries": 0
+    },
+    {
+      "category_type": "SOCIAL_MEDIA",
+      "queries": 14
+    },
+    {
+      "category_type": "CDN",
+      "queries": 40
+    },
+    {
+      "category_type": "OTHERS",
+      "queries": 105
+    }
+  ]
+}

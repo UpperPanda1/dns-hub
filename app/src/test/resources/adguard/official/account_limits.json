@@ -1,0 +1,26 @@
+{
+  "requests": {
+    "used": 829,
+    "limit": 300000
+  },
+  "devices": {
+    "used": 2,
+    "limit": 5
+  },
+  "dns_servers": {
+    "used": 1,
+    "limit": 2
+  },
+  "dedicated_ipv4": {
+    "used": 0,
+    "limit": 0
+  },
+  "access_rules": {
+    "used": 0,
+    "limit": 100
+  },
+  "user_rules": {
+    "used": 0,
+    "limit": 100
+  }
+}

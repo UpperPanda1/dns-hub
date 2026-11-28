@@ -1,0 +1,96 @@
+{
+  "items": [
+    {
+      "time_iso": "2026-11-28T09:12:13.254Z",
+      "time_millis": 1795857133254,
+      "device_id": "d1e2f3a4",
+      "dns_server_id": "a1b2c3d4",
+      "category_type": "OTHERS",
+      "domain": "ads.example.com",
+      "company_id": "mozilla",
+      "dnssec": false,
+      "dns_proto_type": "DOH",
+      "dns_request_type": "HTTPS",
+      "dns_response_type": "RcodeSuccess",
+      "asn": 64500,
+      "client_country": "DE",
+      "response_country": "QN",
+      "network": "Example Network",
+      "filtering_info": {
+        "filtering_status": "NONE",
+        "filtering_type": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      }
+    },
+    {
+      "time_iso": "2026-11-28T09:12:13.254Z",
+      "time_millis": 1795857133254,
+      "device_id": "d1e2f3a4",
+      "dns_server_id": "a1b2c3d4",
+      "category_type": "OTHERS",
+      "domain": "ads.example.com",
+      "company_id": "mozilla",
+      "dnssec": false,
+      "dns_proto_type": "DOH",
+      "dns_request_type": "A",
+      "dns_response_type": "RcodeSuccess",
+      "asn": 64500,
+      "client_country": "DE",
+      "response_country": "SG",
+      "network": "Example Network",
+      "filtering_info": {
+        "filtering_status": "NONE",
+        "filtering_type": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      }
+    },
+    {
+      "time_iso": "2026-11-28T09:12:12.134Z",
+      "time_millis": 1795857132134,
+      "device_id": "d1e2f3a4",
+      "dns_server_id": "a1b2c3d4",
+      "category_type": "OTHERS",
+      "domain": "static.example.net",
+      "company_id": "adguardcdn.com",
+      "dnssec": false,
+      "dns_proto_type": "DOH",
+      "dns_request_type": "HTTPS",
+      "dns_response_type": "RcodeSuccess",
+      "asn": 64500,
+      "client_country": "DE",
+      "response_country": "ES",
+      "network": "Example Network",
+      "filtering_info": {
+        "filtering_status": "NONE",
+        "filtering_type": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      }
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "page_cursor": "1788081265162:1795857265160:2001:db8::10",
+      "current": true
+    },
+    {
+      "page_number": 2,
+      "page_cursor": "1788081265162:1795857265160:2001:db8::10",
+      "current": false
+    },
+    {
+      "page_number": 3,
+      "page_cursor": "1788081265162:1795857265160:2001:db8::10",
+      "current": false
+    }
+  ]
+}

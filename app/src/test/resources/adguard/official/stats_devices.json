@@ -1,0 +1,26 @@
+{
+  "stats": [
+    {
+      "device_id": "d1e2f3a4",
+      "value": {
+        "queries": 164,
+        "blocked": 0,
+        "companies": 0
+      },
+      "last_activity_time_millis": 1795857133000
+    },
+    {
+      "device_id": "d5e6f7a8",
+      "value": {
+        "queries": 0,
+        "blocked": 0,
+        "companies": 0
+      },
+      "last_activity_time_millis": null
+    }
+  ],
+  "navigation": {
+    "next": null,
+    "prev": null
+  }
+}

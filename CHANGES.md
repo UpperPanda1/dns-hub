@@ -19,6 +19,39 @@ Template:
 
 ---
 
+## 2026-11-28 — AdGuard official API layer (plan Slice 1b–1d, no UI)
+
+**What.**
+- `data/adguard/api/AdGuardApi`: 30 official operations (account, servers + settings, devices, filter lists v2,
+  web services, parental categories, all stats endpoints, query log + clear) with nullable DTOs
+  (`AdGuardAccountDtos.kt`, `AdGuardServerDtos.kt`, `AdGuardStatsDtos.kt`).
+- `adGuardApiCall` + `toAdGuardResult`/`toAdGuardEmptyResult` (the NextDNS twin) and `AdGuardErrorParser`, which reads
+  all three error body shapes AdGuard uses (and empty 401s).
+- `domain/adguard/AdGuardProblem` + `adGuardProblem()`: every failure → Offline, Expired, Forbidden, NotFound,
+  PlanRequired, LimitReached, TooManyRequests, Invalid or Unknown (AG-6).
+- Scrubbed real answers as fixtures: `app/src/test/resources/adguard/official/` (+ README). R8 keep rules for
+  `data/adguard/api/**` and `data/adguard/web/**`.
+
+**Why.** Plan Slice 1. Built against what AdGuard really sends, which differs from its spec in places: v2 filter
+lists nest details under `internal`/`custom`, `dns_proto_type` is a string, `time_millis` is milliseconds.
+
+**Verified.** gate passed (300 tests per flavor, lint clean). 46 new tests: exact method/path/query/body per call;
+parsing of every fixture; failure shapes (401 empty, 404 shape, 429, malformed JSON, empty body, server down); AG-5
+(no deprecated endpoint, read from the Retrofit annotations); AG-21 (`toString` of device addresses hides the DoH
+password). Test-first caught three real bugs before they shipped: the v2 filter-list shape, the
+`blocked_parental_categories` key (`category`), and Gson's `MalformedJsonException`/`EOFException` being
+`IOException`s, which would have shown "you're offline" for a broken server answer (`adGuardApiCall` now maps them
+to `SerializationFailure`; **NextDNS's `nextDnsApiCall` has the same flaw**, left unchanged: separate fix). Mutation
+checks: making the parser read `"error"` next to `"success"` failed `400 parameter shape yields no problems`; making
+401 not map to Expired failed `401 is Expired`; adding `oapi/v1/devices` failed `no deprecated endpoint is
+declared`. **Not verified:** any write against the live API (owner's yes needed, plan R8); nothing on a phone.
+**Size.** see the entry above (measured once for both).
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
 ## 2026-11-28 — Refactor: `ApiResult` moves to `domain/` (no behaviour change)
 
 **What.** `domain/nextdns/ApiResult.kt` → `domain/ApiResult.kt` (package `org.rafee_m.dnshub.domain`); imports in 39

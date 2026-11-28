@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "filter_id": "adguard_dns_filter",
+      "type": "INTERNAL",
+      "name": "AdGuard DNS filter",
+      "description": "List composed of several filters (AdGuard Base filter, Social Media filter, Tracking Protection filter, Mobile Ads filter, EasyList and EasyPrivacy) and simplified specifically to be better compatible with DNS-level ad blocking",
+      "rules_count": 195903,
+      "time_updated": "2026-11-28T06:17:30Z",
+      "internal": {
+        "tags": [
+          "purpose:general"
+        ],
+        "categories": [
+          {
+            "category": "GENERAL",
+            "value": null,
+            "description": "Lists that block tracking and advertising on most of the devices."
+          }
+        ],
+        "download_url": "https://filters.adtidy.org/dns/filter_1.txt",
+        "homepage_url": "https://github.com/AdguardTeam/AdGuardSDNSFilter",
+        "source_url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
+      },
+      "custom": null
+    },
+    {
+      "filter_id": "adguard_popup_filter",
+      "type": "INTERNAL",
+      "name": "AdGuard DNS Popup Hosts filter",
+      "description": "Filter includes rules for sites that open in a new window, composed from AdGuard, EasyList, ABPindo filters and improved for compatibility with DNS-level pop-up blocking.",
+      "rules_count": 1042,
+      "time_updated": "2026-11-28T00:28:34Z",
+      "internal": {
+        "tags": [
+          "purpose:general"
+        ],
+        "categories": [
+          {
+            "category": "GENERAL",
+            "value": null,
+            "description": "Lists that block tracking and advertising on most of the devices."
+          }
+        ],
+        "download_url": "https://filters.adtidy.org/dns/filter_59.txt",
+        "homepage_url": "https://github.com/AdguardTeam/AdGuardSDNSFilter",
+        "source_url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/adguard_popup_filter.txt"
+      },
+      "custom": null
+    }
+  ]
+}
