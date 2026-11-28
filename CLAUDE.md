@@ -457,7 +457,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - [ ] Roadmap plan `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`:
   - [ ] Phase 1 release readiness (first CI run, dry run, key, D6, F-Droid recipe).
   - [ ] Phase 2 fixes found in review.
-  - [ ] Phase 3 several accounts (brainstorm first).
+  - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
+        Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2; next Slice 3, then 1e, 4,
         5, screens from Slice 6; handoff §3).

@@ -134,8 +134,8 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | `data/appearance/`, `data/localization/` | theme and language prefs | `DarkModePreference` (system/light/dark/OLED), `ColorSchemePreference` (incl. dynamic), `LocaleCatalog` |
 | `domain/` | pure rules | `AppCapabilities`, `AppCapabilityRepository`, `ApiResult` (shared by both services; moved from `nextdns/` 2026-11-28), `nextdns/ProfileRole`, `adguard/AdGuardProblem`, `account/AccountId` |
 | `services/` | Android components | `AdnsTileService`, `BootReceiver`, `DnsRuntimeService`, `ToggleReceiver` |
-| `viewmodel/`, `viewmodel/nextdns/` | state holders | `MainViewModel` (update check), `SettingsViewModel` (pages), one VM per NextDNS screen |
-| `ui/screens/`, `ui/screens/settings/`, `ui/screens/onboarding/`, `ui/screens/providerLogin/` | screens | `HomeScreen`, `StatsScreen`, `LogsScreen` (727), `GenericSettingsScreen` (539), `GenericListScreen` (807), `SetupScreen` (864) |
+| `viewmodel/`, `viewmodel/nextdns/` | state holders | `MainViewModel` (update check), `SettingsViewModel` (pages; follows the active account), `AccountsViewModel` (Change Account), `ProviderLoginViewModel` + `ProviderLoginFlow` (`ProviderLoginPurpose`), one VM per NextDNS screen |
+| `ui/screens/`, `ui/screens/settings/`, `ui/screens/onboarding/`, `ui/screens/providerLogin/` | screens | `HomeScreen`, `StatsScreen`, `LogsScreen` (727), `GenericSettingsScreen` (539), `GenericListScreen` (807), `SetupScreen` (864), `AccountsScreen` (Change Account) |
 | `ui/components/` | reusable composables | `ExpressiveCard`, `DnsSwitch`, `WavyLineChart`, `SegmentedSettingRows`, `AdnsPullToRefresh`, dialogs |
 | `ui/theme/` | colours, typography | `Color.kt` (107 lines), `Theme.kt` (`AdnsTheme`), `Type.kt` |
 
@@ -197,30 +197,32 @@ notes; pushing a change to it on `master` releases).
   `ApiClient.nextDnsApiFor(id)`; no Private DNS write, no success screen), `SignInAgain` (session-expired dialog;
   e-mail prefilled; completes at once if the remembered profile still exists; no Private DNS write). A 21st account
   is refused **before** any network call (`AccountRepository.admission`).
-- Tabs: Stats/Logs exist only while the Private DNS selection is `Enhanced(NEXTDNS)`; `NextDnsControlOnly` with another
+- Tabs: Stats/Logs exist only while the Private DNS selection is `Enhanced(NEXTDNS)` and the active account has a
+  profile; `NextDnsControlOnly` with another
   provider counts as incompatible and forces Activation (`deriveAppCapabilities`, `AppCapabilities.kt:45-51`).
 
-### 5.3 Several accounts (target design — not built; brainstorm before coding)
+### 5.3 Several accounts (NextDNS built 2026-11-28; design `docs/superpowers/specs/2026-11-28-several-accounts-design.md`)
 
-The old app's core feature: up to 20 accounts, numbered chip, fast switching, each fully isolated. In ADNS three
-things assume one account: `TokenManager` (one key), `NextDnsSessionManager` (one state), `ApiClient` (one
-`apiKeyProvider`). Proposed shape:
+Up to **20** accounts (`MAX_ACCOUNTS`). In ADNS three things assumed one account: `TokenManager` (one key),
+`NextDnsSessionManager` (one state), `ApiClient` (one `apiKeyProvider`). What each is now:
 
 | Piece | Today | Target |
 |---|---|---|
-| Account model | implicit | `data class Account(id: AccountId, service: DnsService, label: String, email: String?)`; `AccountStore` (list + active id, plain prefs, no secrets); label typed by the user or the e-mail, never a translated string |
+| Account model | implicit | **built 2026-11-28:** `Account(id, service, email, profileId, profileName, signedIn)` (`domain/account/`, no secret, `toString()` hides the e-mail); the list and the active id live in `AccountRepository`. No separate label: the row shows the e-mail, or "API Key Account" |
 | Sign-in | auth repository writes the global store before the profile step | **built 2026-11-28:** the auth repository stores the key as an account (matching e-mail or key → that account) and returns its `AccountId`; `ProviderLoginPurpose` decides activation and whether Private DNS is written |
 | Secrets | `TokenManager` one key | **built 2026-11-28:** `AccountRepository` (`data/account/`), prefs file `accounts`: `order`, `active`, one `entry.<id>` = Base64(Tink AEAD(JSON), associated data = id) holding e-mail, profile, AdGuard account id and credential (NextDNS key, AdGuard key or OAuth pair). One shared Keystore AEAD (`KeystoreAead`). Today's key + e-mail + Private DNS profile migrate once to account #1 |
 | Session | singleton; a late 401 can delete a new key | **built 2026-11-28:** `NextDnsSessionManager.state` = the active account's session from the store; `unauthorized(account, keySent)` expires that account only if `keySent` is still its key; the "sign in again" dialog only for the active account |
 | HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |
 | Capabilities | tabs depend on Private DNS = NextDNS | **partly built 2026-11-28:** Stats/Logs need the NextDNS provider **and** a profile remembered for the active account. Dashboards without NextDNS as provider: AdGuard plan Slice 5 |
 | Profile selection | from Private DNS hostname, writes system DNS | **built 2026-11-28:** per account: last chosen profile (`currentProfileId`), separate from the phone's Private DNS profile (`privateDnsProfileId`). Choosing a profile writes Private DNS (as ADNS); **switching accounts never does** |
-| UI | — | account switcher in the top app bar (old app: numbered chip), "Add account" flow re-using the login screens |
+| UI | — | **built 2026-11-28:** Settings → "Provider settings" → **Change Account** ("Change the account to use"), right below Change Provider, shown when the provider is NextDNS. `AccountsScreen` (`ui/screens/settings/`, built like Change Provider: title, explanation, one radio row per account with "NextDNS · <profile>" or "Signed out · tap to sign in", **Add account** button, disabled at 20 with the reason). `AccountsViewModel` (plain `ViewModel` + factory). Tapping a signed-out account makes it active and opens `SignInAgain`; Add account opens `AddAccount` |
 
-Before multi-account: the device-transfer excludes (CLAUDE.md §11) must cover the new stores.
+Backup and device transfer exclude `accounts.xml` with the other credential files (`CredentialFiles.ALL`).
 
-Races to design for (old app's lessons): switching account while a request runs (result must be dropped if the
-account changed); removing an account while its screen is open; expiry of account A while B is active.
+Races (old app's lessons) and how they are handled: a request keeps the account it started with (tag), and
+`SettingsViewModel` drops profile lists of the previous account (generation counter, `profileSessionAfterAccountSwitch`);
+signing out of the active account activates the next one, and every screen follows `AccountRepository.active`;
+account A's expiry while B is active only marks A "Signed out" (no dialog, B untouched).
 
 ### 5.4 AdGuard DNS (in progress; plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`, revised 2026-11-28)
 

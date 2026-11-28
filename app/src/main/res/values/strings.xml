@@ -24,6 +24,15 @@
     <string name="cannot_load_stats">Cannot load stats</string>
     <string name="change_account_settings_for">Manage profiles, log out</string>
     <string name="change_provider">Change Provider</string>
+    <string name="change_account">Change Account</string>
+    <string name="change_the_account_to_use">Change the account to use</string>
+    <string name="accounts">Accounts</string>
+    <string name="accounts_description">Choose the account whose profiles, statistics and logs you want to see. Switching accounts doesn\'t change this phone\'s Private DNS.</string>
+    <string name="add_account">Add account</string>
+    <string name="account_signed_out">Signed out · tap to sign in</string>
+    <string name="account_service_and_profile">%1$s · %2$s</string>
+    <string name="account_no_profile">No profile chosen</string>
+    <string name="adguard_dns_service_name" translatable="false">AdGuard DNS</string>
     <string name="change_the_provider_to_use">Change the provider to use</string>
     <string name="choose_your_profile">Choose your profile.</string>
     <string name="cloudflare_dns">Cloudflare DNS</string>

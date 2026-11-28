@@ -425,6 +425,7 @@ fun Greeting(
                     MainTab.Settings -> {
                         SettingsTabRouter(
                             onNavigateToProvidersActivity = onNavigateToProviders,
+                            onOpenSignIn = openSignIn,
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

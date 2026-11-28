@@ -1,6 +1,8 @@
 package org.rafee_m.dnshub.data.account
 
 import java.security.GeneralSecurityException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
@@ -79,6 +81,13 @@ internal fun repository(
     cipher: FakeCipher = FakeCipher(),
     legacy: LegacyCredentialSource? = null,
     newId: () -> String = sequentialIds(),
-) = AccountRepository(storage = storage, cipher = cipher, legacy = legacy, newId = newId)
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) = AccountRepository(
+    storage = storage,
+    cipher = cipher,
+    legacy = legacy,
+    newId = newId,
+    ioDispatcher = ioDispatcher,
+)
 
 internal val AccountRepository.session: NextDnsManagementSession get() = nextDnsSession.value

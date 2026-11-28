@@ -19,6 +19,56 @@ Template:
 
 ---
 
+## 2026-11-28 — Change Account: switch between NextDNS accounts and add more
+
+**What.** Several-accounts plan Task 5: the screen the owner asked for.
+- **Settings → Provider settings → Change Account** ("Change the account to use"), directly below Change Provider,
+  shown when the provider is NextDNS (like "NextDNS settings").
+- **Accounts screen** (`ui/screens/settings/AccountsScreen.kt`), built from the Change Provider screen's parts (same
+  layout, title, explanation line, segmented radio rows `ResourceSettingRow`): one row per account — the e-mail (or
+  "API Key Account") and "NextDNS · <profile>", "NextDNS · No profile chosen" or "Signed out · tap to sign in"; the
+  active account's radio is on. The explanation says "Switching accounts doesn't change this phone's Private DNS."
+  At the bottom **Add account** (styled like "Create new profile") opens the NextDNS sign-in as `AddAccount`; with 20
+  accounts it is disabled and says why.
+- Tapping an account makes it active; Private DNS is not touched. Tapping a signed-out account also opens the
+  sign-in (`SignInAgain`, e-mail filled in).
+- `AccountsViewModel` (new, plain `ViewModel` with a factory, CLAUDE.md §8) combines the account list and the active
+  account; `select` switches and asks the screen to open the sign-in for a signed-out account.
+- `SettingsViewModel` follows the active account: on a switch it forgets the old account's profiles (a load still
+  running for it is dropped by the generation counter), reloads the new account's and its e-mail, and refreshes the
+  logs. The reset is the pure `profileSessionAfterAccountSwitch`. Stats followed already (previous change).
+- Previews (light, dark, limit reached) for the stateless `AccountsContent`.
+**Why.** Owner decisions A1–A4 (2026-11-28).
+**Verified.** gate passed (388 tests per flavor, +7; lint clean). `AccountsViewModelTest` (4: list and active,
+switching asks nothing, a signed-out account asks to sign in, Add offered until 20) runs the ViewModel on the real
+account store with fakes; `ProfileSessionSwitchTest` (3). Bug found in my own review before committing: after
+switching to a signed-out account the profile state said "loading" and nothing would ever load (endless spinner
+in NextDNS settings); test `a switched-to account doesn't claim to be loading before its load starts` was written
+first and failed, then fixed. Mutation checks: making the reset say "loading" failed that test; asking to sign in for
+signed-in accounts failed `choosing a signed-in account makes it active and asks for nothing`. The
+`Icons.Filled.SwitchAccount` icon was checked in the material-icons-extended 1.7.8 jar. **Not seen:** the screen
+(previews are only compiled here) — nothing was run on a phone. Accessibility as on Change Provider: the shared
+`SegmentedSettingRow` sets no `selectable`/`Role` semantics (CLAUDE.md §9 asks for them); not changed here because it
+is shared by every settings row — proposal below.
+**Size.** foss release APK see the next entry (measured once for the series).
+
+**What to test on your phone**
+1. Settings: "Change Account" sits right below "Change Provider" (provider NextDNS). It opens "Accounts" with your
+   account selected and its profile name.
+2. **Add account** → sign in with a second NextDNS account (password, then API key) → pick a profile: you're back on
+   Accounts with the new account selected. Private DNS (Home, Android's settings) still uses the old profile.
+3. Switch between the two: NextDNS settings, Stats and Logs show the selected account's profile; Private DNS never
+   changes. In NextDNS settings the connection card says this device isn't using the profile when it's the other
+   account's; tapping a profile there applies it to the phone (as before).
+4. Sign in to the same account twice: no duplicate row.
+5. NextDNS settings → Log out: that account disappears, the next one is selected, Private DNS unchanged.
+6. Revoke the second account's API key on the NextDNS website while the first is selected: its row shows "Signed out ·
+   tap to sign in" after its next request; tapping it opens the sign-in with the e-mail filled in.
+7. TalkBack on the Accounts screen: each row reads its e-mail, description and the radio state.
+8. Rotate the phone on Accounts and during Add account: nothing is lost or duplicated.
+
+---
+
 ## 2026-11-28 — Each NextDNS sign-in is stored as an account; what finishing it does depends on why it opened
 
 **What.** Several-accounts plan Task 4. `ProviderLoginPurpose` (new, `viewmodel/ProviderLoginFlow.kt`) says why the
