@@ -9,7 +9,7 @@ import org.rafee_m.dnshub.data.nextdns.setup.SetupContent
 import org.rafee_m.dnshub.data.nextdns.setup.SetupRepository
 import org.rafee_m.dnshub.data.nextdns.setup.shouldShowLinkIp
 import org.rafee_m.dnshub.data.nextdns.setup.validateDdnsHostname
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow

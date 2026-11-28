@@ -134,6 +134,10 @@ account. Output: `docs/superpowers/plans/<date>-several-accounts.md`.
 
 ## Phase 4 — AdGuard DNS (feature: brainstorm first)
 
+**Detailed plan (2026-11-26): `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`.** It supersedes the
+notes below where they differ (e.g. the API was re-read in full on 2026-11-26: `docs/API.md` §3) and, with decision
+D10 = A, includes the account foundation of Phase 3 as its Slice 3.
+
 Known (docs/API.md §3, PROJECT.md §5.4): official API, API key or OAuth password grant with 2FA, single-flight token
 refresh, DNS servers ≈ NextDNS profiles, devices with their own DoT hostname, distinct provider id (not `adguard`, which
 is the public resolver preset), no NextDNS favicons for AdGuard data. **Step 0:** confirm with the owner's account that

@@ -254,6 +254,31 @@ it, in its own commit.
 - No work in composition: no network, no parsing, no prefs reads. `remember` derived values, `LaunchedEffect` for
   one-off effects with the right keys.
 
+**AdGuard code** (plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`)
+- Start every AdGuard task by re-reading the changelog (URL in §12); if the spec version changed, update
+  `docs/API.md` §3 first.
+- Use only `/oapi/v2/` lists and non-deprecated fields (schedule `periods`, not `from_time`/`to_time`/`enabled`); a
+  test fails on a deprecated path.
+- Never parse a 401 body (it is empty). Map unknown `error_code`s to "unknown"; never show `message`.
+- Settings writes: only the changed nested field, through the **official** settings PUT (D16); one write at a time
+  per (account, server). Private per-item endpoints only where the official API can't do it: service **groups**
+  (no official field). Parental categories are written officially but **read** privately (official can't read them).
+- **Private dashboard API** (`/api/v1/`, plan D16): only for data the official API lacks; calls live in
+  `AdGuardWebApi` only; a failure degrades that one feature to "Open on the website" (AG-23). Opening a screen sends
+  only GETs (AG-24).
+- **Secrets inside responses:** DoH-with-auth URLs (contain a password) and IP-link/DDNS bind URLs (contain a token)
+  are wrapped so `toString()` hides them; never logged or saved (AG-21). No DTO declares `icon_url`
+  (`icons.adguard.org` is never contacted, AG-22).
+- The Private DNS hostname comes from the device's `dns_over_tls_url`, never from string-building with the id.
+- AdGuard labels are `R.string` entries holding **AdGuard's own dashboard wording** (D15; AdGuard key in a comment),
+  never `Locales.getString` (NextDNS's catalog, D6).
+- Official list writes (`filter_list`, `rules`, `blocked_services`, clients) send the **complete** list: AdGuard
+  replaces the list with what is sent [live 2026-11-28]. Every write is followed by a re-read, and the re-read wins
+  over the write's status code (a private write answered 500 yet applied).
+- No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
+- The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
+- Counters (`queries`, `blocked`, `used`) are `Long`.
+
 **Strings and resources**
 - UI text only in `res/values/strings.xml`; translations come via Weblate. Use `…` not `...` (enforced by
   `StringResourceContractTest`); brand names `translatable="false"`; placeholders `%1$s`.
@@ -340,9 +365,19 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **NextDNS login** [src]: `POST /accounts/@login` → `{"requiresCode":true}` or 200 + `Set-Cookie`;
   `POST /account/apiKeys` with the cookie → `{key}`. Undocumented. Every `ApiClient` request carries a
   desktop-Chrome User-Agent (set on `baseClient`); login adds `Origin/Referer: https://my.nextdns.io`.
-- **AdGuard DNS API** [live 2026-11-23]: base `https://api.adguard-dns.io/oapi/v1`; `Authorization: ApiKey …` or
-  `Bearer …`; password grant on `/oapi/v1/oauth_token` with `mfa_token`; refresh token "permanent". Free-account
-  access and rate limits: **not stated**. `docs/API.md` §3.
+- **AdGuard DNS API** [live 2026-11-26, spec v1.17.4]: base `https://api.adguard-dns.io` (`/oapi/v1/…`, lists
+  `/oapi/v2/…`); `Authorization: ApiKey …` or `Bearer …`; optional `X-Account-Id`. The reference and changelog web
+  pages are JS shells: read `https://api.adguard-dns.io/swagger/openapi.json` and
+  `https://adguard-dns.io/api/CHANGELOG.md`. [probe, no account]: missing/invalid auth → **401 with an empty body**;
+  wrong password → 401 `{"error":"unauthorized","error_code":"bad_credentials",…}`; bad refresh token → 401
+  `invalid_grant`; missing field → 400 `ErrorResponse` with `message: null`; password grant needs **no
+  `client_id`**; `revoke_token` answers 200 even for a fake token. **[live 2026-11-28, owner's Starter account]:**
+  free accounts may use the API; 2FA → 401 `2fa_required`, then `mfa_token` → 200; tokens last **7 days**; refresh
+  keeps the refresh token and **kills the old access token at once**; errors come in three body shapes; DoT hostname
+  `<id>.d.adguard-dns.com`; `Accept-Language` localises filter names; the same Bearer token works on the web
+  dashboard's **private `/api/v1/`** (same host). Rate limits and settings-PUT semantics: still open. Deprecated v1
+  lists are removed **January 2027**. Full catalog: `docs/API.md` §3; dashboard pages:
+  `docs/adguard-dashboard-inventory.md`.
 - **Current NextDNS profile** [src]: parsed from the saved Private DNS hostname `enhanced_url`; choosing a profile
   writes the system Private DNS at once (PROJECT.md §5.2).
 - **Probe** [src]: `https://<12 random>-<profileId>.test.nextdns.io/` → JSON `status` `ok`/`mismatch`/`unconfigured`.
@@ -377,12 +412,13 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | State, open tasks, start prompt | `handoff.md` |
 | Architecture, file map, how features work, how to change things, roadmap | `PROJECT.md` |
 | Every endpoint of both services, auth flows, concept mapping | `docs/API.md` |
+| What each AdGuard web-dashboard page shows (parity reference) | `docs/adguard-dashboard-inventory.md` |
 | Build from source, troubleshooting | `BUILDING.md` |
 | Signing, GitHub release, IzzyOnDroid / F-Droid | `RELEASE.md` |
 | Each change, how verified, what to test on a phone | `CHANGES.md` |
 | Licence and attribution | `LICENSE` (GPL-3.0), `NOTICE` (ADNS, MIT) |
 | Why each old doc was kept or dropped | `docs/doc-audit-2026-11-23.md` |
-| Plans | `docs/superpowers/plans/` |
+| Plans | `docs/superpowers/plans/` (AdGuard: `2026-11-26-adguard-dns-integration.md`) |
 
 ## 14. Decisions
 
@@ -397,6 +433,13 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D7 | Distribution | **GitHub and F-Droid first, reproducible builds** (owner, 2026-11-23) |
 | D8 | minSdk | **27** (owner, 2026-11-23) |
 | D9 | App lock on API 27–28 | open (decide when the lock is built) |
+| D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
+| D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
+| D12 | Signature UI touches (context chip, account sheet, Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28) |
+| D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
+| D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
+| D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
+| D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 
 ## 15. TODO
 
@@ -408,5 +451,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 1 release readiness (first CI run, dry run, key, D6, F-Droid recipe).
   - [ ] Phase 2 fixes found in review.
   - [ ] Phase 3 several accounts (brainstorm first).
-  - [ ] Phase 4 AdGuard DNS (API access check first).
+  - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
+        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2; next Slice 3, then 1e, 4,
+        5, screens from Slice 6; handoff §3).
   - [ ] Phase 5 app lock.

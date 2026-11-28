@@ -83,7 +83,7 @@ import org.rafee_m.dnshub.data.nextdns.logs.DomainRuleList
 import org.rafee_m.dnshub.data.nextdns.model.ListIcon
 import org.rafee_m.dnshub.data.nextdns.model.nextDnsFaviconUrl
 import org.rafee_m.dnshub.data.nextdns.trackers.NextDnsTrackerRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.ui.components.BottomSheetDetailRow
 import org.rafee_m.dnshub.ui.components.DomainTitleText
 import org.rafee_m.dnshub.ui.components.ExpressiveCard

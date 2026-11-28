@@ -1,0 +1,9 @@
+[
+  {
+    "account_id": 1000001,
+    "owner_email": "user@example.com",
+    "access_level": "OWNER",
+    "account_type": "HOME",
+    "organization_name": null
+  }
+]

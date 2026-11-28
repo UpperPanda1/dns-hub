@@ -19,6 +19,227 @@ Template:
 
 ---
 
+## 2026-11-28 — Fix AdGuard API/auth findings of the adversarial code review
+
+**What.** Owner asked for a critical review by a Sonnet sub-agent of the AdGuard code (commits `c1b2671`,
+`689cd8a`). Each finding was checked before it was accepted; fixes, test first:
+- `AccountId` is a plain `data class`, not a `value class`: a value class is erased to `String` in JVM signatures,
+  so a request tag keyed by `AccountId::class.java` could silently be missing and no credential would be sent.
+- New `AdGuardRequestTagInterceptor`: the per-account client's application interceptor adds the `AccountId` and a
+  fresh `CredentialStamp` to every call (before review, nothing in app code created the stamp, which silently
+  disabled refresh). End-to-end test through `Retrofit.create(AdGuardApi)`.
+- The authenticator refreshes **at most once per call** (gives up when the previous answer was already a 401);
+  before, a persistent 401 could refresh twice.
+- The credential interceptor also checks scheme `https` and port 443, and turns a stored secret that can't be a
+  header value (e.g. a pasted key with a line break) into an `IOException` instead of a crash.
+- A refresh answered 400 signs out only for `invalid_grant`; a huge `expires_in` saturates instead of wrapping.
+- `AdGuardApi` + 4 operations (now 34): `stats/companies`; DoH password on/reset/off; every stats call also takes
+  a custom range (`time_from_millis`/`time_to_millis`, `timespan` optional); v2 lists take their id filters.
+- KDoc: one stamp per call; credential sources must not throw; revoke puts the token in the URL (no logging
+  interceptor on the auth client); private-path 401s never sign out; bare 429 = limit.
+
+**Why.** The review found a broken wiring contract (#1), a double refresh (#2), a crash path (#3) and parity gaps
+(#4); the rest were small.
+
+**Verified.** gate passed (315 tests per flavor, lint clean). 15 new tests. Mutation checks: removing the
+once-per-call rule failed `a persistent 401 after a refresh refreshes only once…`; removing the scheme/port check
+failed `another port or scheme…`; removing the header check failed `a credential that can't be a header value…`;
+removing the stamp reset failed `a stamp from an earlier attempt is cleared…`; removing the 400 `invalid_grant` rule
+failed `a 400 refresh answer signs out only for invalid_grant`. Not changed (documented instead): the deprecated
+schedule `enabled` flag (plan §4.5), a truncated body classed as "unknown". **Not verified:** nothing on a phone; the
+wiring itself is Slice 3.
+**Size.** not measured (no screen uses the code; R8 keeps only the DTO classes).
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
+## 2026-11-28 — Docs: AdGuard write tests, owner decisions D15/D16
+
+**What.**
+- Write tests on a **throwaway server** (owner's yes; created, tested, deleted; the Default server was only read):
+  settings PUT is partial; the official `filter_list` and `rules` are **replaced** by what is sent (one entry removed
+  the AdGuard DNS filter on the test server); private per-item writes work, and `web_service_groups` answers 500 yet
+  applies; touching schedule periods → 400 "Periods must not overlap"; foreign `X-Account-Id` → 403 on both APIs;
+  `revoke_token` (query form) ends exactly one token pair. Recorded in `docs/API.md` §3.1/§3.2/§3.5/§3.9/§5.
+- Owner decisions: **D15** AdGuard's own dashboard wording; **D16** official API first, private API only for parity
+  gaps (R21 risk accepted). Plan §0.2/§0.6/§11, `CLAUDE.md` §9/§14 updated; the per-item private writes are no longer
+  the default for lists the official API can write.
+
+**Why.** Owner's answers and "test as you need".
+
+**Verified.** Every write went to the temporary server; it was deleted and the server list re-read (1 server).
+The wrong-2FA-code answer could not be measured: shortly after a verified sign-in AdGuard accepted a fake code and
+issued a token, which was revoked at once (its access and refresh tokens then failed; the kept token still works).
+**Not verified:** API key on the private API; team accounts (`X-Account-Id` switching, VIEWER writes).
+**Size.** no app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
+## 2026-11-28 — AdGuard sign-in and token handling (plan Slice 2, no UI)
+
+**What.**
+- `data/adguard/auth/`: `AdGuardAuthApi` (password grant with optional 2FA code, refresh grant, revoke),
+  `AdGuardAuthRepository`, `classifyPasswordGrant` (every answer → `Success`, `TwoFactorRequired`,
+  `InvalidCredentials`, `InvalidCode`, `TooManyAttempts`, `Offline`, `Unknown`), `AdGuardCredential` (API key or
+  OAuth pair; `toString()` hides the secrets).
+- `data/network/AdGuardCredentialInterceptor`: adds `ApiKey …`/`Bearer …` and `X-Account-Id` only for the exact host
+  `api.adguard-dns.io`, only to requests tagged with an `AccountId`; API keys only on `/oapi/…`, tokens on `/oapi/…`
+  and the private `/api/…`; strips any preset header; records what it sent in a `CredentialStamp` tag.
+- `data/network/AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`): on a 401, under a per-account lock, retries
+  with the newer token if another request already refreshed; otherwise refreshes once; a refused refresh signs the
+  account out, a failed one doesn't; a 401 on a private path never refreshes or signs out.
+- `domain/account/AccountId` (introduced early, plan R5). R8 keep rule for the token DTO.
+- Not wired into `ApiClient` yet: the account store that supplies credentials is Slice 3.
+
+**Why.** Owner's request (AdGuard as a provider with a NextDNS-like sign-in, D11) and plan Slice 2. Two facts measured
+today shaped it: AdGuard **invalidates the old access token the moment a refresh succeeds**, so requests already on
+their way fail and must be retried with the new token, not trigger a second refresh; and OkHttp's `Authenticator`
+can't see headers added by a network interceptor (checked in OkHttp 5.4.0's `BridgeInterceptor` bytecode), hence the
+`CredentialStamp`.
+
+**Verified.** gate passed (300 tests per flavor, lint clean). 26 new tests here: classifier table; exact form bodies
+(MockWebServer); exact host, path rules, header stripping, cross-host redirect; 5 parallel 401s → 1 refresh; in-flight
+401 after a refresh → retry without refresh; refused/failed refresh; late 401 for an old API key doesn't sign out.
+Mutation checks: removing the host check failed `other paths, other hosts…` and `a redirect to another host…`;
+removing the lock failed `parallel 401s refresh exactly once…`; removing the "token changed" re-read failed
+`parallel 401s…` and `a 401 for a token already replaced…`. Two test bugs were found by these checks and fixed: the
+redirect test first used a non-API path (the path rule hid a missing host rule), and the parallel test passed
+without the lock by timing luck (now it forces the overlap). **Not verified:** a wrong-2FA-code answer (not
+documented, not tried), `revoke_token` against a real token (not tried: it would sign the owner out), whether an
+API key works on the private API; nothing on a phone.
+**Size.** foss release APK 4,113,688 → 4,146,456 bytes (+32,768, both entries of today together; clean builds). The
+new code isn't called yet; the growth is mostly the DTO classes R8 must keep.
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
+## 2026-11-28 — AdGuard official API layer (plan Slice 1b–1d, no UI)
+
+**What.**
+- `data/adguard/api/AdGuardApi`: 30 official operations (account, servers + settings, devices, filter lists v2,
+  web services, parental categories, all stats endpoints, query log + clear) with nullable DTOs
+  (`AdGuardAccountDtos.kt`, `AdGuardServerDtos.kt`, `AdGuardStatsDtos.kt`).
+- `adGuardApiCall` + `toAdGuardResult`/`toAdGuardEmptyResult` (the NextDNS twin) and `AdGuardErrorParser`, which reads
+  all three error body shapes AdGuard uses (and empty 401s).
+- `domain/adguard/AdGuardProblem` + `adGuardProblem()`: every failure → Offline, Expired, Forbidden, NotFound,
+  PlanRequired, LimitReached, TooManyRequests, Invalid or Unknown (AG-6).
+- Scrubbed real answers as fixtures: `app/src/test/resources/adguard/official/` (+ README). R8 keep rules for
+  `data/adguard/api/**` and `data/adguard/web/**`.
+
+**Why.** Plan Slice 1. Built against what AdGuard really sends, which differs from its spec in places: v2 filter
+lists nest details under `internal`/`custom`, `dns_proto_type` is a string, `time_millis` is milliseconds.
+
+**Verified.** gate passed (300 tests per flavor, lint clean). 46 new tests: exact method/path/query/body per call;
+parsing of every fixture; failure shapes (401 empty, 404 shape, 429, malformed JSON, empty body, server down); AG-5
+(no deprecated endpoint, read from the Retrofit annotations); AG-21 (`toString` of device addresses hides the DoH
+password). Test-first caught three real bugs before they shipped: the v2 filter-list shape, the
+`blocked_parental_categories` key (`category`), and Gson's `MalformedJsonException`/`EOFException` being
+`IOException`s, which would have shown "you're offline" for a broken server answer (`adGuardApiCall` now maps them
+to `SerializationFailure`; **NextDNS's `nextDnsApiCall` has the same flaw**, left unchanged: separate fix). Mutation
+checks: making the parser read `"error"` next to `"success"` failed `400 parameter shape yields no problems`; making
+401 not map to Expired failed `401 is Expired`; adding `oapi/v1/devices` failed `no deprecated endpoint is
+declared`. **Not verified:** any write against the live API (owner's yes needed, plan R8); nothing on a phone.
+**Size.** see the entry above (measured once for both).
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
+## 2026-11-28 — Refactor: `ApiResult` moves to `domain/` (no behaviour change)
+
+**What.** `domain/nextdns/ApiResult.kt` → `domain/ApiResult.kt` (package `org.rafee_m.dnshub.domain`); imports in 39
+NextDNS files updated. Nothing else.
+**Why.** Both services use it now (plan §3.4, Slice 1a).
+**Verified.** gate passed; the existing 228 tests per flavor pass unchanged; `grep` finds no reference to the old
+package. **Not verified:** nothing on a phone (no behaviour change).
+**Size.** included in the entries above.
+
+**What to test on your phone**
+1. Nothing: refactor only.
+
+---
+
+## 2026-11-28 — Docs: AdGuard web dashboard inventory, live API facts, plan revised for dashboard parity
+
+**What.**
+- New `docs/adguard-dashboard-inventory.md`: every page of AdGuard's web dashboard (what it shows, controls,
+  filters, sort options, the requests it makes) and how DNS Hub will show it.
+- `docs/API.md` §1, §3, §4, §5: facts measured on the owner's account (free Starter plan) and a new §3.9 on the
+  dashboard's **private** API (`/api/v1/…`, 126 operations; the official sign-in token works there).
+- Plan `2026-11-26-adguard-dns-integration.md`: new §0 (facts F1–F13; decisions D10–D16 with their basis and what they
+  affect; parity table; revised slices; AG-21–AG-26; the Sonnet review's 22 findings and how each was resolved).
+  Stale passages fixed.
+- `CLAUDE.md` §9 (AdGuard rules), §12 (facts), §13, §14 (D10–D16); `PROJECT.md` §3 and §5.4.
+- New `tools/adguard-api/`: `extract_private_paths.py` + `private-api-paths.txt`, to see what AdGuard changed in its
+  private API by diffing the public dashboard bundle (no sign-in needed).
+
+**Why.** Owner asked for parity with AdGuard's web dashboard, a NextDNS-like sign-in, and allowed the private API.
+
+**Verified.** All facts are labelled with their source: [live 2026-11-28] = the owner's account read with an OAuth
+token from the password grant + 2FA; every official read-only operation answered 200; 45 private GETs answered 200.
+[site] = the signed-in dashboard, crawled in a headless browser that **blocked every non-GET request**. It blocked
+three POSTs that the website sends just from opening a page. [bundle] = AdGuard's public dashboard JavaScript.
+Library facts behind D12/D13 were re-read in the jars. The Sonnet review's critical finding R1 was checked in
+OkHttp's bytecode before it was accepted. **Not verified:** any write (no write was sent to the owner's account);
+private API with an API key or another account (`X-Account-Id`); AdGuard's terms for the private API (owner
+question).
+**Size.** no app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
+## 2026-11-26 — Docs: AdGuard DNS API researched, integration plan
+
+**What.**
+- `docs/API.md` §3–§5 rewritten from AdGuard's live sources: all 48 operations of the OpenAPI spec v1.17.4 with
+  request, response, access level and whether DNS Hub will use them; every data shape the app reads or writes; the
+  three pagination styles; time windows; deprecations (v1 lists removed January 2027); sign-in and token rules;
+  what exists only on the website; the changelog v1.0 → v1.17.4; a larger NextDNS ↔ AdGuard concept table; the
+  open questions that need a real account.
+- New plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`: today's layout and every place the app is
+  tied to NextDNS (with file:line); the target UI (context chip, account sheet, Home "Connected" card, regrouped
+  Settings, service shapes, usage bars); the architecture (accounts, credentials, one HTTP client with account tags,
+  AdGuard API layer, plain dashboard models, new capability rules, Private DNS link); each AdGuard feature screen by
+  screen (requests, display, edits, validation); avenues not in the request; acceptance criteria AG-1…AG-20;
+  Slices 0–12; risks; verification gaps; open decisions D10–D14.
+- `PROJECT.md` §5.4/§8/§10, `CLAUDE.md` §9 (new "AdGuard code" rules), §12, §13, §14 (D10–D14), §15, `handoff.md`
+  §1–§4, and the roadmap plan's Phase 4 now point at the new plan.
+
+**Why.** Owner asked for a complete AdGuard DNS plan, cohesive with NextDNS, with the app made less NextDNS-bound,
+and docs that future sessions can work from.
+
+**Verified.**
+- Sources read 2026-11-26: the overview page; the OpenAPI file (the two published copies are byte-identical); the
+  changelog file the changelog page loads (`https://adguard-dns.io/api/CHANGELOG.md`); AdGuard's Android setup guide
+  in their knowledge-base repository. The spec was dumped by a script (48 operations, 104 schemas) and every
+  table row checked against the dump.
+- Unauthenticated probes of `api.adguard-dns.io` (no account, fake e-mail on the `.invalid` domain): 401 bodies,
+  400 `ErrorResponse`, password grant without `client_id`, `revoke_token` answer (recorded as [probe]).
+- Library facts read from the jars in the Gradle cache: material3 1.5.0-alpha16 has `MaterialShapes`
+  (`Cookie9Sided`, `Clover4Leaf`) and `LinearWavyProgressIndicator`; Retrofit 3.0.0 has `@Tag`; Compose
+  `ui-graphics` has `PathParser`.
+- The gate ran on the unchanged code at the start of the session: green, 228 tests per flavor, lint clean.
+- Every `file.md §N` reference and relative link in the changed docs resolves (script check).
+- **Not verified:** anything that needs a real AdGuard account (marked [verify] in `docs/API.md` §5); no app code
+  changed, so nothing on a phone.
+
+**Size.** No app change.
+
+**What to test on your phone**
+1. Nothing: docs only.
+
+---
+
 ## 2026-11-23 — Docs: bootstrap results, owner decisions, next-steps plan
 
 **What.**

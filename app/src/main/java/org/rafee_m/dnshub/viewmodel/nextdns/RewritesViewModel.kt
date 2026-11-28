@@ -9,7 +9,7 @@ import org.rafee_m.dnshub.data.nextdns.rewrites.RewriteError
 import org.rafee_m.dnshub.data.nextdns.rewrites.RewriteField
 import org.rafee_m.dnshub.data.nextdns.rewrites.RewriteFormValidation
 import org.rafee_m.dnshub.data.nextdns.rewrites.NextDnsRewritesRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

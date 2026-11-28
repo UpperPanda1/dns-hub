@@ -1,7 +1,7 @@
 package org.rafee_m.dnshub.data.nextdns.access
 
 import android.util.Patterns
-import org.rafee_m.dnshub.domain.nextdns.ApiProblem
+import org.rafee_m.dnshub.domain.ApiProblem
 
 enum class AccessField {
     Email,

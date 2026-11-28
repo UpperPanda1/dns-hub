@@ -11,7 +11,7 @@ import org.rafee_m.dnshub.data.nextdns.recreation.RecreationScheduleDto
 import org.rafee_m.dnshub.data.nextdns.recreation.RecreationScheduleValidation
 import org.rafee_m.dnshub.data.nextdns.recreation.RecreationTimeDraft
 import org.rafee_m.dnshub.data.nextdns.recreation.NextDnsRecreationRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

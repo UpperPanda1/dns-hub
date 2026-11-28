@@ -7,7 +7,7 @@ import org.rafee_m.dnshub.data.nextdns.api.toEmptyApiResult
 import org.rafee_m.dnshub.data.nextdns.api.toJsonApiResult
 import org.rafee_m.dnshub.data.nextdns.api.toHexId
 import org.rafee_m.dnshub.data.nextdns.resources.UpdateParentalResourceRequest
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import com.google.gson.Gson
 
 class NextDnsRecreationRepository(

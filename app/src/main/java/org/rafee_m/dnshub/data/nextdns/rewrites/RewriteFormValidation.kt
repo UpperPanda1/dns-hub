@@ -1,6 +1,6 @@
 package org.rafee_m.dnshub.data.nextdns.rewrites
 
-import org.rafee_m.dnshub.domain.nextdns.ApiProblem
+import org.rafee_m.dnshub.domain.ApiProblem
 
 enum class RewriteField {
     Name,

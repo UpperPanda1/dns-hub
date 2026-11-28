@@ -13,7 +13,7 @@ import org.rafee_m.dnshub.data.nextdns.logs.DomainRuleList
 import org.rafee_m.dnshub.data.nextdns.logs.DomainRuleResult
 import org.rafee_m.dnshub.data.nextdns.logs.LogsQuery
 import org.rafee_m.dnshub.data.nextdns.logs.NextDnsLogsRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow

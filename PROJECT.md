@@ -120,7 +120,9 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | (root) | Application, 3 activities, Shizuku user service | `AdnsApplication`, `MainActivity` (467), `OnboardingActivity`, `ProviderLoginActivity`, `PrivilegedService` (AIDL `IPrivilegedService`) |
 | (root, ours) | the app's own web addresses | `AppLinks` (repository; translation project = `null` for now) |
 | `data/` | cross-cutting repositories | `TokenManager` (encrypted key + e-mail), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
-| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts) |
+| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); AdGuard: `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`), `AdGuardRequestTagInterceptor` — built and tested, **not wired into `ApiClient` yet** (Slice 3) |
+| `data/adguard/api/` (ours) | official AdGuard API (Slice 1) | `AdGuardApi` (34 operations: account, servers, settings, devices, reference lists, stats, query log), DTO files `AdGuard*Dtos.kt`, `adGuardApiCall` + `toAdGuardResult`, `AdGuardErrorParser` |
+| `data/adguard/auth/` (ours) | AdGuard sign-in (Slice 2) | `AdGuardAuthApi` (password/2FA, refresh, revoke), `AdGuardAuthRepository`, `classifyPasswordGrant`, `AdGuardCredential`, `AdGuardSignInOutcome`, `AdGuardRefreshResult` |
 | `data/nextdns/api/` | NextDNS endpoints and DTOs | `NextDnsApi` (main), `NextDnsCookieAuthApi`, `NextDnsApiKeyAuthApi`, `NextDnsIpv4Api`, `NextDnsLinkIpApi`, interceptors, `NextDnsErrorParser`, `NextDnsResponseMapper`, `NextDnsApiCall` |
 | `data/nextdns/<feature>/` | one folder per NextDNS area | `auth/`, `settings/` (registry), `resources/` (lists), `analytics/`, `logs/`, `rewrites/`, `access/`, `recreation/` (parental schedule), `setup/`, `profile/`, `trackers/`, `connection/` (test.nextdns.io), `model/` (flags, favicons) |
 | `data/provider/` | DNS provider presets and selection | `DnsProviderCatalog`, `PrivateDnsHostname`, `ProviderSelectionRepository` (+ migration, snapshot codec) |
@@ -129,7 +131,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | `data/wifi/` | Wi-Fi rules | `WifiRuleEngine` (pure decisions), `WifiRuleCoordinator`, store, observer |
 | `data/runtime/` | notification + foreground service plan | `RuntimeMonitoringRepository`, `RuntimeServicePlan`, notification factory |
 | `data/appearance/`, `data/localization/` | theme and language prefs | `DarkModePreference` (system/light/dark/OLED), `ColorSchemePreference` (incl. dynamic), `LocaleCatalog` |
-| `domain/` | pure rules | `AppCapabilities`, `AppCapabilityRepository`, `nextdns/ApiResult`, `nextdns/ProfileRole` |
+| `domain/` | pure rules | `AppCapabilities`, `AppCapabilityRepository`, `ApiResult` (shared by both services; moved from `nextdns/` 2026-11-28), `nextdns/ProfileRole`, `adguard/AdGuardProblem`, `account/AccountId` |
 | `services/` | Android components | `AdnsTileService`, `BootReceiver`, `DnsRuntimeService`, `ToggleReceiver` |
 | `viewmodel/`, `viewmodel/nextdns/` | state holders | `MainViewModel` (update check), `SettingsViewModel` (pages), one VM per NextDNS screen |
 | `ui/screens/`, `ui/screens/settings/`, `ui/screens/onboarding/`, `ui/screens/providerLogin/` | screens | `HomeScreen`, `StatsScreen`, `LogsScreen` (727), `GenericSettingsScreen` (539), `GenericListScreen` (807), `SetupScreen` (864) |
@@ -211,20 +213,38 @@ Before multi-account: the device-transfer excludes (CLAUDE.md §11) must cover t
 Races to design for (old app's lessons): switching account while a request runs (result must be dropped if the
 account changed); removing an account while its screen is open; expiry of account A while B is active.
 
-### 5.4 AdGuard DNS (target design — not built)
+### 5.4 AdGuard DNS (in progress; plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`, revised 2026-11-28)
 
-Via AdGuard's official API (`docs/API.md` §3). Proposed code shape, mirroring ADNS's NextDNS folders:
-`data/adguard/api/` (Retrofit `AdGuardApi`, DTOs, interceptor for `api.adguard-dns.io` only), `data/adguard/auth/`
-(API key, or OAuth password grant + `mfa_token`, refresh-token handling), `data/adguard/<feature>/` repositories, and
-`viewmodel/adguard/`. Shared UI (`GenericSettingsScreen`, `GenericListScreen`, `StatsCards`) is reused where the
-concepts match (`docs/API.md` §4); where they don't, AdGuard gets its own screen rather than a forced abstraction.
-The Private DNS link uses AdGuard's per-device DoT hostname (`dns_addresses.dns_over_tls_url` minus `tls://`).
-- **Ids:** `ProviderId("adguard")` is already the *public* AdGuard resolver preset and is stored in users' prefs
-  (`DnsProviderCatalog.kt:88`). The managed service needs a distinct id (e.g. `adguard_account`) and its own hostname key.
-- **Icons:** ADNS's stats/list UI builds `favicons.nextdns.io` URLs; AdGuard screens need their own icon source (or
-  none), or AdGuard users' domains would be sent to NextDNS.
-- **Tokens:** single-flight refresh (`docs/API.md` §3.2).
-- **Before starting:** confirm free accounts can use the API, and read the rate limits (both not stated in the docs).
+**Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
+(`data/adguard/auth/`, `data/network/AdGuard*`); nothing calls them from the app yet. Not built yet: proactive token
+refresh before expiry, the encrypted account store and per-account client wiring (Slice 3), the private-API layer
+(Slice 1e), all screens. **Goal now:** parity with
+AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
+dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
+uses the official OAuth endpoint. Summary of the plan (details and reasons there):
+
+- **Model:** an AdGuard **DNS server** ≈ a NextDNS profile; a **device** (own DoT hostname, own protection switch)
+  is what Android's Private DNS points at. One login can reach several accounts (`X-Account-Id`, access levels
+  VIEWER/ADMIN/OWNER).
+- **Sign-in:** API key (verify with `GET /oapi/v1/user`) or e-mail + password (+2FA) → access + refresh token
+  (single-flight refresh in an OkHttp `Authenticator`). API keys can't be revoked by the app.
+- **Code shape:** `data/adguard/api/` (Retrofit `AdGuardApi`, nullable DTOs, `adGuardApiCall`, error parser),
+  `data/adguard/auth/`, `data/adguard/<area>/` (servers, settings registry, devices, filters, parental + schedule
+  validation, rules, access, stats registry, logs, account), `viewmodel/adguard/`, `ui/screens/adguard/`.
+- **Shared with NextDNS:** accounts and credentials (§5.3; the plan's Slice 3), plain dashboard models in
+  `domain/dashboard/` (profile summary, setting rows, list entries, stats, log items) that the shared screens take
+  instead of NextDNS types, and capabilities that depend on "an account with a selected profile" instead of
+  "Private DNS = NextDNS".
+- **Private DNS link:** distinct provider id `adguard_account` (`adguard` is the public resolver preset,
+  `DnsProviderCatalog.kt:88`); hostname from the chosen device's `dns_over_tls_url` minus `tls://` (AdGuard's
+  Android guide says `{device_id}.d.adguard-dns.com`; the spec example has no `.d.`: verify with a real account).
+- **Writes:** `PUT …/dns_servers/{id}/settings` with only the changed nested field; lists sent complete
+  (read-modify-write) until replace-vs-merge is verified; re-read after each write (200 has no body).
+- **Privacy:** AdGuard screens load no remote icons (never `favicons.nextdns.io`); client network/ASN hidden by
+  default; nothing from the query log is logged.
+- **UI:** context chip (service · account · profile), account sheet, Home "Connected" card, regrouped Settings,
+  service shape badges (material3 `MaterialShapes`), usage bars for account limits (plan §2).
+- **Open:** D10–D14 (CLAUDE.md §14); the [verify] list in `docs/API.md` §5 (needs the owner's test API key).
 
 ### 5.5 NextDNS settings registry [src]
 
@@ -352,7 +372,9 @@ texts); release workflow (signing retested, builds reproducible).
 2. **Fixes found in review**, one commit each: exported toggle, expiry race, device-transfer excludes, update-check
    robustness.
 3. **Several accounts** (§5.3): brainstorm → plan → build in steps.
-4. **AdGuard DNS** (§5.4): API access check first.
+4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (Slices 0–12;
+   Slice 0 = live check with the owner's test API key). With D10 = A (recommended) its Slice 3 *is* the core of
+   step 3, so steps 3 and 4 run as one sequence.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a
@@ -378,8 +400,8 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 
 - Built, tested, linted and checked for reproducibility here (2026-11-23), but **never run on a phone**.
 - NextDNS API is beta; password login and several endpoints are **undocumented** (`docs/API.md` §2.3).
-- AdGuard API availability for free accounts, rate limits, and the device DoT hostname format: **not stated** / not
-  checked.
+- AdGuard API availability for free accounts, rate limits, the device DoT hostname format, settings write semantics:
+  **not stated** / not checked (`docs/API.md` §5).
 - NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
 - Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
   (§8 step 2); the exact Tink failure mode is unverified.

@@ -1,4 +1,4 @@
-package org.rafee_m.dnshub.domain.nextdns
+package org.rafee_m.dnshub.domain
 
 import java.io.IOException
 

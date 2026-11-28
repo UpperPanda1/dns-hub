@@ -1,0 +1,14 @@
+# AdGuard DNS test fixtures
+
+`official/*.json` are real answers of the official AdGuard DNS API (`https://api.adguard-dns.io/oapi/…`), recorded
+read-only from the owner's account on **2026-11-28** (docs/API.md §3, "Update 2026-11-28"), then scrubbed:
+
+- e-mail → `user@example.com`; account/user ids, server id (`a1b2c3d4`) and device ids (`d1e2f3a4`, `d5e6f7a8`)
+  replaced;
+- IP addresses → documentation ranges (`192.0.2.10`, `2001:db8::10`); ASN → `64500`; network name → `Example
+  Network`; client country → `DE`;
+- every domain the owner visited → `example.com`-style names; the DoH password → `example-password`;
+- lists trimmed to a few items; web-service SVG icons replaced by a square.
+
+Shapes, enum values, numbers and the order of keys are as AdGuard sent them. If AdGuard changes a shape, record a
+new answer the same way rather than editing these by hand.

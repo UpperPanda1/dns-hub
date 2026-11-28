@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.nextdns.logs.LogExportResult
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
 import org.rafee_m.dnshub.domain.nextdns.ProfileRole
 import org.rafee_m.dnshub.domain.nextdns.capabilities

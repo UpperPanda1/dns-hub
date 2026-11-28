@@ -12,7 +12,7 @@ import org.rafee_m.dnshub.data.nextdns.settings.SettingId
 import org.rafee_m.dnshub.data.nextdns.settings.SettingsPageSpec
 import org.rafee_m.dnshub.data.nextdns.settings.StringSelectSettingSpec
 import org.rafee_m.dnshub.data.nextdns.settings.valueAt
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import kotlinx.coroutines.flow.MutableSharedFlow

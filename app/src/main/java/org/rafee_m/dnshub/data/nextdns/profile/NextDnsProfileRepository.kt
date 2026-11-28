@@ -20,8 +20,8 @@ import org.rafee_m.dnshub.data.nextdns.api.toJsonApiResult
 import org.rafee_m.dnshub.data.nextdns.api.toServerFailure
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.logs.LogExportResult
-import org.rafee_m.dnshub.domain.nextdns.ApiProblem
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiProblem
+import org.rafee_m.dnshub.domain.ApiResult
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import java.io.IOException

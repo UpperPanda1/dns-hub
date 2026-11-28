@@ -1,6 +1,6 @@
 package org.rafee_m.dnshub.data.nextdns.access
 
-import org.rafee_m.dnshub.domain.nextdns.ApiProblem
+import org.rafee_m.dnshub.domain.ApiProblem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

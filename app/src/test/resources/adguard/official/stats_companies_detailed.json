@@ -1,0 +1,56 @@
+{
+  "stats": [
+    {
+      "company_name": "Google",
+      "domains_count": 5,
+      "top_queries_domain": "api.example.com",
+      "top_blocked_domain": null,
+      "value": {
+        "queries": 22,
+        "blocked": 0,
+        "companies": 0
+      }
+    },
+    {
+      "company_name": "Cloudflare, Inc.",
+      "domains_count": 2,
+      "top_queries_domain": "www.example.org",
+      "top_blocked_domain": null,
+      "value": {
+        "queries": 20,
+        "blocked": 0,
+        "companies": 0
+      }
+    },
+    {
+      "company_name": "AdGuard",
+      "domains_count": 6,
+      "top_queries_domain": "tracker.example.net",
+      "top_blocked_domain": null,
+      "value": {
+        "queries": 19,
+        "blocked": 0,
+        "companies": 0
+      }
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "page_cursor": "1795770854100:1795857254100:2001:db8::10",
+      "current": true
+    },
+    {
+      "page_number": 2,
+      "page_cursor": "1795770854100:1795857254100:2001:db8::10",
+      "current": false
+    }
+  ],
+  "navigation": {
+    "next": {
+      "page_number": 2,
+      "page_cursor": "MTc5NTc3MDg1NDEwMDoxNzk1ODU3MjU0MTAwOjI6MTA6MTc"
+    },
+    "prev": null
+  }
+}
