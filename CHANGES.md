@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-11-28 — AdGuard credentials live in the account store
+
+**What.** Several-accounts plan Task 6. `AccountAdGuardCredentialSource` (`data/account/`) implements the interface
+the AdGuard credential interceptor and token authenticator already use (`AdGuardCredentialSource`): it reads an
+account's AdGuard key or OAuth pair and its `X-Account-Id` from the account store, stores a refreshed token pair
+(only for AdGuard accounts), and signs one account out when AdGuard refuses it. `AccountRepository` gains
+`adGuardAccountId` and `replaceCredentialBlocking`. Nothing creates AdGuard accounts yet (their sign-in screens are
+AdGuard plan Slice 7); AdGuard plan §3.3 and Slice 3 now say what is done and what is left.
+**Why.** The owner wants multi-account support "compatible with both NextDNS and AdGuard DNS": both services now keep
+their secrets in the same encrypted per-account store and use the same `AccountId` request tag.
+**Verified.** gate passed (394 tests per flavor, +6; lint clean). `AccountAdGuardCredentialSourceTest` (6) on the real
+store with fakes, including a refreshed pair that survives a restart and an entry written in the stored format
+carrying `X-Account-Id` 42. Mutation check: dropping the "only AdGuard accounts" check in `replaceToken` failed
+`replacing the token of a NextDNS account changes nothing`. **Not verified:** nothing on a phone (no AdGuard UI).
+**Size.** foss release APK 4,146,456 → 4,167,796 bytes (+21,340; clean builds) for the whole several-accounts series
+(the earlier entries of today say "not measured").
+
+**What to test on your phone**
+1. Nothing for AdGuard yet.
+
+---
+
 ## 2026-11-28 — Change Account: switch between NextDNS accounts and add more
 
 **What.** Several-accounts plan Task 5: the screen the owner asked for.
@@ -50,7 +72,7 @@ signed-in accounts failed `choosing a signed-in account makes it active and asks
 (previews are only compiled here) — nothing was run on a phone. Accessibility as on Change Provider: the shared
 `SegmentedSettingRow` sets no `selectable`/`Role` semantics (CLAUDE.md §9 asks for them); not changed here because it
 is shared by every settings row — proposal below.
-**Size.** foss release APK see the next entry (measured once for the series).
+**Size.** measured once for the series: see "AdGuard credentials live in the account store".
 
 **What to test on your phone**
 1. Settings: "Change Account" sits right below "Change Provider" (provider NextDNS). It opens "Accounts" with your

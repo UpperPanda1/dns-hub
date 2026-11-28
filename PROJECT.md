@@ -227,9 +227,10 @@ account A's expiry while B is active only marks A "Signed out" (no dialog, B unt
 ### 5.4 AdGuard DNS (in progress; plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`, revised 2026-11-28)
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
-(`data/adguard/auth/`, `data/network/AdGuard*`); nothing calls them from the app yet. Not built yet: proactive token
-refresh before expiry, the encrypted account store and per-account client wiring (Slice 3), the private-API layer
-(Slice 1e), all screens. **Goal now:** parity with
+(`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
+`AccountAdGuardCredentialSource` (Slice 3 storage part, 2026-11-28, §5.3); nothing calls them from the app yet. Not
+built yet: per-account AdGuard clients in `ApiClient` and proactive token refresh (rest of Slice 3), the private-API
+layer (Slice 1e), all screens. **Goal now:** parity with
 AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
 dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
 uses the official OAuth endpoint. Summary of the plan (details and reasons there):

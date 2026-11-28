@@ -94,6 +94,9 @@ class AccountRepository internal constructor(
 
     fun credential(id: AccountId): AccountCredential? = snapshot.find(id)?.credential
 
+    /** The `X-Account-Id` for an AdGuard account reached through another login; `null` otherwise. */
+    fun adGuardAccountId(id: AccountId): Long? = snapshot.find(id)?.adGuardAccountId
+
     /** The NextDNS API key of [id], or `null` if it has none (or isn't a NextDNS account). */
     fun nextDnsKey(id: AccountId): String? = (credential(id) as? AccountCredential.NextDnsApiKey)?.key
 
@@ -205,6 +208,16 @@ class AccountRepository internal constructor(
         if (account?.credential == null || account.credential != sent) return false
         val expired = account.copy(credential = null)
         commit(snapshot.replace(expired), changed = listOf(expired))
+    }
+
+    /**
+     * Replaces the credential of [id] (an AdGuard token refresh; called on an OkHttp thread). False if the account is
+     * gone or the write failed.
+     */
+    fun replaceCredentialBlocking(id: AccountId, new: AccountCredential): Boolean = synchronized(lock) {
+        val account = snapshot.find(id) ?: return false
+        val updated = account.copy(credential = new)
+        commit(snapshot.replace(updated), changed = listOf(updated))
     }
 
     private fun load(): Snapshot {
