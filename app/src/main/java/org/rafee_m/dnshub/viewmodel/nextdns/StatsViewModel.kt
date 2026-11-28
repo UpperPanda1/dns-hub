@@ -17,6 +17,7 @@ import org.rafee_m.dnshub.data.nextdns.analytics.StatsRegistry
 import org.rafee_m.dnshub.data.nextdns.analytics.parseList
 import org.rafee_m.dnshub.data.nextdns.analytics.parsePercent
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.api.TrackerInfo
 import org.rafee_m.dnshub.data.nextdns.trackers.NextDnsTrackerRepository
@@ -26,6 +27,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -73,7 +77,12 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            dnsRepository.getDnsUrlFlow().collectLatest {
+            // Reload when the provider changes **or** when the active account (or its remembered profile) does:
+            // switching accounts doesn't touch Private DNS, so the hostname alone wouldn't notice.
+            val activeProfile = AccountRepositories.getInstance(application).active
+                .map { account -> account?.id to account?.profileId }
+                .distinctUntilChanged()
+            combine(dnsRepository.getDnsUrlFlow(), activeProfile) { _, _ -> }.collectLatest {
                 val provider = dnsRepository.currentSelection()
                 val profileId = profileRepository.currentProfileId()
                 if (

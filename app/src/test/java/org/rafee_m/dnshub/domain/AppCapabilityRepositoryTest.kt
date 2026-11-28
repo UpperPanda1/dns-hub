@@ -14,6 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 
 class AppCapabilityRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,14 +32,14 @@ class AppCapabilityRepositoryTest {
         val provider = MutableStateFlow<DnsProviderSelection>(
             DnsProviderSelection.Enhanced(ProviderId("nextdns"))
         )
-        val hostname = MutableStateFlow<String?>("profile.dns.nextdns.io")
+        val activeAccount = MutableStateFlow<Account?>(nextDnsAccount(profileId = "abc123"))
         val session = MutableStateFlow<NextDnsManagementSession>(
             NextDnsManagementSession.Active
         )
         val repository = AppCapabilityRepository(
             activation = activation,
             provider = provider,
-            resolvedHostname = hostname,
+            activeAccount = activeAccount,
             nextDnsSession = session,
             scope = backgroundScope,
         )
@@ -51,4 +54,40 @@ class AppCapabilityRepositoryTest {
         assertFalse(repository.state.value.canManageNextDns)
         assertEquals(MainTab.Settings, repository.state.value.defaultTab)
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `stats and logs need a profile remembered for the active account`() = runTest {
+        val activeAccount = MutableStateFlow<Account?>(nextDnsAccount(profileId = "abc123"))
+        val repository = AppCapabilityRepository(
+            activation = MutableStateFlow(
+                ActivationState(
+                    onboardingComplete = true,
+                    mode = ActivationMode.PrivilegedDnsControl,
+                    permission = PermissionState.Granted,
+                )
+            ),
+            provider = MutableStateFlow(DnsProviderSelection.Enhanced(ProviderId("nextdns"))),
+            activeAccount = activeAccount,
+            nextDnsSession = MutableStateFlow(NextDnsManagementSession.Active),
+            scope = backgroundScope,
+        )
+        runCurrent()
+        assertTrue(repository.state.value.showStats)
+
+        activeAccount.value = nextDnsAccount(profileId = null)
+        runCurrent()
+
+        assertFalse(repository.state.value.showStats)
+        assertFalse(repository.state.value.showLogs)
+    }
+
+    private fun nextDnsAccount(profileId: String?) = Account(
+        id = AccountId("a"),
+        service = DnsService.NEXTDNS,
+        email = null,
+        profileId = profileId,
+        profileName = null,
+        signedIn = true,
+    )
 }

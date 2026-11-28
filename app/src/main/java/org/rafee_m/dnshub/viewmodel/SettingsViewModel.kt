@@ -149,15 +149,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 is ApiResult.Success -> result.value.filterNot { it.id == removedProfileId }
                 else -> _profileSessionState.value.profiles.filterNot { it.id == removedProfileId }
             }
-            val wasSelected = profileRepository.currentProfileId() == removedProfileId
-            if (wasSelected) {
-                remaining.firstOrNull()?.let { fallback ->
-                    profileRepository.selectProfile(
-                        fallback,
-                        profileRepository.deviceName(),
-                    )
+            // Two different "current" profiles (several accounts): the one this account manages, and the one
+            // this phone's Private DNS uses. Only the second needs a Private DNS change.
+            val wasManaged = profileRepository.currentProfileId() == removedProfileId
+            val wasOnThisPhone = profileRepository.privateDnsProfileId() == removedProfileId
+            val fallback = remaining.firstOrNull()
+            if (wasOnThisPhone) {
+                fallback?.let {
+                    profileRepository.selectProfile(it, profileRepository.deviceName())
                 } ?: profileRepository.clearSelectedProfile()
                 refreshProvider()
+            } else if (wasManaged) {
+                profileRepository.rememberProfile(fallback?.id, fallback?.name)
             }
             invalidateProfileScopedState()
             publishProfileSession(remaining)
@@ -183,6 +186,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 setPage(Page.MAIN)
             }
         }
+        // Keeps the name shown in the account list current (writes only when it changed).
+        selected?.let { viewModelScope.launch { profileRepository.rememberProfile(it.id, it.name) } }
         _profileSessionState.value = ProfileSessionState(
             loading = false,
             refreshing = false,

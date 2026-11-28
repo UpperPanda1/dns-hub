@@ -19,6 +19,44 @@ Template:
 
 ---
 
+## 2026-11-28 — The app uses the account store; a refused key signs out only its own account
+
+**What.** Several-accounts plan Task 3, part 2. The app now reads keys and e-mails from the account store instead of
+`TokenManager`, so on the first start after this update today's sign-in moves into it (migration of the previous
+change):
+- `ApiClient`: every NextDNS call is tagged with the account that is **active when the call starts** and sends that
+  account's key; `ApiClient.nextDnsApiFor(id)` makes an API fixed to one account (used when adding accounts).
+- `NextDnsSessionManager` no longer keeps its own state: `state` is the active account's session from the store.
+  `unauthorized(account, keySent)` signs out that account only if the refused key is **still** its key (roadmap
+  Task 2.2: in ADNS a late 401 for an old key deleted a newly saved one), and the "session expired" dialog appears only
+  for the active account. `SessionInvalidationGate` is gone: the key rule already makes repeated 401s a no-op.
+- `NextDnsProfileRepository`: `currentProfileId()` = the profile the **active account** remembers;
+  `privateDnsProfileId()` = the profile in the Private DNS hostname (device-name editor, deleting the profile the
+  phone uses). Choosing a profile writes Private DNS as before and then remembers it for the account; sign-out
+  removes the active account (phone only, as ADNS). Sign-ins are stored in the account store (same e-mail or key →
+  same account).
+- Stats/Logs (capabilities) need a profile remembered for the active account; `StatsViewModel` reloads when the
+  active account or its profile changes. The account list keeps each profile's name current.
+- `SetupRepository` and the activation migration ask the account store whether NextDNS is signed in.
+**Why.** Owner decisions A3–A6; CLAUDE.md §11 "Expiry".
+**Verified.** gate passed (372 tests per flavor, +6; `SessionInvalidationGate`'s test removed with the class, its
+"only once" behaviour is now `repeated 401s for one key ask to sign in again only once`; lint clean). New
+`NextDnsSessionManagerTest` (5) on the real store with fakes, `NextDnsClientsTest` `a late 401 for the old key keeps
+the key saved by signing in again` (MockWebServer: the user signs in again while the old request is answered 401),
+capability test `stats and logs need a profile remembered for the active account`. Mutation checks: showing the
+dialog for an inactive account failed `expiring an inactive account…`; expiring with the stored key instead of the
+sent one failed the late-401 tests; ignoring the profile in the capability rule failed the new capability test.
+**Not verified:** on a phone (migration of a real Keystore-encrypted key, Private DNS writes).
+**Size.** not measured.
+
+**What to test on your phone**
+1. Update over an existing signed-in install: the app stays signed in, Settings → NextDNS settings shows the same
+   e-mail and profile, Stats and Logs load.
+2. Log out and sign in again (password and API key): profiles load; choosing a profile changes Private DNS as before.
+3. Change the device name in NextDNS settings: the Private DNS hostname changes, the profile stays.
+
+---
+
 ## 2026-11-28 — NextDNS requests carry their account (refactor, no behaviour change)
 
 **What.** Several-accounts plan Task 3, part 1. Every authenticated NextDNS request is now labelled with an

@@ -12,7 +12,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.account.nextDnsKey as apiKey
+import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 
 /** The NextDNS client factory end to end against a local server (CLAUDE.md §10: same wiring as `ApiClient`). */
 class NextDnsClientsTest {
@@ -115,5 +120,32 @@ class NextDnsClientsTest {
         client(account = { null }, onUnauthorized = { id, key -> reports += id to key }).get()
 
         assertEquals(emptyList<Pair<AccountId, String>>(), reports)
+    }
+
+    @Test
+    fun `a late 401 for the old key keeps the key saved by signing in again`() {
+        val accounts = repository()
+        runBlocking { accounts.saveSignIn(DnsService.NEXTDNS, "alice@example.com", apiKey("old-key"), true, null) }
+        val manager = NextDnsSessionManager(accounts)
+        val client = nextDnsAccountClient(
+            base = OkHttpClient(),
+            account = accounts::activeId,
+            apiKey = accounts::nextDnsKey,
+            onUnauthorized = manager::unauthorized,
+            allowedHosts = setOf(server.hostName),
+        )
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                // The user signs in again while the request with the old key is still on its way.
+                runBlocking {
+                    accounts.saveSignIn(DnsService.NEXTDNS, "alice@example.com", apiKey("new-key"), true, null)
+                }
+                return MockResponse().setResponseCode(401)
+            }
+        }
+
+        client.get()
+
+        assertEquals("new-key", accounts.activeId()?.let(accounts::nextDnsKey))
     }
 }

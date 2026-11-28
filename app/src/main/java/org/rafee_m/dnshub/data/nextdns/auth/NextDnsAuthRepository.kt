@@ -1,8 +1,10 @@
 package org.rafee_m.dnshub.data.nextdns.auth
 
 import android.content.Context
-import org.rafee_m.dnshub.R
-import org.rafee_m.dnshub.data.TokenManager
+import org.rafee_m.dnshub.data.account.AccountCredential
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.account.SaveSignInResult
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsLoginRequest
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsErrorParser
@@ -13,9 +15,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 class NextDnsAuthRepository(context: Context) {
-    private val appContext = context.applicationContext
-    private val tokenManager = TokenManager.getInstance(context.applicationContext)
-    private val sessionManager = NextDnsSessionManager.getInstance(context.applicationContext)
+    private val accounts = AccountRepositories.getInstance(context.applicationContext)
 
     private var pendingKey: PendingKey? = null
 
@@ -122,7 +122,7 @@ class NextDnsAuthRepository(context: Context) {
                         NextDnsLoginFailure.Unknown
                     )
 
-                persistSession(apiKey, email = null)
+                persistSession(apiKey, email = null)?.let { return@withContext it }
                 NextDnsLoginOutcome.Authenticated(profiles)
             } catch (error: CancellationException) {
                 throw error
@@ -155,16 +155,30 @@ class NextDnsAuthRepository(context: Context) {
         val profiles = response.body()?.data
             ?: return NextDnsLoginOutcome.Failure(NextDnsLoginFailure.Unknown)
 
-        persistSession(apiKey, email)
+        persistSession(apiKey, email)?.let { return it }
         pendingKey = null
         return NextDnsLoginOutcome.Authenticated(profiles)
     }
 
-    private fun persistSession(apiKey: String, email: String?) {
-        tokenManager.saveApiKey(apiKey)
-        tokenManager.saveEmail(email ?: appContext.getString(R.string.api_key_account))
-        sessionManager.authenticated()
-    }
+    /**
+     * Stores the sign-in in the account store and makes it the active account (the same e-mail or key updates the
+     * existing account instead of adding one). Returns a failure if it couldn't be stored, else `null`.
+     */
+    private suspend fun persistSession(apiKey: String, email: String?): NextDnsLoginOutcome.Failure? =
+        when (
+            accounts.saveSignIn(
+                service = DnsService.NEXTDNS,
+                email = email,
+                credential = AccountCredential.NextDnsApiKey(apiKey),
+                activate = true,
+                target = null,
+            )
+        ) {
+            is SaveSignInResult.Saved -> null
+            SaveSignInResult.LimitReached,
+            SaveSignInResult.StorageFailed,
+            -> NextDnsLoginOutcome.Failure(NextDnsLoginFailure.Unknown)
+        }
 
     private fun failureForProvisioningStatus(status: Int): NextDnsLoginOutcome.Failure =
         NextDnsLoginOutcome.Failure(

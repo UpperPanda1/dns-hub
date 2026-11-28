@@ -335,8 +335,9 @@ it, in its own commit.
   account; deleting an account deletes its entry and cached data.
 - **Logs:** never keys, tokens, cookies, e-mail addresses, update tokens, or response bodies.
 - **Expiry:** a 401, or a 403 whose `errors[].code` is `authRequired`, expires **that account** once, and only if the
-  request's credential is still its current one. In ADNS a late 401 from an old key deletes a new one
-  (`NextDnsSessionManager.kt:31-45`). Never retry in a loop.
+  request's credential is still its current one (NextDNS: `AccountRepository.expireBlocking`, fed by the expiry
+  interceptor with the tagged account and the key really sent; fixed 2026-11-28, ADNS deleted whatever key was
+  current). Never retry in a loop.
 - **Token refresh (AdGuard):** single-flight per account. Inside an OkHttp `Authenticator` (a blocking callback) use
   a per-account `synchronized`/`ReentrantLock`, never `runBlocking`; after taking the lock, re-read the stored token
   and, if another request already refreshed it, retry with that one. The refresh call uses a client without the auth

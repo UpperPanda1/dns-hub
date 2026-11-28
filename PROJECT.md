@@ -178,17 +178,20 @@ notes; pushing a change to it on `master` releases).
 
 ### 5.2 NextDNS session and profiles [src]
 
-- One API key, one e-mail (`TokenManager`, prefs `secure_prefs`, Tink keyset in `tink_prefs_internal`).
-- `NextDnsSessionManager.state`: `SignedOut` / `Active` / `Expired`; `SessionInvalidationGate` makes expiry fire once.
-- Selected profile = parsed from the saved hostname (`adns_settings` → `enhanced_url`), read raw in four places:
-  `NextDnsProfileRepository.kt:44,116`, `AndroidActivationAdapters.kt:83`, `ProviderSelectionSnapshotCodec.kt:7`.
-  Choosing a profile (`selectProfileHostname`, `:136`) **writes the system Private DNS at once** when the permission
-  is granted. Device name in the hostname shows in NextDNS logs. Roles (`ProfileRole`) limit editing on shared
+- Keys and e-mails live in the account store (§5.3); `TokenManager` is only read once to migrate ADNS's single key.
+- `NextDnsSessionManager.state` = `AccountRepository.nextDnsSession` (the **active** account): `SignedOut` / `Active`
+  / `Expired`. A refused key expires only its own account, and only if it is still that account's key.
+- Two "current profiles": the profile the active account **manages** (`currentProfileId()`, remembered per account;
+  Settings, Stats, Logs and the capabilities follow it) and the profile **this phone uses**
+  (`privateDnsProfileId()`, parsed from `adns_settings` → `enhanced_url`; the device-name editor edits it).
+  Choosing a profile (`selectProfile`) **writes the system Private DNS at once** when the permission is granted and
+  then remembers it for the active account; deleting the profile the phone uses picks a fallback as before. Device name in the hostname shows in NextDNS logs. Roles (`ProfileRole`) limit editing on shared
   profiles (`editable` flags in ViewModels).
 - Sign-in runs in **two** places sharing `ProviderLoginViewModel`: `ProviderLoginActivity` and `OnboardingActivity`'s
-  `OnboardingStep.ProviderLogin`. `NextDnsAuthRepository.persistSession` saves the key, e-mail and "authenticated"
-  **right after verification, before the profile is chosen**: cancelling at the profile step keeps the new login. For
-  an API-key login the stored "e-mail" is the translated string `R.string.api_key_account`.
+  `OnboardingStep.ProviderLogin`. `NextDnsAuthRepository.persistSession` stores the sign-in in the account store
+  (matching e-mail or key → that account) and activates it **right after verification, before the profile is
+  chosen**: cancelling at the profile step keeps the new login. API-key accounts have no e-mail; the UI shows
+  `R.string.api_key_account`.
 - Tabs: Stats/Logs exist only while the Private DNS selection is `Enhanced(NEXTDNS)`; `NextDnsControlOnly` with another
   provider counts as incompatible and forces Activation (`deriveAppCapabilities`, `AppCapabilities.kt:45-51`).
 
@@ -203,10 +206,10 @@ things assume one account: `TokenManager` (one key), `NextDnsSessionManager` (on
 | Account model | implicit | `data class Account(id: AccountId, service: DnsService, label: String, email: String?)`; `AccountStore` (list + active id, plain prefs, no secrets); label typed by the user or the e-mail, never a translated string |
 | Sign-in | auth repository writes the global store before the profile step | auth returns a **credential**; the caller stores it under a new `AccountId` only when the flow finishes. Both login paths (ProviderLogin and Onboarding) change |
 | Secrets | `TokenManager` one key | **built 2026-11-28:** `AccountRepository` (`data/account/`), prefs file `accounts`: `order`, `active`, one `entry.<id>` = Base64(Tink AEAD(JSON), associated data = id) holding e-mail, profile, AdGuard account id and credential (NextDNS key, AdGuard key or OAuth pair). One shared Keystore AEAD (`KeystoreAead`). Today's key + e-mail + Private DNS profile migrate once to account #1 |
-| Session | singleton; a late 401 can delete a new key | `SessionManager` per `AccountId` (`StateFlow<Session>`); expiry only if the request's credential is still current |
-| HTTP | one client, global key provider | **one** shared client from `baseClient`; each request carries `tag(AccountId::class.java, id)`; interceptors look the credential up by that tag. A switch mid-request can't swap keys, and there's no client per account |
-| Capabilities | tabs depend on Private DNS = NextDNS | `deriveAppCapabilities` inputs and `ActivationMode` redesigned: the dashboard depends on having an account, not on the system DNS |
-| Profile selection | from Private DNS hostname, writes system DNS | per account: last selected profile. The Private DNS link is a separate "linked account + profile" setting. **Switching accounts never writes Private DNS** |
+| Session | singleton; a late 401 can delete a new key | **built 2026-11-28:** `NextDnsSessionManager.state` = the active account's session from the store; `unauthorized(account, keySent)` expires that account only if `keySent` is still its key; the "sign in again" dialog only for the active account |
+| HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |
+| Capabilities | tabs depend on Private DNS = NextDNS | **partly built 2026-11-28:** Stats/Logs need the NextDNS provider **and** a profile remembered for the active account. Dashboards without NextDNS as provider: AdGuard plan Slice 5 |
+| Profile selection | from Private DNS hostname, writes system DNS | **built 2026-11-28:** per account: last chosen profile (`currentProfileId`), separate from the phone's Private DNS profile (`privateDnsProfileId`). Choosing a profile writes Private DNS (as ADNS); **switching accounts never does** |
 | UI | — | account switcher in the top app bar (old app: numbered chip), "Add account" flow re-using the login screens |
 
 Before multi-account: the device-transfer excludes (CLAUDE.md §11) must cover the new stores.

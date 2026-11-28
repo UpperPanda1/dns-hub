@@ -1,7 +1,8 @@
 package org.rafee_m.dnshub.data.nextdns.setup
 
 import android.content.Context
-import org.rafee_m.dnshub.data.TokenManager
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsIpv4Api
@@ -24,7 +25,9 @@ class SetupRepository(
     private val api: NextDnsApi = ApiClient.nextDnsApi,
     private val linkIpApi: NextDnsLinkIpApi = ApiClient.nextDnsLinkIpApi,
     private val ipv4Api: NextDnsIpv4Api = ApiClient.nextDnsIpv4Api,
-    private val tokenManager: TokenManager = TokenManager.getInstance(context),
+    private val isSignedIn: () -> Boolean = {
+        AccountRepositories.getInstance(context).nextDnsSession.value == NextDnsManagementSession.Active
+    },
 ) {
 
     internal suspend fun getSetup(profileId: String): ApiResult<SetupLoad> = safeCall {
@@ -69,7 +72,7 @@ class SetupRepository(
     private suspend fun <T> safeCall(
         block: suspend () -> ApiResult<T>,
     ): ApiResult<T> = try {
-        if (!tokenManager.hasToken()) {
+        if (!isSignedIn()) {
             ApiResult.SerializationFailure(IllegalStateException("Not logged in"))
         } else {
             block()
