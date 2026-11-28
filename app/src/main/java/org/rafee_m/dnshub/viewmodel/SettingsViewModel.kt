@@ -22,7 +22,7 @@ import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceSpec
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.ProviderId
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
 import org.rafee_m.dnshub.domain.nextdns.ProfileRole
 import org.rafee_m.dnshub.domain.nextdns.capabilities

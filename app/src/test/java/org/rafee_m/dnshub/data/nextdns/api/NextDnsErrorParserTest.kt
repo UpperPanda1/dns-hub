@@ -1,6 +1,6 @@
 package org.rafee_m.dnshub.data.nextdns.api
 
-import org.rafee_m.dnshub.domain.nextdns.ApiProblem
+import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.data.nextdns.nextDnsFixture
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals

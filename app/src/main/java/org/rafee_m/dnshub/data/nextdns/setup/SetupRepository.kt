@@ -8,7 +8,7 @@ import org.rafee_m.dnshub.data.nextdns.api.NextDnsIpv4Api
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsLinkIpApi
 import org.rafee_m.dnshub.data.nextdns.api.toJsonApiResult
 import org.rafee_m.dnshub.data.nextdns.api.toServerFailure
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject

@@ -1,6 +1,6 @@
 package org.rafee_m.dnshub.data.nextdns.logs
 
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 
 sealed interface LogExportResult {
     data object Success : LogExportResult

@@ -63,7 +63,7 @@ import org.rafee_m.dnshub.data.nextdns.setup.SetupGuideMethod
 import org.rafee_m.dnshub.data.nextdns.setup.SetupGuideTag
 import org.rafee_m.dnshub.data.nextdns.setup.SetupContent
 import org.rafee_m.dnshub.data.nextdns.setup.segments
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel

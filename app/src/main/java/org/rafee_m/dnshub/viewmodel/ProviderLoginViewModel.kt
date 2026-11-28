@@ -21,7 +21,7 @@ import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.auth.fieldErrors
 import org.rafee_m.dnshub.data.nextdns.auth.isValidTwoFactorCode
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow

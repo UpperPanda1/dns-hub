@@ -1,6 +1,6 @@
 package org.rafee_m.dnshub.data.nextdns.api
 
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import retrofit2.Response

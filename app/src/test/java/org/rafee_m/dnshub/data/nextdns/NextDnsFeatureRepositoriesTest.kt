@@ -11,7 +11,7 @@ import org.rafee_m.dnshub.data.nextdns.rewrites.NextDnsRewritesRepository
 import org.rafee_m.dnshub.data.nextdns.settings.AddCustomDomainResult
 import org.rafee_m.dnshub.data.nextdns.settings.ApiBinding
 import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingsRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer

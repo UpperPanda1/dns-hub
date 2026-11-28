@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-11-28 — Refactor: `ApiResult` moves to `domain/` (no behaviour change)
+
+**What.** `domain/nextdns/ApiResult.kt` → `domain/ApiResult.kt` (package `org.rafee_m.dnshub.domain`); imports in 39
+NextDNS files updated. Nothing else.
+**Why.** Both services use it now (plan §3.4, Slice 1a).
+**Verified.** gate passed; the existing 228 tests per flavor pass unchanged; `grep` finds no reference to the old
+package. **Not verified:** nothing on a phone (no behaviour change).
+**Size.** included in the entries above.
+
+**What to test on your phone**
+1. Nothing: refactor only.
+
+---
+
 ## 2026-11-28 — Docs: AdGuard web dashboard inventory, live API facts, plan revised for dashboard parity
 
 **What.**

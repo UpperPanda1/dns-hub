@@ -10,7 +10,7 @@ import org.rafee_m.dnshub.data.nextdns.access.AccessField
 import org.rafee_m.dnshub.data.nextdns.access.AccessFormValidation
 import org.rafee_m.dnshub.data.nextdns.access.AccessRole
 import org.rafee_m.dnshub.data.nextdns.access.NextDnsAccessRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

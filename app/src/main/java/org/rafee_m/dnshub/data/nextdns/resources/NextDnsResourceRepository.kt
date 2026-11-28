@@ -8,7 +8,7 @@ import org.rafee_m.dnshub.data.nextdns.api.toHexId
 import org.rafee_m.dnshub.data.nextdns.api.toJsonApiResult
 import org.rafee_m.dnshub.data.nextdns.model.ListIcon
 import org.rafee_m.dnshub.data.nextdns.model.nextDnsFaviconUrl
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 
 data class CustomResourceList(
     val memberships: Map<String, ResourceMembership>,

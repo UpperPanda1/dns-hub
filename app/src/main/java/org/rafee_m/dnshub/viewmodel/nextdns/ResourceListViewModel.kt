@@ -18,7 +18,7 @@ import org.rafee_m.dnshub.data.nextdns.resources.withMembership
 import org.rafee_m.dnshub.data.nextdns.resources.withRecreation
 import org.rafee_m.dnshub.data.nextdns.settings.AddCustomDomainResult
 import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingsRepository
-import org.rafee_m.dnshub.domain.nextdns.ApiResult
+import org.rafee_m.dnshub.domain.ApiResult
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
