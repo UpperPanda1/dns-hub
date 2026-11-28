@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.auth
 
 import com.google.gson.JsonParseException
+import org.rafee_m.dnshub.data.adguard.api.AdGuardErrorParser
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
@@ -39,8 +40,10 @@ class AdGuardAuthRepository(
                 response.body()?.toOAuth(clock(), fallbackRefreshToken = refreshToken)
                     ?.let(AdGuardRefreshResult::Refreshed)
                     ?: AdGuardRefreshResult.Failed
-            // 400/401 `invalid_grant`: the refresh token itself is no longer accepted.
-            response.code() == 400 || response.code() == 401 -> AdGuardRefreshResult.Rejected
+            // `invalid_grant` (seen as 401 [probe]; possibly 400): the refresh token itself is no longer accepted.
+            // Any other 400 is a malformed request, not a reason to sign the user out.
+            response.code() == 401 -> AdGuardRefreshResult.Rejected
+            response.code() == 400 && isInvalidGrant(response.errorBody()?.string()) -> AdGuardRefreshResult.Rejected
             else -> AdGuardRefreshResult.Failed
         }
     } catch (_: IOException) {
@@ -49,9 +52,14 @@ class AdGuardAuthRepository(
         AdGuardRefreshResult.Failed
     }
 
+    private fun isInvalidGrant(body: String?): Boolean =
+        AdGuardErrorParser.parse(body).any { it.code == "invalid_grant" }
+
     /**
-     * Asks AdGuard to forget the token pair. The local copy is deleted by the caller whatever this returns, so a
-     * failure here never keeps the user signed in.
+     * Asks AdGuard to forget the token pair (live 2026-11-28: afterwards that pair's access and refresh tokens are
+     * refused; other sign-ins of the same login keep working). The spec puts the refresh token in the **URL**:
+     * never add a logging interceptor to the auth client, it would print the token. The local copy is deleted by
+     * the caller whatever this returns, so a failure here never keeps the user signed in.
      */
     suspend fun revoke(refreshToken: String): ApiResult<Unit> =
         adGuardApiCall { api.revoke(refreshToken).toAdGuardEmptyResult() }

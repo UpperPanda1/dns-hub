@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.data.network
 
+import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.Dispatcher
@@ -12,9 +13,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardRefreshResult
 import org.rafee_m.dnshub.domain.account.AccountId
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -70,7 +74,9 @@ class AdGuardAuthNetworkTest {
     private fun client(refresh: (String) -> AdGuardRefreshResult = { error("no refresh expected") }): OkHttpClient {
         val locks = AdGuardRefreshLocks()
         return OkHttpClient.Builder()
-            .addNetworkInterceptor(AdGuardCredentialInterceptor(store, allowedHost = server.hostName))
+            .addNetworkInterceptor(
+                AdGuardCredentialInterceptor(store, allowedHost = server.hostName, allowedScheme = "http", allowedPort = server.port),
+            )
             .authenticator(
                 AdGuardTokenAuthenticator(
                     credentials = store,
@@ -81,6 +87,9 @@ class AdGuardAuthNetworkTest {
             )
             .build()
     }
+
+    private fun taggedClient(refresh: (String) -> AdGuardRefreshResult): OkHttpClient =
+        client(refresh).newBuilder().addInterceptor(AdGuardRequestTagInterceptor(account)).build()
 
     private fun request(path: String, host: String = server.hostName): Request =
         Request.Builder()
@@ -302,5 +311,97 @@ class AdGuardAuthNetworkTest {
         assertEquals(200, code) // retried with the new key
         assertTrue(store.expired.isEmpty())
         assertEquals(AdGuardCredential.ApiKey("k-new"), store.credentials[account])
+    }
+
+    // --- review 2026-11-28 ---
+
+    @Test
+    fun `a persistent 401 after a refresh refreshes only once and gives up`() {
+        store.credentials[account] = AdGuardCredential.OAuth("old", "r1", Long.MAX_VALUE)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(401)
+        }
+
+        val code = client(refresh = { AdGuardRefreshResult.Refreshed(AdGuardCredential.OAuth("new", "r1", Long.MAX_VALUE)) })
+            .newCall(request("/oapi/v1/user")).execute().use { it.code }
+
+        assertEquals(401, code)
+        assertEquals(1, refreshCount.get())
+    }
+
+    @Test
+    fun `a request without a stamp never refreshes or signs out`() {
+        store.credentials[account] = AdGuardCredential.OAuth("t1", "r1", Long.MAX_VALUE)
+        server.enqueue(MockResponse().setResponseCode(401))
+        val unstamped = Request.Builder().url(server.url("/oapi/v1/user")).tag(AccountId::class.java, account).build()
+
+        val code = client().newCall(unstamped).execute().use { it.code }
+
+        assertEquals(401, code)
+        assertEquals(0, refreshCount.get())
+        assertTrue(store.expired.isEmpty())
+    }
+
+    @Test
+    fun `a stamp from an earlier attempt is cleared when nothing is sent`() {
+        store.credentials[account] = AdGuardCredential.OAuth("t1", "r1", Long.MAX_VALUE)
+        server.enqueue(MockResponse())
+        val call = request("/oapi/v1/user", host = "127.0.0.1")
+        call.tag(CredentialStamp::class.java)?.sentSecret = "stale"
+
+        client().newCall(call).execute().close()
+
+        assertNull(call.tag(CredentialStamp::class.java)?.sentSecret)
+    }
+
+    @Test
+    fun `another port or scheme on the right host gets no credential`() {
+        store.credentials[account] = AdGuardCredential.OAuth("t1", "r1", Long.MAX_VALUE)
+        val other = MockWebServer().also { it.start() }
+        other.enqueue(MockResponse())
+        try {
+            val onOtherPort = Request.Builder().url(other.url("/oapi/v1/user"))
+                .tag(AccountId::class.java, account).tag(CredentialStamp::class.java, CredentialStamp()).build()
+            client().newCall(onOtherPort).execute().close()
+            assertNull(requireNotNull(other.takeRequest(1, TimeUnit.SECONDS)).getHeader("Authorization"))
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
+    fun `a credential that can't be a header value fails the call with an IOException, not a crash`() {
+        store.credentials[account] = AdGuardCredential.ApiKey("key\nwith-newline")
+
+        val failure = runCatching { client().newCall(request("/oapi/v1/user")).execute().close() }.exceptionOrNull()
+
+        assertTrue("was $failure", failure is java.io.IOException)
+    }
+
+    @Test
+    fun `end to end through Retrofit, the tag interceptor makes a 401 refresh and retry`() = runTest {
+        // Pins the wiring contract (review #1): AdGuardApi has no @Tag parameters; the per-account client's
+        // AdGuardRequestTagInterceptor adds the AccountId and a fresh CredentialStamp to every call.
+        store.credentials[account] = AdGuardCredential.OAuth("old", "r1", Long.MAX_VALUE)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.getHeader("Authorization") == "Bearer new") {
+                    MockResponse().setBody("""{"email":"user@example.com"}""")
+                } else {
+                    MockResponse().setResponseCode(401)
+                }
+        }
+        val api = Retrofit.Builder()
+            .baseUrl(server.url("/"))
+            .client(taggedClient(refresh = { AdGuardRefreshResult.Refreshed(AdGuardCredential.OAuth("new", "r1", Long.MAX_VALUE)) }))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(AdGuardApi::class.java)
+
+        val response = api.getUser()
+
+        assertEquals(200, response.code())
+        assertEquals("user@example.com", response.body()?.email)
+        assertEquals(1, refreshCount.get())
     }
 }

@@ -2,8 +2,8 @@ package org.rafee_m.dnshub.data.adguard.api
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
 import org.rafee_m.dnshub.domain.ApiProblem
 
 /**

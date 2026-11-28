@@ -380,4 +380,83 @@ class AdGuardApiTest {
         server.shutdown() // nothing listens any more: a real connection failure
         assertTrue(adGuardApiCall { api.getUser().toAdGuardResult() } is ApiResult.NetworkFailure)
     }
+
+    // --- review 2026-11-28: parity gaps and unparsed shapes ---
+
+    @Test
+    fun `company stats and a custom date range use the official names`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"stats":[{"company_name":"Google","value":{"queries":22,"blocked":1}}],"navigation":{}}"""))
+        server.enqueue(MockResponse().setBody("""{"stats":[]}"""))
+
+        val companies = adGuardApiCall { api.getCompanyStats(timespan = "LAST_DAYS_7", limit = 5).toAdGuardResult() }.value()
+        adGuardApiCall { api.getTimeStats(timeFromMillis = 1_000L, timeToMillis = 2_000L).toAdGuardResult() }
+
+        assertEquals("/oapi/v1/stats/companies?timespan=LAST_DAYS_7&limit=5", taken().pathAndQuery())
+        assertEquals("/oapi/v1/stats/time?time_from_millis=1000&time_to_millis=2000", taken().pathAndQuery())
+        assertEquals(1L, companies.stats?.single()?.value?.blocked)
+    }
+
+    @Test
+    fun `DoH password calls use the documented methods`() = runTest {
+        repeat(3) { server.enqueue(MockResponse()) }
+
+        adGuardApiCall { api.enableDohPassword("d1").toAdGuardEmptyResult() }
+        adGuardApiCall { api.resetDohPassword("d1").toAdGuardEmptyResult() }
+        adGuardApiCall { api.disableDohPassword("d1").toAdGuardEmptyResult() }
+
+        assertEquals("POST /oapi/v1/devices/d1/doh_password", taken().let { "${it.method} ${it.pathAndQuery()}" })
+        assertEquals("PUT /oapi/v1/devices/d1/doh_password/reset", taken().let { "${it.method} ${it.pathAndQuery()}" })
+        assertEquals("DELETE /oapi/v1/devices/d1/doh_password", taken().let { "${it.method} ${it.pathAndQuery()}" })
+    }
+
+    @Test
+    fun `v2 lists accept their id filters`() = runTest {
+        enqueueFixture("dns_servers_v2.json")
+        enqueueFixture("devices_v2.json")
+
+        adGuardApiCall { api.getDnsServers(dnsServerIds = listOf("a", "b")).toAdGuardResult() }
+        adGuardApiCall { api.getDevices(deviceIds = listOf("d")).toAdGuardResult() }
+
+        assertEquals("/oapi/v2/dns_servers?dns_servers=a&dns_servers=b", taken().pathAndQuery())
+        assertEquals("/oapi/v2/devices?devices=d", taken().pathAndQuery())
+    }
+
+    @Test
+    fun `a pause schedule with periods parses`() = runTest {
+        // Shape as read back from a throwaway server on 2026-11-28 (the deprecated fields come along; ignored).
+        server.enqueue(
+            MockResponse().setBody(
+                """{"parental_control_settings":{"screen_time_schedule":{"daily_schedule":[{"day_of_week":"MONDAY",""" +
+                    """"from_time":{"hours":8,"minutes":0},"to_time":{"hours":12,"minutes":0},"enabled":true,""" +
+                    """"periods":[{"start":{"hours":8,"minutes":0},"end":{"hours":12,"minutes":0}},""" +
+                    """{"start":{"hours":13,"minutes":0},"end":{"hours":15,"minutes":30}}]}]}}}""",
+            ),
+        )
+
+        val day = adGuardApiCall { api.getDnsServerSettings("s").toAdGuardResult() }.value()
+            .parental?.schedule?.days?.single()
+
+        assertEquals("MONDAY", day?.dayOfWeek)
+        assertEquals(listOf(8 to 0, 13 to 0), day?.periods?.map { (it.start?.hours ?: -1) to (it.start?.minutes ?: -1) })
+        assertEquals(15 to 30, day?.periods?.last()?.end?.let { (it.hours ?: -1) to (it.minutes ?: -1) })
+    }
+
+    @Test
+    fun `a custom filter list parses its source and statuses`() = runTest {
+        // Shape from the spec (FilterListV2 + CustomFilterListDetails); the owner's account has no custom list.
+        server.enqueue(
+            MockResponse().setBody(
+                """{"items":[{"filter_id":"custom_1","type":"CUSTOM","name":"My list","rules_count":3,""" +
+                    """"custom":{"source":{"source_url":"https://example.com/list.txt"},""" +
+                    """"sync_status":"NORMAL","availability_status":"AVAILABLE"}}]}""",
+            ),
+        )
+
+        val custom = adGuardApiCall { api.getFilterLists().toAdGuardResult() }.value().items?.single()
+
+        assertEquals("CUSTOM", custom?.type)
+        assertEquals("https://example.com/list.txt", custom?.custom?.source?.sourceUrl)
+        assertEquals("NORMAL", custom?.custom?.syncStatus)
+        assertEquals("AVAILABLE", custom?.custom?.availabilityStatus)
+    }
 }

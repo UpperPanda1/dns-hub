@@ -125,4 +125,29 @@ class AdGuardAuthRepositoryTest {
             assertNull(it.getHeader("Authorization"))
         }
     }
+
+    @Test
+    fun `a 400 refresh answer signs out only for invalid_grant`() {
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"invalid_grant","error_code":null}"""))
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error_code":"BAD_REQUEST","fields":[]}"""))
+
+        assertEquals(AdGuardRefreshResult.Rejected, repository.refreshBlocking("bad"))
+        assertEquals(AdGuardRefreshResult.Failed, repository.refreshBlocking("ref"))
+    }
+
+    @Test
+    fun `a 200 refresh without a usable body is Failed, not a sign-out`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"token_type":"bearer"}"""))
+
+        assertEquals(AdGuardRefreshResult.Failed, repository.refreshBlocking("ref"))
+        assertEquals(AdGuardRefreshResult.Failed, repository.refreshBlocking("ref"))
+    }
+
+    @Test
+    fun `the token response never prints its tokens`() {
+        val dto = AdGuardTokenResponseDto(accessToken = "secret-a", refreshToken = "secret-r", expiresIn = 1)
+
+        assertEquals(false, dto.toString().contains("secret"))
+    }
 }

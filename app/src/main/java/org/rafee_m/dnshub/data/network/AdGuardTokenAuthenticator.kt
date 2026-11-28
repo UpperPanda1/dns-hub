@@ -29,6 +29,9 @@ class AdGuardRefreshLocks {
  * hands the 401 to the caller. It is a blocking callback on an OkHttp thread, so it uses a plain lock, never
  * coroutines or `runBlocking`. https://square.github.io/okhttp/recipes/#handling-authentication-kt-java
  *
+ * At most one refresh per call: if the previous answer of this call was already a 401 (we retried and it still
+ * fails), it gives up (review finding #2; the standard OkHttp recipe).
+ *
  * Under the account's lock it re-reads the stored credential and compares it with the secret the request really
  * carried ([CredentialStamp], plan R1):
  * - stored credential differs from the one sent → another request already refreshed (AdGuard kills the old access
@@ -53,8 +56,10 @@ class AdGuardTokenAuthenticator(
         val request = response.request
         if (request.url.host != allowedHost) return null
         val account = request.tag(AccountId::class.java) ?: return null
+        // No stamp = the request wasn't made through the per-account client (AdGuardRequestTagInterceptor):
+        // without knowing what was sent, neither refreshing nor signing out is safe.
         val sent = request.tag(CredentialStamp::class.java)?.sentSecret ?: return null
-        if (attempts(response) >= MAX_ATTEMPTS) return null
+        if (response.priorResponse?.code == 401) return null
         val official = request.url.encodedPath.startsWith(AdGuardCredentialInterceptor.OFFICIAL_PREFIX)
 
         return locks.forAccount(account).withLock {
@@ -87,18 +92,4 @@ class AdGuardTokenAuthenticator(
     /** The credential interceptor attaches the stored credential again when the copy is sent. */
     private fun retry(request: Request): Request = request.newBuilder().build()
 
-    /** How many times this call was already answered (the response chain), to stop retry loops. */
-    private fun attempts(response: Response): Int {
-        var count = 1
-        var prior = response.priorResponse
-        while (prior != null) {
-            count++
-            prior = prior.priorResponse
-        }
-        return count
-    }
-
-    private companion object {
-        const val MAX_ATTEMPTS = 3
-    }
 }

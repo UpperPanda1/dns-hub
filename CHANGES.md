@@ -19,6 +19,42 @@ Template:
 
 ---
 
+## 2026-11-28 — Fix AdGuard API/auth findings of the adversarial code review
+
+**What.** Owner asked for a critical review by a Sonnet sub-agent of the AdGuard code (commits `c1b2671`,
+`689cd8a`). Each finding was checked before it was accepted; fixes, test first:
+- `AccountId` is a plain `data class`, not a `value class`: a value class is erased to `String` in JVM signatures,
+  so a request tag keyed by `AccountId::class.java` could silently be missing and no credential would be sent.
+- New `AdGuardRequestTagInterceptor`: the per-account client's application interceptor adds the `AccountId` and a
+  fresh `CredentialStamp` to every call (before review, nothing in app code created the stamp, which silently
+  disabled refresh). End-to-end test through `Retrofit.create(AdGuardApi)`.
+- The authenticator refreshes **at most once per call** (gives up when the previous answer was already a 401);
+  before, a persistent 401 could refresh twice.
+- The credential interceptor also checks scheme `https` and port 443, and turns a stored secret that can't be a
+  header value (e.g. a pasted key with a line break) into an `IOException` instead of a crash.
+- A refresh answered 400 signs out only for `invalid_grant`; a huge `expires_in` saturates instead of wrapping.
+- `AdGuardApi` + 4 operations (now 34): `stats/companies`; DoH password on/reset/off; every stats call also takes
+  a custom range (`time_from_millis`/`time_to_millis`, `timespan` optional); v2 lists take their id filters.
+- KDoc: one stamp per call; credential sources must not throw; revoke puts the token in the URL (no logging
+  interceptor on the auth client); private-path 401s never sign out; bare 429 = limit.
+
+**Why.** The review found a broken wiring contract (#1), a double refresh (#2), a crash path (#3) and parity gaps
+(#4); the rest were small.
+
+**Verified.** gate passed (315 tests per flavor, lint clean). 15 new tests. Mutation checks: removing the
+once-per-call rule failed `a persistent 401 after a refresh refreshes only once…`; removing the scheme/port check
+failed `another port or scheme…`; removing the header check failed `a credential that can't be a header value…`;
+removing the stamp reset failed `a stamp from an earlier attempt is cleared…`; removing the 400 `invalid_grant` rule
+failed `a 400 refresh answer signs out only for invalid_grant`. Not changed (documented instead): the deprecated
+schedule `enabled` flag (plan §4.5), a truncated body classed as "unknown". **Not verified:** nothing on a phone; the
+wiring itself is Slice 3.
+**Size.** not measured (no screen uses the code; R8 keeps only the DTO classes).
+
+**What to test on your phone**
+1. Nothing yet: no screen uses this code.
+
+---
+
 ## 2026-11-28 — Docs: AdGuard write tests, owner decisions D15/D16
 
 **What.**

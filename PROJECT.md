@@ -120,8 +120,8 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | (root) | Application, 3 activities, Shizuku user service | `AdnsApplication`, `MainActivity` (467), `OnboardingActivity`, `ProviderLoginActivity`, `PrivilegedService` (AIDL `IPrivilegedService`) |
 | (root, ours) | the app's own web addresses | `AppLinks` (repository; translation project = `null` for now) |
 | `data/` | cross-cutting repositories | `TokenManager` (encrypted key + e-mail), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
-| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); AdGuard: `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`) — built and tested, **not wired into `ApiClient` yet** (Slice 3) |
-| `data/adguard/api/` (ours) | official AdGuard API (Slice 1) | `AdGuardApi` (30 operations: account, servers, settings, devices, reference lists, stats, query log), DTO files `AdGuard*Dtos.kt`, `adGuardApiCall` + `toAdGuardResult`, `AdGuardErrorParser` |
+| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); AdGuard: `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`), `AdGuardRequestTagInterceptor` — built and tested, **not wired into `ApiClient` yet** (Slice 3) |
+| `data/adguard/api/` (ours) | official AdGuard API (Slice 1) | `AdGuardApi` (34 operations: account, servers, settings, devices, reference lists, stats, query log), DTO files `AdGuard*Dtos.kt`, `adGuardApiCall` + `toAdGuardResult`, `AdGuardErrorParser` |
 | `data/adguard/auth/` (ours) | AdGuard sign-in (Slice 2) | `AdGuardAuthApi` (password/2FA, refresh, revoke), `AdGuardAuthRepository`, `classifyPasswordGrant`, `AdGuardCredential`, `AdGuardSignInOutcome`, `AdGuardRefreshResult` |
 | `data/nextdns/api/` | NextDNS endpoints and DTOs | `NextDnsApi` (main), `NextDnsCookieAuthApi`, `NextDnsApiKeyAuthApi`, `NextDnsIpv4Api`, `NextDnsLinkIpApi`, interceptors, `NextDnsErrorParser`, `NextDnsResponseMapper`, `NextDnsApiCall` |
 | `data/nextdns/<feature>/` | one folder per NextDNS area | `auth/`, `settings/` (registry), `resources/` (lists), `analytics/`, `logs/`, `rewrites/`, `access/`, `recreation/` (parental schedule), `setup/`, `profile/`, `trackers/`, `connection/` (test.nextdns.io), `model/` (flags, favicons) |
@@ -216,7 +216,9 @@ account changed); removing an account while its screen is open; expiry of accoun
 ### 5.4 AdGuard DNS (in progress; plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`, revised 2026-11-28)
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
-(`data/adguard/auth/`, `data/network/AdGuard*`); nothing calls them from the app yet. **Goal now:** parity with
+(`data/adguard/auth/`, `data/network/AdGuard*`); nothing calls them from the app yet. Not built yet: proactive token
+refresh before expiry, the encrypted account store and per-account client wiring (Slice 3), the private-API layer
+(Slice 1e), all screens. **Goal now:** parity with
 AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
 dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
 uses the official OAuth endpoint. Summary of the plan (details and reasons there):

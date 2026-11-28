@@ -93,4 +93,13 @@ class AdGuardTokenClassifierTest {
             assert(!it.contains("secret")) { it }
         }
     }
+
+    @Test
+    fun `a huge expires_in saturates instead of wrapping into the past`() {
+        val oauth = AdGuardTokenResponseDto(accessToken = "a", refreshToken = "r", expiresIn = Long.MAX_VALUE)
+            .toOAuth(nowMillis = 1_000L, fallbackRefreshToken = null)
+
+        val expiresAt = requireNotNull(oauth).expiresAtMillis
+        assert(expiresAt > Long.MAX_VALUE - 1_000L) { "wrapped or clamped too early: $expiresAt" }
+    }
 }

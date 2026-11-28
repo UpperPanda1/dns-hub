@@ -14,7 +14,10 @@ sealed interface AdGuardProblem {
     /** No connection or a timeout: "Check the connection and try again." */
     data object Offline : AdGuardProblem
 
-    /** 401: the key or token is no longer valid: "Sign in again." */
+    /**
+     * 401: the key or token is no longer valid: "Sign in again." For a **private** dashboard call (`/api/…`) a 401
+     * may only mean the private API changed: show that feature as unavailable, never sign out (plan R2).
+     */
     data object Expired : AdGuardProblem
 
     /** 403 or `ACCESS_FORBIDDEN`: e.g. a VIEWER tried to change something. */
@@ -26,7 +29,10 @@ sealed interface AdGuardProblem {
     /** `INSUFFICIENT_LICENSE_TYPE`: the plan doesn't include this feature. */
     data object PlanRequired : AdGuardProblem
 
-    /** A plan limit was reached (rules, devices, servers…); [field] names it when AdGuard says which. */
+    /**
+     * A plan limit was reached (rules, devices, servers…); [field] names it when AdGuard says which. A bare 429 lands
+     * here too: AdGuard documents 429 only for device/server/IP caps (docs/API.md §3.1).
+     */
     data class LimitReached(val field: String?) : AdGuardProblem
 
     /** `TOO_MANY_REQUESTS`: wait before trying again; never retried automatically. */

@@ -22,7 +22,9 @@ import retrofit2.http.Query
  * Authentication and `X-Account-Id` are added by an interceptor (plan §3.3), not here. Only non-deprecated
  * endpoints appear (AG-5): lists use `/oapi/v2/`.
  *
- * Timespan values: `LAST_HOUR_1`, `LAST_HOUR_24`, `LAST_DAYS_7`, `LAST_DAYS_30`, `LAST_DAYS_90`.
+ * Stats and the query log take **either** a `timespan` (`LAST_HOUR_1`, `LAST_HOUR_24`, `LAST_DAYS_7`,
+ * `LAST_DAYS_30`, `LAST_DAYS_90`) **or** both `time_from_millis` and `time_to_millis` (a custom range); with a
+ * timespan the two bounds are ignored (API v1.17.4).
  */
 interface AdGuardApi {
 
@@ -47,6 +49,7 @@ interface AdGuardApi {
         @Query("cursor") cursor: String? = null,
         @Query("limit") limit: Int? = null,
         @Query("search") search: String? = null,
+        @Query("dns_servers") dnsServerIds: List<String>? = null,
     ): Response<AdGuardDnsServerPageDto>
 
     @GET("oapi/v1/dns_servers/{id}")
@@ -76,6 +79,7 @@ interface AdGuardApi {
     @GET("oapi/v2/devices")
     suspend fun getDevices(
         @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
         @Query("search") search: String? = null,
         @Query("cursor") cursor: String? = null,
         @Query("limit") limit: Int? = null,
@@ -99,6 +103,19 @@ interface AdGuardApi {
         @Body body: AdGuardDeviceSettingsUpdateDto,
     ): Response<Unit>
 
+    /**
+     * DNS-over-HTTPS with authentication (device page "Authentication"): turn on, new password, turn off. The new
+     * address (with the password inside) is read back from the device; never log it (AG-21).
+     */
+    @POST("oapi/v1/devices/{id}/doh_password")
+    suspend fun enableDohPassword(@Path("id") id: String): Response<Unit>
+
+    @PUT("oapi/v1/devices/{id}/doh_password/reset")
+    suspend fun resetDohPassword(@Path("id") id: String): Response<Unit>
+
+    @DELETE("oapi/v1/devices/{id}/doh_password")
+    suspend fun disableDohPassword(@Path("id") id: String): Response<Unit>
+
     // --- reference data ---
 
     @GET("oapi/v2/filter_lists")
@@ -114,7 +131,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/time")
     suspend fun getTimeStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -122,7 +141,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/domains")
     suspend fun getDomainStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -130,9 +151,25 @@ interface AdGuardApi {
         @Query("cursor") cursor: String? = null,
     ): Response<AdGuardStatsPageDto>
 
+    /** Companies with requests and blocked counts (Statistics "Top companies"). */
+    @GET("oapi/v1/stats/companies")
+    suspend fun getCompanyStats(
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
+        @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
+        @Query("countries") countries: List<String>? = null,
+        @Query("limit") limit: Int? = null,
+        @Query("cursor") cursor: String? = null,
+    ): Response<AdGuardStatsPageDto>
+
+    /** Adds domains count and top requested/blocked domain per company (Companies page). */
     @GET("oapi/v1/stats/companies/detailed")
     suspend fun getCompanyDetailedStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -142,7 +179,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/countries")
     suspend fun getCountryStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -152,7 +191,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/devices")
     suspend fun getDeviceStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -162,7 +203,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/categories")
     suspend fun getCategoryStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -170,7 +213,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/filter_lists")
     suspend fun getFilterListStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,
@@ -178,7 +223,9 @@ interface AdGuardApi {
 
     @GET("oapi/v1/stats/blocked_parental_categories")
     suspend fun getBlockedParentalCategoryStats(
-        @Query("timespan") timespan: String,
+        @Query("timespan") timespan: String? = null,
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
         @Query("devices") deviceIds: List<String>? = null,
         @Query("countries") countries: List<String>? = null,

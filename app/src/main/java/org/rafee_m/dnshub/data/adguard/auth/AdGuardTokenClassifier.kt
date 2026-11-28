@@ -37,10 +37,14 @@ internal fun classifyPasswordGrant(
  * The token pair as the app stores it, or `null` if AdGuard's answer lacks a token. A refresh may omit the
  * refresh token (it stays the same [live 2026-11-28]); then [fallbackRefreshToken] is kept.
  */
-internal fun AdGuardTokenResponseDto.toOAuth(nowMillis: Long, fallbackRefreshToken: String?): AdGuardCredential.OAuth? {
+internal fun AdGuardTokenResponseDto.toOAuth(
+    nowMillis: Long,
+    fallbackRefreshToken: String?,
+): AdGuardCredential.OAuth? {
     val access = accessToken?.takeIf(String::isNotBlank) ?: return null
     val refresh = refreshToken?.takeIf(String::isNotBlank) ?: fallbackRefreshToken ?: return null
     // No expires_in → treat the token as already due, so the next request refreshes it instead of trusting it.
-    val lifetimeMillis = (expiresIn ?: 0L).coerceAtLeast(0L) * 1_000L
-    return AdGuardCredential.OAuth(access, refresh, expiresAtMillis = nowMillis + lifetimeMillis)
+    // Saturating math: an absurd expires_in must not overflow into a time in the past.
+    val seconds = (expiresIn ?: 0L).coerceIn(0L, (Long.MAX_VALUE - nowMillis) / 1_000L)
+    return AdGuardCredential.OAuth(access, refresh, expiresAtMillis = nowMillis + seconds * 1_000L)
 }
