@@ -8,4 +8,5 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="secure_prefs.xml" />
     <exclude domain="sharedpref" path="tink_prefs_internal.xml" />
+        <exclude domain="sharedpref" path="accounts.xml" />
 </full-backup-content>

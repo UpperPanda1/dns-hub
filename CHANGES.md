@@ -19,6 +19,41 @@ Template:
 
 ---
 
+## 2026-11-28 — Encrypted account store, with migration of today's NextDNS sign-in
+
+**What.** New package `data/account/` (several-accounts plan, Task 2; nothing uses it yet, Task 3 wires it in):
+- `AccountRepository` keeps up to **20** accounts (`MAX_ACCOUNTS`) and which one is active, and publishes the list,
+  the active account and the active NextDNS session as `StateFlow`s (a `StateFlow` is an observable value: screens
+  re-draw when it changes). It saves sign-ins, switches, remembers each account's profile, signs out (ADNS-style:
+  only on the phone) and expires an account **only if the refused key is still its current key**.
+- On disk: SharedPreferences file `accounts` with `order`, `active` and one `entry.<id>` per account. Each entry is
+  the account's JSON (`AccountEntryCodec`) encrypted with Tink **AEAD**; the
+  account id is the "associated data", so an entry copied under another id doesn't decrypt. The e-mail stays
+  encrypted (owner, 2026-11-28). Ids are random UUIDs.
+- Uses the account model, entry format and `admitSignIn` rule of the previous change.
+- **Migration:** on first start the old `TokenManager` key + e-mail + the profile in the saved Private DNS hostname
+  become account #1 (active). The "migrated" flag is written in the same commit, and the old store is cleared only
+  after that commit, so a killed process can neither lose the key nor migrate it twice. ADNS saved the translated
+  "API Key Account" as the e-mail of API-key sign-ins: an e-mail without `@` becomes "no e-mail".
+- `KeystoreAead`: one Keystore-backed Tink AEAD for the whole app (`TokenManager` uses it too), so two builders can
+  never create two keysets. Keystore errors become `GeneralSecurityException` and an unreadable entry is skipped:
+  nothing crashes. `getPrimitive(RegistryConfiguration.get(), …)` replaces Tink's deprecated one-argument call.
+- `accounts.xml` joins `CredentialFiles.ALL`, so it is excluded from backup and device transfer.
+- `nextDnsProfileIdFromHostname` (pure) reads the profile id out of a NextDNS hostname.
+**Why.** Several accounts (owner decisions A1–A6 in `docs/superpowers/specs/2026-11-28-several-accounts-design.md`).
+**Verified.** gate passed (358 tests per flavor, +24; lint clean). Mutation checks: comparing e-mails with case
+failed the matching tests (previous change); dropping the "migrated" flag check failed `the legacy key is migrated only once…`; making
+the expiry compare always "current" failed `expiring with an old key keeps the current key`; clearing the legacy
+store before the write failed `the legacy store is kept when…`; `>` instead of `>=` for the limit failed the limit
+tests. Lint `UseKtx` is suppressed at one call with the reason (the KTX `edit {}` drops `commit()`'s result).
+**Not verified:** real Keystore/Tink behaviour and the migration on a phone (JVM tests use a fake cipher).
+**Size.** not measured (no screen uses it yet).
+
+**What to test on your phone**
+1. Nothing yet: the store is wired in by the next change.
+
+---
+
 ## 2026-11-28 — Account model, stored entry format and the sign-in matching rule
 
 **What.** First part of several-accounts plan Task 2, pure Kotlin only (no Android, nothing calls it yet):

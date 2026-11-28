@@ -4,11 +4,15 @@ import android.content.Context
 import android.util.Base64
 import androidx.core.content.edit
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.aead.AeadConfig
-import com.google.crypto.tink.aead.AesGcmKeyManager
-import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.KeystoreAead
 
+/**
+ * ADNS's single-account store (one NextDNS key and e-mail). Since several accounts exist it is only **read once**,
+ * by the migration in `AccountRepository`, and then cleared; new sign-ins go to the account store.
+ */
 class TokenManager private constructor(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext
         .getSharedPreferences(SECURE_PREFS_FILE, Context.MODE_PRIVATE)
 
@@ -27,18 +31,9 @@ class TokenManager private constructor(context: Context) {
     @Volatile
     private var cachedEmail: String? = null
 
-    private val aead: Aead by lazy {
-        AeadConfig.register() // Registers the encryption algorithms with Tink
-
-        val keysetHandle = AndroidKeysetManager.Builder()
-            .withSharedPref(context, "tink_keyset", TINK_PREFS_FILE)
-            .withKeyTemplate(AesGcmKeyManager.aes256GcmTemplate())
-            .withMasterKeyUri("android-keystore://secure_string_master_key")
-            .build()
-            .keysetHandle
-
-        keysetHandle.getPrimitive(Aead::class.java)
-    }
+    /** The app's one Tink AEAD, shared with the account store (see [KeystoreAead]). */
+    private val aead: Aead
+        get() = KeystoreAead.get(appContext)
 
     fun saveApiKey(value: String) {
         val encryptedBytes = aead.encrypt(value.toByteArray(Charsets.UTF_8), null)
@@ -137,5 +132,9 @@ class TokenManager private constructor(context: Context) {
  * that wraps Tink's keyset never leaves the original device.
  */
 internal object CredentialFiles {
-    val ALL: List<String> = listOf(TokenManager.SECURE_PREFS_FILE, TokenManager.TINK_PREFS_FILE)
+    val ALL: List<String> = listOf(
+        TokenManager.SECURE_PREFS_FILE,
+        TokenManager.TINK_PREFS_FILE,
+        AccountRepository.ACCOUNTS_FILE,
+    )
 }

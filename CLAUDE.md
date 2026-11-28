@@ -191,7 +191,8 @@ package root `app/src/main/java/org/rafee_m/dnshub/` (ADNS: `com/eyalm/adns/`, r
   `IOException` to `NetworkFailure` and any other exception (including NPEs from Gson nulls) to
   `SerializationFailure`. No exception reaches the UI.
 - **Wiring:** no DI framework; `getInstance(context)` singletons as in ADNS. **Never add a new process-wide singleton
-  that holds account data** (several accounts are coming, PROJECT.md §5.3). Don't create a `CoroutineScope` per
+  that holds account data** (PROJECT.md §5.3); the one exception is the account registry `AccountRepository`, which
+  keys everything by `AccountId`. Don't create a `CoroutineScope` per
   instance: `DnsRepository` does, never cancels it, and is even built in composition (`MainActivity`
   `remember(context) { DnsRepository(…) }`) [src]. Long-lived work uses **one app-level scope** created in the
   `Application` and passed in (as `AppCapabilityRepository` takes a scope). Never construct repositories in

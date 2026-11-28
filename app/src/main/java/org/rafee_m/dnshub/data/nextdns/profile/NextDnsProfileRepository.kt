@@ -308,3 +308,14 @@ private fun <T> ApiResult<JsonObject>.asFailure(): ApiResult<T> = when (this) {
     is ApiResult.SerializationFailure -> this
     is ApiResult.Success -> error("Success cannot be converted to a failure")
 }
+
+/**
+ * The profile id inside a NextDNS Private DNS hostname: `abc123.dns.nextdns.io` or, with a device name,
+ * `My--Phone-abc123.dns.nextdns.io` (the inverse of [nextDnsProfileHostname]; the device name encodes its spaces
+ * as `--`, so the id is whatever follows the **last** `-`). `null` for a missing or blank hostname.
+ */
+fun nextDnsProfileIdFromHostname(hostname: String?): String? {
+    val withoutSuffix = hostname?.trim()?.removeSuffix(".dns.nextdns.io")?.takeIf(String::isNotEmpty)
+        ?: return null
+    return withoutSuffix.substringAfterLast('-').takeIf(String::isNotEmpty)
+}
