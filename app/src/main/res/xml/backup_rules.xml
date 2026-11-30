@@ -1,13 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup rules for Android 11 and lower (Android 12+ reads data_extraction_rules.xml instead).
+   The encrypted credential files never leave the phone; see data_extraction_rules.xml for why.
+   https://developer.android.com/identity/data/autobackup
+   Keep this list in sync with CredentialFiles.ALL (checked by BackupRulesContractTest).
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="sharedpref" path="secure_prefs.xml" />
+    <exclude domain="sharedpref" path="tink_prefs_internal.xml" />
+        <exclude domain="sharedpref" path="accounts.xml" />
 </full-backup-content>

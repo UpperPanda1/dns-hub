@@ -5,7 +5,13 @@ import android.net.Uri
 import androidx.core.content.edit
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.DnsRepository
-import org.rafee_m.dnshub.data.TokenManager
+import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
@@ -29,28 +35,49 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * Profiles of the **active** NextDNS account, and the link between a profile and this phone's Private DNS.
+ *
+ * Two different "current profiles" exist since several accounts do (design "Behaviour"):
+ * - [currentProfileId]: the profile the active account manages (shown by Settings, Stats and Logs), remembered per
+ *   account in the account store;
+ * - [privateDnsProfileId]: the profile in the saved Private DNS hostname, i.e. what this phone uses.
+ * Choosing a profile ([selectProfile]) sets both, as ADNS did; switching accounts changes only the first.
+ */
 class NextDnsProfileRepository(
     context: Context,
     private val api: NextDnsApi = ApiClient.nextDnsApi,
+    private val accounts: AccountRepository = AccountRepositories.getInstance(context),
+    /**
+     * Set only together with `api = ApiClient.nextDnsApiFor(accountId)`: calls then belong to that account even
+     * while another one is active (adding an account). `null`: the active account.
+     */
+    private val accountId: AccountId? = null,
 ) {
     private val appContext = context.applicationContext
     private val sharedPreferences =
         appContext.getSharedPreferences("adns_settings", Context.MODE_PRIVATE)
     private val dnsRepository = DnsRepository(appContext)
-    private val tokenManager = TokenManager.getInstance(appContext)
     private val gson = Gson()
 
-    fun currentProfileId(): String? =
-        sharedPreferences.getString("enhanced_url", null)?.let { url ->
-            val cleanUrl = url.removeSuffix(".dns.nextdns.io")
-            if ('-' in cleanUrl) cleanUrl.substringAfterLast('-') else cleanUrl
-        }
+    /** The profile the active NextDNS account manages, or `null` (no account, or none chosen yet). */
+    fun currentProfileId(): String? = activeNextDnsAccount()?.profileId
 
-    suspend fun email(): String = withContext(Dispatchers.IO) {
-        tokenManager.getEmail().orEmpty()
+    /** The profile this phone's saved Private DNS hostname points at (whichever account it belongs to). */
+    fun privateDnsProfileId(): String? =
+        nextDnsProfileIdFromHostname(sharedPreferences.getString("enhanced_url", null))
+
+    /** The active account's e-mail; "API Key Account" for one added with a key; empty without an account. */
+    suspend fun email(): String {
+        val account = activeNextDnsAccount() ?: return ""
+        return account.email ?: appContext.getString(R.string.api_key_account)
     }
 
-    fun isSignedIn(): Boolean = tokenManager.hasToken()
+    fun isSignedIn(): Boolean = accountId?.let { accounts.nextDnsKey(it) != null }
+        ?: (accounts.nextDnsSession.value == NextDnsManagementSession.Active)
+
+    private fun activeNextDnsAccount(): Account? =
+        accounts.active.value?.takeIf { it.service == DnsService.NEXTDNS }
 
     suspend fun profiles(): ApiResult<List<NextDnsProfile>> = authenticatedCall {
         when (val result = api.getProfilesRaw().toJsonApiResult()) {
@@ -96,19 +123,35 @@ class NextDnsProfileRepository(
     suspend fun selectProfile(
         profile: NextDnsProfile,
         deviceName: String? = DEFAULT_NEXTDNS_DEVICE_NAME,
-    ): DnsConfigurationResult {
-        return selectProfileId(profile.id, deviceName)
-    }
+    ): DnsConfigurationResult = selectProfileId(profile.id, deviceName, profile.name)
 
+    /**
+     * Uses [profileId] on this phone (writes Private DNS, or stages it in dashboard-only mode, as ADNS did) and,
+     * once that worked, remembers it as the profile the active account manages.
+     */
     suspend fun selectProfileId(
         profileId: String,
         deviceName: String? = DEFAULT_NEXTDNS_DEVICE_NAME,
-    ): DnsConfigurationResult = selectProfileHostname(
-        nextDnsProfileHostname(profileId, deviceName)
-    )
+        profileName: String? = null,
+    ): DnsConfigurationResult {
+        val result = selectProfileHostname(nextDnsProfileHostname(profileId, deviceName))
+        if (result is DnsConfigurationResult.Changed) rememberProfile(profileId, profileName)
+        return result
+    }
 
+    /**
+     * Remembers [profileId] for the active account without touching Private DNS; a `null` [profileName] keeps the
+     * name already known for the same profile.
+     */
+    suspend fun rememberProfile(profileId: String?, profileName: String?) {
+        val account = activeNextDnsAccount() ?: return
+        val name = profileName ?: account.profileName.takeIf { account.profileId == profileId }
+        accounts.setProfile(account.id, profileId, name)
+    }
+
+    /** Changes the device name inside the Private DNS hostname (the profile this phone uses stays the same). */
     suspend fun setDeviceName(deviceName: String): DnsConfigurationResult? {
-        val profileId = currentProfileId() ?: return null
+        val profileId = privateDnsProfileId() ?: return null
         return selectProfileHostname(nextDnsProfileHostname(profileId, deviceName))
     }
 
@@ -127,10 +170,16 @@ class NextDnsProfileRepository(
             if (!selectFallbackProvider()) return
         }
         dnsRepository.clearEnhancedHostname()
+        rememberProfile(null, null)
     }
 
+    /**
+     * Signs the active account out on this phone only (ADNS's behaviour, owner decision A4): its key is deleted
+     * here, nothing is revoked at NextDNS, Private DNS is untouched. The first remaining account becomes active.
+     */
     suspend fun signOut() {
-        NextDnsSessionManager.getInstance(appContext).signedOut()
+        activeNextDnsAccount()?.let { accounts.signOut(it.id) }
+        NextDnsSessionManager.getInstance(appContext).dismissReauthenticationRequest()
     }
 
     private suspend fun selectProfileHostname(hostname: String): DnsConfigurationResult {
@@ -307,4 +356,15 @@ private fun <T> ApiResult<JsonObject>.asFailure(): ApiResult<T> = when (this) {
     is ApiResult.NetworkFailure -> this
     is ApiResult.SerializationFailure -> this
     is ApiResult.Success -> error("Success cannot be converted to a failure")
+}
+
+/**
+ * The profile id inside a NextDNS Private DNS hostname: `abc123.dns.nextdns.io` or, with a device name,
+ * `My--Phone-abc123.dns.nextdns.io` (the inverse of [nextDnsProfileHostname]; the device name encodes its spaces
+ * as `--`, so the id is whatever follows the **last** `-`). `null` for a missing or blank hostname.
+ */
+fun nextDnsProfileIdFromHostname(hostname: String?): String? {
+    val withoutSuffix = hostname?.trim()?.removeSuffix(".dns.nextdns.io")?.takeIf(String::isNotEmpty)
+        ?: return null
+    return withoutSuffix.substringAfterLast('-').takeIf(String::isNotEmpty)
 }

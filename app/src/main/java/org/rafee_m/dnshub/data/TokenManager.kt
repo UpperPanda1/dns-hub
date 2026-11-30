@@ -4,13 +4,17 @@ import android.content.Context
 import android.util.Base64
 import androidx.core.content.edit
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.aead.AeadConfig
-import com.google.crypto.tink.aead.AesGcmKeyManager
-import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.KeystoreAead
 
+/**
+ * ADNS's single-account store (one NextDNS key and e-mail). Since several accounts exist it is only **read once**,
+ * by the migration in `AccountRepository`, and then cleared; new sign-ins go to the account store.
+ */
 class TokenManager private constructor(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext
-        .getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
+        .getSharedPreferences(SECURE_PREFS_FILE, Context.MODE_PRIVATE)
 
     private val apiKeyLock = Any()
     private val emailLock = Any()
@@ -27,18 +31,9 @@ class TokenManager private constructor(context: Context) {
     @Volatile
     private var cachedEmail: String? = null
 
-    private val aead: Aead by lazy {
-        AeadConfig.register() // Registers the encryption algorithms with Tink
-
-        val keysetHandle = AndroidKeysetManager.Builder()
-            .withSharedPref(context, "tink_keyset", "tink_prefs_internal")
-            .withKeyTemplate(AesGcmKeyManager.aes256GcmTemplate())
-            .withMasterKeyUri("android-keystore://secure_string_master_key")
-            .build()
-            .keysetHandle
-
-        keysetHandle.getPrimitive(Aead::class.java)
-    }
+    /** The app's one Tink AEAD, shared with the account store (see [KeystoreAead]). */
+    private val aead: Aead
+        get() = KeystoreAead.get(appContext)
 
     fun saveApiKey(value: String) {
         val encryptedBytes = aead.encrypt(value.toByteArray(Charsets.UTF_8), null)
@@ -114,6 +109,12 @@ class TokenManager private constructor(context: Context) {
     }
 
     companion object {
+        /** SharedPreferences file with the encrypted legacy API key and e-mail. */
+        internal const val SECURE_PREFS_FILE = "secure_prefs"
+
+        /** SharedPreferences file where Tink keeps its (Keystore-wrapped) keyset. */
+        internal const val TINK_PREFS_FILE = "tink_prefs_internal"
+
         @Volatile
         private var instance: TokenManager? = null
 
@@ -122,4 +123,18 @@ class TokenManager private constructor(context: Context) {
                 instance ?: TokenManager(context.applicationContext).also { instance = it }
             }
     }
+}
+
+/**
+ * Every SharedPreferences file that holds secrets or the key that decrypts them. `BackupRulesContractTest` checks that
+ * each one is excluded from cloud backup and device-to-device transfer (`res/xml/data_extraction_rules.xml`,
+ * `res/xml/backup_rules.xml`): restored on another phone they would be unreadable, because the Android Keystore key
+ * that wraps Tink's keyset never leaves the original device.
+ */
+internal object CredentialFiles {
+    val ALL: List<String> = listOf(
+        TokenManager.SECURE_PREFS_FILE,
+        TokenManager.TINK_PREFS_FILE,
+        AccountRepository.ACCOUNTS_FILE,
+    )
 }

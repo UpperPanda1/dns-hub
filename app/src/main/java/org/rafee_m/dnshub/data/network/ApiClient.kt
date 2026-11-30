@@ -1,16 +1,15 @@
 package org.rafee_m.dnshub.data.network
 
 import android.content.Context
-import org.rafee_m.dnshub.data.TokenManager
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
-import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyInterceptor
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCookieAuthApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsIpv4Api
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsLinkIpApi
-import org.rafee_m.dnshub.data.nextdns.api.NextDnsSessionExpiryInterceptor
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.connection.NextDnsConnectionApi
+import org.rafee_m.dnshub.domain.account.AccountId
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -34,6 +33,7 @@ object ApiClient {
     private lateinit var nextDnsApiKeyAuthApiInternal: NextDnsApiKeyAuthApi
     private lateinit var nextDnsLinkIpApiInternal: NextDnsLinkIpApi
     private lateinit var nextDnsConnectionApiInternal: NextDnsConnectionApi
+    private lateinit var accountClient: (account: () -> AccountId?) -> OkHttpClient
 
     /**
      * Initialize the API client. Call this once from Application.onCreate() or similar with an app Context.
@@ -42,7 +42,7 @@ object ApiClient {
     fun init(context: Context) {
         if (::nextDnsApiInternal.isInitialized) return
 
-        val tokenManager = TokenManager.getInstance(context.applicationContext)
+        val accounts = AccountRepositories.getInstance(context.applicationContext)
         val sessionManager = NextDnsSessionManager.getInstance(context.applicationContext)
 
         val dispatcher = okhttp3.Dispatcher().apply {
@@ -64,19 +64,17 @@ object ApiClient {
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
 
-        val authenticatedClient = baseClient.newBuilder()
-            .addInterceptor(
-                NextDnsSessionExpiryInterceptor(
-                    onUnauthorized = sessionManager::unauthorized,
-                )
+        // Every call belongs to the account that is active when it starts (design approach A).
+        accountClient = { account ->
+            nextDnsAccountClient(
+                base = baseClient,
+                account = account,
+                apiKey = accounts::nextDnsKey,
+                onUnauthorized = sessionManager::unauthorized,
+                allowedHosts = setOf(API_HOST, IPV4_API_HOST),
             )
-            .addNetworkInterceptor(
-                NextDnsApiKeyInterceptor(
-                    apiKeyProvider = tokenManager::getApiKey,
-                    allowedHosts = setOf(API_HOST, IPV4_API_HOST),
-                )
-            )
-            .build()
+        }
+        val authenticatedClient = accountClient { accounts.activeId() }
 
         val cookieAuthClient = baseClient.newBuilder()
             .addInterceptor { chain ->
@@ -126,6 +124,15 @@ object ApiClient {
 
     val nextDnsConnectionApi: NextDnsConnectionApi
         get() = initialized { nextDnsConnectionApiInternal }
+
+    /**
+     * A NextDNS API whose calls always use [account]'s key, whichever account is active. Used where the account is
+     * not the active one, e.g. creating a profile while adding an account. Cheap: the client shares the main
+     * client's connection pool and threads.
+     */
+    fun nextDnsApiFor(account: AccountId): NextDnsApi = initialized {
+        retrofit(API_BASE_URL, accountClient { account }).create(NextDnsApi::class.java)
+    }
 
     private fun <T> initialized(api: () -> T): T {
         if (!::nextDnsApiInternal.isInitialized) {

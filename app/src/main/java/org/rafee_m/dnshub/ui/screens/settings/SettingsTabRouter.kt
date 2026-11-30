@@ -38,11 +38,13 @@ import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
+import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
 
 @Composable
 fun SettingsTabRouter(
     modifier: Modifier = Modifier,
     onNavigateToProvidersActivity: (String) -> Unit,
+    onOpenSignIn: (ProviderLoginPurpose) -> Unit,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -134,6 +136,14 @@ fun SettingsTabRouter(
                 ProvidersScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onEnhancedModeClick = onNavigateToProvidersActivity
+                )
+            }
+            SettingsViewModel.Page.ACCOUNTS -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AccountsScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onAddAccount = { onOpenSignIn(ProviderLoginPurpose.AddAccount) },
+                    onSignInAgain = { onOpenSignIn(ProviderLoginPurpose.SignInAgain) },
                 )
             }
             SettingsViewModel.Page.ACTIVATION -> {

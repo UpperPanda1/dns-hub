@@ -404,7 +404,10 @@ ui/components/         ServiceBadge, ContextChip, AccountSheet, ConnectedCard, U
   yet (Slice 3). API-key accounts: no
   refresh; 401 → expire the account **if the key that was sent is still the current one** (same rule as roadmap
   Task 2.2).
-- NextDNS keeps its interceptors; Slice 3 moves its key lookup to the account tag as well.
+- NextDNS keeps its interceptors; Slice 3 moves its key lookup to the account tag as well. **Done 2026-11-28**
+  (several-accounts plan): NextDNS uses one client whose calls are tagged with the account **active when the call
+  starts** (`NextDnsAccountTagInterceptor`), plus `ApiClient.nextDnsApiFor(id)` for a fixed account; AdGuard keeps
+  per-account clients as above. Both use the same `AccountId` tag.
 - **User-Agent for AdGuard:** `DNSHub/<version> (Android)` instead of the desktop-Chrome string NextDNS needs for
   its dashboard login (my call: the official API has no reason for a browser UA; no personal data in it).
 - `Accept-Language` from the app language on AdGuard requests (filter list names are localised) [verify that the
@@ -705,6 +708,13 @@ AdGuard account store that Slice 3 later migrates (more work overall; not recomm
 - **End:** AG-2 (data part), AG-3, AG-4.
 
 ### Slice 3 — Account foundation (= Phase 3 core, shared with NextDNS)
+
+**Status 2026-11-28:** done for NextDNS by `docs/superpowers/plans/2026-11-28-several-accounts.md` (3a stores +
+migration, 3b tag-based lookup, 3c per-account expiry, 3d backup/transfer rules), with one store for both services
+(`AccountRepository`, not separate `AccountStore`/`CredentialStore` files) and `AccountAdGuardCredentialSource` for
+the AdGuard interceptor/authenticator. **Left for AdGuard:** per-account AdGuard clients in `ApiClient`, proactive
+refresh, saving the `X-Account-Id` accounts of a login (`GET /accounts`), AdGuard sign-in screens (Slice 7).
+
 - Files: `domain/account/*`, `data/account/AccountStore.kt`, `CredentialStore.kt`, `CredentialMigration.kt`;
   `ApiClient` account tags; NextDNS session per account; backup/transfer XML (roadmap Task 2.3 lands here or before).
 - Tests: store codecs (old → new data), migration from `secure_prefs` (fake prefs + fake AEAD), per-account expiry,

@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +56,7 @@ import org.rafee_m.dnshub.ui.components.OnboardingTemplate
 import org.rafee_m.dnshub.ui.components.StandardBottomBar
 import org.rafee_m.dnshub.ui.theme.pageTitle
 import org.rafee_m.dnshub.viewmodel.ProviderLoginViewModel
+import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -315,5 +317,8 @@ private fun loginFailureMessage(
     NextDnsLoginFailure.InvalidApiKey -> stringResource(R.string.invalid_api_key)
     NextDnsLoginFailure.Offline -> stringResource(R.string.network_error_please_try_again)
     NextDnsLoginFailure.ServerUnavailable -> stringResource(R.string.server_unavailable_try_again)
+    NextDnsLoginFailure.AccountLimitReached ->
+        pluralStringResource(R.plurals.account_limit_reached, MAX_ACCOUNTS, MAX_ACCOUNTS)
+    NextDnsLoginFailure.StorageFailed -> stringResource(R.string.account_storage_failed)
     NextDnsLoginFailure.Unknown -> stringResource(R.string.login_failed_try_again)
 }

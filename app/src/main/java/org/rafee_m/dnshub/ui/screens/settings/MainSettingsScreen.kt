@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.SettingsSuggest
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
@@ -162,6 +163,7 @@ fun MainSettingsScreen(
     val onAccountSettingsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNT_SETTINGS) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
+    val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
     val onActivationClick = remember(onPageChange) { { onPageChange(Page.ACTIVATION) } }
     val onNotificationSettingsClick = remember(onPageChange) { { onPageChange(Page.NOTIFICATIONS) } }
     val onWifiRulesClick = remember(onPageChange) { { onPageChange(Page.WIFI_RULES) } }
@@ -211,6 +213,15 @@ fun MainSettingsScreen(
                             ),
                         )
                         if (isNextDns) {
+                            // Several accounts (owner, 2026-11-28): directly below Change Provider.
+                            add(
+                                SettingsNavigationEntry(
+                                    title = stringResource(R.string.change_account),
+                                    description = stringResource(R.string.change_the_account_to_use),
+                                    icon = Icons.Filled.SwitchAccount,
+                                    onClick = onAccountsClick,
+                                ),
+                            )
                             add(
                                 SettingsNavigationEntry(
                                     title = stringResource(

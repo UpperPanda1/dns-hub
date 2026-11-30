@@ -3,6 +3,8 @@ package org.rafee_m.dnshub.domain
 import org.rafee_m.dnshub.data.activation.ActivationState
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.DnsService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,23 +14,22 @@ import kotlinx.coroutines.flow.stateIn
 class AppCapabilityRepository(
     private val activation: StateFlow<ActivationState>,
     private val provider: StateFlow<DnsProviderSelection>,
-    private val resolvedHostname: StateFlow<String?>,
+    private val activeAccount: StateFlow<Account?>,
     private val nextDnsSession: StateFlow<NextDnsManagementSession>,
     scope: CoroutineScope,
 ) {
     val state: StateFlow<AppCapabilities> = combine(
         activation,
         provider,
-        resolvedHostname,
+        activeAccount,
         nextDnsSession,
-    ) { activationState, providerSelection, hostname, session ->
+    ) { activationState, providerSelection, account, session ->
         deriveAppCapabilities(
             AppCapabilityInputs(
                 activation = activationState,
                 provider = providerSelection,
                 nextDnsSessionActive = session == NextDnsManagementSession.Active,
-                nextDnsProfileSelected = hostname != null &&
-                    providerSelection is DnsProviderSelection.Enhanced,
+                nextDnsProfileSelected = hasNextDnsProfile(providerSelection, account),
             )
         )
     }.stateIn(
@@ -42,8 +43,16 @@ class AppCapabilityRepository(
             activation = activation.value,
             provider = provider.value,
             nextDnsSessionActive = nextDnsSession.value == NextDnsManagementSession.Active,
-            nextDnsProfileSelected = resolvedHostname.value != null &&
-                provider.value is DnsProviderSelection.Enhanced,
+            nextDnsProfileSelected = hasNextDnsProfile(provider.value, activeAccount.value),
         )
     )
 }
+
+/**
+ * Stats and Logs need a profile: the one the **active account** remembers (several accounts: switching changes it
+ * without touching Private DNS), and the NextDNS provider selected, as before.
+ */
+private fun hasNextDnsProfile(provider: DnsProviderSelection, account: Account?): Boolean =
+    provider is DnsProviderSelection.Enhanced &&
+        account?.service == DnsService.NEXTDNS &&
+        account.profileId != null

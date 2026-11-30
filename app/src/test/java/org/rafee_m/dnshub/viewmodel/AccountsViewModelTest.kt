@@ -1,0 +1,108 @@
+package org.rafee_m.dnshub.viewmodel
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.nextDnsKey
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountsViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val a = AccountId("id-1")
+    private val b = AccountId("id-2")
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun AccountRepository.add(email: String, activate: Boolean = false) {
+        saveSignIn(DnsService.NEXTDNS, email, nextDnsKey("key-$email"), activate, target = null)
+    }
+
+    /** A ViewModel on a real repository (fake storage), with its state observed like a screen does. */
+    private fun TestScope.viewModel(accounts: AccountRepository): AccountsViewModel =
+        AccountsViewModel(accounts).also { vm -> backgroundScope.launch { vm.state.collect {} } }
+
+    @Test
+    fun `the state lists every account and marks the active one`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply {
+            add("alice@example.com")
+            add("bob@example.com")
+        }
+
+        val vm = viewModel(accounts)
+        advanceUntilIdle()
+
+        assertEquals(listOf(a, b), vm.state.value.accounts.map { it.id })
+        assertEquals(a, vm.state.value.activeId)
+    }
+
+    @Test
+    fun `choosing a signed-in account makes it active and asks for nothing`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply {
+            add("alice@example.com")
+            add("bob@example.com")
+        }
+        val vm = viewModel(accounts)
+        val events = mutableListOf<AccountsEvent>()
+        backgroundScope.launch { vm.events.collect { events += it } }
+
+        vm.select(b)
+        advanceUntilIdle()
+
+        assertEquals(b, vm.state.value.activeId)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `choosing a signed-out account makes it active and asks to sign in again`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply {
+            add("alice@example.com")
+            add("bob@example.com")
+            expireBlocking(AccountId("id-2"), nextDnsKey("key-bob@example.com"))
+        }
+        val vm = viewModel(accounts)
+
+        vm.select(b)
+        val event = vm.events.first()
+
+        assertEquals(AccountsEvent.SignInAgain, event)
+        assertEquals(b, accounts.activeId())
+    }
+
+    @Test
+    fun `adding an account is offered until 20 accounts exist`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply { repeat(19) { add("user$it@example.com") } }
+        val vm = viewModel(accounts)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.canAddAccount)
+
+        accounts.add("last@example.com")
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.canAddAccount)
+    }
+}

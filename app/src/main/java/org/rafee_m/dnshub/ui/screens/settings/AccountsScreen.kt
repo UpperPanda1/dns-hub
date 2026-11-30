@@ -1,0 +1,217 @@
+package org.rafee_m.dnshub.ui.screens.settings
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
+import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.ui.theme.pageTitle
+import org.rafee_m.dnshub.viewmodel.AccountsEvent
+import org.rafee_m.dnshub.viewmodel.AccountsUiState
+import org.rafee_m.dnshub.viewmodel.AccountsViewModel
+
+/**
+ * Settings → Change Account: the account list, built like the Change Provider screen (owner, 2026-11-28).
+ *
+ * This screen-level composable only connects the ViewModel; everything visible is drawn by the stateless
+ * [AccountsContent] ("state hoisting": values in, events out), which is what the previews render.
+ *
+ * @param onAddAccount opens the NextDNS sign-in to add an account.
+ * @param onSignInAgain opens the NextDNS sign-in for the account just chosen, which is signed out.
+ */
+@Composable
+fun AccountsScreen(
+    onBack: () -> Unit,
+    onAddAccount: () -> Unit,
+    onSignInAgain: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
+    val state by viewModel.state.collectAsState()
+
+    // A one-off event, collected once per ViewModel (keyed on it), not on every recomposition.
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                AccountsEvent.SignInAgain -> onSignInAgain()
+            }
+        }
+    }
+
+    AccountsContent(
+        state = state,
+        onSelect = viewModel::select,
+        onAddAccount = onAddAccount,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The list of accounts (a radio row each, the active one selected) and an "Add account" button below it, in the
+ * Change Provider screen's layout: page title, one line of explanation, segmented rows.
+ */
+@Composable
+fun AccountsContent(
+    state: AccountsUiState,
+    onSelect: (AccountId) -> Unit,
+    onAddAccount: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsScreenLayout(
+        title = stringResource(R.string.accounts),
+        onBack = onBack,
+        showAppBarTitle = false,
+        modifier = modifier.fillMaxSize(),
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = innerPadding.calculateTopPadding(),
+                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item {
+                Text(
+                    text = stringResource(R.string.accounts),
+                    style = MaterialTheme.typography.pageTitle,
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.accounts_description),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+            itemsIndexed(state.accounts, key = { _, account -> account.id.value }) { index, account ->
+                val selected = account.id == state.activeId
+                ResourceSettingRow(
+                    title = account.email ?: stringResource(R.string.api_key_account),
+                    description = accountDescription(account),
+                    selected = selected,
+                    onClick = { onSelect(account.id) },
+                    leading = { RadioButton(selected = selected, onClick = null) },
+                    position = segmentPosition(index, state.accounts.size),
+                    alignment = Alignment.CenterVertically,
+                )
+            }
+            item {
+                AddAccountButton(canAddAccount = state.canAddAccount, onClick = onAddAccount)
+            }
+        }
+    }
+}
+
+/** "NextDNS · Home", "NextDNS · No profile chosen", or "Signed out · tap to sign in". */
+@Composable
+private fun accountDescription(account: Account): String {
+    if (!account.signedIn) return stringResource(R.string.account_signed_out)
+    val service = stringResource(
+        when (account.service) {
+            DnsService.NEXTDNS -> R.string.nextdns_name
+            DnsService.ADGUARD -> R.string.adguard_dns_service_name
+        },
+    )
+    val profile = account.profileName ?: account.profileId ?: stringResource(R.string.account_no_profile)
+    return stringResource(R.string.account_service_and_profile, service, profile)
+}
+
+/** Written like "Create new profile" under the profile list; disabled with the reason once 20 accounts exist. */
+@Composable
+private fun AddAccountButton(canAddAccount: Boolean, onClick: () -> Unit) {
+    Spacer(modifier = Modifier.height(12.dp))
+    Button(
+        onClick = onClick,
+        enabled = canAddAccount,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Text(stringResource(R.string.add_account), fontWeight = FontWeight.Bold)
+    }
+    if (!canAddAccount) {
+        Text(
+            text = pluralStringResource(R.plurals.account_limit_reached, MAX_ACCOUNTS, MAX_ACCOUNTS),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private val previewState = AccountsUiState(
+    accounts = listOf(
+        Account(AccountId("1"), DnsService.NEXTDNS, "alice@example.com", "abc123", "Home", signedIn = true),
+        Account(AccountId("2"), DnsService.NEXTDNS, "bob@example.com", null, null, signedIn = true),
+        Account(AccountId("3"), DnsService.NEXTDNS, null, "def456", "Kids", signedIn = false),
+    ),
+    activeId = AccountId("1"),
+)
+
+@Preview(name = "Accounts · light", showBackground = true)
+@Preview(name = "Accounts · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AccountsContentPreview() {
+    AdnsTheme {
+        AccountsContent(state = previewState, onSelect = {}, onAddAccount = {}, onBack = {})
+    }
+}
+
+@Preview(name = "Accounts · limit reached", showBackground = true)
+@Composable
+private fun AccountsContentLimitPreview() {
+    AdnsTheme {
+        AccountsContent(
+            state = AccountsUiState(
+                accounts = (1..MAX_ACCOUNTS).map {
+                    Account(AccountId("$it"), DnsService.NEXTDNS, "user$it@example.com", "p$it", "Profile $it", true)
+                },
+                activeId = AccountId("1"),
+            ),
+            onSelect = {},
+            onAddAccount = {},
+            onBack = {},
+        )
+    }
+}

@@ -29,7 +29,11 @@ import org.rafee_m.dnshub.domain.nextdns.capabilities
 import org.rafee_m.dnshub.domain.nextdns.profileRoleFromWire
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import kotlinx.coroutines.yield
 
 data class ProfileSessionState(
@@ -44,6 +48,20 @@ data class ProfileSessionState(
     val error: ApiResult<*>? = null,
 )
 
+/**
+ * The profile session right after another account became active: nothing of the old account's profiles is kept,
+ * the logs reload ([ProfileSessionState.logsRevision]), and `loading` stays false until a load really starts
+ * (`refreshProfileSession` sets it; for a signed-out account none starts, and a spinner would never stop).
+ */
+internal fun profileSessionAfterAccountSwitch(
+    previous: ProfileSessionState,
+    selectedProfileId: String?,
+): ProfileSessionState = ProfileSessionState(
+    loading = false,
+    selectedProfileId = selectedProfileId,
+    logsRevision = previous.logsRevision + 1,
+)
+
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     enum class Page {
@@ -52,6 +70,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         NOTIFICATIONS,
         WIFI_RULES,
         PROVIDERS,
+        ACCOUNTS,
         ACCOUNT_SETTINGS,
         SETUP,
         SECURITY,
@@ -76,6 +95,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private var profileLoadGeneration = 0L
 
     init {
+        viewModelScope.launch {
+            // Several accounts: when another account becomes active (Change Account, signing out of one), forget
+            // the old account's profiles and load the new one's. Keyed on the id only: choosing a profile within
+            // the same account is already handled by setProfile. drop(1): the first value is the account the
+            // ViewModel started with.
+            AccountRepositories.getInstance(application).active
+                .map { it?.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { onActiveAccountChanged() }
+        }
         viewModelScope.launch {
             // Defer the first StateFlow emission until all ViewModel properties are initialized.
             yield()
@@ -149,15 +179,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 is ApiResult.Success -> result.value.filterNot { it.id == removedProfileId }
                 else -> _profileSessionState.value.profiles.filterNot { it.id == removedProfileId }
             }
-            val wasSelected = profileRepository.currentProfileId() == removedProfileId
-            if (wasSelected) {
-                remaining.firstOrNull()?.let { fallback ->
-                    profileRepository.selectProfile(
-                        fallback,
-                        profileRepository.deviceName(),
-                    )
+            // Two different "current" profiles (several accounts): the one this account manages, and the one
+            // this phone's Private DNS uses. Only the second needs a Private DNS change.
+            val wasManaged = profileRepository.currentProfileId() == removedProfileId
+            val wasOnThisPhone = profileRepository.privateDnsProfileId() == removedProfileId
+            val fallback = remaining.firstOrNull()
+            if (wasOnThisPhone) {
+                fallback?.let {
+                    profileRepository.selectProfile(it, profileRepository.deviceName())
                 } ?: profileRepository.clearSelectedProfile()
                 refreshProvider()
+            } else if (wasManaged) {
+                profileRepository.rememberProfile(fallback?.id, fallback?.name)
             }
             invalidateProfileScopedState()
             publishProfileSession(remaining)
@@ -171,6 +204,23 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun onProfileRenamed() = refreshProfileSession()
 
+    /**
+     * The generation counter makes any profile list still loading for the previous account land nowhere
+     * (`refreshProfileSession` drops results whose generation is old), so the new account never shows the old one's
+     * profiles.
+     */
+    private suspend fun onActiveAccountChanged() {
+        profileLoadGeneration++
+        invalidateProfileScopedState()
+        if (_page.value == Page.GENERIC_LIST) setPage(Page.MAIN)
+        _profileSessionState.value = profileSessionAfterAccountSwitch(
+            previous = _profileSessionState.value,
+            selectedProfileId = profileRepository.currentProfileId(),
+        )
+        email = profileRepository.email()
+        refreshProfileSession()
+    }
+
     private fun publishProfileSession(availableProfiles: List<NextDnsProfile>) {
         val previous = _profileSessionState.value
         val locallySelectedId = profileRepository.currentProfileId()
@@ -183,6 +233,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 setPage(Page.MAIN)
             }
         }
+        // Keeps the name shown in the account list current (writes only when it changed).
+        selected?.let { viewModelScope.launch { profileRepository.rememberProfile(it.id, it.name) } }
         _profileSessionState.value = ProfileSessionState(
             loading = false,
             refreshing = false,
@@ -289,6 +341,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.NOTIFICATIONS,
         Page.WIFI_RULES,
         Page.PROVIDERS,
+        Page.ACCOUNTS,
         Page.LANGUAGE,
         Page.APPEARANCE,
         -> true

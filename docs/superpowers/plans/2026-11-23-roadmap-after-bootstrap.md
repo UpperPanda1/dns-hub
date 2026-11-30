@@ -88,7 +88,7 @@ for our action and a fresh start).
   `` `ignores other actions` ``. Then implement; gate; mutation (drop the `restoredFromState` check → a test fails).
 - [ ] Phone list: tapping the shortcut toggles once; rotating afterwards doesn't toggle again.
 
-### Task 2.2: Expiry only for the credential that failed
+### Task 2.2: Expiry only for the credential that failed — done 2026-11-28 (several-accounts plan, Task 3)
 **Why:** a late 401 from a request sent with an old key deletes a newly saved key (`NextDnsSessionManager.unauthorized`
 destroys whatever key is current).
 **Files:** `data/nextdns/api/NextDnsSessionExpiryInterceptor.kt`, `data/nextdns/auth/NextDnsSessionManager.kt`. Test:
@@ -101,7 +101,7 @@ and equal).
 - [ ] Failing test: `` `401 for an old key does not expire the current key` `` (MockWebServer, two keys). Implement; gate;
   mutation (make `shouldExpire` return true → the test fails).
 
-### Task 2.3: Keep encrypted credentials out of device transfer
+### Task 2.3: Keep encrypted credentials out of device transfer — done 2026-11-28 (several-accounts plan, Task 1)
 **Why:** for apps targeting Android 12+, `allowBackup="false"` doesn't stop device-to-device transfer; the encrypted
 prefs would arrive without their Keystore key.
 **Files:** `res/xml/data_extraction_rules.xml` (`<device-transfer>` and `<cloud-backup>` excludes for `sharedpref`

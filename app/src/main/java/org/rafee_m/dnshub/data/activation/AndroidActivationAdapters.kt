@@ -4,7 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import org.rafee_m.dnshub.data.TokenManager
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 
 object ActivationSnapshotCodec {
     private const val MIGRATION_VERSION = "activation_migration_version"
@@ -78,7 +79,8 @@ object ActivationRepositories {
                     permissionObserver = AndroidPermissionObserver(appContext),
                     migrationContext = {
                         ActivationMigrationContext(
-                            hasNextDnsSession = TokenManager.getInstance(appContext).hasToken(),
+                            hasNextDnsSession = AccountRepositories.getInstance(appContext)
+                                .nextDnsSession.value == NextDnsManagementSession.Active,
                             hasSelectedNextDnsProfile = !preferences
                                 .getString("enhanced_url", null)
                                 .isNullOrBlank(),

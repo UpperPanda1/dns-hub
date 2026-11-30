@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data
 
 import android.content.Context
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
@@ -21,9 +22,7 @@ object AppRuntimeRepositories {
             capabilities ?: AppCapabilityRepository(
                 activation = ActivationRepositories.getInstance(appContext).state,
                 provider = ProviderSelectionRepositories.getInstance(appContext).selection,
-                resolvedHostname = ProviderSelectionRepositories
-                    .getInstance(appContext)
-                    .resolvedHostname,
+                activeAccount = AccountRepositories.getInstance(appContext).active,
                 nextDnsSession = NextDnsSessionManager.getInstance(appContext).state,
                 scope = scope,
             ).also { capabilities = it }

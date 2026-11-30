@@ -132,3 +132,11 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
+
+// Two unit tests read resource files straight from disk (BackupRulesContractTest, StringResourceContractTest).
+// Gradle only re-runs a test task when one of its declared inputs changes, so without this an edit to a resource
+// file alone would leave the old ("up-to-date") test result in place.
+// https://docs.gradle.org/current/userguide/incremental_build.html#sec:task_inputs_outputs
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res").withPathSensitivity(PathSensitivity.RELATIVE)
+}

@@ -19,6 +19,252 @@ Template:
 
 ---
 
+## 2026-11-28 — AdGuard credentials live in the account store
+
+**What.** Several-accounts plan Task 6. `AccountAdGuardCredentialSource` (`data/account/`) implements the interface
+the AdGuard credential interceptor and token authenticator already use (`AdGuardCredentialSource`): it reads an
+account's AdGuard key or OAuth pair and its `X-Account-Id` from the account store, stores a refreshed token pair
+(only for AdGuard accounts), and signs one account out when AdGuard refuses it. `AccountRepository` gains
+`adGuardAccountId` and `replaceCredentialBlocking`. Nothing creates AdGuard accounts yet (their sign-in screens are
+AdGuard plan Slice 7); AdGuard plan §3.3 and Slice 3 now say what is done and what is left.
+**Why.** The owner wants multi-account support "compatible with both NextDNS and AdGuard DNS": both services now keep
+their secrets in the same encrypted per-account store and use the same `AccountId` request tag.
+**Verified.** gate passed (394 tests per flavor, +6; lint clean). `AccountAdGuardCredentialSourceTest` (6) on the real
+store with fakes, including a refreshed pair that survives a restart and an entry written in the stored format
+carrying `X-Account-Id` 42. Mutation check: dropping the "only AdGuard accounts" check in `replaceToken` failed
+`replacing the token of a NextDNS account changes nothing`. **Not verified:** nothing on a phone (no AdGuard UI).
+**Size.** foss release APK 4,146,456 → 4,167,796 bytes (+21,340; clean builds) for the whole several-accounts series
+(the earlier entries of today say "not measured").
+
+**What to test on your phone**
+1. Nothing for AdGuard yet.
+
+---
+
+## 2026-11-28 — Change Account: switch between NextDNS accounts and add more
+
+**What.** Several-accounts plan Task 5: the screen the owner asked for.
+- **Settings → Provider settings → Change Account** ("Change the account to use"), directly below Change Provider,
+  shown when the provider is NextDNS (like "NextDNS settings").
+- **Accounts screen** (`ui/screens/settings/AccountsScreen.kt`), built from the Change Provider screen's parts (same
+  layout, title, explanation line, segmented radio rows `ResourceSettingRow`): one row per account — the e-mail (or
+  "API Key Account") and "NextDNS · <profile>", "NextDNS · No profile chosen" or "Signed out · tap to sign in"; the
+  active account's radio is on. The explanation says "Switching accounts doesn't change this phone's Private DNS."
+  At the bottom **Add account** (styled like "Create new profile") opens the NextDNS sign-in as `AddAccount`; with 20
+  accounts it is disabled and says why.
+- Tapping an account makes it active; Private DNS is not touched. Tapping a signed-out account also opens the
+  sign-in (`SignInAgain`, e-mail filled in).
+- `AccountsViewModel` (new, plain `ViewModel` with a factory, CLAUDE.md §8) combines the account list and the active
+  account; `select` switches and asks the screen to open the sign-in for a signed-out account.
+- `SettingsViewModel` follows the active account: on a switch it forgets the old account's profiles (a load still
+  running for it is dropped by the generation counter), reloads the new account's and its e-mail, and refreshes the
+  logs. The reset is the pure `profileSessionAfterAccountSwitch`. Stats followed already (previous change).
+- Previews (light, dark, limit reached) for the stateless `AccountsContent`.
+**Why.** Owner decisions A1–A4 (2026-11-28).
+**Verified.** gate passed (388 tests per flavor, +7; lint clean). `AccountsViewModelTest` (4: list and active,
+switching asks nothing, a signed-out account asks to sign in, Add offered until 20) runs the ViewModel on the real
+account store with fakes; `ProfileSessionSwitchTest` (3). Bug found in my own review before committing: after
+switching to a signed-out account the profile state said "loading" and nothing would ever load (endless spinner
+in NextDNS settings); test `a switched-to account doesn't claim to be loading before its load starts` was written
+first and failed, then fixed. Mutation checks: making the reset say "loading" failed that test; asking to sign in for
+signed-in accounts failed `choosing a signed-in account makes it active and asks for nothing`. The
+`Icons.Filled.SwitchAccount` icon was checked in the material-icons-extended 1.7.8 jar. **Not seen:** the screen
+(previews are only compiled here) — nothing was run on a phone. Accessibility as on Change Provider: the shared
+`SegmentedSettingRow` sets no `selectable`/`Role` semantics (CLAUDE.md §9 asks for them); not changed here because it
+is shared by every settings row — proposal below.
+**Size.** measured once for the series: see "AdGuard credentials live in the account store".
+
+**What to test on your phone**
+1. Settings: "Change Account" sits right below "Change Provider" (provider NextDNS). It opens "Accounts" with your
+   account selected and its profile name.
+2. **Add account** → sign in with a second NextDNS account (password, then API key) → pick a profile: you're back on
+   Accounts with the new account selected. Private DNS (Home, Android's settings) still uses the old profile.
+3. Switch between the two: NextDNS settings, Stats and Logs show the selected account's profile; Private DNS never
+   changes. In NextDNS settings the connection card says this device isn't using the profile when it's the other
+   account's; tapping a profile there applies it to the phone (as before).
+4. Sign in to the same account twice: no duplicate row.
+5. NextDNS settings → Log out: that account disappears, the next one is selected, Private DNS unchanged.
+6. Revoke the second account's API key on the NextDNS website while the first is selected: its row shows "Signed out ·
+   tap to sign in" after its next request; tapping it opens the sign-in with the e-mail filled in.
+7. TalkBack on the Accounts screen: each row reads its e-mail, description and the radio state.
+8. Rotate the phone on Accounts and during Add account: nothing is lost or duplicated.
+
+---
+
+## 2026-11-28 — Each NextDNS sign-in is stored as an account; what finishing it does depends on why it opened
+
+**What.** Several-accounts plan Task 4. `ProviderLoginPurpose` (new, `viewmodel/ProviderLoginFlow.kt`) says why the
+sign-in screen was opened; `ProviderLoginActivity.intent(context, purpose)` passes it as an extra and the ViewModel
+reads it from its `SavedStateHandle` (Android hands intent extras to it as default arguments: read in the
+androidx.activity 1.8.2 bytecode, `getDefaultViewModelCreationExtras`).
+- `SetUp` — Change Provider → NextDNS and onboarding: as before (account active at once, the chosen profile is
+  applied to Private DNS, "settings updated" screen).
+- `AddAccount` — for the next change's "Add account" button: the account is stored but becomes active only when its
+  profile is chosen; creating a profile in that step goes to the new account (`ApiClient.nextDnsApiFor`); **Private
+  DNS is not touched** and there is no success screen.
+- `SignInAgain` — the "session expired" dialog now uses it: the e-mail is filled in (API-key accounts open on the key
+  tab), the new key replaces the refused one, and if the account's remembered profile still exists the screen closes
+  at once without asking for a profile again. Private DNS is not touched.
+- The key no longer reaches the ViewModel: `NextDnsAuthRepository.login` stores it and returns the `AccountId`.
+- A 21st account is refused **before** the network (a password sign-in would otherwise create a key on the NextDNS
+  account first): "You can add up to 20 accounts. Remove one to add another." A failed save says "Couldn't save the
+  account on this phone. Please try again." (new `NextDnsLoginFailure` cases).
+**Why.** Owner decision A3 (switching or adding accounts never writes Private DNS) and A1 (20 accounts).
+**Verified.** gate passed (381 tests per flavor, +9; lint clean). New `ProviderLoginFlowTest` cases (purpose rules,
+no success step, sign-in-again shortcut, unknown extra → `SetUp`) and `AccountRepositoryTest` `the admission check
+before sign-in sees the stored accounts`. Mutation checks: letting `AddAccount` write Private DNS failed `adding an
+account activates it only when saved and never writes Private DNS`; skipping the "remembered profile still exists"
+check failed `signing in again asks for a profile when the remembered one is gone`. **Not verified:** the
+ViewModel itself (an `AndroidViewModel`, not constructible in JVM tests) and anything on a phone.
+**Size.** not measured.
+
+**What to test on your phone**
+1. Let the session expire (or revoke the API key on the NextDNS website), open the app, tap "Sign in" in the dialog:
+   your e-mail is filled in; after signing in the screen closes by itself and Stats/Logs work again.
+2. Change Provider → NextDNS while signed out: sign in, pick a profile, "Finish": Private DNS uses that profile (as
+   before).
+
+---
+
+## 2026-11-28 — The app uses the account store; a refused key signs out only its own account
+
+**What.** Several-accounts plan Task 3, part 2. The app now reads keys and e-mails from the account store instead of
+`TokenManager`, so on the first start after this update today's sign-in moves into it (migration of the previous
+change):
+- `ApiClient`: every NextDNS call is tagged with the account that is **active when the call starts** and sends that
+  account's key; `ApiClient.nextDnsApiFor(id)` makes an API fixed to one account (used when adding accounts).
+- `NextDnsSessionManager` no longer keeps its own state: `state` is the active account's session from the store.
+  `unauthorized(account, keySent)` signs out that account only if the refused key is **still** its key (roadmap
+  Task 2.2: in ADNS a late 401 for an old key deleted a newly saved one), and the "session expired" dialog appears only
+  for the active account. `SessionInvalidationGate` is gone: the key rule already makes repeated 401s a no-op.
+- `NextDnsProfileRepository`: `currentProfileId()` = the profile the **active account** remembers;
+  `privateDnsProfileId()` = the profile in the Private DNS hostname (device-name editor, deleting the profile the
+  phone uses). Choosing a profile writes Private DNS as before and then remembers it for the account; sign-out
+  removes the active account (phone only, as ADNS). Sign-ins are stored in the account store (same e-mail or key →
+  same account).
+- Stats/Logs (capabilities) need a profile remembered for the active account; `StatsViewModel` reloads when the
+  active account or its profile changes. The account list keeps each profile's name current.
+- `SetupRepository` and the activation migration ask the account store whether NextDNS is signed in.
+**Why.** Owner decisions A3–A6; CLAUDE.md §11 "Expiry".
+**Verified.** gate passed (372 tests per flavor, +6; `SessionInvalidationGate`'s test removed with the class, its
+"only once" behaviour is now `repeated 401s for one key ask to sign in again only once`; lint clean). New
+`NextDnsSessionManagerTest` (5) on the real store with fakes, `NextDnsClientsTest` `a late 401 for the old key keeps
+the key saved by signing in again` (MockWebServer: the user signs in again while the old request is answered 401),
+capability test `stats and logs need a profile remembered for the active account`. Mutation checks: showing the
+dialog for an inactive account failed `expiring an inactive account…`; expiring with the stored key instead of the
+sent one failed the late-401 tests; ignoring the profile in the capability rule failed the new capability test.
+**Not verified:** on a phone (migration of a real Keystore-encrypted key, Private DNS writes).
+**Size.** not measured.
+
+**What to test on your phone**
+1. Update over an existing signed-in install: the app stays signed in, Settings → NextDNS settings shows the same
+   e-mail and profile, Stats and Logs load.
+2. Log out and sign in again (password and API key): profiles load; choosing a profile changes Private DNS as before.
+3. Change the device name in NextDNS settings: the Private DNS hostname changes, the profile stays.
+
+---
+
+## 2026-11-28 — NextDNS requests carry their account (refactor, no behaviour change)
+
+**What.** Several-accounts plan Task 3, part 1. Every authenticated NextDNS request is now labelled with an
+`AccountId` by the new `NextDnsAccountTagInterceptor` (an OkHttp *request tag*: travels with the request, never sent).
+`NextDnsApiKeyInterceptor` asks for the key **of the tagged account** (no tag → no key), and
+`NextDnsSessionExpiryInterceptor` reports **which account and which key** NextDNS refused. The three are put together
+in one place, `nextDnsAccountClient` (`data/network/NextDnsClients.kt`). `ApiClient` still passes one fixed account
+and `TokenManager`'s key, so the app behaves exactly as before; the next change feeds them from the account store.
+**Why.** So each request keeps the account it started with even if the user switches meanwhile, and a 401 can expire
+only the account and key it belongs to (CLAUDE.md §11, roadmap Task 2.2). Refactor first, behaviour next (CLAUDE.md
+§5).
+**Verified.** gate passed (366 tests per flavor, +8; lint clean). New `NextDnsClientsTest` (MockWebServer, the real
+interceptor chain): key per active account, fixed-account client, no key without an account or for another host, a
+401 reports the key that was **sent** even when the stored key changed while the request was on the way. Mutation
+checks: reading the key from the interceptor's own request instead of `networkResponse.request` failed the expiry
+tests; sending a key for an untagged request failed `a request that belongs to no account gets no key`.
+`NextDnsSessionExpiryInterceptorTest` now builds its client through the factory (its first test was renamed: "once
+per session" moves to the account store in the next change). **Not verified:** nothing changes on a phone.
+**Size.** not measured (refactor).
+
+**What to test on your phone**
+1. Nothing new: signing in, browsing settings, Stats and Logs work as before.
+
+---
+
+## 2026-11-28 — Encrypted account store, with migration of today's NextDNS sign-in
+
+**What.** New package `data/account/` (several-accounts plan, Task 2; nothing uses it yet, Task 3 wires it in):
+- `AccountRepository` keeps up to **20** accounts (`MAX_ACCOUNTS`) and which one is active, and publishes the list,
+  the active account and the active NextDNS session as `StateFlow`s (a `StateFlow` is an observable value: screens
+  re-draw when it changes). It saves sign-ins, switches, remembers each account's profile, signs out (ADNS-style:
+  only on the phone) and expires an account **only if the refused key is still its current key**.
+- On disk: SharedPreferences file `accounts` with `order`, `active` and one `entry.<id>` per account. Each entry is
+  the account's JSON (`AccountEntryCodec`) encrypted with Tink **AEAD**; the
+  account id is the "associated data", so an entry copied under another id doesn't decrypt. The e-mail stays
+  encrypted (owner, 2026-11-28). Ids are random UUIDs.
+- Uses the account model, entry format and `admitSignIn` rule of the previous change.
+- **Migration:** on first start the old `TokenManager` key + e-mail + the profile in the saved Private DNS hostname
+  become account #1 (active). The "migrated" flag is written in the same commit, and the old store is cleared only
+  after that commit, so a killed process can neither lose the key nor migrate it twice. ADNS saved the translated
+  "API Key Account" as the e-mail of API-key sign-ins: an e-mail without `@` becomes "no e-mail".
+- `KeystoreAead`: one Keystore-backed Tink AEAD for the whole app (`TokenManager` uses it too), so two builders can
+  never create two keysets. Keystore errors become `GeneralSecurityException` and an unreadable entry is skipped:
+  nothing crashes. `getPrimitive(RegistryConfiguration.get(), …)` replaces Tink's deprecated one-argument call.
+- `accounts.xml` joins `CredentialFiles.ALL`, so it is excluded from backup and device transfer.
+- `nextDnsProfileIdFromHostname` (pure) reads the profile id out of a NextDNS hostname.
+**Why.** Several accounts (owner decisions A1–A6 in `docs/superpowers/specs/2026-11-28-several-accounts-design.md`).
+**Verified.** gate passed (358 tests per flavor, +24; lint clean). Mutation checks: comparing e-mails with case
+failed the matching tests (previous change); dropping the "migrated" flag check failed `the legacy key is migrated only once…`; making
+the expiry compare always "current" failed `expiring with an old key keeps the current key`; clearing the legacy
+store before the write failed `the legacy store is kept when…`; `>` instead of `>=` for the limit failed the limit
+tests. Lint `UseKtx` is suppressed at one call with the reason (the KTX `edit {}` drops `commit()`'s result).
+**Not verified:** real Keystore/Tink behaviour and the migration on a phone (JVM tests use a fake cipher).
+**Size.** not measured (no screen uses it yet).
+
+**What to test on your phone**
+1. Nothing yet: the store is wired in by the next change.
+
+---
+
+## 2026-11-28 — Account model, stored entry format and the sign-in matching rule
+
+**What.** First part of several-accounts plan Task 2, pure Kotlin only (no Android, nothing calls it yet):
+`domain/account/Account.kt` (`Account` without secrets, `DnsService`, `MAX_ACCOUNTS = 20`),
+`data/account/AccountCredential.kt` (`AccountCredential`: NextDNS key, AdGuard key or OAuth pair; `StoredAccount`),
+`AccountEntryCodec` (the JSON inside one encrypted entry, written with Gson's tree API so R8 can't break it; anything
+unknown decodes to `null`) and `admitSignIn` (same e-mail ignoring case, same key, or "sign in again" of an API-key
+account → that account; else new, refused at 20). Every `toString()` hides e-mail and secrets.
+**Why.** Owner decisions A1, A5 (design doc of 2026-11-28); split from the store so each commit stays reviewable.
+**Verified.** gate passed (334 tests per flavor, +18: codec 11, matching 7). Mutation checks: see the next entry. **Not verified:** nothing to see on a phone.
+**Size.** not measured (unused code).
+
+**What to test on your phone**
+1. Nothing.
+
+---
+
+## 2026-11-28 — Keep encrypted credentials out of backup and device transfer
+
+**What.** `data_extraction_rules.xml` (Android 12+) now excludes `secure_prefs.xml` and `tink_prefs_internal.xml`
+from both **cloud backup** and **device-to-device transfer**; `backup_rules.xml` (Android 11 and lower) excludes them
+too. The file names are constants (`TokenManager.SECURE_PREFS_FILE`, `TINK_PREFS_FILE`) collected in
+`CredentialFiles.ALL`, and the new `BackupRulesContractTest` checks that every file in that list is excluded in all
+three places. `app/build.gradle.kts` declares `src/main/res` as an input of the unit-test tasks.
+**Why.** Roadmap Task 2.3. Android's docs [live 2026-11-28]: on some devices `allowBackup="false"` doesn't stop
+device transfer. The copied files would arrive without the Android Keystore key that unlocks them (that key never
+leaves the old phone), and Tink would then throw on every sign-in. The Gradle input fixes a trap found while
+testing: Gradle didn't know the test reads resource files, so after an XML-only edit it reported the old result as
+"up-to-date" instead of re-running the test (StringResourceContractTest had the same blind spot).
+**Verified.** gate passed (316 tests per flavor, lint clean); mutation check: deleting the `<device-transfer>` exclude
+of `tink_prefs_internal.xml` failed the test with "device-transfer must exclude tink_prefs_internal.xml" (before the
+Gradle input was declared, the same mutation passed because the test task was skipped); **not verified:** an actual
+transfer between two phones (no phone).
+**Size.** not measured (two small XML files).
+
+**What to test on your phone**
+1. Optional, needs two phones: move the app with Android's "copy apps and data" setup. On the new phone DNS Hub opens
+   without a crash and asks you to sign in again.
+
+---
+
 ## 2026-11-28 — Fix AdGuard API/auth findings of the adversarial code review
 
 **What.** Owner asked for a critical review by a Sonnet sub-agent of the AdGuard code (commits `c1b2671`,

@@ -1,19 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android 12+ backup and device-to-device transfer rules.
+   The encrypted credential files must never leave the phone: their Android Keystore key stays on the original
+   device, so restored copies could not be decrypted. On some devices android:allowBackup="false" stops only cloud
+   backup, not device transfer, so both sections exclude them explicitly.
+   https://developer.android.com/identity/data/autobackup
+   Keep this list in sync with CredentialFiles.ALL (checked by BackupRulesContractTest).
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="tink_prefs_internal.xml" />
+        <exclude domain="sharedpref" path="accounts.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="tink_prefs_internal.xml" />
+        <exclude domain="sharedpref" path="accounts.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

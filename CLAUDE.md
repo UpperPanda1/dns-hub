@@ -191,7 +191,8 @@ package root `app/src/main/java/org/rafee_m/dnshub/` (ADNS: `com/eyalm/adns/`, r
   `IOException` to `NetworkFailure` and any other exception (including NPEs from Gson nulls) to
   `SerializationFailure`. No exception reaches the UI.
 - **Wiring:** no DI framework; `getInstance(context)` singletons as in ADNS. **Never add a new process-wide singleton
-  that holds account data** (several accounts are coming, PROJECT.md §5.3). Don't create a `CoroutineScope` per
+  that holds account data** (PROJECT.md §5.3); the one exception is the account registry `AccountRepository`, which
+  keys everything by `AccountId`. Don't create a `CoroutineScope` per
   instance: `DnsRepository` does, never cancels it, and is even built in composition (`MainActivity`
   `remember(context) { DnsRepository(…) }`) [src]. Long-lived work uses **one app-level scope** created in the
   `Application` and passed in (as `AppCapabilityRepository` takes a scope). Never construct repositories in
@@ -334,8 +335,9 @@ it, in its own commit.
   account; deleting an account deletes its entry and cached data.
 - **Logs:** never keys, tokens, cookies, e-mail addresses, update tokens, or response bodies.
 - **Expiry:** a 401, or a 403 whose `errors[].code` is `authRequired`, expires **that account** once, and only if the
-  request's credential is still its current one. In ADNS a late 401 from an old key deletes a new one
-  (`NextDnsSessionManager.kt:31-45`). Never retry in a loop.
+  request's credential is still its current one (NextDNS: `AccountRepository.expireBlocking`, fed by the expiry
+  interceptor with the tagged account and the key really sent; fixed 2026-11-28, ADNS deleted whatever key was
+  current). Never retry in a loop.
 - **Token refresh (AdGuard):** single-flight per account. Inside an OkHttp `Authenticator` (a blocking callback) use
   a per-account `synchronized`/`ReentrantLock`, never `runBlocking`; after taking the lock, re-read the stored token
   and, if another request already refreshed it, retry with that one. The refresh call uses a client without the auth
@@ -350,9 +352,11 @@ it, in its own commit.
   change. ADNS's exported `MainActivity` toggles Private DNS for the action `….TOGGLE_ACTION` from any app, and again
   on recreation [src `MainActivity.kt:91-99,135`]. That is fixed before release (PROJECT.md §8). The app lock gates
   the tile, shortcut and `ToggleReceiver` too.
-- **Device transfer:** for apps targeting Android 12+, `allowBackup="false"` doesn't stop device-to-device transfer
-  [Android docs per review, re-read before changing]. Exclude credential and Tink files in
-  `data_extraction_rules.xml` `<device-transfer>`.
+- **Device transfer:** for apps targeting Android 12+, "on devices from some device manufacturers"
+  `allowBackup="false"` stops cloud backup but not device-to-device transfer [live 2026-11-28,
+  https://developer.android.com/identity/data/autobackup]. Every secret file is in `CredentialFiles.ALL`
+  (`data/TokenManager.kt`) and excluded in `data_extraction_rules.xml` (`<cloud-backup>` + `<device-transfer>`) and
+  `backup_rules.xml` (Android ≤ 11); `BackupRulesContractTest` checks all three.
 - **`PrivilegedService`** grants only `WRITE_SECURE_SETTINGS` and only to our own package: keep that check.
 
 ## 12. Verified facts and gotchas
@@ -389,6 +393,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   27–28 need `KeyguardManager.createConfirmDeviceCredentialIntent` or `androidx.biometric` (a new library: D9).
 - **A cover hides only from eyes and touches** [old]: TalkBack and keyboard focus reach views under a lock cover. In
   Compose the lock screen **replaces** the content.
+- **OkHttp network headers** [run 2026-11-28, OkHttp 5.4.0, `NextDnsClientsTest`]: an application interceptor sees
+  a header that a *network* interceptor added only through `response.networkResponse?.request`; its own
+  `chain.request()` never has it. (AdGuard's `Authenticator` can't use this, hence `CredentialStamp`.)
 - **Signing** [run 2026-11-23, this app]: only apksigner **34** with `--v1-signing-enabled false` passes F-Droid's
   `apksigcopier compare` 1.1.1 (34 default, 36 v1-off, 36 default fail); it signs v2 + v3, verified for minSdk 27.
   `release.yml` pins exactly that. RELEASE.md §4.
@@ -450,7 +457,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - [ ] Roadmap plan `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`:
   - [ ] Phase 1 release readiness (first CI run, dry run, key, D6, F-Droid recipe).
   - [ ] Phase 2 fixes found in review.
-  - [ ] Phase 3 several accounts (brainstorm first).
+  - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
+        Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2; next Slice 3, then 1e, 4,
         5, screens from Slice 6; handoff §3).
