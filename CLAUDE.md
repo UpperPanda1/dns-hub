@@ -341,7 +341,9 @@ it, in its own commit.
 - **Token refresh (AdGuard):** single-flight per account. Inside an OkHttp `Authenticator` (a blocking callback) use
   a per-account `synchronized`/`ReentrantLock`, never `runBlocking`; after taking the lock, re-read the stored token
   and, if another request already refreshed it, retry with that one. The refresh call uses a client without the auth
-  interceptor/authenticator; `expires_in` is advisory. The AdGuard credential interceptor is added with
+  interceptor/authenticator; `expires_in` is advisory. A 401 on a **private** path (`/api/…`) refreshes only when
+  the stored token is past `expiresAtMillis` and never signs out by itself (AdGuard plan §0.7 C2). AdGuard clients
+  are built only through `adGuardAccountClient`/`adGuardAuthClient` with the app's one `AdGuardRefreshLocks`. The AdGuard credential interceptor is added with
   `addNetworkInterceptor` (as `ApiClient` does for NextDNS), so the host is re-checked on every redirect.
 - **Secrets in UI state:** password and key fields use `remember` or ViewModel state, never
   `rememberSaveable`/`SavedStateHandle` (both write to the saved-state Bundle); clear the password from the UI state
@@ -460,7 +462,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
-        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS; revised
-        again 2026-12-01, §0.7: next **Slice 3e** (AdGuard client wiring), then 5, 7, 6 reduced, 8–10 with
-        just-in-time shared models; handoff §3).
+        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
+        (2026-12-01); §0.7 order: next **Slice 5**, then 7, 6 reduced, 8–10 with just-in-time shared models;
+        handoff §3).
   - [ ] Phase 5 app lock.

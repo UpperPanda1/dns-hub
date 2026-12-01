@@ -6,11 +6,11 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); AdGuard DNS: API layer, sign-in logic and credential storage built, **not wired and no screens**. Kotlin/Compose, GPL-3.0 |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); AdGuard DNS: API layer, sign-in logic, credential storage and per-account clients built (`ApiClient.adGuardApiFor`), **no screens**. Kotlin/Compose, GPL-3.0 |
 | Repository | `UpperPanda1/dns-hub`. `main` = `76217a2`: ADNS `v2.1.9` history + our commits, **AdGuard work and several accounts merged** (pull requests, 2026-11-28/30) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
-| Gate | **394 tests per flavor** per the newest CHANGES entry (224 ADNS + 170 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-11-28]; the gate passes on GitHub too (owner, 2026-12-01). 2026-12-01: 394 `@Test`s counted statically, gate **not** re-run (docs-only session) |
-| Release APKs | foss 4,167,796 bytes (clean build 2026-11-28, after several accounts) |
+| Gate | **green, 403 tests per flavor** (224 ADNS + 179 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01, ~7½ min]; the gate passes on GitHub too (owner, 2026-12-01) |
+| Release APKs | foss 4,167,796 bytes (clean build 2026-12-01, after Slice 3e; unchanged since 2026-11-28) |
 | AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. A new session has **no** AdGuard access unless the owner provides it |
 | Reproducible | yes: two fresh clones → identical APKs (commit `1e90e86`) |
 | Parity with ADNS | unchanged import = ADNS's official v2.1.9 APK in all 436 app files |
@@ -36,13 +36,12 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 Plans: **`2026-11-26-adguard-dns-integration.md` §0.7** (critical review 2026-12-01, order from here) and
 `2026-11-23-roadmap-after-bootstrap.md` (phases).
 
-1. **Next (session): AdGuard Slice 3e — client wiring**, no UI (plan §0.7 C1, C2): per-account AdGuard clients in
-   `ApiClient` (tag → headers → credential network interceptor → token authenticator, one `AdGuardRefreshLocks`), the
-   auth client, AdGuard `User-Agent` and `Accept-Language`; a private-path 401 refreshes only a time-expired token.
-   Two commits, tests first.
-2. **Then:** Slice 5 (service-aware capabilities; Change Account for both services) → Slice 7 (AdGuard sign-in,
-   "use on this phone") → Slice 6 reduced → Slices 8–10 with just-in-time shared models and private reads → 11, 12
-   (§0.7 "Order from here").
+1. **Done 2026-12-01: AdGuard Slice 3e** (plan §0.7 C1, C2): per-account AdGuard clients in `ApiClient`, AdGuard
+   `User-Agent`/`Accept-Language`, private-path refresh of an expired token. No UI.
+2. **Next (session): Slice 5 — service-aware app** (plan §0.7 order, C5): `deriveAppCapabilities` knows the active
+   account's service; `ActivationMode.DashboardOnly`; provider id `adguard_account`; `PrivateDnsLink`;
+   `adGuardPrivateDnsHostname`; Change Account for both services. Logic first (test table), then the small UI
+   changes. Brainstorm briefly first (it changes what screens show). Then Slice 7 (AdGuard sign-in).
 3. **Owner decisions needed** (§0.7): **C3** one DNS Hub account per AdGuard login, team accounts (`X-Account-Id`)
    later — yes/no; **C4** no context chip/account sheet for AdGuard either (A2 wins over that part of D12) — yes/no;
    **C10** take roadmap Task 2.1 (exported toggle, security) off hold. Still open: D5, D6 + D15 licence, D9;
@@ -97,12 +96,13 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: AdGuard plan Slice 3e (plan §0.7, C1 + C2): the AdGuard HTTP stack is wired per account in ApiClient, so
-  later slices can call AdGuard for a stored account. No UI.
-Acceptance: adGuardAccountClient factory + ApiClient.adGuardApiFor(id) + the auth client; User-Agent
-  "DNSHub/<version> (Android)" and Accept-Language on AdGuard requests, never the Chrome UA; one AdGuardRefreshLocks
-  for the app; a private-path 401 refreshes only when the token is past expiresAtMillis and never signs out;
-  MockWebServer tests through the same factory, tests first, mutation checks recorded; gate green after each commit.
-Out of scope: UI, sign-in screens, private-API reads, X-Account-Id team accounts (C3), new libraries or hosts.
-Notes: owner answers on C3/C4/C10: <...>. Commit, but don't push until I say so.
+Goal: AdGuard plan Slice 5 (§0.7 order, C5): the app is service-aware, so an AdGuard account can be active without
+  NextDNS screens claiming "signed out", ready for the AdGuard sign-in (Slice 7).
+Acceptance: deriveAppCapabilities takes the active account's service (test table first); ActivationMode
+  DashboardOnly (storageValue unchanged); ProviderId("adguard_account"); PrivateDnsLink store;
+  adGuardPrivateDnsHostname(device) pure + tests (".d." hosts, malformed URLs); Change Account shown whenever accounts
+  exist; Add account asks "NextDNS or AdGuard DNS" (AdGuard sign-in itself is Slice 7); previews light/dark;
+  NextDNS behaviour unchanged; gate green after each commit.
+Out of scope: AdGuard sign-in screens, AdGuard dashboards, new libraries or hosts.
+Notes: owner answers on C3/C4/C10: <...>. Commit and push when done.
 ```

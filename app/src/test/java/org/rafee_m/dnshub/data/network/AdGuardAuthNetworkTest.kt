@@ -71,7 +71,10 @@ class AdGuardAuthNetworkTest {
         server.shutdown()
     }
 
-    private fun client(refresh: (String) -> AdGuardRefreshResult = { error("no refresh expected") }): OkHttpClient {
+    private fun client(
+        refresh: (String) -> AdGuardRefreshResult = { error("no refresh expected") },
+        clock: () -> Long = System::currentTimeMillis,
+    ): OkHttpClient {
         val locks = AdGuardRefreshLocks()
         return OkHttpClient.Builder()
             .addNetworkInterceptor(
@@ -83,6 +86,7 @@ class AdGuardAuthNetworkTest {
                     locks = locks,
                     refresh = { token -> refreshCount.incrementAndGet(); refresh(token) },
                     allowedHost = server.hostName,
+                    clock = clock,
                 ),
             )
             .build()
@@ -287,6 +291,53 @@ class AdGuardAuthNetworkTest {
         assertEquals(401, code)
         assertEquals(0, refreshCount.get())
         assertTrue(store.expired.isEmpty())
+    }
+
+    // --- Plan §0.7 C2: tokens last 7 days, and some screens start with a private call ---
+
+    @Test
+    fun `a 401 on a private path refreshes once when the token has reached its expiry time`() {
+        store.credentials[account] = AdGuardCredential.OAuth("old", "r1", expiresAtMillis = 5_000L)
+        // AdGuard refuses the expired token and accepts only the refreshed one.
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.getHeader("Authorization") == "Bearer new") MockResponse() else MockResponse().setResponseCode(401)
+        }
+
+        val code = client(
+            refresh = { AdGuardRefreshResult.Refreshed(AdGuardCredential.OAuth("new", "r1", 900_000L)) },
+            clock = { 5_000L },
+        ).newCall(request("/api/v1/account")).execute().use { it.code }
+
+        assertEquals(200, code)
+        assertEquals(1, refreshCount.get())
+        assertEquals("Bearer old", taken().getHeader("Authorization"))
+        assertEquals("Bearer new", taken().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `a 401 on a private path with an unexpired token neither refreshes nor signs out`() {
+        store.credentials[account] = AdGuardCredential.OAuth("t1", "r1", expiresAtMillis = 5_000L)
+        server.enqueue(MockResponse().setResponseCode(401))
+
+        val code = client(clock = { 4_999L }).newCall(request("/api/v1/account")).execute().use { it.code }
+
+        assertEquals(401, code)
+        assertEquals(0, refreshCount.get())
+        assertTrue(store.expired.isEmpty())
+    }
+
+    @Test
+    fun `a refused refresh after a private 401 with an expired token signs the account out`() {
+        // The refusal comes from the official token endpoint, not from the private API, so it is trustworthy.
+        store.credentials[account] = AdGuardCredential.OAuth("old", "r1", expiresAtMillis = 5_000L)
+        server.enqueue(MockResponse().setResponseCode(401))
+
+        val code = client(refresh = { AdGuardRefreshResult.Rejected }, clock = { 6_000L })
+            .newCall(request("/api/v1/account")).execute().use { it.code }
+
+        assertEquals(401, code)
+        assertEquals(listOf(account), store.expired)
     }
 
     @Test

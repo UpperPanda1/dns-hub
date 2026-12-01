@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-01 — A week-old AdGuard token is refreshed on private-API screens too
+
+**What.** AdGuard plan Slice 3e (b), §0.7 C2. `AdGuardTokenAuthenticator` takes a `clock` and has one new rule: a 401
+on a private dashboard path (`/api/…`) **refreshes the token when it is past its expiry time** (`expiresAtMillis`,
+from `expires_in`); before that time it still gives up without refreshing (plan R2: the 401 may only mean the private
+API changed). If the official token endpoint refuses the refresh, the account is signed out, as on official paths;
+the private 401 itself never signs anyone out. This replaces the planned "proactive refresh" (no timer needed).
+**Why.** AdGuard access tokens last 7 days, and Home and Stats will start with a private call. Before this change,
+after a week those screens would have fallen back to official data without ever refreshing the token.
+**Verified.** gate passed (403 tests per flavor, +3; lint clean). New tests in `AdGuardAuthNetworkTest`: an expired
+token on a private path refreshes once and retries with the new token; an unexpired one neither refreshes nor signs
+out; a refused refresh signs out. The first and third failed before the change (the first test was corrected once:
+my first version let the server accept the old token, so it failed for the wrong reason). Mutation checks: refreshing
+on every private 401 failed 2 tests (incl. the existing R2 test); `<=` instead of `<` at the expiry time failed the
+boundary test. **Size.** foss release APK 4,167,796 bytes, unchanged (clean build, measured for both Slice 3e
+commits; R8 removes the AdGuard call chain until a screen uses it). **Not verified:** a real token older than 7 days;
+nothing on a phone.
+
+**What to test on your phone**
+1. Nothing yet (no AdGuard screen).
+
+---
+
 ## 2026-12-01 — AdGuard requests get a client per account (wiring, no UI)
 
 **What.** AdGuard plan Slice 3e (a), §0.7 C1. Until now the AdGuard network pieces were built and tested but nothing

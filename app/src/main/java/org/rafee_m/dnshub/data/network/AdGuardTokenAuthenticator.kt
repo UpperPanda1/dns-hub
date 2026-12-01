@@ -39,17 +39,25 @@ class AdGuardRefreshLocks {
  * - same OAuth token on an official path → refresh **once**, store, retry; refresh refused → sign the account out;
  *   refresh failed (offline, server error) → give up but stay signed in;
  * - same API key on an official path → sign the account out (a key can't be refreshed);
- * - private dashboard path (`/api/…`) → never refresh, never sign out (plan R2): a 401 there may only mean the
- *   private API changed.
+ * - private dashboard path (`/api/…`) with a token that is **not yet expired** by its `expires_in` time → give up,
+ *   never refresh, never sign out (plan R2): a 401 there may only mean the private API changed;
+ * - private path with a token **past** its expiry time → refresh like an official path (plan §0.7 C2). Without
+ *   this, a screen whose first call is private (Home, Stats) would never refresh a week-old token. A refusal of
+ *   that refresh comes from the official token endpoint, so it signs the account out as on an official path; the
+ *   private 401 itself never does. If the phone's clock runs ahead, a broken private API costs at most one extra
+ *   refresh per call (the "previous answer was already a 401" rule stops it).
  *
  * @param refresh exchanges a refresh token, blocking; production: `AdGuardAuthRepository::refreshBlocking` on a
  *   client without this authenticator.
+ * @param clock current time in milliseconds, compared with `AdGuardCredential.OAuth.expiresAtMillis`; injected so
+ *   tests control it (CLAUDE.md §9).
  */
 class AdGuardTokenAuthenticator(
     private val credentials: AdGuardCredentialSource,
     private val locks: AdGuardRefreshLocks,
     private val refresh: (refreshToken: String) -> AdGuardRefreshResult,
     private val allowedHost: String = ADGUARD_API_HOST,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
@@ -72,7 +80,7 @@ class AdGuardTokenAuthenticator(
                 }
                 is AdGuardCredential.OAuth -> when {
                     current.accessToken != sent -> retry(request)
-                    !official -> null
+                    !official && clock() < current.expiresAtMillis -> null
                     else -> refreshAndRetry(account, current, request)
                 }
             }

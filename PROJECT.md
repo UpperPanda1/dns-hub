@@ -229,7 +229,7 @@ account A's expiry while B is active only marks A "Signed out" (no dialog, B unt
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
 (`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
 `AccountAdGuardCredentialSource` (Slice 3 storage part, 2026-11-28, §5.3); per-account clients in `ApiClient`
-(Slice 3e, 2026-12-01). No screen calls them yet. Not built yet: the private-API layer (added per screen, plan §0.7
+(Slice 3e, 2026-12-01, with the private-path refresh rule C2). No screen calls them yet. Not built yet: the private-API layer (added per screen, plan §0.7
 C7), all screens. **Goal now:** parity with
 AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
 dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
@@ -386,7 +386,7 @@ texts); release workflow (signing retested, builds reproducible).
 3. **Several accounts** (§5.3): **built for NextDNS 2026-11-28** (plan
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
-   2, 3 (NextDNS part). **Order from here: plan §0.7** (2026-12-01): 3e AdGuard client wiring → 5 service-aware app →
+   2, 3 (NextDNS part), 3e (2026-12-01). **Order from here: plan §0.7**: 5 service-aware app →
    7 AdGuard sign-in → 6 (reduced) → 8–10, shared models extracted just in time → 11, 12.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
