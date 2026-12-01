@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-01 — Docs: critical review of the plan and a revised order
+
+**What.** Docs only. The AdGuard plan gets §0.7: the plan checked against the code merged into `main` (`76217a2`).
+Ten findings, among them: the AdGuard HTTP stack is built but nothing in the app creates it (C1); after the 7-day
+token lifetime, screens that start with a private-API call would never refresh the token (C2); several AdGuard
+accounts sharing one sign-in would keep killing each other's token (C3); the planned account chip contradicts the
+owner's later "no chip switcher" decision (C4); the big "move every NextDNS screen onto shared models" refactor is
+replaced by extracting each shared model right before the AdGuard screen that needs it (C6). New order: Slice 3e
+(AdGuard client wiring) → 5 → 7 → 6 (reduced) → 8–10 → 11, 12. `handoff.md` §1/§3/§4, `PROJECT.md` §8, the roadmap
+plan, CLAUDE.md §14 (D12 note) and §15 brought up to date (they still described the state before the merges).
+**Why.** The owner asked for a critical review of the plan and the next step.
+**Verified.** Each finding names the code or doc it was checked in (read 2026-12-01). No code changed, gate not run
+(owner: build only after implementation); 394 `@Test`s counted statically. **Not verified:** the C2 behaviour live
+(needs a token older than 7 days); nothing on a phone.
+
+**What to test on your phone**
+1. Nothing new; the several-accounts list of 2026-11-28 is still open (§0.7 C9).
+
+---
+
 ## 2026-11-28 — AdGuard credentials live in the account store
 
 **What.** Several-accounts plan Task 6. `AccountAdGuardCredentialSource` (`data/account/`) implements the interface

@@ -383,10 +383,11 @@ texts); release workflow (signing retested, builds reproducible).
 1. **Release readiness:** first CI run on GitHub, release dry run, release key, 0.1.0 tag, F-Droid recipe (D7).
 2. **Fixes found in review**, one commit each: exported toggle, expiry race, device-transfer excludes, update-check
    robustness.
-3. **Several accounts** (§5.3): brainstorm → plan → build in steps.
-4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (Slices 0–12;
-   Slice 0 = live check with the owner's test API key). With D10 = A (recommended) its Slice 3 *is* the core of
-   step 3, so steps 3 and 4 run as one sequence.
+3. **Several accounts** (§5.3): **built for NextDNS 2026-11-28** (plan
+   `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
+4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
+   2, 3 (NextDNS part). **Order from here: plan §0.7** (2026-12-01): 3e AdGuard client wiring → 5 service-aware app →
+   7 AdGuard sign-in → 6 (reduced) → 8–10, shared models extracted just in time → 11, 12.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a

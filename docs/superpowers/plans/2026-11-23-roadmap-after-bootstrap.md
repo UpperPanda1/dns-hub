@@ -125,6 +125,9 @@ and tags that aren't `x.y.z`).
 
 ## Phase 3 — Several accounts (feature: brainstorm first)
 
+**Done 2026-11-28 for NextDNS:** `docs/superpowers/plans/2026-11-28-several-accounts.md` (Tasks 1–6). AdGuard
+accounts continue in the AdGuard plan (§0.7, Slices 3e, 5, 7). The notes below are the original brief.
+
 Known design (PROJECT.md §5.3): `AccountStore` (list + active id, plain prefs), `CredentialStore` (Tink, one entry per
 `AccountId`), sign-in returns a credential instead of writing the global store, per-request account tag on one shared
 OkHttp client, per-account session state, capabilities no longer tied to the system Private DNS, switching accounts

@@ -442,7 +442,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D9 | App lock on API 27–28 | open (decide when the lock is built) |
 | D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
 | D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
-| D12 | Signature UI touches (context chip, account sheet, Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28) |
+| D12 | Signature UI touches (context chip, account sheet, Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); chip and sheet conflict with several-accounts A2 ("no chip switcher"): AdGuard plan §0.7 C4 proposes A2 wins — owner to confirm |
 | D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
@@ -460,6 +460,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
-        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2; next Slice 3, then 1e, 4,
-        5, screens from Slice 6; handoff §3).
+        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS; revised
+        again 2026-12-01, §0.7: next **Slice 3e** (AdGuard client wiring), then 5, 7, 6 reduced, 8–10 with
+        just-in-time shared models; handoff §3).
   - [ ] Phase 5 app lock.

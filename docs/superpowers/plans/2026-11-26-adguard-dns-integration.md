@@ -5,6 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-01): revised again — read §0.7 first (critical review, order from here), then §0.**
 **Status (2026-11-28): revised — read §0 first.** Decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -176,6 +177,51 @@ copy uses `ClipDescription.EXTRA_IS_SENSITIVE` (API 33+); no share action for th
 
 **AG-23 (widened):** a private-API failure (404, 400, 401, 403, 5xx, timeout, parse error) degrades only that
 feature; Home, Stats, Devices and Logs fall back to official data; other private features show "Open on the website".
+
+### 0.7 Revision 2026-12-01: critical review after the several-accounts work, revised order
+
+**Why.** Slices 0, 1a–1d, 2 and the NextDNS part of Slice 3 are built and merged into `main` (`76217a2`; 394 tests
+per flavor per CHANGES). This review checked the plan against that code (read 2026-12-01). Where §0.4, §2, §3 or §7
+disagree with this section, **this section wins**. Items marked *owner* need the owner's yes before they are built.
+
+**Findings** (each checked in the code or the docs named):
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| C1 | The AdGuard HTTP stack is built but **nothing constructs it**: no `AdGuardApi`, `AdGuardAuthApi`, interceptor or authenticator in production code; the AdGuard `User-Agent` (R20) and `Accept-Language` (F12) don't exist | `grep` 2026-12-01: only tests build them (`AdGuardAuthNetworkTest`, `AdGuardApiTest`); `ApiClient.kt` is NextDNS-only | new **Slice 3e** (next) |
+| C2 | Private-path 401s never refresh (R2), but Home and Stats use private endpoints as primary source (§0.3). Access tokens live 7 days (F3): after a week, a screen whose **first** call is private degrades to the fallback instead of refreshing, and stays degraded until some official call happens to refresh | `AdGuardTokenAuthenticator`: `!official -> null` | Slice 3e: on a private path, refresh **only when the stored token is past `expiresAtMillis`** (clock injected; time-expired tokens are safe to refresh); a private 401 still never signs out. This replaces "proactive refresh" (§3.3), which is dropped: reactive refresh plus this rule covers it without a scheduler |
+| C3 | §3.2 models several `X-Account-Id` accounts of one login as separate accounts **sharing one credential entry**; the built store has one credential **per entry**. Copying an OAuth pair into several entries breaks: a refresh kills the old access token at once (F4), so the siblings get 401, refresh under **their own** lock and kill each other's token in turn | `AccountRepository` (`StoredAccount.credential`), `AdGuardRefreshLocks.forAccount`, F4 | v1: **one DNS Hub account per AdGuard login**, using the login's own account (no `X-Account-Id`); `adGuardAccountId` stays `null`. Team accounts (several reachable accounts) later, with a shared credential reference and a lock per credential. Fits R9 (private features only for the login's own account) and D14 (members are web-only). *owner* |
+| C4 | D12 lists a **context chip and account sheet** (§2.1, §2.2, Slice 6), but the owner's later several-accounts decision **A2** says "No chip switcher": accounts are switched in Settings → Change Account | `docs/superpowers/specs/2026-11-28-several-accounts-design.md` A2 | A2 (newer) wins: Slice 6 drops `ContextChip` and `AccountSheet`; Change Account becomes the switcher for **both** services. The other D12 touches (service badge, Connected card, status headline, usage bars) stay. *owner: confirm* |
+| C5 | The account UI is NextDNS-only: Change Account appears only when the provider is NextDNS, Add account opens the NextDNS sign-in, and with an AdGuard account active `nextDnsSession` is `SignedOut`, so NextDNS screens would say "signed out". Creating AdGuard accounts before the app is service-aware would produce broken states | `AccountsScreen`, `MainSettingsScreen`, `nextDnsSessionOf` | **Slice 5 before Slice 7** (as §7 already orders) and Slice 5 also covers: Change Account shown whenever accounts exist; Add account asks "NextDNS or AdGuard DNS"; screens of the other service hidden for the active account |
+| C6 | Slice 4 refactors **every** NextDNS screen family onto plain models before any AdGuard screen exists: abstractions designed with one user, the largest refactor of the plan, no visible gain, risk to working NextDNS screens | §7 Slice 4 | **Just in time:** each shared model is extracted (refactor-only commit, CLAUDE.md §5) right before the AdGuard screen that needs it: settings rows with Slice 8, `StatsRow`/periods with 9, `LogItem` with 10. Same end state, less dead design |
+| C7 | Slice 1e (all private reads) before any screen uses them: same problem as C6, and the private API can change unnoticed meanwhile (R21) | §0.4 | each private read is added with the screen that needs it (Home/Stats with 9, devices protocol with 8, …); `tools/adguard-api` drift check before each |
+| C8 | API-key sign-ins have no e-mail, so the account list can't label or de-duplicate them except by the key itself | `admitSignIn` (e-mail first, then credential) | Slice 7: after an API-key sign-in read `GET /oapi/v1/user` (already in `AdGuardApi`) for the e-mail [verify that the field is there] |
+| C9 | Nothing of the several-accounts work has run on a phone, and it **migrates the existing user's key** on first start (the riskiest path: an upgrade) | CHANGES 2026-11-28 entries, "What to test" | *owner:* install a debug build over an existing install and run the several-accounts phone list **before** AdGuard screens are stacked on it. Session work on Slices 3e and 5 (no UI) can continue meanwhile |
+| C10 | Roadmap Task 2.1 (exported `MainActivity` toggles Private DNS for any app) is a security bug marked "fix before release" and still on hold | roadmap Phase 2, CLAUDE.md §11 | small, independent: *owner:* take it off hold and fit it in before the first release |
+
+**Order from here** (replaces §0.4's order for what is left):
+
+1. **Slice 3e — AdGuard client wiring** (no UI). `data/network/AdGuardClients.kt`: `internal fun
+   adGuardAccountClient(base, account: AccountId, credentials: AdGuardCredentialSource, locks: AdGuardRefreshLocks,
+   refresh, userAgent: String, language: () -> String, allowedHost)` = base + `AdGuardRequestTagInterceptor`
+   (application) + header interceptor (`User-Agent: DNSHub/<versionName> (Android)` replacing the Chrome string,
+   `Accept-Language`) + `AdGuardCredentialInterceptor` (**network**) + `AdGuardTokenAuthenticator`; an auth client
+   without credential interceptor or authenticator; `ApiClient.adGuardApiFor(id)` (and the auth repository) built on
+   them with **one** `AdGuardRefreshLocks` and `AccountAdGuardCredentialSource`. C2 rule in the authenticator with
+   `clock: () -> Long`. Tests first, MockWebServer through the same factory (`allowedHosts`-style parameters, as
+   `NextDnsClientsTest`): UA and `Accept-Language` sent and the Chrome UA not; tag + stamp present so a 401 refreshes
+   once; private 401 with a time-expired token refreshes, with a valid token doesn't, never signs out; requests of
+   two accounts never cross credentials. Mutation: drop the expiry-time check; build without the tag interceptor.
+   Commits: (a) factory + headers, (b) C2 rule (behaviour change, test fails first).
+2. **Slice 5 — service-aware app** (logic first, then the small UI changes of C5): `deriveAppCapabilities` with the
+   active account's service, `ActivationMode.DashboardOnly`, provider id `adguard_account`, `PrivateDnsLink`,
+   `adGuardPrivateDnsHostname`; Change Account for both services. Test table first.
+3. **Slice 7 — AdGuard sign-in** (key, password, 2FA per R3; C8) and "use on this phone" (server, device pick/create,
+   hostname from `dns_over_tls_url`). First AdGuard UI the owner can try.
+4. **Slice 6, reduced by C4** — service badge, Connected card, status headline, usage bar, regrouped settings.
+5. **Slices 8 → 8b, 9 → 9b, 10 → 10b**, each screen preceded by its just-in-time shared model (C6) and the private
+   reads it needs (C7).
+6. **Slices 11, 12.**
 
 ---
 
@@ -400,8 +446,8 @@ ui/components/         ServiceBadge, ContextChip, AccountSheet, ConnectedCard, U
   retry. Give up (return `null`) if the previous answer of the call was already a 401 (at most one refresh per call),
   the refresh fails, or the account is gone. **Built 2026-11-28.** Wiring (Slice 3): one OkHttp client per account
   via `newBuilder()` with `AdGuardRequestTagInterceptor(accountId)` (adds the `AccountId` and a fresh stamp), one
-  `AdGuardApi` per client; so API methods carry no `@Tag`. Proactive refresh before `expiresAtMillis` is not built
-  yet (Slice 3). API-key accounts: no
+  `AdGuardApi` per client; so API methods carry no `@Tag`. Proactive refresh before `expiresAtMillis` is **dropped**
+  (§0.7 C2: a private-path 401 refreshes when the token is past `expiresAtMillis` instead). API-key accounts: no
   refresh; 401 → expire the account **if the key that was sent is still the current one** (same rule as roadmap
   Task 2.2).
 - NextDNS keeps its interceptors; Slice 3 moves its key lookup to the account tag as well. **Done 2026-11-28**
@@ -714,6 +760,8 @@ migration, 3b tag-based lookup, 3c per-account expiry, 3d backup/transfer rules)
 (`AccountRepository`, not separate `AccountStore`/`CredentialStore` files) and `AccountAdGuardCredentialSource` for
 the AdGuard interceptor/authenticator. **Left for AdGuard:** per-account AdGuard clients in `ApiClient`, proactive
 refresh, saving the `X-Account-Id` accounts of a login (`GET /accounts`), AdGuard sign-in screens (Slice 7).
+**2026-12-01 (§0.7):** the clients become **Slice 3e** (next); proactive refresh is replaced by the C2 rule; several
+`X-Account-Id` accounts per login are deferred (C3).
 
 - Files: `domain/account/*`, `data/account/AccountStore.kt`, `CredentialStore.kt`, `CredentialMigration.kt`;
   `ApiClient` account tags; NextDNS session per account; backup/transfer XML (roadmap Task 2.3 lands here or before).

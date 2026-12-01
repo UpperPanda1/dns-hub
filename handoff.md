@@ -2,20 +2,20 @@
 
 Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
-## 1. State right now (2026-11-28)
+## 1. State right now (2026-12-01)
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); AdGuard DNS in progress (API layer + sign-in code built, **no screens**), several accounts planned. Kotlin/Compose, GPL-3.0 |
-| Repository | `UpperPanda1/dns-hub`. `main`: ADNS `v2.1.9` history + our commits up to `1567660`. **AdGuard work (8 commits, `35c66ad`…`6808d5b`) is only on branch `claude/gallant-volta-xeqr6y`, not merged into `main` yet** |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); AdGuard DNS: API layer, sign-in logic and credential storage built, **not wired and no screens**. Kotlin/Compose, GPL-3.0 |
+| Repository | `UpperPanda1/dns-hub`. `main` = `76217a2`: ADNS `v2.1.9` history + our commits, **AdGuard work and several accounts merged** (pull requests, 2026-11-28/30) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
-| Gate | **green** on `claude/gallant-volta-xeqr6y` [run 2026-11-28, 6 min 44 s]: **315 tests per flavor** (224 ADNS + 4 ours + 87 AdGuard), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile. `main` alone: 228. First run in a fresh sandbox ~7–9 min |
-| Release APKs | foss 4,146,456 bytes on the branch (`main`: 4,113,688), clean build 2026-11-28 |
-| AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. A live OAuth token is kept in that session's scratchpad only (owner's choice); a new session has **no** AdGuard access unless the owner provides it |
+| Gate | **394 tests per flavor** per the newest CHANGES entry (224 ADNS + 170 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-11-28]; the gate passes on GitHub too (owner, 2026-12-01). 2026-12-01: 394 `@Test`s counted statically, gate **not** re-run (docs-only session) |
+| Release APKs | foss 4,167,796 bytes (clean build 2026-11-28, after several accounts) |
+| AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. A new session has **no** AdGuard access unless the owner provides it |
 | Reproducible | yes: two fresh clones → identical APKs (commit `1e90e86`) |
 | Parity with ADNS | unchanged import = ADNS's official v2.1.9 APK in all 436 app files |
-| CI | `ci.yml` (gate on every push) and `release.yml` (tag → signed, F-Droid-checked APKs) added; **neither has run on GitHub yet** |
-| Phone test | none |
+| CI | `ci.yml` (gate on every push) passes (owner); `release.yml` (tag → signed, F-Droid-checked APKs) not run yet |
+| Phone test | **none** — including the several-accounts migration of an existing sign-in (plan §0.7 C9) |
 | Old app | NextDNS Manager+ (Java/WebView), `UpperPanda1/nextdnsmanager-plus`, frozen at `b1ef396` |
 
 ## 2. The documents
@@ -28,39 +28,31 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `docs/adguard-dashboard-inventory.md` | every page of AdGuard's web dashboard and its native counterpart (the parity reference) | the website changes |
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
-| `docs/superpowers/plans/` | **current: `2026-11-26-adguard-dns-integration.md` — read its §0 first** (revision 2026-11-28: facts, decisions D10–D16, parity table, revised slices, review resolutions) and `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md` | while a plan runs |
+| `docs/superpowers/plans/` | **current: `2026-11-26-adguard-dns-integration.md` — read its §0.7 first** (critical review 2026-12-01, order from here), then §0 (revision 2026-11-28: facts, decisions D10–D16, parity table, review resolutions); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md` (Tasks 1–6) | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
 
-Plan: `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`.
+Plans: **`2026-11-26-adguard-dns-integration.md` §0.7** (critical review 2026-12-01, order from here) and
+`2026-11-23-roadmap-after-bootstrap.md` (phases).
 
-1. **Phase 1, release readiness:** first CI run on GitHub (after a push); release dry run (test key, then real key);
-   owner: release key + secrets, D6 (NextDNS string catalog), final name, screenshots; tag `v0.1.0`; F-Droid recipe.
-2. **Phase 2, fixes found in review** (on hold, owner 2026-11-26): shortcut toggle (2.1), expiry race (2.2), device
-   transfer (2.3), update-check robustness (2.4). Checked against the code on 2026-11-26: all four are real; 2.3 is
-   worse than written (after a transfer Tink's `AndroidKeysetManager.build()` throws, so `saveApiKey` would crash
-   every sign-in; read in the Tink 1.22.0 bytecode); 2.4's "`JSONArray(null)`" can't happen (OkHttp 5.4.0
-   `Response.body` is `@NotNull`), but an empty `tag_name` crashes and the "dismissed" flag isn't per version. Owner
-   questions still open: per-version dismissal (2.4), self-recovering `TokenManager` (2.3), order.
-3. **Merge** `claude/gallant-volta-xeqr6y` into `main` (owner: pull request), or start the next session from that
-   branch. Without it a new session doesn't see the AdGuard work.
-4. **Phase 4, AdGuard DNS** (plan `2026-11-26-adguard-dns-integration.md`, §0.4 order): **done** Slice 0 (live
-   reads + write tests), 1a–1d (official API layer, 34 operations), 2 (sign-in, token refresh, credential
-   interceptor; review fixes applied). **Next, in order:** Slice 3 (account foundation = Phase 3 core: encrypted
-   per-account credential store, account list, migration of today's NextDNS key, per-account clients with
-   `AdGuardRequestTagInterceptor`, per-account expiry; split 3a–3d, plan R6) → 1e (private-API reads) → 4 (shared
-   screens onto plain models, refactor only) → 5 (capabilities, provider id, Private DNS link) → **6 onward: screens**
-   (app shell, AdGuard sign-in, settings, stats, logs).
-5. **Phase 3 owner questions** (needed before Slice 3; roadmap Phase 3): maximum number of accounts; how the
-   account switcher looks (plan §2.1–2.2 proposes a context chip + bottom sheet); what "linked to Private DNS" means
-   with several accounts (plan §3.7 proposes: one link, switching accounts never writes Private DNS); signing out of
-   one account (plan §4.12: OAuth → revoke + local delete; key → local delete + "revoke it on the website").
-6. **Phases 2 and 5:** Phase 2 fixes 2.2 (expiry race) and 2.3 (device transfer) are absorbed by Slice 3 (3c, 3d);
-   2.1, 2.4 still on hold. App lock later.
-7. **Owner decisions** still open: D5, D6 + the licence of AdGuard's wording (D15), D9. Decided 2026-11-28: D10–D16.
-8. **Owner checks:** change the AdGuard password (it was sent in chat); confirm only the "Default" server exists;
-   later on the phone, per CHANGES "What to test".
+1. **Next (session): AdGuard Slice 3e — client wiring**, no UI (plan §0.7 C1, C2): per-account AdGuard clients in
+   `ApiClient` (tag → headers → credential network interceptor → token authenticator, one `AdGuardRefreshLocks`), the
+   auth client, AdGuard `User-Agent` and `Accept-Language`; a private-path 401 refreshes only a time-expired token.
+   Two commits, tests first.
+2. **Then:** Slice 5 (service-aware capabilities; Change Account for both services) → Slice 7 (AdGuard sign-in,
+   "use on this phone") → Slice 6 reduced → Slices 8–10 with just-in-time shared models and private reads → 11, 12
+   (§0.7 "Order from here").
+3. **Owner decisions needed** (§0.7): **C3** one DNS Hub account per AdGuard login, team accounts (`X-Account-Id`)
+   later — yes/no; **C4** no context chip/account sheet for AdGuard either (A2 wins over that part of D12) — yes/no;
+   **C10** take roadmap Task 2.1 (exported toggle, security) off hold. Still open: D5, D6 + D15 licence, D9;
+   Phase 2 questions on 2.3 (self-recovering `TokenManager`) and 2.4 (per-version dismissal).
+4. **Owner phone check** (§0.7 C9) of the several-accounts build, **over an existing install** (migration): CHANGES
+   2026-11-28 "What to test" lists. Session work on 3e and 5 can go on meanwhile; AdGuard screens should wait for it.
+5. **Phase 1, release readiness:** release dry run (test key, then real key); owner: release key + secrets, D6, final
+   name, screenshots; tag `v0.1.0`; F-Droid recipe. Phase 2: 2.2 and 2.3 done (several-accounts Tasks 3 and 1);
+   2.1, 2.4 on hold. Phase 5 app lock later.
+6. **Owner checks:** change the AdGuard password (it was sent in chat); confirm only the "Default" server exists.
 
 ## 4. Prompt for a new session
 
@@ -105,15 +97,12 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: AdGuard plan Slice 3 (account foundation = roadmap Phase 3 core), so NextDNS and AdGuard accounts can be
-  stored and used side by side; then Slice 1e if time allows. No screens yet (they start at Slice 6).
-Acceptance: plan §0.4 / §0.6 R6 split: 3a stores + migration of today's NextDNS key (AG-17), 3b per-account
-  credential lookup (refactor only), 3c per-account expiry (test fails first; absorbs roadmap Task 2.2),
-  3d backup/device-transfer exclusions (AG-18; absorbs Task 2.3); AdGuard clients built per account with
-  AdGuardRequestTagInterceptor; NextDNS behaviour unchanged (AG-20); gate green after each commit.
-Out of scope: UI, new libraries, writes to my AdGuard account.
-Notes: Phase 3 answers: <max accounts>, <switcher: context chip + sheet as plan §2.1–2.2, yes/no>,
-  <Private DNS link: as plan §3.7, yes/no>, <sign-out of one account: as plan §4.12, yes/no>.
-  Branch: start from claude/gallant-volta-xeqr6y (or main after the merge). Brainstorm Phase 3 briefly first.
-  Commit, but don't push until I say so.
+Goal: AdGuard plan Slice 3e (plan §0.7, C1 + C2): the AdGuard HTTP stack is wired per account in ApiClient, so
+  later slices can call AdGuard for a stored account. No UI.
+Acceptance: adGuardAccountClient factory + ApiClient.adGuardApiFor(id) + the auth client; User-Agent
+  "DNSHub/<version> (Android)" and Accept-Language on AdGuard requests, never the Chrome UA; one AdGuardRefreshLocks
+  for the app; a private-path 401 refreshes only when the token is past expiresAtMillis and never signs out;
+  MockWebServer tests through the same factory, tests first, mutation checks recorded; gate green after each commit.
+Out of scope: UI, sign-in screens, private-API reads, X-Account-Id team accounts (C3), new libraries or hosts.
+Notes: owner answers on C3/C4/C10: <...>. Commit, but don't push until I say so.
 ```
