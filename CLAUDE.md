@@ -351,9 +351,10 @@ it, in its own commit.
 - **Sign-in side effects:** each NextDNS password login creates a **new API key on the user's account**, and
   sign-out deletes it only on the phone. Say so in the sign-out text; never re-login automatically.
 - **Exported components** (`MainActivity`, `BootReceiver`, tile service, Shizuku provider): review on every manifest
-  change. ADNS's exported `MainActivity` toggles Private DNS for the action `….TOGGLE_ACTION` from any app, and again
-  on recreation [src `MainActivity.kt:91-99,135`]. That is fixed before release (PROJECT.md §8). The app lock gates
-  the tile, shortcut and `ToggleReceiver` too.
+  change; `ManifestExportContractTest` pins the list, so a new one fails the gate until reviewed. No exported component
+  acts on an intent action another app could send: ADNS's `MainActivity` toggled Private DNS for `….TOGGLE_ACTION` from
+  any app; fixed 2026-12-01 (C10): the shortcut targets the non-exported `ShortcutToggleActivity`. The app lock gates
+  the tile, `ShortcutToggleActivity` and `ToggleReceiver` too.
 - **Device transfer:** for apps targeting Android 12+, "on devices from some device manufacturers"
   `allowBackup="false"` stops cloud backup but not device-to-device transfer [live 2026-11-28,
   https://developer.android.com/identity/data/autobackup]. Every secret file is in `CredentialFiles.ALL`
@@ -391,6 +392,10 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **Favicons** [src]: NextDNS screens load icons from `favicons.nextdns.io`, sending every shown domain to NextDNS.
 - **Upstream names to replace** [src]: `adb_grant_command` hard-codes `com.eyalm.adns`; update check
   `MainViewModel.kt:90` and `HomeScreen.kt:156` point at ADNS; full list in PROJECT.md §6 "Our identity".
+- **Shortcuts may start non-exported activities** [live 2026-12-01,
+  https://developer.android.com/reference/android/content/pm/ShortcutInfo.Builder#setIntent(android.content.Intent)]:
+  "A shortcut can launch any intent that the publisher app has permission to launch. For example, a shortcut can
+  launch an unexported activity within the publisher app."
 - **App lock APIs** [old + review; check reference pages]: framework `BiometricPrompt` from API 28;
   `setDeviceCredentialAllowed` API 29; `setAllowedAuthenticators(BIOMETRIC_WEAK | DEVICE_CREDENTIAL)` API 30. API
   27–28 need `KeyguardManager.createConfirmDeviceCredentialIntent` or `androidx.biometric` (a new library: D9).

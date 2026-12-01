@@ -172,8 +172,10 @@ notes; pushing a change to it on `master` releases).
 - `PrivateDnsController.enable(hostname)` normalises the hostname, writes `private_dns_specifier` then mode
   `hostname`, then **reads back** and returns `Success` / `Rejected` / `PermissionMissing` / `MissingHostname` /
   `Failure`.
-- Shortcut/tile/receiver toggles: `MainActivity` handles `com.eyalm.adns.TOGGLE_ACTION` (exported activity, no caller
-  check, repeats on recreation), `ToggleReceiver`, `AdnsTileService`. See CLAUDE.md §11.
+- Shortcut/tile/receiver toggles: the launcher shortcut starts the **non-exported** `services/ShortcutToggleActivity`
+  (no UI), which hands the toggle to `ToggleReceiver` (also non-exported; the notification button uses it too) and
+  opens the app; `AdnsTileService` toggles itself. `MainActivity` reacts to no action (fixed 2026-12-01, C10; ADNS let
+  any app toggle through it). `ManifestExportContractTest` pins the exported components. See CLAUDE.md §11.
 - Disable behaviour: `Automatic` (opportunistic) or `Off`.
 
 ### 5.2 NextDNS session and profiles [src]

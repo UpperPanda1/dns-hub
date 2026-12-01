@@ -67,6 +67,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Target of the launcher shortcut that toggles Private DNS. Not exported: no other app may toggle (C10). -->
+        <activity
+            android:name=".services.ShortcutToggleActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <receiver
             android:name=".services.BootReceiver"
             android:exported="true">

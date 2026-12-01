@@ -88,16 +88,9 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val runtimeMonitoringViewModel: RuntimeMonitoringViewModel by viewModels()
-    private fun handleShortcutIntent(intent: Intent?) {
-        if (intent?.action == "org.rafee_m.dnshub.TOGGLE_ACTION") {
-            viewModel.toggleDns()
-        }
-    }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleShortcutIntent(intent)
-    }
+    // No intent action toggles anything here: this activity is exported (the launcher starts it), so any app could
+    // send one. The launcher shortcut goes through the non-exported ShortcutToggleActivity instead (C10).
 
     override fun onResume() {
         super.onResume()
@@ -133,7 +126,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
         enableEdgeToEdge()
-        handleShortcutIntent(intent)
 
         setContent {
             AdnsTheme {

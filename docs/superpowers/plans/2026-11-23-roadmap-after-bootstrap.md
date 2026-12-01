@@ -72,7 +72,7 @@ Android at the edges. Every step is a commit that passes the gate.
 
 ## Phase 2 — Fixes found in review (one commit each, tests first)
 
-### Task 2.1: Shortcut toggle only from our own shortcut, once
+### Task 2.1: Shortcut toggle only from our own shortcut, once — done 2026-12-01 (CHANGES; fact check: shortcuts may start non-exported activities)
 **Why:** `MainActivity` is exported (launcher) and toggles Private DNS for the action `org.rafee_m.dnshub.TOGGLE_ACTION`
 from **any** app, and again on recreation (`handleShortcutIntent` in `onCreate` without a `savedInstanceState` check).
 **Files:** `MainActivity.kt`; new `ShortcutToggleActivity.kt` (not exported, no UI: toggles via `DnsRepository`, then

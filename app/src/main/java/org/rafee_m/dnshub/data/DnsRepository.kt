@@ -12,7 +12,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.service.quicksettings.TileService
 import android.util.Log
-import org.rafee_m.dnshub.MainActivity
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.dns.AndroidPrivateDnsSettings
@@ -28,6 +27,7 @@ import org.rafee_m.dnshub.data.provider.ProviderSelectionUpdateResult
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.data.wifi.WifiRuleCoordinators
 import org.rafee_m.dnshub.services.AdnsTileService
+import org.rafee_m.dnshub.services.ShortcutToggleActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -286,10 +286,12 @@ class DnsRepository(rawContext: Context) {
             .setShortLabel(if (isActive) context.getString(R.string.disable_blocker) else context.getString(R.string.enable_blocker))
             .setLongLabel(if (isActive) context.getString(R.string.disable_blocker) else context.getString(R.string.enable_blocker))
             .setIcon(Icon.createWithResource(context, R.drawable.ic_launcher_monochrome))
-            .setIntent(Intent(context, MainActivity::class.java).apply {
-                action = "org.rafee_m.dnshub.TOGGLE_ACTION"
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            })
+            // The non-exported ShortcutToggleActivity, never the exported MainActivity (C10).
+            .setIntent(
+                Intent(context, ShortcutToggleActivity::class.java)
+                    .setAction(ShortcutToggleActivity.ACTION_TOGGLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
             .build()
 
         try {

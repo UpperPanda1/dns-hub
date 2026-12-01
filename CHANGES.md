@@ -19,6 +19,39 @@ Template:
 
 ---
 
+## 2026-12-01 — Only our own shortcut can toggle Private DNS (C10)
+
+**What.** The launcher shortcut "Enable/Disable blocker" now opens the new **non-exported**, invisible
+`services/ShortcutToggleActivity`: it hands the toggle to `ToggleReceiver` (the same non-exported receiver the
+notification button uses), opens the app as before, and closes itself at once. `MainActivity` no longer reacts to any
+intent action. New `ManifestExportContractTest` pins the list of exported components (a new one fails the gate until
+someone reviews it). Docs: CLAUDE.md §11 and §12 (new fact), PROJECT.md §5.1, roadmap Task 2.1 and AdGuard plan C10
+marked done.
+**Why.** Security bug inherited from ADNS (roadmap Task 2.1, plan §0.7 C10; owner took it off hold 2026-12-01).
+`MainActivity` must be exported (the launcher starts it), and it toggled Private DNS for the action `…TOGGLE_ACTION`,
+so **any installed app** could switch the user's Private DNS off; it also toggled a second time when the activity was
+recreated (rotation), because Android delivers the same `Intent` again. A shortcut may start a non-exported activity:
+"A shortcut can launch any intent that the publisher app has permission to launch. For example, a shortcut can launch
+an unexported activity within the publisher app" [live 2026-12-01, `ShortcutInfo.Builder.setIntent` reference]. The
+toggle runs in the receiver because it keeps the process alive with `goAsync()`; the activity finishes in `onCreate`.
+Battery: no service, no polling, no wakelock: one explicit broadcast per tap.
+**Verified.** gate passed (425 tests per flavor, +5; lint clean). `ShortcutToggleTest` (3) and
+`ManifestExportContractTest` (2): against a stub, `toggles once…` and `the shortcut toggle activity is not exported`
+failed first. Mutation checks: dropping the `restoredFromState` check failed `ignores the action after recreation`;
+`exported="true"` on the new activity failed both manifest tests. **Not verified:** on a phone (shortcut, the
+activity's invisible theme, the app opening after the toggle); `BootReceiver`'s safety rests on `BOOT_COMPLETED` being
+a system-only broadcast [unverified here].
+**Size.** foss release APK 4,167,644 bytes (clean build; Slice 5 was not measured, so no exact delta for this change).
+
+**What to test on your phone**
+1. Long-press the DNS Hub icon → "Disable blocker" (or "Enable blocker"): Private DNS switches **once**, the app
+   opens showing the new state, and no extra window appears in Recents.
+2. Tap the shortcut, then rotate the phone: Private DNS does **not** switch again.
+3. Tap the shortcut twice quickly: it switches twice (on → off → on), like two taps on the tile.
+4. The notification's toggle button and the Quick Settings tile still work as before.
+
+---
+
 ## 2026-12-01 — CI attaches APKs you can install (signed with a CI testing key)
 
 **What.** `ci.yml` now signs **copies** of the two release APKs after the gate and attaches those
