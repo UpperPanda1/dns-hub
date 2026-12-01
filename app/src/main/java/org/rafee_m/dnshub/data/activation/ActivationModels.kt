@@ -33,8 +33,3 @@ data class StoredActivationSnapshot(
     val mode: String? = null,
     val needsModeChoice: Boolean = false,
 )
-
-data class ActivationMigrationContext(
-    val hasNextDnsSession: Boolean = false,
-    val hasSelectedNextDnsProfile: Boolean = false,
-)

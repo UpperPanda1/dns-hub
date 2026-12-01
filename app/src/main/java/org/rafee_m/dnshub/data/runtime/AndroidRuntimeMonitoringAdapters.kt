@@ -20,9 +20,6 @@ class SharedPreferencesRuntimeMonitoringStore(
 ) : RuntimeMonitoringStore {
     override fun read(): StoredRuntimeMonitoringSnapshot = StoredRuntimeMonitoringSnapshot(
         migrationVersion = preferences.getInt(KEY_MIGRATION_VERSION, 0),
-        legacyStateNotificationEnabled = LEGACY_STATE_NOTIFICATION_KEY
-            .takeIf(preferences::contains)
-            ?.let { preferences.getBoolean(it, false) },
         stateNotificationEnabled = preferences.getBoolean(
             KEY_STATE_NOTIFICATION_ENABLED,
             false,
@@ -43,12 +40,10 @@ class SharedPreferencesRuntimeMonitoringStore(
                 snapshot.stateNotificationChoiceRecorded,
             )
             putBoolean(KEY_WIFI_RULES_ENABLED, snapshot.wifiRulesEnabled)
-            remove(LEGACY_STATE_NOTIFICATION_KEY)
         }
     }
 
     companion object {
-        const val LEGACY_STATE_NOTIFICATION_KEY = "state_notifications_enabled"
         private const val KEY_MIGRATION_VERSION = "runtime_monitoring.migration_version"
         private const val KEY_STATE_NOTIFICATION_ENABLED = "notifications.state_enabled"
         private const val KEY_STATE_NOTIFICATION_CHOICE_RECORDED =

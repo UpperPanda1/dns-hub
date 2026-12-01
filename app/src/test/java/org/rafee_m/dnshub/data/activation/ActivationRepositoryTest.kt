@@ -7,56 +7,20 @@ import org.junit.Test
 
 class ActivationRepositoryTest {
     @Test
-    fun `legacy install with permission migrates to completed privileged mode`() {
+    fun `a fresh install starts onboarding even when the permission is already granted`() {
+        // ADNS treated a granted permission on first start as an old install and skipped onboarding. DNS Hub is
+        // installed fresh, so the user always goes through onboarding (which then finds the permission granted).
         val store = FakeActivationStore()
 
         val repository = ActivationRepository(
             store = store,
             permissionObserver = FakePermissionObserver(granted = true),
-            migrationContext = { ActivationMigrationContext() },
-        )
-
-        assertEquals(
-            ActivationState(
-                onboardingComplete = true,
-                mode = ActivationMode.PrivilegedDnsControl,
-                permission = PermissionState.Granted,
-                needsModeChoice = false,
-            ),
-            repository.state.value,
-        )
-        assertEquals(ActivationMigration.CURRENT_VERSION, store.snapshot.migrationVersion)
-    }
-
-    @Test
-    fun `legacy nextdns install without permission requires explicit mode choice`() {
-        val repository = ActivationRepository(
-            store = FakeActivationStore(),
-            permissionObserver = FakePermissionObserver(granted = false),
-            migrationContext = {
-                ActivationMigrationContext(
-                    hasNextDnsSession = true,
-                    hasSelectedNextDnsProfile = true,
-                )
-            },
-        )
-
-        assertFalse(repository.state.value.onboardingComplete)
-        assertEquals(null, repository.state.value.mode)
-        assertTrue(repository.state.value.needsModeChoice)
-    }
-
-    @Test
-    fun `legacy install without permission or nextdns starts onboarding`() {
-        val repository = ActivationRepository(
-            store = FakeActivationStore(),
-            permissionObserver = FakePermissionObserver(granted = false),
-            migrationContext = { ActivationMigrationContext() },
         )
 
         assertFalse(repository.state.value.onboardingComplete)
         assertEquals(null, repository.state.value.mode)
         assertFalse(repository.state.value.needsModeChoice)
+        assertEquals(ActivationMigration.CURRENT_VERSION, store.snapshot.migrationVersion)
     }
 
     @Test
@@ -71,7 +35,6 @@ class ActivationRepositoryTest {
                 )
             ),
             permissionObserver = permission,
-            migrationContext = { ActivationMigrationContext() },
         )
 
         permission.granted = true
@@ -90,7 +53,6 @@ class ActivationRepositoryTest {
         val repository = ActivationRepository(
             store = store,
             permissionObserver = FakePermissionObserver(granted = false),
-            migrationContext = { ActivationMigrationContext() },
         )
 
         repository.completeOnboarding(ActivationMode.NextDnsControlOnly)

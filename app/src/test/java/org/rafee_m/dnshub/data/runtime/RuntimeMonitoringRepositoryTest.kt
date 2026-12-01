@@ -8,7 +8,7 @@ import org.junit.Test
 class RuntimeMonitoringRepositoryTest {
 
     @Test
-    fun `missing legacy notification choice migrates to disabled`() {
+    fun `a fresh install has every feature off and no notification choice recorded`() {
         val store = FakeRuntimeMonitoringStore(
             StoredRuntimeMonitoringSnapshot(),
         )
@@ -19,24 +19,6 @@ class RuntimeMonitoringRepositoryTest {
         assertFalse(repository.preferences.value.wifiRulesEnabled)
         assertFalse(store.value.stateNotificationChoiceRecorded)
         assertEquals(RuntimeMonitoringMigration.CURRENT_VERSION, store.value.migrationVersion)
-    }
-
-    @Test
-    fun `explicit legacy notification choice is preserved`() {
-        val enabledStore = FakeRuntimeMonitoringStore(
-            StoredRuntimeMonitoringSnapshot(legacyStateNotificationEnabled = true),
-        )
-        val disabledStore = FakeRuntimeMonitoringStore(
-            StoredRuntimeMonitoringSnapshot(legacyStateNotificationEnabled = false),
-        )
-
-        val enabledRepository = RuntimeMonitoringRepository(enabledStore)
-        val disabledRepository = RuntimeMonitoringRepository(disabledStore)
-
-        assertTrue(enabledRepository.preferences.value.stateNotificationEnabled)
-        assertTrue(enabledStore.value.stateNotificationChoiceRecorded)
-        assertFalse(disabledRepository.preferences.value.stateNotificationEnabled)
-        assertTrue(disabledStore.value.stateNotificationChoiceRecorded)
     }
 
     @Test

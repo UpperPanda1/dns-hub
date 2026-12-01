@@ -17,7 +17,6 @@ interface ActivationStore {
 class ActivationRepository(
     private val store: ActivationStore,
     private val permissionObserver: PermissionObserver,
-    migrationContext: () -> ActivationMigrationContext,
 ) {
     private val _state: MutableStateFlow<ActivationState>
     val state: StateFlow<ActivationState>
@@ -28,7 +27,6 @@ class ActivationRepository(
         val migrated = ActivationMigration().migrate(
             snapshot = snapshot,
             permission = permissionObserver.current(),
-            context = migrationContext(),
         )
         if (snapshot.migrationVersion < ActivationMigration.CURRENT_VERSION) {
             store.write(migrated.stored)

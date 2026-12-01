@@ -126,9 +126,9 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | `data/adguard/auth/` (ours) | AdGuard sign-in (Slice 2) | `AdGuardAuthApi` (password/2FA, refresh, revoke), `AdGuardAuthRepository`, `classifyPasswordGrant`, `AdGuardCredential`, `AdGuardSignInOutcome`, `AdGuardRefreshResult` |
 | `data/nextdns/api/` | NextDNS endpoints and DTOs | `NextDnsApi` (main), `NextDnsCookieAuthApi`, `NextDnsApiKeyAuthApi`, `NextDnsIpv4Api`, `NextDnsLinkIpApi`, interceptors, `NextDnsErrorParser`, `NextDnsResponseMapper`, `NextDnsApiCall` |
 | `data/nextdns/<feature>/` | one folder per NextDNS area | `auth/`, `settings/` (registry), `resources/` (lists), `analytics/`, `logs/`, `rewrites/`, `access/`, `recreation/` (parental schedule), `setup/`, `profile/`, `trackers/`, `connection/` (test.nextdns.io), `model/` (flags, favicons) |
-| `data/provider/` | DNS provider presets and selection | `DnsProviderCatalog`, `PrivateDnsHostname`, `ProviderSelectionRepository` (+ migration, snapshot codec) |
+| `data/provider/` | DNS provider presets and selection | `DnsProviderCatalog`, `PrivateDnsHostname`, `ProviderSelectionRepository` (+ `ProviderSelectionMigration`: decoder with a format version; ADNS's old ids are no longer translated, 2026-12-01) |
 | `data/dns/` | Private DNS control | `PrivateDnsController` (write + verify), `DnsConfigurationRepository`, `DnsDisableBehaviorRepository` |
-| `data/activation/` | onboarding / permission state | `ActivationModels` (`ActivationMode`, `ActivationState`), repository, migration |
+| `data/activation/` | onboarding / permission state | `ActivationModels` (`ActivationMode`, `ActivationState`), repository, `ActivationMigration` (format version only: no version = fresh install, 2026-12-01) |
 | `data/wifi/` | Wi-Fi rules | `WifiRuleEngine` (pure decisions), `WifiRuleCoordinator`, store, observer |
 | `data/runtime/` | notification + foreground service plan | `RuntimeMonitoringRepository`, `RuntimeServicePlan`, notification factory |
 | `data/appearance/`, `data/localization/` | theme and language prefs | `DarkModePreference` (system/light/dark/OLED), `ColorSchemePreference` (incl. dynamic), `LocaleCatalog` |

@@ -7,60 +7,6 @@ class ProviderSelectionMigrationTest {
     private val migration = ProviderSelectionMigration(DnsProviderCatalog.default)
 
     @Test
-    fun `legacy preset ids map to typed standard selections`() {
-        assertEquals(
-            DnsProviderSelection.Standard(
-                ProviderId("adguard"),
-                ResolverPresetId("default"),
-            ),
-            migration.migrate(
-                LegacyProviderSnapshot(selectedProviderId = "adguard_default")
-            ).selection,
-        )
-        assertEquals(
-            DnsProviderSelection.Standard(
-                ProviderId("adguard"),
-                ResolverPresetId("default"),
-            ),
-            migration.migrate(
-                LegacyProviderSnapshot(customHostname = "dns.adguard-dns.com")
-            ).selection,
-        )
-        assertEquals(
-            DnsProviderSelection.Standard(
-                ProviderId("google"),
-                ResolverPresetId("default"),
-            ),
-            migration.migrate(
-                LegacyProviderSnapshot(selectedProviderId = "google")
-            ).selection,
-        )
-    }
-
-    @Test
-    fun `legacy cloudflare hostname is preserved as custom`() {
-        assertEquals(
-            DnsProviderSelection.Custom("cloudflare-dns.com"),
-            migration.migrate(
-                LegacyProviderSnapshot(selectedProviderId = "cloudflare")
-            ).selection,
-        )
-    }
-
-    @Test
-    fun `unknown provider preserves a valid stored hostname as custom`() {
-        assertEquals(
-            DnsProviderSelection.Custom("dns.xn--nqv7f"),
-            migration.migrate(
-                LegacyProviderSnapshot(
-                    selectedProviderId = "retired-provider",
-                    customHostname = "DNS.机构.",
-                )
-            ).selection,
-        )
-    }
-
-    @Test
     fun `nextdns selection and profile hostname remain independent`() {
         val result = migration.migrate(
             LegacyProviderSnapshot(
@@ -77,7 +23,7 @@ class ProviderSelectionMigrationTest {
     }
 
     @Test
-    fun `missing or invalid legacy state uses the catalog default`() {
+    fun `missing or invalid stored state uses the catalog default`() {
         val expected = DnsProviderSelection.Standard(
             ProviderId("adguard"),
             ResolverPresetId("default"),
@@ -96,7 +42,7 @@ class ProviderSelectionMigrationTest {
     }
 
     @Test
-    fun `current typed selection is read without legacy reinterpretation`() {
+    fun `current typed selection is read as stored`() {
         val result = migration.migrate(
             LegacyProviderSnapshot(
                 migrationVersion = ProviderSelectionMigration.CURRENT_VERSION,

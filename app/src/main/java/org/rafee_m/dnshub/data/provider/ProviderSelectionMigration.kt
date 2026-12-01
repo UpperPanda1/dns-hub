@@ -18,12 +18,13 @@ data class ProviderSelectionMigrationResult(
 class ProviderSelectionMigration(
     private val catalog: DnsProviderCatalog,
 ) {
+    /**
+     * Decodes and validates the stored selection; anything missing or invalid falls back to the catalog default.
+     * ADNS's old provider ids ("adguard_default", "cloudflare" as a hostname, …) are no longer translated (removed
+     * 2026-12-01: DNS Hub is installed fresh, never over ADNS). The class keeps its historical name.
+     */
     fun migrate(snapshot: LegacyProviderSnapshot): ProviderSelectionMigrationResult {
-        val selection = if (snapshot.migrationVersion >= CURRENT_VERSION) {
-            readTypedSelection(snapshot)
-        } else {
-            readLegacySelection(snapshot)
-        } ?: defaultSelection()
+        val selection = readTypedSelection(snapshot) ?: defaultSelection()
 
         return ProviderSelectionMigrationResult(
             selection = selection,
@@ -56,48 +57,6 @@ class ProviderSelectionMigration(
             ?.let { DnsProviderSelection.Standard(providerId, presetId) }
     }
 
-    private fun readLegacySelection(snapshot: LegacyProviderSnapshot): DnsProviderSelection? =
-        when (snapshot.selectedProviderId) {
-            "adguard_default", "adguard" -> standardSelection("adguard", "default")
-            "google" -> standardSelection("google", "default")
-            "cloudflare" -> DnsProviderSelection.Custom(
-                PrivateDnsHostname.parse(snapshot.customHostname)?.ascii
-                    ?: LEGACY_CLOUDFLARE_HOSTNAME
-            )
-
-            "nextdns" -> DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS)
-            CUSTOM_PROVIDER_ID -> customSelection(snapshot.customHostname)
-            null -> knownSelectionOrCustom(snapshot.customHostname)
-            else -> customSelection(snapshot.customHostname)
-        }
-
-    private fun knownSelectionOrCustom(hostname: String?): DnsProviderSelection? {
-        val normalized = PrivateDnsHostname.parse(hostname)?.ascii ?: return null
-        catalog.standardProviders.forEach { provider ->
-            provider.presets.firstOrNull {
-                PrivateDnsHostname.parse(it.hostname)?.ascii
-                    ?.equals(normalized, ignoreCase = true) == true
-            }?.let { preset ->
-                return DnsProviderSelection.Standard(provider.id, preset.id)
-            }
-        }
-        return DnsProviderSelection.Custom(normalized)
-    }
-
-    private fun customSelection(hostname: String?): DnsProviderSelection.Custom? =
-        PrivateDnsHostname.parse(hostname)?.let { DnsProviderSelection.Custom(it.ascii) }
-
-    private fun standardSelection(
-        providerId: String,
-        presetId: String,
-    ): DnsProviderSelection.Standard? {
-        val provider = catalog.standardProvider(ProviderId(providerId)) ?: return null
-        val typedPresetId = ResolverPresetId(presetId)
-        return provider.presets
-            .firstOrNull { it.id == typedPresetId }
-            ?.let { DnsProviderSelection.Standard(provider.id, typedPresetId) }
-    }
-
     private fun defaultSelection(): DnsProviderSelection.Standard {
         val provider = catalog.standardProviders.first()
         return DnsProviderSelection.Standard(provider.id, provider.defaultPresetId)
@@ -106,6 +65,5 @@ class ProviderSelectionMigration(
     companion object {
         const val CURRENT_VERSION = 1
         const val CUSTOM_PROVIDER_ID = "custom"
-        const val LEGACY_CLOUDFLARE_HOSTNAME = "cloudflare-dns.com"
     }
 }

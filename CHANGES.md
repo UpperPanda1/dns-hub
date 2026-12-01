@@ -19,6 +19,40 @@ Template:
 
 ---
 
+## 2026-12-01 — Stop translating ADNS's stored data (fresh installs only)
+
+**What.** Removed the code that read settings in **ADNS's older formats**; a store without a format version now
+simply means a fresh install and gets the defaults. Kept: each store's format version (`…migration_version`), so a
+future format change of ours can migrate from it, and the typed decoders and validation.
+- **Activation** (`ActivationMigration`): no more guessing an old install's state from the permission, the NextDNS
+  sign-in and `enhanced_url`. `ActivationMigrationContext` is gone, and with it the activation store's start-up call
+  into the account store (a Keystore decryption on first read).
+- **Provider selection** (`ProviderSelectionMigration`): ADNS's old provider ids (`adguard_default`, `cloudflare` as
+  a hostname, …) are no longer translated; the typed reader (with the catalog default) is the only path.
+- **Monitoring** (`RuntimeMonitoringMigration`, its store): ADNS's `state_notifications_enabled` key is no longer read
+  or deleted. **Wi-Fi rules store**: no longer deletes ADNS's `wifi_rules.disable_behavior` key.
+- Tests: 7 legacy tests removed, 1 added (`a fresh install starts onboarding even when the permission is already
+  granted`), 2 renamed, 1 rewritten (`a fresh install persists the default selection once`). Docs: PROJECT.md §3.
+**Why.** Owner, 2026-12-01: "We are a new app. No need to adapt data from an older ADNS install." Evaluation (this
+session): each path only translated data ADNS wrote; on a fresh install it found nothing (or, in one case, skipped
+onboarding when the permission had been granted with `adb` before the first start). `LegacyNetworkCallback` (Wi-Fi)
+stays: it is Android-version compatibility, not data. The class names keep "Migration" (renaming in the same commit
+would mix a rename with a behaviour change, CLAUDE.md §5).
+**Verified.** gate passed (415 tests per flavor, −6; lint clean). Mutation check: making a fresh install with the
+permission granted count as "onboarding done" again failed `a fresh install starts onboarding even when the
+permission is already granted`. No remaining code writes the old keys (`grep`). **Not verified:** on a phone
+(first start, onboarding, provider choice, notification and Wi-Fi settings).
+**Size.** foss release APK 4,167,588 → 4,167,588 bytes (±0; clean builds; checked that the build is new: the removed keys, e.g. `adguard_default`, are gone from `classes.dex`).
+
+**What to test on your phone** (fresh install)
+1. First start shows onboarding; finish it with Shizuku or ADB: the Home tab appears.
+2. Grant the permission with `adb` **before** the first start, then open the app: onboarding still shows and finds
+   the permission already granted.
+3. Change Provider: the default (AdGuard DNS public) is selected; choose another, restart the app: it is kept.
+4. Settings → Notifications and Wi-Fi rules: both off at first; turn one on, restart: it is kept.
+
+---
+
 ## 2026-12-01 — Remove the migration of ADNS's single NextDNS sign-in
 
 **What.** Removed the one-time move of the old single sign-in into the account store: `AccountRepository.migrateLegacy`

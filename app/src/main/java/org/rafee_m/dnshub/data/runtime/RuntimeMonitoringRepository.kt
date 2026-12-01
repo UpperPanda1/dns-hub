@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class StoredRuntimeMonitoringSnapshot(
     val migrationVersion: Int = 0,
-    val legacyStateNotificationEnabled: Boolean? = null,
     val stateNotificationEnabled: Boolean = false,
     val stateNotificationChoiceRecorded: Boolean = false,
     val wifiRulesEnabled: Boolean = false,
@@ -23,31 +22,23 @@ data class RuntimeMonitoringMigrationResult(
     val preferences: RuntimeMonitoringPreferences,
 )
 
+/**
+ * Reads the stored monitoring choices. A snapshot without a version is a **fresh install**: every feature off and no
+ * notification choice recorded yet. ADNS's old notification key is no longer read (removed 2026-12-01: DNS Hub is
+ * installed fresh). The version stays for future format changes of ours.
+ */
 class RuntimeMonitoringMigration {
     fun migrate(snapshot: StoredRuntimeMonitoringSnapshot): RuntimeMonitoringMigrationResult {
-        val alreadyMigrated = snapshot.migrationVersion >= CURRENT_VERSION
-        val stateEnabled = if (alreadyMigrated) {
-            snapshot.stateNotificationEnabled
+        val stored = if (snapshot.migrationVersion >= CURRENT_VERSION) {
+            snapshot
         } else {
-            snapshot.legacyStateNotificationEnabled ?: false
+            StoredRuntimeMonitoringSnapshot(migrationVersion = CURRENT_VERSION)
         }
-        val choiceRecorded = if (alreadyMigrated) {
-            snapshot.stateNotificationChoiceRecorded
-        } else {
-            snapshot.legacyStateNotificationEnabled != null
-        }
-        val wifiRulesEnabled = if (alreadyMigrated) snapshot.wifiRulesEnabled else false
-        val stored = snapshot.copy(
-            migrationVersion = CURRENT_VERSION,
-            stateNotificationEnabled = stateEnabled,
-            stateNotificationChoiceRecorded = choiceRecorded,
-            wifiRulesEnabled = wifiRulesEnabled,
-        )
         return RuntimeMonitoringMigrationResult(
             stored = stored,
             preferences = RuntimeMonitoringPreferences(
-                stateNotificationEnabled = stateEnabled,
-                wifiRulesEnabled = wifiRulesEnabled,
+                stateNotificationEnabled = stored.stateNotificationEnabled,
+                wifiRulesEnabled = stored.wifiRulesEnabled,
             ),
         )
     }

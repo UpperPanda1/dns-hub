@@ -33,7 +33,6 @@ class SharedPreferencesWifiRulesStore(
         } ?: true
         preferences.edit(commit = durableOwnershipChange) {
             putStringSet(KEY_SSIDS, snapshot.configuration.ssids.mapTo(mutableSetOf()) { it.value })
-            remove(LEGACY_KEY_DISABLE_BEHAVIOR)
             if (snapshot.relinquishedSsid == null) {
                 remove(KEY_RELINQUISHED_SSID)
             } else {
@@ -114,7 +113,6 @@ class SharedPreferencesWifiRulesStore(
 
     companion object {
         private const val KEY_SSIDS = "wifi_rules.ssids"
-        private const val LEGACY_KEY_DISABLE_BEHAVIOR = "wifi_rules.disable_behavior"
         private const val KEY_MATCHED_SSID = "wifi_rules.suspension.ssid"
         private const val KEY_RELINQUISHED_SSID = "wifi_rules.relinquished_ssid"
         private const val RESTORE_PREFIX = "wifi_rules.suspension.restore"

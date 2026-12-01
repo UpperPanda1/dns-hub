@@ -6,22 +6,19 @@ import org.junit.Test
 
 class ProviderSelectionRepositoryTest {
     @Test
-    fun `repository migrates legacy state once and persists typed selection`() {
-        val store = FakeProviderSelectionStore(
-            LegacyProviderSnapshot(selectedProviderId = "cloudflare")
-        )
+    fun `a fresh install persists the default selection once`() {
+        val store = FakeProviderSelectionStore(LegacyProviderSnapshot())
 
         val first = ProviderSelectionRepository(store, DnsProviderCatalog.default)
         val second = ProviderSelectionRepository(store, DnsProviderCatalog.default)
 
         assertEquals(
-            DnsProviderSelection.Custom("cloudflare-dns.com"),
+            DnsProviderSelection.Standard(ProviderId("adguard"), ResolverPresetId("default")),
             first.selection.value,
         )
         assertEquals(first.selection.value, second.selection.value)
         assertEquals(ProviderSelectionMigration.CURRENT_VERSION, store.snapshot.migrationVersion)
-        assertEquals("custom", store.snapshot.selectedProviderId)
-        assertEquals("cloudflare-dns.com", store.snapshot.customHostname)
+        assertEquals("adguard", store.snapshot.selectedProviderId)
         assertEquals(1, store.writeCount)
     }
 
