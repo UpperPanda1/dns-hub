@@ -29,21 +29,3 @@ interface SecretCipher {
     @Throws(GeneralSecurityException::class)
     fun decrypt(cipher: ByteArray, associatedData: ByteArray): ByteArray
 }
-
-/** Where today's single NextDNS sign-in lives (ADNS's `TokenManager`), read once to migrate it. */
-interface LegacyCredentialSource {
-    /** The legacy sign-in, or `null` if there is none or it can't be decrypted. */
-    fun read(): LegacyNextDnsCredential?
-
-    /** Deletes the legacy key and e-mail; called only after the migrated account was written. */
-    fun clear()
-}
-
-/** @param profileId the profile in the saved Private DNS hostname, which ADNS treated as "the" profile. */
-data class LegacyNextDnsCredential(
-    val apiKey: String,
-    val email: String?,
-    val profileId: String?,
-) {
-    override fun toString(): String = "LegacyNextDnsCredential(****, profileId=$profileId)"
-}

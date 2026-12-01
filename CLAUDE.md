@@ -331,7 +331,7 @@ it, in its own commit.
   Compare host names exactly, never with `contains`/`endsWith`.
 - **Passwords** are used once to get a key or token, then dropped: never in prefs, logs, saved state or error text.
   NextDNS: cookie → API key. AdGuard: OAuth password grant → access + refresh token.
-- **Storage:** keys/tokens via Tink AEAD with an Android-Keystore master key (`TokenManager` pattern), one entry per
+- **Storage:** keys/tokens via Tink AEAD with an Android-Keystore master key (`KeystoreAead`, `AccountRepository`), one entry per
   account; deleting an account deletes its entry and cached data.
 - **Logs:** never keys, tokens, cookies, e-mail addresses, update tokens, or response bodies.
 - **Expiry:** a 401, or a 403 whose `errors[].code` is `authRequired`, expires **that account** once, and only if the
@@ -358,7 +358,7 @@ it, in its own commit.
 - **Device transfer:** for apps targeting Android 12+, "on devices from some device manufacturers"
   `allowBackup="false"` stops cloud backup but not device-to-device transfer [live 2026-11-28,
   https://developer.android.com/identity/data/autobackup]. Every secret file is in `CredentialFiles.ALL`
-  (`data/TokenManager.kt`) and excluded in `data_extraction_rules.xml` (`<cloud-backup>` + `<device-transfer>`) and
+  (`data/CredentialFiles.kt`) and excluded in `data_extraction_rules.xml` (`<cloud-backup>` + `<device-transfer>`) and
   `backup_rules.xml` (Android ≤ 11); `BackupRulesContractTest` checks all three.
 - **`PrivilegedService`** grants only `WRITE_SECURE_SETTINGS` and only to our own package: keep that check.
 

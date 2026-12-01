@@ -100,8 +100,8 @@ email + password (+ 2FA code)                 or      API key pasted by the user
   POST /account/apiKeys (Cookie) → {key}
      └──────────────┬─────────────────────────────────────┘
           GET /profiles (X-Api-Key)  — proves the key works, lists profiles
-          TokenManager.saveApiKey (Tink AES-256-GCM, Keystore master key) + saveEmail
-          NextDnsSessionManager.authenticated()  →  state Active
+          AccountRepository.signIn (Tink AES-256-GCM, Keystore master key: key + e-mail in the account entry)
+          → the new account becomes active (ADNS: TokenManager + NextDnsSessionManager)
 ```
 
 The password is never stored; `pendingKey` keeps a fresh key in memory only, so a failed verification can be retried
@@ -119,7 +119,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 |---|---|---|
 | (root) | Application, 3 activities, Shizuku user service | `AdnsApplication`, `MainActivity` (467), `OnboardingActivity`, `ProviderLoginActivity`, `PrivilegedService` (AIDL `IPrivilegedService`) |
 | (root, ours) | the app's own web addresses | `AppLinks` (repository; translation project = `null` for now) |
-| `data/` | cross-cutting repositories | `TokenManager` (encrypted key + e-mail), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
+| `data/` | cross-cutting repositories | `CredentialFiles` (secret files excluded from backup), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
 | `data/account/` (ours) | several accounts: list, active account, encrypted per-account secrets | `AccountRepository` (list + active id + NextDNS session as `StateFlow`s; save/activate/sign out/expire), `AccountEntryCodec` (entry JSON), `admitSignIn` (duplicate + limit rule), `AccountCredential`/`StoredAccount`, `AccountStorage` (`KeyValueStorage`, `SecretCipher`, `LegacyCredentialSource`), `AndroidAccountAdapters` (`AccountRepositories.getInstance`, prefs, `KeystoreAead`, `TinkSecretCipher`, legacy reader) |
 | `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); `nextDnsAccountClient` (`NextDnsClients.kt`: account tag → expiry check → key, the one way NextDNS clients are built); AdGuard: `adGuardAccountClient` / `adGuardAuthClient` (`AdGuardClients.kt`: account tag → `AdGuardHeadersInterceptor` (User-Agent `DNSHub/<version> (Android)`, `Accept-Language`) → credential network interceptor → token authenticator, the one way AdGuard clients are built), `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`), `AdGuardRequestTagInterceptor`; wired 2026-12-01: `ApiClient.adGuardApiFor(id)`, `ApiClient.adGuardAuthRepository` (one lock set, one credential source for the app); `SingleSlotCache` keeps the per-account API object of the **last account asked for** (`adGuardApiFor`, `nextDnsApiFor`); all Retrofit objects share one Gson converter |
 | `data/adguard/api/` (ours) | official AdGuard API (Slice 1) | `AdGuardApi` (34 operations: account, servers, settings, devices, reference lists, stats, query log), DTO files `AdGuard*Dtos.kt`, `adGuardApiCall` + `toAdGuardResult`, `AdGuardErrorParser` |
@@ -180,7 +180,8 @@ notes; pushing a change to it on `master` releases).
 
 ### 5.2 NextDNS session and profiles [src]
 
-- Keys and e-mails live in the account store (§5.3); `TokenManager` is only read once to migrate ADNS's single key.
+- Keys and e-mails live in the account store (§5.3). ADNS's single-key `TokenManager` and its one-time migration were
+  removed 2026-12-01 (DNS Hub is a new app: fresh installs only).
 - `NextDnsSessionManager.state` = `AccountRepository.nextDnsSession` (the **active** account): `SignedOut` / `Active`
   / `Expired`. A refused key expires only its own account, and only if it is still that account's key.
 - Two "current profiles": the profile the active account **manages** (`currentProfileId()`, remembered per account;
@@ -219,7 +220,7 @@ Up to **20** accounts (`MAX_ACCOUNTS`). In ADNS three things assumed one account
 |---|---|---|
 | Account model | implicit | **built 2026-11-28:** `Account(id, service, email, profileId, profileName, signedIn)` (`domain/account/`, no secret, `toString()` hides the e-mail); the list and the active id live in `AccountRepository`. No separate label: the row shows the e-mail, or "API Key Account" |
 | Sign-in | auth repository writes the global store before the profile step | **built 2026-11-28:** the auth repository stores the key as an account (matching e-mail or key → that account) and returns its `AccountId`; `ProviderLoginPurpose` decides activation and whether Private DNS is written |
-| Secrets | `TokenManager` one key | **built 2026-11-28:** `AccountRepository` (`data/account/`), prefs file `accounts`: `order`, `active`, one `entry.<id>` = Base64(Tink AEAD(JSON), associated data = id) holding e-mail, profile, AdGuard account id and credential (NextDNS key, AdGuard key or OAuth pair). One shared Keystore AEAD (`KeystoreAead`). Today's key + e-mail + Private DNS profile migrate once to account #1 |
+| Secrets | `TokenManager` one key | **built 2026-11-28:** `AccountRepository` (`data/account/`), prefs file `accounts`: `order`, `active`, one `entry.<id>` = Base64(Tink AEAD(JSON), associated data = id) holding e-mail, profile, AdGuard account id and credential (NextDNS key, AdGuard key or OAuth pair). One shared Keystore AEAD (`KeystoreAead`). No migration from ADNS's single key (removed 2026-12-01: fresh installs only) |
 | Session | singleton; a late 401 can delete a new key | **built 2026-11-28:** `NextDnsSessionManager.state` = the active account's session from the store; `unauthorized(account, keySent)` expires that account only if `keySent` is still its key; the "sign in again" dialog only for the active account |
 | HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |
 | Capabilities | tabs depend on Private DNS = NextDNS | **partly built 2026-11-28:** Stats/Logs need the NextDNS provider **and** a profile remembered for the active account. Dashboards without NextDNS as provider: AdGuard plan Slice 5 |

@@ -213,48 +213,6 @@ class AccountRepositoryTest {
     }
 
     @Test
-    fun `the legacy key becomes the active account and the legacy store is cleared`() {
-        val legacy = FakeLegacy(LegacyNextDnsCredential("legacy-key", "alice@example.com", profileId = "abc123"))
-
-        val repository = repository(legacy = legacy)
-
-        val account = repository.active.value
-        assertEquals("alice@example.com", account?.email)
-        assertEquals("abc123", account?.profileId)
-        assertEquals("legacy-key", account?.let { repository.nextDnsKey(it.id) })
-        assertEquals(1, legacy.cleared)
-    }
-
-    @Test
-    fun `the legacy key is migrated only once even if the legacy store was not cleared`() {
-        val storage = FakeStorage()
-        val credential = LegacyNextDnsCredential("legacy-key", "alice@example.com", profileId = null)
-        repository(storage, legacy = FakeLegacy(credential))
-
-        val again = repository(storage, legacy = FakeLegacy(credential))
-
-        assertEquals(1, again.accounts.value.size)
-    }
-
-    @Test
-    fun `a legacy e-mail without an at sign is treated as no e-mail`() {
-        val legacy = FakeLegacy(LegacyNextDnsCredential("legacy-key", "API Key Account", profileId = null))
-
-        val repository = repository(legacy = legacy)
-
-        assertNull(repository.active.value?.email)
-    }
-
-    @Test
-    fun `the legacy store is kept when the migrated account can't be written`() {
-        val legacy = FakeLegacy(LegacyNextDnsCredential("legacy-key", "alice@example.com", profileId = null))
-
-        repository(FakeStorage().apply { failWrites = true }, legacy = legacy)
-
-        assertEquals(0, legacy.cleared)
-    }
-
-    @Test
     fun `the admission check before sign-in sees the stored accounts`() = runTest {
         val repository = repository()
         repeat(20) { repository.signIn("user$it@example.com", "key-$it", activate = false) }

@@ -50,7 +50,6 @@ sealed interface SaveSignInResult {
 class AccountRepository internal constructor(
     private val storage: KeyValueStorage,
     private val cipher: SecretCipher,
-    private val legacy: LegacyCredentialSource? = null,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -86,7 +85,7 @@ class AccountRepository internal constructor(
 
     init {
         // Runs where the repository is first created (app start). The decryption is small: at most 20 entries.
-        snapshot = migrateLegacy(load())
+        snapshot = load()
         publish(snapshot)
     }
 
@@ -241,31 +240,6 @@ class AccountRepository internal constructor(
         }
     }
 
-    /**
-     * One-time move of ADNS's single sign-in into the list. The "migrated" flag is written in the **same** commit as
-     * the new account, so a process killed before the legacy store is cleared can't migrate it twice. The legacy
-     * store is cleared only after that commit succeeded.
-     */
-    private fun migrateLegacy(loaded: Snapshot): Snapshot {
-        val source = legacy ?: return loaded
-        if (storage.read(KEY_MIGRATED) == "true") return loaded
-        val old = source.read() ?: return loaded
-        val account = StoredAccount(
-            id = AccountId(newId()),
-            service = DnsService.NEXTDNS,
-            // ADNS saved the translated label "API Key Account" as the e-mail of API-key sign-ins.
-            email = old.email?.trim()?.takeIf { '@' in it },
-            profileId = old.profileId,
-            profileName = null,
-            adGuardAccountId = null,
-            credential = AccountCredential.NextDnsApiKey(old.apiKey),
-        )
-        val migrated = Snapshot(loaded.accounts + account, loaded.activeId ?: account.id)
-        if (!write(migrated, changed = listOf(account), extra = mapOf(KEY_MIGRATED to "true"))) return loaded
-        source.clear()
-        return migrated
-    }
-
     /** Writes [next] and, only if that worked, makes it the current state. Call with [lock] held. */
     private fun commit(
         next: Snapshot,
@@ -282,7 +256,6 @@ class AccountRepository internal constructor(
         next: Snapshot,
         changed: List<StoredAccount> = emptyList(),
         removed: List<AccountId> = emptyList(),
-        extra: Map<String, String> = emptyMap(),
     ): Boolean {
         val changes = mutableMapOf<String, String?>()
         try {
@@ -293,7 +266,6 @@ class AccountRepository internal constructor(
         removed.forEach { id -> changes[entryKey(id)] = null }
         changes[KEY_ORDER] = next.accounts.joinToString(",") { it.id.value }.ifEmpty { null }
         changes[KEY_ACTIVE] = next.activeId?.value
-        changes.putAll(extra)
         return storage.write(changes)
     }
 
@@ -314,7 +286,6 @@ class AccountRepository internal constructor(
         internal const val ACCOUNTS_FILE = "accounts"
         private const val KEY_ORDER = "order"
         private const val KEY_ACTIVE = "active"
-        private const val KEY_MIGRATED = "migrated_legacy"
 
         private fun entryKey(id: AccountId) = "entry.${id.value}"
         private fun AccountId.associatedData(): ByteArray = value.toByteArray(Charsets.UTF_8)

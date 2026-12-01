@@ -11,12 +11,11 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
-import org.rafee_m.dnshub.data.TokenManager
-import org.rafee_m.dnshub.data.nextdns.profile.nextDnsProfileIdFromHostname
+import org.rafee_m.dnshub.data.CredentialFiles
 
 /**
- * The Android side of the account store (CLAUDE.md §8 "Android at the edges"): SharedPreferences, Tink with the
- * Android Keystore, and ADNS's old single-account store. The logic lives in [AccountRepository], which only sees the
+ * The Android side of the account store (CLAUDE.md §8 "Android at the edges"): SharedPreferences and Tink with the
+ * Android Keystore. The logic lives in [AccountRepository], which only sees the
  * interfaces, so it is tested on the JVM.
  */
 object AccountRepositories {
@@ -31,10 +30,6 @@ object AccountRepositories {
                     appContext.getSharedPreferences(AccountRepository.ACCOUNTS_FILE, Context.MODE_PRIVATE),
                 ),
                 cipher = TinkSecretCipher { KeystoreAead.get(appContext) },
-                legacy = AndroidLegacyCredentialSource(
-                    tokenManager = TokenManager.getInstance(appContext),
-                    settings = appContext.getSharedPreferences("adns_settings", Context.MODE_PRIVATE),
-                ),
             ).also { instance = it }
         }
     }
@@ -61,8 +56,8 @@ internal class SharedPreferencesKeyValueStorage(private val preferences: SharedP
 
 /**
  * The one Tink AEAD of the app, wrapped by a key in the Android Keystore (hardware-backed where the phone has it;
- * that key never leaves the device). Shared by [TokenManager] and the account store: two separate builders could
- * each create a keyset on first use, and data encrypted with the one that lost the race would be unreadable.
+ * that key never leaves the device). One instance for the whole process: two separate builders could each create a
+ * keyset on first use, and data encrypted with the one that lost the race would be unreadable.
  * https://developers.google.com/tink/android-key-management
  */
 internal object KeystoreAead {
@@ -77,7 +72,7 @@ internal object KeystoreAead {
     private fun build(context: Context): Aead {
         AeadConfig.register()
         return AndroidKeysetManager.Builder()
-            .withSharedPref(context, "tink_keyset", TokenManager.TINK_PREFS_FILE)
+            .withSharedPref(context, "tink_keyset", CredentialFiles.TINK_KEYSET_FILE)
             .withKeyTemplate(AesGcmKeyManager.aes256GcmTemplate())
             .withMasterKeyUri("android-keystore://secure_string_master_key")
             .build()
@@ -105,25 +100,5 @@ internal class TinkSecretCipher(private val aead: () -> Aead) : SecretCipher {
         throw GeneralSecurityException(error)
     } catch (error: ProviderException) {
         throw GeneralSecurityException(error)
-    }
-}
-
-/** ADNS's single sign-in ([TokenManager]) plus the profile in the saved Private DNS hostname. */
-internal class AndroidLegacyCredentialSource(
-    private val tokenManager: TokenManager,
-    private val settings: SharedPreferences,
-) : LegacyCredentialSource {
-    override fun read(): LegacyNextDnsCredential? {
-        val key = tokenManager.getApiKey() ?: return null
-        return LegacyNextDnsCredential(
-            apiKey = key,
-            email = tokenManager.getEmail(),
-            profileId = nextDnsProfileIdFromHostname(settings.getString("enhanced_url", null)),
-        )
-    }
-
-    override fun clear() {
-        tokenManager.destroyApiKey()
-        tokenManager.destroyEmail()
     }
 }

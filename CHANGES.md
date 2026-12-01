@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-01 — Remove the migration of ADNS's single NextDNS sign-in
+
+**What.** Removed the one-time move of the old single sign-in into the account store: `AccountRepository.migrateLegacy`
+(and its "migrated" flag), `LegacyCredentialSource`/`LegacyNextDnsCredential`, `AndroidLegacyCredentialSource`, and
+ADNS's `TokenManager` (nothing else used it). The list of secret files moved to the new `data/CredentialFiles.kt`
+(Tink's keyset file + the account store); the backup rules no longer list the old `secure_prefs.xml`. Tests: the four
+migration tests and their fake were removed. Docs: CLAUDE.md §11, PROJECT.md §3, §5.
+**Why.** Owner, 2026-12-01: DNS Hub is a new app and is installed fresh; no data is carried over from ADNS (another
+app id) or from earlier test builds. On a fresh install the migration found nothing and did nothing, but it ran on
+every start, kept a second credential store in the code, and needed a phone test of its own (plan §0.7 C9).
+**Verified.** gate passed (421 tests per flavor, −4: the removed migration tests; lint clean). Mutation check:
+deleting the Tink keyset's line from `backup_rules.xml` failed `BackupRulesContractTest` ("full-backup-content must
+exclude tink_prefs_internal.xml"), so the moved list still guards the backup rules. **Not verified:** on a phone
+(sign-in, account switch and sign-out on a fresh install).
+**Size.** foss release APK 4,167,644 → 4,167,588 bytes (−56; clean builds).
+
+**What to test on your phone** (fresh install: uninstall any earlier DNS Hub build first)
+1. Sign in to NextDNS: the account appears in Settings → Change Account and the dashboards load.
+2. Close the app from Recents and open it again: still signed in.
+
+---
+
 ## 2026-12-01 — Only our own shortcut can toggle Private DNS (C10)
 
 **What.** The launcher shortcut "Enable/Disable blocker" now opens the new **non-exported**, invisible

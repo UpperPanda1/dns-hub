@@ -43,17 +43,6 @@ internal class FakeCipher : SecretCipher {
     }
 }
 
-internal class FakeLegacy(var stored: LegacyNextDnsCredential?) : LegacyCredentialSource {
-    var cleared = 0
-
-    override fun read(): LegacyNextDnsCredential? = stored
-
-    override fun clear() {
-        stored = null
-        cleared++
-    }
-}
-
 /** Sequential ids (`id-1`, `id-2`, …) so assertions can name them. */
 internal fun sequentialIds(): () -> String {
     var next = 0
@@ -79,13 +68,11 @@ internal fun storedNextDns(
 internal fun repository(
     storage: FakeStorage = FakeStorage(),
     cipher: FakeCipher = FakeCipher(),
-    legacy: LegacyCredentialSource? = null,
     newId: () -> String = sequentialIds(),
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) = AccountRepository(
     storage = storage,
     cipher = cipher,
-    legacy = legacy,
     newId = newId,
     ioDispatcher = ioDispatcher,
 )
