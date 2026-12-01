@@ -444,10 +444,11 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D9 | App lock on API 27–28 | open (decide when the lock is built) |
 | D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
 | D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
-| D12 | Signature UI touches (context chip, account sheet, Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); chip and sheet conflict with several-accounts A2 ("no chip switcher"): AdGuard plan §0.7 C4 proposes A2 wins — owner to confirm |
+| D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components |
 | D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
+| D17 | AdGuard logins with several reachable accounts (`X-Account-Id`, team accounts) | **one DNS Hub account per AdGuard login**, using the login's own account; team accounts later (owner, 2026-12-01, AdGuard plan §0.7 C3) |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 
 ## 15. TODO

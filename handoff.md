@@ -42,9 +42,9 @@ Plans: **`2026-11-26-adguard-dns-integration.md` §0.7** (critical review 2026-1
    account's service; `ActivationMode.DashboardOnly`; provider id `adguard_account`; `PrivateDnsLink`;
    `adGuardPrivateDnsHostname`; Change Account for both services. Logic first (test table), then the small UI
    changes. Brainstorm briefly first (it changes what screens show). Then Slice 7 (AdGuard sign-in).
-3. **Owner decisions needed** (§0.7): **C3** one DNS Hub account per AdGuard login, team accounts (`X-Account-Id`)
-   later — yes/no; **C4** no context chip/account sheet for AdGuard either (A2 wins over that part of D12) — yes/no;
-   **C10** take roadmap Task 2.1 (exported toggle, security) off hold. Still open: D5, D6 + D15 licence, D9;
+3. **Owner decisions** (§0.7): decided 2026-12-01: **C3** yes, one DNS Hub account per AdGuard login (D17); **C4**
+   no chip, native UI elements (D12 updated). Open: **C10** take roadmap Task 2.1 (exported toggle, security) off
+   hold (explained to the owner 2026-12-01). Still open: D5, D6 + D15 licence, D9;
    Phase 2 questions on 2.3 (self-recovering `TokenManager`) and 2.4 (per-version dismissal).
 4. **Owner phone check** (§0.7 C9) of the several-accounts build, **over an existing install** (migration): CHANGES
    2026-11-28 "What to test" lists. Session work on 3e and 5 can go on meanwhile; AdGuard screens should wait for it.
@@ -104,5 +104,5 @@ Acceptance: deriveAppCapabilities takes the active account's service (test table
   exist; Add account asks "NextDNS or AdGuard DNS" (AdGuard sign-in itself is Slice 7); previews light/dark;
   NextDNS behaviour unchanged; gate green after each commit.
 Out of scope: AdGuard sign-in screens, AdGuard dashboards, new libraries or hosts.
-Notes: owner answers on C3/C4/C10: <...>. Commit and push when done.
+Notes: C3 = one account per AdGuard login (D17); C4 = no chip, native UI (D12); C10: <...>. Commit and push when done.
 ```
