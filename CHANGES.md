@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-01 — Docs: AdGuard screens design (draft) and today's live API checks
+
+**What.** New `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`: every AdGuard web-dashboard page mapped
+to a DNS Hub screen (fields, actions, data source, states, what API-key sign-ins can't do), the UI checklist taken
+from the existing settings screens, the build order and five owner questions. `docs/API.md` §3.1/§3.9 and the AdGuard
+plan (C8, R15, §0.7) gained the facts checked today. No code.
+**Why.** Owner, 2026-12-01: plan every AdGuard screen before building, with the live API and dashboard.
+**Verified.** Read-only checks with the owner's account [live 2026-12-01]: spec still v1.17.4; the private API
+refuses API keys (401) and accepts the password-login token; `user.email` is null with an API key
+(`accounts[].owner_email` has it); `v2/dns_servers` returns empty `device_ids`; no private-API drift
+(`tools/adguard-api`, 128 operations). **Not verified:** the dashboard's current layout: a headless sign-in sends no
+password request (likely bot protection), so the 2026-11-28 crawl stays the UI reference (design §2 F-F).
+**Size.** unchanged (docs only).
+
+---
+
 ## 2026-12-01 — Stop translating ADNS's stored data (fresh installs only)
 
 **What.** Removed the code that read settings in **ADNS's older formats**; a store without a format version now

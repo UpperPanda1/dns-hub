@@ -1,0 +1,413 @@
+# AdGuard DNS screens — design (every screen, every field, every action)
+
+Status: **draft for the owner's review** (2026-12-01). Nothing here is built. After approval:
+`superpowers:writing-plans` turns §9 into the implementation plan, one slice at a time.
+
+Builds on: AdGuard plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (§0.7 order, §2, §4; D10–D18),
+the dashboard inventory `docs/adguard-dashboard-inventory.md` (what each web page shows, 2026-11-28), the API catalog
+`docs/API.md` §3, and the service-aware dashboards design `2026-12-01-service-aware-dashboards-design.md` (S1–S3).
+**Where this document and the AdGuard plan §2/§4 disagree, this document wins** (it is newer and checked against the
+code and the live API of 2026-12-01).
+
+## Contents
+
+1. [Intent](#1-intent)
+2. [What was checked today](#2-what-was-checked-today-2026-12-01)
+3. [Approaches](#3-approaches)
+4. [Rules every AdGuard screen follows](#4-rules-every-adguard-screen-follows)
+5. [UI checklist (from the existing screens)](#5-ui-checklist-from-the-existing-screens)
+6. [Navigation map](#6-navigation-map)
+7. [Screens](#7-screens)
+8. [What is deliberately not in the app](#8-what-is-deliberately-not-in-the-app)
+9. [Build order](#9-build-order)
+10. [Decisions for the owner](#10-decisions-for-the-owner)
+
+---
+
+## 1. Intent
+
+**Why:** DNS Hub manages DNS accounts natively, without loading the providers' web dashboards (PROJECT.md §1). AdGuard
+DNS is the second service. The owner wants **parity with AdGuard's web dashboard** (D14): every piece of information
+and every action a user has there, shown the way DNS Hub already shows NextDNS (ADNS's look is the standard, D4).
+
+**Goals**
+- Every web-dashboard page has a native counterpart, or is listed in §8 with the reason it isn't in the app.
+- An AdGuard user feels at home: same tabs, same settings rhythm, same dialogs and sheets as NextDNS.
+- "Configure" and "use on this phone" stay separate actions for AdGuard too (S1–S3).
+- Works with what the login can do: e-mail/password logins get everything; API-key logins get everything the
+  official API offers and a clear note for the rest (§2, F-B).
+
+**Non-goals (now):** team accounts and members (D17), billing, AdGuard's survey/trial/promo, the DNS-over-HTTPS
+`.mobileconfig` files (iOS/macOS only), setup IDs for AdGuard's own apps (§8).
+
+**Anti-goals** (failure even if it "works"):
+- Opening a screen changes something on the account (the website does this on three pages; AG-24).
+- A switch shows a state the app couldn't read (write-only switches; AG-23).
+- A secret from a response (DoH password URL, IP-link token) on screen without a tap, in a log, or saved (AG-21).
+- Any request to a host other than `api.adguard-dns.io` for AdGuard data (no `icons.adguard.org`, AG-22).
+- Raw server text in the UI; any text claiming the schedule "blocks" (it **pauses**, F8).
+
+## 2. What was checked today (2026-12-01)
+
+All read-only, with the owner's account (D18). Credentials were used only inside single commands; the session's
+OAuth token is revoked at the end of the session.
+
+| # | Fact | Label | Consequence |
+|---|---|---|---|
+| F-A | OpenAPI still **v1.17.4** (36 paths, 48 operations); changelog unchanged | [live] | `docs/API.md` §3 stays valid |
+| F-B | The **private API (`/api/v1/…`) answers 401 to an API key**; it accepts the Bearer token of an e-mail/password login | [live] | R15 settled: API-key accounts get official-API features only (§4.3 matrix) |
+| F-C | `GET /oapi/v1/user` returns `{"email": null}` with an API key, the e-mail with a Bearer token | [live] | C8 answer: label API-key accounts from `GET /oapi/v1/accounts[].owner_email` (own account = `access_level` `OWNER`) |
+| F-D | `GET /oapi/v2/dns_servers` returns `device_ids: []` while v1 lists the ids; `devices_count` is right in both | [live] | count from `devices_count`, list from `/oapi/v2/devices?dns_servers=` |
+| F-E | Private API: no drift — today's dashboard bundle (`dns-website-49c8ad62…`) calls exactly the 128 operations of `tools/adguard-api/private-api-paths.txt`; `stats/general`, `stats/dashboard`, `dashboard/dns_servers`, `settings/parental` (141 services, 12 groups, 25 categories), `web_services` (with inline `icon_svg`) and `account/settings` have the 2026-11-28 shapes | [live-private] | inventory §3 stays the UI reference |
+| F-F | The web sign-in (`auth.adguardaccount.com`) does not submit the password from a headless browser (no request is sent; likely bot protection), and the dashboard gets its token from a server-rendered `AUTH_TOKEN`. A fresh UI crawl was **not** possible; not worked around | [run] | UI layout facts come from the 2026-11-28 crawl; the bundle changed since then (routes now `/settings/:server_id/:tab`), so labels are re-checked when each screen is built (§4.7) |
+| F-G | `GET /oapi/v1/account/license` works with an API key (`license_type`, `status` `VALID`, `expiration_date` null on the free plan); `account/limits` has `requests`, `devices`, `dns_servers`, `dedicated_ipv4`, `access_rules`, `user_rules` (`used`/`limit`) | [live] | Account page and Home usage strip |
+
+## 3. Approaches
+
+| | Approach | Trade-off | |
+|---|---|---|---|
+| **A** | **Same app, per-service pages on shared components.** AdGuard pages are built from the existing pieces (`SettingsScreenScaffold`, `SegmentedSettingRows`, dialogs, `AdnsPullToRefresh`, Stats/Logs cards) with an **AdGuard registry** like `NextDnsSettingRegistry`, AdGuard ViewModels in `viewmodel/adguard/`, and shared models extracted just in time (C6). The bottom tabs and Settings work the same for both services; what a page shows follows the active account | consistent with D4 and CLAUDE.md §8 ("a new toggle is a registry row"); more pages to write than a generic renderer, but each is plain | **recommended** |
+| B | Refactor every NextDNS screen onto service-neutral screens first, then plug AdGuard in | one code path per screen; the biggest refactor of the plan before any AdGuard value, and abstractions designed for one user (C6 rejected this) | rejected |
+| C | A separate "AdGuard dashboard" area that mirrors the website's sidebar (Dashboard, Statistics, Companies, Query log, Servers, Settings) | closest to the website; a second app inside the app, unlike NextDNS, breaks D4 and S1 | rejected |
+
+The rest of this document is approach A. **Owner: confirm A** (§10, Q1).
+
+## 4. Rules every AdGuard screen follows
+
+### 4.1 Context: which account, which server
+- Screens follow the **active account** (S1). For AdGuard, "profile" = **server** (`dns_server`). The account
+  remembers the **server being configured** (`StoredAccount.profileId` holds the server id; same field as NextDNS).
+- The server being configured is shown in the page header (description line: "Server: Main") on every server page,
+  and is chosen on the Servers screen (§7.4). Changing it **never** writes Private DNS (S2).
+- The phone uses AdGuard when Private DNS points at one of the account's **devices** (`dns_over_tls_url` host);
+  "Use on this phone" (§7.11) is the only action that writes Private DNS (S3).
+
+### 4.2 Loading, errors, empty, refresh
+- First load: `CircularWavyProgressIndicator` centred (as `GenericCategoryScreen`); errors: `LoadingError` with retry;
+  pull-to-refresh everywhere (`SettingsScreenLayout(refreshing, onRefresh)` / `AdnsPullToRefresh`).
+- Writes: switch moves at once, request runs, the **re-read wins** (AdGuard semantics, CLAUDE.md §9); on failure the
+  control goes back and a snackbar explains ("Couldn't save. Check the connection and try again."). One write at a
+  time per (account, server).
+- Error text from `AdGuardProblem` → string resources: offline, signed out (expired), limit reached
+  (`FIELD_REACHED_LIMIT`, 429), not in your plan (`INSUFFICIENT_LICENSE_TYPE`), not found (deleted elsewhere → back to
+  the list), unknown. Never `message`.
+- Empty states say what to do ("No devices yet. Add one to connect this phone.").
+
+### 4.3 What each login can do (F-B)
+
+| Feature | Official API | Private API (e-mail/password only) | API-key account shows |
+|---|---|---|---|
+| Servers, server settings, security, blocklists (built-in), user rules, access, advanced, devices, addresses, DoH password, stats per dimension, query log, clear log, account limits/licence | ✔ | — | full feature |
+| Parental **categories** (read), service **groups** | write only / none | ✔ | categories: "Set categories on the website"; services list without group chips |
+| Home: previous-period change, per-device numbers on server cards, account protection switch | — | ✔ | Home without the change arrow and per-device numbers; no account switch (server switches stay) |
+| Stats in one request, top clients (ASN), encrypted share, traffic geography, companies "blocked first" | partly (per dimension) | ✔ | cards built from official calls; "Clients" and "Encrypted" cards hidden; companies sorted by requests only |
+| Custom blocklists (add/sync/remove), "Check a domain", clear stats, export/import/reset settings, remove all devices, linked IP, DDNS, account log/statistics settings, API keys | — | ✔ | row shows "Available when signed in with e-mail and password" + "Open on the website" |
+
+The sign-in screen says so before the user picks (R15). A hidden feature never leaves a dead control behind.
+
+### 4.4 Read-only access
+v1 has one AdGuard account per login, its own account (`OWNER`, D17), so every control is editable. The ViewModels
+still take `editable` (as NextDNS's `canEditSettings`) so `VIEWER` access can be added with team accounts.
+
+### 4.5 Privacy and secrets
+- No remote icons: services and companies get **letter badges** (D13); flags from the existing `countryFlag`.
+- DoH-with-auth URL, `linked_ip_bind_url`, `ddns_domain_bind_url`: wrapped types whose `toString()` hides them;
+  shown only after "Show" with a copy button; never in saved state or logs (AG-21).
+- Client IP / ASN / network in logs: behind "Show network details" (personal data).
+
+### 4.6 Writes that create or destroy
+Create only on an explicit tap (AG-24). Destructive actions use `DestructiveConfirmationDialog` naming the scope
+("Clears the query log of **the whole account**, not just this server").
+
+### 4.7 Strings
+AdGuard labels are `R.string` entries with **AdGuard's own dashboard wording** (D15; the AdGuard locale key in an XML
+comment; licence check before release). Each screen's slice re-reads the labels from the dashboard's string table
+(`window.LOCALES.en` in the live page or the bundle) because the bundle changed since 2026-11-28 (F-F). Brand names
+`translatable="false"`; `…` not `...`.
+
+## 5. UI checklist (from the existing screens)
+
+Settings pages against **settings page** (they render through the shared settings scaffold and live in
+`ui/screens/settings/`) — from `GenericCategoryScreen`, the NextDNS category page other pages reuse; members: the 9
+files using `SettingsScreenScaffold`/`SettingsScreenLayout` in `ui/screens` (read 2026-12-01).
+
+- [ ] page holder — `SettingsScreenLayout` (custom content) or `SettingsScreenScaffold` (plain list): large page
+      title (`typography.pageTitle`) in the list, the top bar shows it after scrolling — the shared piece, 9 files
+- [ ] description under the title — `description` parameter; for AdGuard server pages: "Server: <name>" — the shared
+      piece's own parameter
+- [ ] group label — `typography.settingsLabel` in `colorScheme.primary`, 8 dp start padding — as
+      `GenericCategoryScreen`'s "Lists" label (the reference)
+- [ ] switch rows — `ToggleSettingRow` with `segmentPosition(index, size)` — 14 uses, 6 files
+- [ ] rows that open a page — `NavigationSettingRow` + `KeyboardArrowRight` trailing icon — 8 uses, 4 files
+- [ ] list items (rules, lists, devices, services) — `ResourceSettingRow` — 27 uses, 14 files
+- [ ] choice of one option — `RadioSettingRow` in a dialog or page — 20 uses, 8 files
+- [ ] add / edit — `FormDialog`; confirm — `ConfirmationDialog`; destroy — `DestructiveConfirmationDialog` — 23 / 22 /
+      15 uses
+- [ ] loading — `CircularWavyProgressIndicator` (64 dp, centred) first, then the page; error — `LoadingError` with
+      retry — the reference / the shared piece (3 files)
+- [ ] write feedback — `SnackbarHostState` passed to the layout — the reference
+- [ ] cards on Home/Stats — `ExpressiveCard` + `ExpressiveCardHeader` (15 uses, 10 files); stats lists —
+      `GenericStatsListCard`/`GenericStatsPercentCard`, details — `StatItemDetailsBottomSheet` +
+      `BottomSheetDetailRow`
+- [ ] every new component: `@Preview` light and dark; `stringResource`; switches/rows with merged semantics and a
+      `Role`; 200 % font scale; no colour-only meaning (CLAUDE.md §9)
+- [ ] not copied from `GenericCategoryScreen`: NextDNS's `Locales.getString` labels (D6; AdGuard uses `R.string`,
+      D15), the "unreleased feature" sheet, and its literal paddings beyond the theme's 4/8/12/16/20/24 rhythm
+
+## 6. Navigation map
+
+```
+Bottom tabs (unchanged): Home · Stats · Logs · Settings          (Stats/Logs when the active account has a server)
+
+Settings (active account = AdGuard)
+ ├ Change Provider / Change Account (both services; Add account → "NextDNS or AdGuard DNS")   §7.1, §7.2
+ ├ AdGuard account          → Account page                                                    §7.14
+ ├ Server: Main ▸           → Servers (choose the server to configure, create, rename, delete) §7.4
+ ├ group "Main" (server pages)
+ │   ├ Devices              → Devices → Device → Add device                                   §7.11
+ │   ├ Blocklists           → Blocklists → All blocklists / Custom blocklist                  §7.7
+ │   ├ Security                                                                               §7.6
+ │   ├ Parental control     → Pause schedule · Services · Categories                          §7.9
+ │   ├ User rules           → Check a domain                                                  §7.8
+ │   ├ Access                                                                                 §7.10
+ │   └ Advanced (blocking answer, TTL, toggles, automatic connection, actions)                §7.5
+ ├ This phone (Private DNS link, toggling mode, notifications, Wi-Fi rules, tile)   unchanged
+ └ App (activation, language, appearance) · About                                   unchanged
+Home (AdGuard linked)        Connected card, usage strip, server cards                        §7.3
+Stats (AdGuard)              overview cards → see all · Companies · Destinations              §7.12
+Logs (AdGuard)               list → detail sheet; filters                                    §7.13
+```
+
+The server pages sit in the Settings main page as one group titled with the server's name, like NextDNS's "profile
+settings" group (D12 / §2.4 of the plan without the chip, C4).
+
+## 7. Screens
+
+Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the operation) **· States · Notes**.
+"Web" = the dashboard page in the inventory.
+
+### 7.0 Settings main page: the server group — web: Server settings (General)
+- **Shows:** group label = the server's name; rows in the web's order, each a `NavigationSettingRow` with a summary
+  line and, where the web has one, a trailing switch for the page's master setting: Devices "Connected: 2" ·
+  Blocklists "Enabled: 1 of 1" + switch · Security "Fine-tune your DNS security" + switch · Parental control + switch
+  · User rules "Enabled: 0 of 0" + switch · Access "Configure clients and domains" + switch · Advanced.
+- **Data:** O `dns_servers/{id}/settings` (one read feeds all summaries), `v2/filter_lists` for "1 of 1".
+- **Notes:** a row with both "open" and a switch needs two touch targets with their own semantics. Check first
+  whether `NavigationSettingRow`'s `trailing` can host a `Switch` accessibly; if not, a new shared row component is
+  needed: **ask the owner before creating it** (ui-consistency, a piece with no instance yet).
+
+### 7.1 Add account: choose the service (Change Account → Add account)
+- **Shows:** a small sheet or page: "NextDNS" / "AdGuard DNS", each a `NavigationSettingRow` with the service shape
+  badge (D12) and one line ("Sign in with your NextDNS account" / "…AdGuard DNS account").
+- **Actions:** NextDNS → today's sign-in; AdGuard → §7.2. **Data:** none.
+
+### 7.2 AdGuard sign-in (Slice 7) — web: auth.adguardaccount.com (not used, D11)
+- **Step 1, method:** two `SelectableCard`s: **E-mail and password** ("All features") and **API key** ("For accounts
+  that sign in with Google, Apple or Facebook. Some features need e-mail sign-in" — lists them, §4.3) + "Get an API
+  key" (opens `https://adguard-dns.io/en/dashboard/` → user preferences in the browser).
+- **Step 2a, e-mail + password:** fields (e-mail keyboard; password with show/hide); Sign in.
+  O `POST /oauth_token` (`grant_type=password`). `bad_credentials` → "E-mail or password is wrong";
+  `2fa_required` → step 3; offline → message + retry.
+- **Step 3, two-factor code:** 6-digit numeric field, auto-submit once (R3), "Resend" is not possible (TOTP) — text
+  says "Enter the code from your authenticator app"; wrong code → "Code is wrong".
+- **Step 2b, API key:** masked field + paste button; check with O `GET /oapi/v1/accounts` (label from `owner_email`,
+  F-C) and `GET /account/limits`; 401 → "This key isn't valid".
+- **Step 4, done:** label (default: e-mail), "Choose a server" (§7.4 list, default server first) → optional "Use on
+  this phone" (§7.11 flow); "Not now" keeps the phone's Private DNS unchanged.
+- **States:** password/code only in ViewModel memory, cleared after each attempt, never `rememberSaveable`
+  (CLAUDE.md §11); process death → back to step 1. Admission: duplicate login (same e-mail) → "This account is
+  already added"; 20-account limit (existing `admission`).
+- **Notes:** `ProviderId("adguard_account")` named apart from the public "AdGuard" preset (plan §0.7, Slice 7).
+
+### 7.3 Home (AdGuard linked) — web: Dashboard
+- **Shows** (below ADNS's switch and headline, D12):
+  1. **Connected card** (`ExpressiveCard`): service badge · account label; "Server: Main · Device: Pixel 8"; "Last 24
+     hours: 829 requests · 0 % blocked" (O `stats/time?timespan=LAST_HOUR_24&dns_servers=`) with the **change against
+     the previous period** (P `stats/dashboard.time_stats.prev_overall_stats`, password logins); verification line
+     "Private DNS points at this device" / "…at another address" (system hostname vs device `dns_over_tls_url`).
+     Tap → Stats.
+  2. **Usage strip** (O `account/limits`): Requests 829 of 300 K · Devices 2 of 5 · Servers 1 of 2, each a
+     `LinearWavyProgressIndicator` (D12 #5); plan name (O `account/license`). No "Buy".
+  3. **Servers** (one card per server, P `dashboard/dns_servers?timespan&limit&devices_per_server_limit`; API key: O
+     `v2/dns_servers` + `stats/devices`): name, "Blocked 0 of 164 requests", protection switch (O `PUT
+     /dns_servers/{id}/settings {protection_enabled}`), "All devices" → §7.11. Device rows with per-device switches
+     (O `PUT /devices/{id}/settings`), as on the web, only if the owner picks that in Q5; recommended: devices stay
+     on the Devices page.
+- **Actions:** protection switches (optimistic, §4.2); account-wide protection (P `account/settings.protection_enabled`,
+  password logins; shown as the first row of the Servers section).
+- **States:** card hidden when the phone isn't linked to an AdGuard device; usage strip and servers still show for
+  the active AdGuard account. Each block loads and fails on its own.
+- **Notes:** the website's "This device is not protected" banner = our verification line (no web probe).
+
+### 7.4 Servers — web: Servers, server name in Server settings
+- **Entry:** Settings → "Server: Main ▸"; sign-in step 4.
+- **Shows:** time-range chips (Last hour … Last 90 days); list of servers: name, "Default" chip, "2 devices",
+  requests / blocked for the range (P `dns_servers/detailed?timespan`; API key: O `stats/time` per server, loaded
+  lazily), protection state; the server being configured has a check mark.
+- **Actions:** tap = configure this server (remembered on the account; never writes Private DNS); "New server"
+  (FormDialog, name 1–64, limit pre-check from `account/limits.dns_servers`; O `POST /dns_servers`); overflow per
+  row: Rename (O `PUT /dns_servers/{id}`), Delete (hidden for the default; destructive dialog "Its devices move to
+  <default server>"; O `DELETE`).
+- **States:** search field when more than 8 servers (web has search); empty impossible (default server always exists).
+
+### 7.5 Server settings: Advanced and Actions — web: Server settings (Advanced, Actions)
+- **Shows (group "Advanced"):** Blocking answer › (radio dialog: Default "Show AdGuard DNS block page" · Zero IP
+  address · REFUSED · NXDOMAIN · Custom IP → IPv4 + IPv6 fields, validated); Blocked answer TTL (number dialog,
+  0–3600 s); switches: Block iCloud Private Relay, Block Firefox canary domain, Force Chrome prefetch preflight, Log
+  IP addresses; Connect devices automatically (switch) + "Link format" row (sheet with the link generator, a pure
+  tested function, inventory §3.15).
+- **Group "Actions" (password logins, P):** Export settings (share a file via the system share sheet), Import
+  settings (system file picker → confirm), Clear statistics, Clear logs (O `DELETE /query_log` = **whole account**,
+  says so), Reset settings, Remove all devices — the last four with `DestructiveConfirmationDialog`. API-key
+  accounts: Clear logs only (O); the others show the §4.3 note.
+- **Data:** O `GET/PUT /dns_servers/{id}/settings` (nested field only, `blocking_mode_settings`, `block_ttl_seconds`,
+  `block_private_relay`, `block_firefox_canary`, `block_chrome_prefetch`, `ip_log_enabled`,
+  `auto_connect_devices_enabled`).
+- **Notes:** "Respond to blocked domains" appears on Security and Parental pages too on the web (paid plans); one
+  editor, three entry points.
+
+### 7.6 Security — web: Security
+- **Shows:** master switch "Security" (`safebrowsing_settings.enabled`); switches with AdGuard's descriptions: Block
+  malicious, phishing and scam domains · Block newly registered domains · Protection against typosquatting · Protect
+  against IDN homograph attacks (disabled while the master is off, with the web's banner text).
+- **Data:** O settings PUT `{"safebrowsing_settings":{…one field…}}`. Registry rows (CLAUDE.md §8).
+
+### 7.7 Blocklists — web: Blocklists (+ Manage blocklists picker, Custom)
+- **Shows:** master switch; summary "196 K rules · 1 blocklist"; **Enabled** section: each enabled list
+  (`ResourceSettingRow`: name, "196 K rules · updated 1 hour ago", switch); "All blocklists ›" → catalog page grouped by
+  category (General, Security, Regional, Other) with search, switch per list; row tap → sheet (description, homepage
+  → browser, source URL → copy, tags). **Custom** section: list with status chip (Normal / Failing / Too large /
+  Disabled), "Update all", "Rules 0 of 100", "Add custom blocklist" (URL → preview → add), remove, sync.
+- **Data:** O `v2/filter_lists` (+ `Accept-Language` for names) joined with `filter_lists_settings`; write O settings
+  PUT with the **complete** `filter_list` (AdGuard replaces it), then re-read. Custom lists: P (`filters/custom…`,
+  password logins; API key → §4.3 note).
+
+### 7.8 User rules — web: User rules
+- **Shows:** master switch; "Rules added: 12 of 100" (limits); search; rule list in monospace (`ResourceSettingRow`
+  with an "allow"/"block" icon derived from the rule); empty state with AdGuard's hint; FAB "Add rule" → FormDialog
+  with helpers **Block domain** / **Allow domain** (`||example.org^` / `@@||example.org^`) or free rule (≤ 1024,
+  trimmed, duplicates refused); tap = edit; swipe or overflow = delete; Import (text file, one rule per line) and
+  Export (share) on the overflow menu. **Check a domain** card (password logins): device picker + domain → result
+  "Blocked by <list/rule>" / "Not blocked" (P `devices/{id}/filtering_info?domain`, read-only).
+- **Data:** O settings PUT with the full `rules` list, re-read; `FIELD_REACHED_LIMIT` → "Rule limit reached (100)".
+- **Notes:** Logs' "Block/Allow domain" use the same helpers.
+
+### 7.9 Parental control — web: Parental control (+ schedule, services, categories)
+- **Shows:** master switch; banner while it's off ("These settings apply when Parental control is on" + Turn on);
+  **Pause schedule ›**; switches: Block adult websites, Safe search (with the engines list), YouTube restricted mode;
+  **Blocked services ›** "3 blocked"; **Blocked categories ›** "2 blocked" (password logins).
+- **Pause schedule page:** Monday … Sunday rows, each "No pauses" or "09:00–12:00, 18:00–20:00"; tap → day editor
+  (up to 5 pauses, time pickers, "All day", copy to other days); validation `AdGuardScheduleValidation` (pure:
+  ≤ 5, start < end, no overlap, no cross-midnight). Wording **"Pause parental control"**, never "block" (F8).
+- **Services page:** group filter chips (AI · CDN · Dating · Gambling … P `blocked_groups`, password logins) with a
+  group switch; search; 141 services with letter badge + switch. Write: O settings PUT with the complete
+  `blocked_services` list, re-read (official covers it); group switches P per item `{group_name, enabled}`.
+- **Categories page** (password logins): 25 switches with our labels for AdGuard's ids (`adult` … `weapons`), read P
+  `settings/parental`, write O `PUT` per D16 as planned (plan §4.5); API key → "Set categories on the website".
+- **Data:** O settings (`parental_control_settings`), O `web_services`, P `dns_servers/{id}/settings/parental`.
+
+### 7.10 Access — web: Access settings
+- **Shows:** explanation ("Your server only answers requests these rules allow. Refused requests aren't logged or
+  counted"); switch Block known scanners; three list sections: **Allowed clients**, **Disallowed clients** (IP, CIDR,
+  `AS1234`), **Disallowed domains** (domains, wildcards, rules); "Access rules added: 0 of 100"; add (FormDialog with
+  the web's examples as hint), delete.
+- **Data:** O settings PUT `access_settings` (complete lists), validation `AccessClientValidation` (pure, tested).
+
+### 7.11 Devices — web: Devices, Device settings, Connect device
+- **Devices list:** time chips; rows: type icon (`ListIconView`), name, protocol ("DNS-over-TLS"), last activity,
+  requests / blocked (P `devices_detailed`; API key: O `stats/devices`), "This phone" chip when its DoT host equals the
+  system Private DNS host; FAB "Add device".
+- **Add device:** FormDialog → name (1–64), type (radio list: Android preselected … Other), server (default = the one
+  being configured); limit pre-check (`account/limits.devices`); O `POST /devices`; then the device page with "Use on
+  this phone" highlighted.
+- **Device page:** protection switch (O `PUT /devices/{id}/settings`); name ✎, type, server (move: O `PUT
+  /devices/{id}`); **Use on this phone** (writes Private DNS with the host of `dns_over_tls_url`, never built from the
+  id; disabled without the permission; same pattern as NextDNS `PhoneProfileUseRow`); **Connection:** latest activity,
+  protocol; **Encrypted addresses:** DNS-over-TLS (Private DNS), DNS-over-HTTPS, DNS-over-QUIC, each with copy/share;
+  **DNS-over-HTTPS with password:** switch (O `POST`/`DELETE …/doh_password`), "Show address" (secret, §4.5),
+  "New password" (O `PUT …/doh_password/reset`), "Deny other protocols" (`detect_doh_auth_only`); **Plain DNS:**
+  IPv4/IPv6 addresses + bootstrap (copy); dedicated IPv4 (O `devices/{id}/dedicated_addresses`; Starter: "Not in your
+  plan" + website link); linked IP (P, password logins); **Actions:** Clear logs / Clear statistics (P), Remove device
+  (destructive; if it is this phone's device: "Private DNS on this phone will stop working. Turn it off first?").
+- **Notes:** AdGuard's "Connect device" wizard for other platforms → "Set up another device" page with the addresses and
+  the automatic-link generator (inventory §3.15); no setup ID (§8).
+
+### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
+- **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being
+  configured, changeable), Device, Country (sheets).
+- **Cards, in the web's order:** Requests chart (`TotalQueriesCard` + `WavyLineChart`: requests and blocked; "Blocked
+  12 (0.4 %) of 3,120") · Request types (percent card: Advertising, Trackers, Social media, CDN, Other) · Top companies
+  · Top destinations (flags) · Top domains · Top blocked categories (when parental control is on) · Top blocklists ·
+  Top clients (ASN; password logins) · Encrypted requests (password logins). Each list card: 5 rows + "See all".
+- **Data:** password logins: one P `stats/general?timespan&dns_servers&devices&countries` for all cards; API key: O
+  `stats/time`, `categories`, `companies`, `countries`, `domains`, `blocked_parental_categories`, `filter_lists` in
+  parallel. "See all": O per-dimension endpoint with cursor paging (both logins).
+- **Companies page** (from the companies card): highlight cards "Top requested" / "Top blocked"; sort toggle
+  (requests / blocked — blocked only with password logins); rows expand to domains count, top domain, top blocked
+  domain (O `stats/companies/detailed`).
+- **Destinations page:** ranked country list with share bars (no map: no map library, CLAUDE.md §7).
+- **Actions:** a row tap opens the details sheet (`StatItemDetailsBottomSheet`) with "Show in Logs" (pre-filtered).
+- **States:** "Not enough data yet. Keep using your devices to see statistics here." per card; per-card loading/error;
+  cache per (account, server, device, country, range) as `StatsViewModel`.
+
+### 7.13 Logs tab (AdGuard) — web: Query log
+- **List:** status icon (blocked / allowed by rule / modified / processed), domain, time, device, reason line
+  ("Blocklist: AdGuard DNS filter", "Your rule", "Security: phishing", "Parental: YouTube", "Paused by schedule"…);
+  infinite scroll (cursor), pull to refresh, optional auto-refresh every 30 s while visible (switch in the filter
+  sheet; off by default to save battery and requests).
+- **Filters** (sheet): search (debounced 300 ms), time range, status, device, server, country, company, category.
+- **Detail sheet** (`BottomSheetDetailRow`s): domain, time, device, server, company, request type, response, protocol,
+  DNSSEC, blocklist + rule; "Show network details" → client IP, ASN, network, countries; actions **Block domain** /
+  **Allow domain** (adds a user rule, §7.8), Copy domain, Copy rule.
+- **Toolbar:** "Clear log" (whole account, destructive dialog says so; O `DELETE /query_log`).
+- **Data:** O `query_log?timespan|time_from…&cursor&limit=50&…` joined with device/server names from the cached lists
+  (or P `query_log/scrollable` with inline names for password logins — decided in the Logs slice by measuring both).
+
+### 7.14 AdGuard account page — web: Account, Billing (read), User preferences (API keys)
+- **Shows:** label ✎; e-mail; sign-in method ("E-mail and password" / "API key"); plan "Starter (free)" + expiry
+  (O `account/license`); usage bars for all six limits (O `account/limits`); **Logs and statistics** (password
+  logins, P `account/settings`): Log DNS requests switch, Log retention (radio: 24 hours … 90 days), Statistics
+  retention, Time zone (list, P `account/timezones`), Weekly statistics e-mails switch; **Custom domains** and
+  **Dedicated IPv4** (read-only lists; Starter: "Not in your plan" + website link); **API keys** (password logins: list,
+  create — shown once with copy, delete); "Manage plan on the website"; **Sign out** (password: O `revoke_token` then
+  local delete; API key: local delete + "The key stays valid until you delete it on the website").
+- **Actions:** Export logs (P `query_log/download` = e-mailed ZIP; text says it goes to the e-mail address) — password
+  logins.
+
+## 8. What is deliberately not in the app
+
+| Web feature | Why not | Instead |
+|---|---|---|
+| Billing, Buy, promo, trial, survey | not DNS management; payment belongs on the website | "Manage plan on the website" link |
+| Theme, language (website preferences) | the app has its own | — |
+| Members, DNS accounts list, account switcher of a login | team accounts later (D17) | — |
+| Setup ID (AdGuard's own apps) | opening it creates an object; only for AdGuard apps | "Set up another device" addresses |
+| `.mobileconfig` downloads | iOS/macOS only | addresses + share |
+| World map | no map library (CLAUDE.md §7) | Destinations list |
+| Rate limit settings | Team/Enterprise only, `null` on Starter (F-E) | revisit with team accounts |
+
+## 9. Build order
+
+Slices follow plan §0.7; each slice = its own plan task list, tests first, gate, CHANGES, previews, "not seen on a
+phone". Shared models are extracted just in time (C6), private reads added with the screen that needs them (C7),
+`tools/adguard-api` drift check before each private read.
+
+| # | Slice | Screens | New data |
+|---|---|---|---|
+| 1 | **7 — sign-in and use on this phone** | §7.1, §7.2, §7.4 (list + choose), §7.11 device page core ("Use on this phone", addresses), Change Account for both services | `adGuardPrivateDnsHostname`, `PrivateDnsLink`, account label from `accounts` (F-C) |
+| 2 | **6 (reduced) — shell** | Settings main page AdGuard groups, §7.3 Home (O parts), §7.14 account page (O parts), service badge | — |
+| 3 | **8 — settings pages** | §7.6 security, §7.5 advanced, §7.10 access, §7.8 rules, §7.7 blocklists (built-in), §7.9 parental (switches, schedule, services), §7.11 devices list/add/edit, §7.4 create/rename/delete | AdGuard settings registry; `AdGuardScheduleValidation`, `AccessClientValidation` |
+| 4 | **8b — private settings** | parental categories + service groups, custom blocklists, check a domain, server/device actions, account log settings, API keys | `AdGuardWebApi` (private, password logins only) |
+| 5 | **9 / 9b — Stats** | §7.12 (O first, then P one-call + extra cards), Companies, Destinations, Home private parts | `StatsRow`/period models just in time |
+| 6 | **10 / 10b — Logs** | §7.13 | `LogItem` model just in time |
+| 7 | **11, 12** | tile/notification wording, release readiness (R8 check of every AdGuard DTO in a release build) | — |
+
+## 10. Decisions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Approach A (same app, per-service pages on shared components)? | **A** |
+| Q2 | API-key accounts: keep them with official-only features and a note (§4.3), or only offer e-mail/password? | **keep both** (Google/Apple/Facebook users have no password) |
+| Q3 | Server Actions export/import/reset/remove-all and account API keys are powerful private writes. In v1, or website link only? | **v1: export, clear statistics, API keys; reset/import/remove-all as website links** (rarely needed, highest risk) |
+| Q4 | Logs auto-refresh (web: 30 s) — offer it (off by default) or leave it out? | **offer, off by default** |
+| Q5 | Home server cards with per-device switches (web Dashboard) — on Home, or only on the Devices page? | **Home shows servers with their switch; device switches on the Devices page** (keeps Home short) |

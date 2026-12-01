@@ -122,6 +122,12 @@ marked [verify] need a write test.
 - `X-Account-Id` header (int32, optional, v1.17.2): which account to operate on. Omitted → the user's **own**
   account. `GET /oapi/v1/accounts` lists every account the login can reach (own + memberships). Each operation
   carries `x-required-account-access-level`: `VIEWER` (read), `ADMIN` (write), `OWNER` (only `account/license`).
+- **API key vs Bearer** [live 2026-12-01]: every official GET tried works with an API key (`account/limits`,
+  `account/license`, `accounts`, v1/v2 `dns_servers`, v2 `devices`, `query_log`, `stats/*`, `web_services`,
+  `parental_control_categories`, `dedicated_addresses/ipv4`), but `GET /oapi/v1/user` returns **`{"email": null}`**
+  with a key (the e-mail only with a Bearer token); `GET /oapi/v1/accounts[].owner_email` has it for both
+  (own account: `access_level` `OWNER`, `account_type` `HOME`). `GET /oapi/v2/dns_servers` returns
+  **`device_ids: []`** while v1 lists the ids; `devices_count` is right in both.
 - Responses: JSON. Some list endpoints declare `*/*` instead of `application/json` (v1 lists, reference data); parse
   them as JSON anyway.
 - **No authentication** = 401 with an **empty body** and
@@ -429,7 +435,9 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 
 - **Host and auth:** `https://api.adguard-dns.io/api/v1/…` (also reachable as `https://adguard-dns.io/api/v1/…`;
   the website uses the latter); header `Authorization: Bearer <token>`; **the token from the official password
-  grant works** (all 45 GETs tried answered 200). Bad token → 401, empty body. The website gets its token through
+  grant works** (all 45 GETs tried answered 200). Bad token → 401, empty body. **An API key does not work here:**
+  `Authorization: ApiKey …` → 401 [live 2026-12-01], so private features exist only for e-mail/password sign-ins.
+  2026-12-01: no drift (today's bundle calls exactly the 128 operations in `tools/adguard-api/private-api-paths.txt`). The website gets its token through
   a browser sign-in at `auth.adguardaccount.com` (client `adguard-dns-website`): the app never uses that.
 - **Size:** 126 `/api/v1/` operations plus 2 `/public_api/v1/` (the official API has 48) [bundle]. Full list with
   methods: `tools/adguard-api/private-api-paths.txt` (snapshot 2026-11-28); to see what AdGuard changed, run
