@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-01 — Per-account API objects are kept for the account in use (refactor, no behaviour change)
+
+**What.** New `data/network/SingleSlotCache.kt`: remembers the object made for the most recently asked key, and only
+that one. `ApiClient.adGuardApiFor(id)` and `ApiClient.nextDnsApiFor(id)` use it: screens of the account in use share
+one API object; asking for another account builds a new one and drops the old (the owner's "one client for the
+account in use" idea, done without a listener on account switches).
+**Why.** Owner's review of the clients' overhead. Before, both functions built a new client, Retrofit object and
+method cache on **every** call; Retrofit's method cache lives inside each Retrofit object (`serviceMethodCache`,
+read in retrofit 3.0.0 bytecode), so it was rebuilt each time. One slot, not one per account: the app works with one
+account at a time (the active one, or the one being added during sign-in), so memory stays at one object whatever
+the number of accounts, and an object of a removed account lives only until another account is asked for. It holds
+no secret: credentials are read from the encrypted store on every request. NextDNS's main client (follows the active
+account) is unchanged.
+**Verified.** gate passed (406 tests per flavor, +3; lint clean). `SingleSlotCacheTest` (3): same key → same object,
+built once; another key replaces the slot; 8 threads asking at once → one object. Two failed against a stub that
+always builds (the third pins the one-slot rule). Mutation checks: removing `@Synchronized` failed the threads test;
+a many-slot map failed the replacement test. **Not verified:** the saving (not measured); nothing on a phone.
+
+**What to test on your phone**
+1. Change Account → Add account (NextDNS): creating a profile for the new account still works.
+
+---
+
 ## 2026-12-01 — One JSON converter for all API objects (refactor, no behaviour change)
 
 **What.** `ApiClient` builds every Retrofit object with one shared `GsonConverterFactory` instead of a new one each

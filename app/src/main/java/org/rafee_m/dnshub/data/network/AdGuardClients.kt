@@ -40,9 +40,10 @@ internal class AdGuardHeadersInterceptor(
  *    again on every redirect (CLAUDE.md §11);
  * 4. [AdGuardTokenAuthenticator]: on a 401, refreshes once per account at a time and retries.
  *
- * [locks] must be **the app's one** [AdGuardRefreshLocks]: `ApiClient` makes a new client for every
- * `adGuardApiFor` call, and two clients of the same account with different lock sets could both refresh, and
- * AdGuard kills the previous access token on every refresh (docs/API.md §3.2).
+ * [locks] must be **the app's one** [AdGuardRefreshLocks]: `ApiClient` keeps only the last account's client, so
+ * asking for A, then B, then A again builds a second client for A while calls of the first may still run. With
+ * different lock sets both could refresh, and AdGuard kills the previous access token on every refresh
+ * (docs/API.md §3.2).
  *
  * [allowedScheme] and [allowedPort] exist for tests (MockWebServer speaks plain `http` on a random port).
  * https://square.github.io/okhttp/features/interceptors/

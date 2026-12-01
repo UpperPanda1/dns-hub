@@ -42,7 +42,8 @@ object ApiClient {
     private lateinit var nextDnsLinkIpApiInternal: NextDnsLinkIpApi
     private lateinit var nextDnsConnectionApiInternal: NextDnsConnectionApi
     private lateinit var accountClient: (account: () -> AccountId?) -> OkHttpClient
-    private lateinit var adGuardClient: (account: AccountId) -> OkHttpClient
+    private lateinit var nextDnsAccountApis: SingleSlotCache<AccountId, NextDnsApi>
+    private lateinit var adGuardApis: SingleSlotCache<AccountId, AdGuardApi>
     private lateinit var adGuardAuthRepositoryInternal: AdGuardAuthRepository
 
     /**
@@ -121,8 +122,8 @@ object ApiClient {
         val adGuardCredentials = AccountAdGuardCredentialSource(accounts)
         val adGuardLocks = AdGuardRefreshLocks()
         adGuardAuthRepositoryInternal = adGuardAuth
-        adGuardClient = { account ->
-            adGuardAccountClient(
+        adGuardApis = SingleSlotCache { account ->
+            val client = adGuardAccountClient(
                 base = baseClient,
                 account = account,
                 credentials = adGuardCredentials,
@@ -130,6 +131,10 @@ object ApiClient {
                 refresh = adGuardAuth::refreshBlocking,
                 headers = adGuardHeaders,
             )
+            retrofit(ADGUARD_BASE_URL, client).create(AdGuardApi::class.java)
+        }
+        nextDnsAccountApis = SingleSlotCache { account ->
+            retrofit(API_BASE_URL, accountClient { account }).create(NextDnsApi::class.java)
         }
     }
 
@@ -175,20 +180,18 @@ object ApiClient {
 
     /**
      * A NextDNS API whose calls always use [account]'s key, whichever account is active. Used where the account is
-     * not the active one, e.g. creating a profile while adding an account. Cheap: the client shares the main
-     * client's connection pool and threads.
+     * not the active one, e.g. creating a profile while adding an account. The object for the last account asked
+     * for is kept ([SingleSlotCache]), so asking again costs nothing; its client shares the main connection pool.
      */
-    fun nextDnsApiFor(account: AccountId): NextDnsApi = initialized {
-        retrofit(API_BASE_URL, accountClient { account }).create(NextDnsApi::class.java)
-    }
+    fun nextDnsApiFor(account: AccountId): NextDnsApi = initialized { nextDnsAccountApis.get(account) }
 
     /**
      * The AdGuard API of one account: every call carries [account]'s credential and refreshes its token when
-     * AdGuard answers 401 (plan §3.3). Cheap, like [nextDnsApiFor]: the client shares the main connection pool.
+     * AdGuard answers 401 (plan §3.3). The object for the last account asked for is kept ([SingleSlotCache]):
+     * screens of the account in use share one object, and asking for another account replaces it. It holds no secret
+     * (credentials are read from the encrypted store per request), and its client shares the main connection pool.
      */
-    fun adGuardApiFor(account: AccountId): AdGuardApi = initialized {
-        retrofit(ADGUARD_BASE_URL, adGuardClient(account)).create(AdGuardApi::class.java)
-    }
+    fun adGuardApiFor(account: AccountId): AdGuardApi = initialized { adGuardApis.get(account) }
 
     /** Sign-in, refresh and sign-out against AdGuard; its client carries no account credential. */
     val adGuardAuthRepository: AdGuardAuthRepository
