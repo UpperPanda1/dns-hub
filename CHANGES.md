@@ -19,6 +19,46 @@ Template:
 
 ---
 
+## 2026-12-01 — Choosing a NextDNS profile configures it; "Use on this phone" applies it
+
+**What.** AdGuard plan Slice 5, Task 2 of `docs/superpowers/plans/2026-12-01-service-aware-dashboards.md`.
+- In NextDNS settings, **tapping a profile only chooses which profile you configure** (the pages, Stats and Logs
+  follow it). Your phone's Private DNS doesn't change any more.
+- The connection card gains a **"Use on this phone"** button when the phone uses another profile (or another
+  provider); when it already uses this one, it says "This phone uses this profile". New stateless
+  `PhoneProfileUseRow` with light/dark previews; the decision is the pure `phoneProfileUse` (`domain/nextdns/`).
+- "Uses this profile" needs the phone's provider to be NextDNS **and** the saved hostname to name this profile (the
+  old NextDNS hostname stays saved after switching to e.g. Cloudflare).
+- The button applies through the new `NextDnsProfileRepository.useOnThisPhone`, which doesn't touch the account's
+  remembered profile, and is disabled while it runs (two taps apply once).
+- Shown only with the permission to change Private DNS: without it the app can't put anything on the phone, and a
+  "uses this profile" line would be false.
+- The device-name editor shows only on the page of the profile the phone uses (it edits that hostname).
+- Unchanged: setup and sign-in from Change Provider apply at once; Change Provider → NextDNS applies; deleting the
+  profile the phone uses still moves the phone to another one.
+**Why.** Owner decisions S2 and S3 (2026-12-01): configuring and using on the phone are separate actions, for both
+services, with one button on the connection card.
+**Verified.** gate passed (420 tests per flavor, +7; lint clean). `PhoneProfileUseTest` (5; 4 failed against a stub
+first), `AccountSettingsVisibilityTest` (+2; both failed first). Mutation check: dropping the provider check in
+`phoneProfileUse` failed `a saved hostname under another provider is not using it`. Found in my own review and fixed
+before committing: (1) applying through `selectProfile` would have remembered the profile on whichever account was
+active when the write finished, so an account switch during a slow apply could change the wrong account (fixed with
+`useOnThisPhone`; not JVM-testable, the repository needs a `Context`); (2) in dashboard-only mode the card would have
+claimed "This phone uses this profile" after a button tap that only saved the choice (row hidden there; test first).
+**Not verified:** the screen (previews only compiled); nothing on a phone.
+
+**What to test on your phone**
+1. NextDNS settings: tap another profile. The pages show it, but Android's Private DNS (Settings → Network → Private
+   DNS) is unchanged; the card says "This phone uses another profile." with **Use on this phone**.
+2. Tap **Use on this phone**: Private DNS changes to that profile; the card says "This phone uses this profile." and
+   the connection status turns green after its check. Tap twice quickly: it applies once.
+3. Change Provider → Cloudflare, back to NextDNS settings: the button is offered again.
+4. The device-name field appears only on the profile your phone uses.
+5. Dashboard-only mode (no Shizuku/ADB): no button and no "this phone" line; the live status still shows.
+6. TalkBack reads the line and the button; at 200 % font size the button text wraps instead of being cut off.
+
+---
+
 ## 2026-12-01 — Stats, Logs and NextDNS settings follow the account, not the phone's DNS
 
 **What.** AdGuard plan Slice 5, Task 1 of `docs/superpowers/plans/2026-12-01-service-aware-dashboards.md`. What the

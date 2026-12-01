@@ -6,7 +6,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); AdGuard DNS: API layer, sign-in logic, credential storage and per-account clients built (`ApiClient.adGuardApiFor`), **no screens**. Kotlin/Compose, GPL-3.0 |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); dashboards follow the active account, "Use on this phone" applies a profile (2026-12-01); AdGuard DNS: API layer, sign-in logic, credential storage and per-account clients built (`ApiClient.adGuardApiFor`), **no screens**. Kotlin/Compose, GPL-3.0 |
 | Repository | `UpperPanda1/dns-hub`. `main` = `76217a2`: ADNS `v2.1.9` history + our commits, **AdGuard work and several accounts merged** (pull requests, 2026-11-28/30) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
 | Gate | **green, 403 tests per flavor** (224 ADNS + 179 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01, ~7½ min]; the gate passes on GitHub too (owner, 2026-12-01) |
@@ -38,10 +38,15 @@ Plans: **`2026-11-26-adguard-dns-integration.md` §0.7** (critical review 2026-1
 
 1. **Done 2026-12-01: AdGuard Slice 3e** (plan §0.7 C1, C2): per-account AdGuard clients in `ApiClient`, AdGuard
    `User-Agent`/`Accept-Language`, private-path refresh of an expired token. No UI.
-2. **Next (session): Slice 5 — service-aware app** (plan §0.7 order, C5): `deriveAppCapabilities` knows the active
-   account's service; `ActivationMode.DashboardOnly`; provider id `adguard_account`; `PrivateDnsLink`;
-   `adGuardPrivateDnsHostname`; Change Account for both services. Logic first (test table), then the small UI
-   changes. Brainstorm briefly first (it changes what screens show). Then Slice 7 (AdGuard sign-in).
+2. **Done 2026-12-01: Slice 5 — service-aware dashboards** (plan `2026-12-01-service-aware-dashboards.md`, owner
+   decisions S1–S3): Stats, Logs, NextDNS settings and Change Account follow the active account, not Private DNS;
+   choosing a NextDNS profile only configures it; "Use on this phone" on the connection card applies it. Plus the
+   client cache and shared Gson converter (owner's overhead review).
+   **Next (session): Slice 7 — AdGuard sign-in and "use on this phone"**: Change Account → Add account asks
+   "NextDNS or AdGuard DNS"; AdGuard sign-in (API key; e-mail + password + 2FA, plan R3) storing one account per
+   login (D17); `ProviderId("adguard_account")` named apart from the public "AdGuard" preset; `PrivateDnsLink`;
+   `adGuardPrivateDnsHostname` from `dns_over_tls_url`; server/device pick or create; the same "Use on this phone"
+   pattern as NextDNS. Brainstorm first (screens); it is the first time the AdGuard API runs in a release build (R8).
 3. **Owner decisions** (§0.7): decided 2026-12-01: **C3** yes, one DNS Hub account per AdGuard login (D17); **C4**
    no chip, native UI elements (D12 updated). Open: **C10** take roadmap Task 2.1 (exported toggle, security) off
    hold (explained to the owner 2026-12-01). Still open: D5, D6 + D15 licence, D9;
@@ -96,13 +101,11 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: AdGuard plan Slice 5 (§0.7 order, C5): the app is service-aware, so an AdGuard account can be active without
-  NextDNS screens claiming "signed out", ready for the AdGuard sign-in (Slice 7).
-Acceptance: deriveAppCapabilities takes the active account's service (test table first); ActivationMode
-  DashboardOnly (storageValue unchanged); ProviderId("adguard_account"); PrivateDnsLink store;
-  adGuardPrivateDnsHostname(device) pure + tests (".d." hosts, malformed URLs); Change Account shown whenever accounts
-  exist; Add account asks "NextDNS or AdGuard DNS" (AdGuard sign-in itself is Slice 7); previews light/dark;
-  NextDNS behaviour unchanged; gate green after each commit.
-Out of scope: AdGuard sign-in screens, AdGuard dashboards, new libraries or hosts.
-Notes: C3 = one account per AdGuard login (D17); C4 = no chip, native UI (D12); C10: <...>. Commit and push when done.
+Goal: AdGuard plan Slice 7: an AdGuard DNS account can be added, switched to and put on this phone.
+Acceptance: Change Account → Add account offers NextDNS or AdGuard DNS; AdGuard sign-in with an API key or e-mail +
+  password (+ 6-digit code) through the official OAuth endpoint, one account per login (D17); password only in
+  ViewModel memory (R3); "Use on this phone" for an AdGuard server/device, hostname from dns_over_tls_url; tests
+  first (flow classes, MockWebServer), previews light/dark; gate green after each commit; release build checked.
+Out of scope: AdGuard settings/stats/logs screens (Slices 8–10), new libraries or hosts.
+Notes: C10 (exported toggle fix): <...>. Commit and push when done.
 ```

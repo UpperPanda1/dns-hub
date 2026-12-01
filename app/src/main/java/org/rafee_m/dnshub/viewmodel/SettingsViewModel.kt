@@ -21,14 +21,24 @@ import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceSpec
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
+import org.rafee_m.dnshub.domain.nextdns.phoneProfileUse
 import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
 import org.rafee_m.dnshub.domain.nextdns.ProfileRole
 import org.rafee_m.dnshub.domain.nextdns.capabilities
 import org.rafee_m.dnshub.domain.nextdns.profileRoleFromWire
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -293,6 +303,35 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     val selectedProvider = repository.getSelectionFlow()
+
+    /**
+     * Does this phone use the NextDNS profile being configured (Slice 5, owner decisions S2/S3)? Decides the
+     * "Use on this phone" button on the NextDNS settings page. Recomputed when the provider, the Private DNS hostname
+     * or the active account changes; the rule itself is the pure, tested [phoneProfileUse].
+     *
+     * `onStart { emit("") }`: `combine` waits until every input has emitted once, and the hostname flow skips empty
+     * values, so it gets a first value to start from (the hostname itself is read from the saved setting below).
+     * `flowOn(Dispatchers.IO)`: that read is a SharedPreferences access (CLAUDE.md §9).
+     * `WhileSubscribed(5_000)`: work only while the page is on screen, kept through a rotation.
+     */
+    val phoneProfileUse: StateFlow<PhoneProfileUse> = combine(
+        selectedProvider,
+        repository.getDnsUrlFlow().onStart { emit("") },
+        AccountRepositories.getInstance(application).active,
+    ) { provider, _, account ->
+        phoneProfileUse(
+            configuredProfileId = account?.takeIf { it.service == DnsService.NEXTDNS }?.profileId,
+            providerIsNextDns = (provider as? DnsProviderSelection.Enhanced)?.providerId == DnsProviderCatalog.NEXTDNS,
+            phoneProfileId = profileRepository.privateDnsProfileId(),
+        )
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PhoneProfileUse.NoConfiguredProfile)
+
+    private val _applyingProfile = MutableStateFlow(false)
+
+    /** True while "Use on this phone" runs; the button is disabled meanwhile, so two taps apply once. */
+    val applyingProfile: StateFlow<Boolean> = _applyingProfile.asStateFlow()
     val disableBehavior = repository.getDisableBehaviorFlow()
     private val _providerChangeResult = MutableStateFlow<DnsConfigurationResult?>(null)
     val providerChangeResult = _providerChangeResult.asStateFlow()
@@ -353,12 +392,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     var nextDnsDeviceName by mutableStateOf(profileRepository.deviceName())
         private set
 
+    /**
+     * Chooses [profile] as the one this account **configures**: the NextDNS pages, Stats and Logs follow it. It does
+     * **not** change this phone's Private DNS any more (owner decision S2, 2026-12-01): that is
+     * [useProfileOnThisPhone], a separate button.
+     */
     fun setProfile(profile: NextDnsProfile) {
         viewModelScope.launch {
-            val currentName = profileRepository.deviceName()
-            val nameToSet = currentName.ifEmpty { DEFAULT_NEXTDNS_DEVICE_NAME }
-            profileRepository.selectProfile(profile, nameToSet)
-            nextDnsDeviceName = profileRepository.deviceName()
+            profileRepository.rememberProfile(profile.id, profile.name)
             val knownProfiles = _profileSessionState.value.profiles
             val updatedProfiles = if (knownProfiles.any { it.id == profile.id }) {
                 knownProfiles.map { if (it.id == profile.id) profile else it }
@@ -368,6 +409,27 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             publishProfileSession(updatedProfiles)
             refreshProvider()
             refreshProfileSession()
+        }
+    }
+
+    /**
+     * Puts the configured profile on this phone (writes Private DNS). Keeps the device name already in the hostname.
+     * Offered only with the permission to change Private DNS (`shouldShowPhoneProfileRow` in the screen).
+     * Runs in `viewModelScope`, so leaving the page or rotating doesn't cancel it halfway.
+     */
+    fun useProfileOnThisPhone() {
+        val profile = _profileSessionState.value.selected ?: return
+        if (_applyingProfile.value) return
+        _applyingProfile.value = true
+        viewModelScope.launch {
+            try {
+                val nameToSet = profileRepository.deviceName().ifEmpty { DEFAULT_NEXTDNS_DEVICE_NAME }
+                profileRepository.useOnThisPhone(profile.id, nameToSet)
+                nextDnsDeviceName = profileRepository.deviceName()
+                refreshProvider()
+            } finally {
+                _applyingProfile.value = false
+            }
         }
     }
 

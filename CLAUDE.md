@@ -384,8 +384,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   dashboard's **private `/api/v1/`** (same host). Rate limits and settings-PUT semantics: still open. Deprecated v1
   lists are removed **January 2027**. Full catalog: `docs/API.md` §3; dashboard pages:
   `docs/adguard-dashboard-inventory.md`.
-- **Current NextDNS profile** [src]: parsed from the saved Private DNS hostname `enhanced_url`; choosing a profile
-  writes the system Private DNS at once (PROJECT.md §5.2).
+- **Current NextDNS profile** [src, changed 2026-12-01]: ADNS parsed it from the saved Private DNS hostname
+  `enhanced_url` and wrote Private DNS when a profile was chosen. Now each account remembers the profile it
+  configures; only "Use on this phone" (and setup) writes Private DNS (PROJECT.md §5.2).
 - **Probe** [src]: `https://<12 random>-<profileId>.test.nextdns.io/` → JSON `status` `ok`/`mismatch`/`unconfigured`.
 - **Favicons** [src]: NextDNS screens load icons from `favicons.nextdns.io`, sending every shown domain to NextDNS.
 - **Upstream names to replace** [src]: `adb_grant_command` hard-codes `com.eyalm.adns`; update check
@@ -464,6 +465,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
-        (2026-12-01); §0.7 order: next **Slice 5**, then 7, 6 reduced, 8–10 with just-in-time shared models;
-        handoff §3).
+        (2026-12-01), 5 (2026-12-01); §0.7 order: next **Slice 7**, then 6 reduced, 8–10 with just-in-time shared
+        models; handoff §3).
   - [ ] Phase 5 app lock.

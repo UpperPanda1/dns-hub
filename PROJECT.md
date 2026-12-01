@@ -184,8 +184,13 @@ notes; pushing a change to it on `master` releases).
 - Two "current profiles": the profile the active account **manages** (`currentProfileId()`, remembered per account;
   Settings, Stats, Logs and the capabilities follow it) and the profile **this phone uses**
   (`privateDnsProfileId()`, parsed from `adns_settings` → `enhanced_url`; the device-name editor edits it).
-  Choosing a profile (`selectProfile`) **writes the system Private DNS at once** when the permission is granted and
-  then remembers it for the active account; deleting the profile the phone uses picks a fallback as before. Device name in the hostname shows in NextDNS logs. Roles (`ProfileRole`) limit editing on shared
+  **Choosing vs using (Slice 5, owner 2026-12-01):** tapping a profile in NextDNS settings only chooses what the
+  account **configures** (`SettingsViewModel.setProfile` → `rememberProfile`); Private DNS is untouched. The
+  connection card's **"Use on this phone"** button (`PhoneProfileUseRow`, decided by the pure `phoneProfileUse` in
+  `domain/nextdns/`) puts it on the phone (`useProfileOnThisPhone` → `NextDnsProfileRepository.useOnThisPhone`); it is
+  shown only with the permission to change Private DNS. "The phone uses this profile" = provider NextDNS **and** the
+  saved hostname's profile matches. The device-name editor shows only on the page of the profile the phone uses.
+  Setup and sign-in (`selectProfile`) still apply at once; deleting the profile the phone uses picks a fallback. Device name in the hostname shows in NextDNS logs. Roles (`ProfileRole`) limit editing on shared
   profiles (`editable` flags in ViewModels).
 - Sign-in runs in **two** places sharing `ProviderLoginViewModel`: `ProviderLoginActivity` and `OnboardingActivity`'s
   `OnboardingStep.ProviderLogin`. `NextDnsAuthRepository.persistSession` stores the verified key in the account store
@@ -216,7 +221,7 @@ Up to **20** accounts (`MAX_ACCOUNTS`). In ADNS three things assumed one account
 | Session | singleton; a late 401 can delete a new key | **built 2026-11-28:** `NextDnsSessionManager.state` = the active account's session from the store; `unauthorized(account, keySent)` expires that account only if `keySent` is still its key; the "sign in again" dialog only for the active account |
 | HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |
 | Capabilities | tabs depend on Private DNS = NextDNS | **partly built 2026-11-28:** Stats/Logs need the NextDNS provider **and** a profile remembered for the active account. Dashboards without NextDNS as provider: AdGuard plan Slice 5 |
-| Profile selection | from Private DNS hostname, writes system DNS | **built 2026-11-28:** per account: last chosen profile (`currentProfileId`), separate from the phone's Private DNS profile (`privateDnsProfileId`). Choosing a profile writes Private DNS (as ADNS); **switching accounts never does** |
+| Profile selection | from Private DNS hostname, writes system DNS | **built 2026-11-28:** per account: last chosen profile (`currentProfileId`), separate from the phone's Private DNS profile (`privateDnsProfileId`). Choosing a profile only configures it; **"Use on this phone"** writes Private DNS (2026-12-01); **switching accounts never does** |
 | UI | — | **built 2026-11-28:** Settings → "Provider settings" → **Change Account** ("Change the account to use"), right below Change Provider, always shown (since 2026-12-01; before: only with the NextDNS provider). `AccountsScreen` (`ui/screens/settings/`, built like Change Provider: title, explanation, one radio row per account with "NextDNS · <profile>" or "Signed out · tap to sign in", **Add account** button, disabled at 20 with the reason). `AccountsViewModel` (plain `ViewModel` + factory). Tapping a signed-out account makes it active and opens `SignInAgain`; Add account opens `AddAccount` |
 
 Backup and device transfer exclude `accounts.xml` with the other credential files (`CredentialFiles.ALL`).

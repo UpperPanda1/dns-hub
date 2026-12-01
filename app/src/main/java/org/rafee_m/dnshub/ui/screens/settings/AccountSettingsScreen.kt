@@ -46,6 +46,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
 import org.rafee_m.dnshub.ui.components.ProfilesList
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.screens.providerLogin.CreateProfileDialog
@@ -65,6 +66,8 @@ fun AccountSettingsScreen(
     val profileSession by viewModel.profileSessionState.collectAsState()
     val connectionState by connectionViewModel.state.collectAsState()
     val selectedProfile = profileSession.selected
+    val phoneProfileUse by viewModel.phoneProfileUse.collectAsState()
+    val applyingProfile by viewModel.applyingProfile.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var openCreateProfileDialog by remember { mutableStateOf(false) }
     var openLogoutConfirmationDialog by remember { mutableStateOf(false) }
@@ -86,6 +89,19 @@ fun AccountSettingsScreen(
 
     LaunchedEffect(selectedProfile) {
         connectionViewModel.refresh(selectedProfile, force = true)
+    }
+
+    // After "Use on this phone" worked, test the connection again so the status line catches up. Only on that
+    // change (another profile → this profile), so opening the page doesn't run the network test twice.
+    var previousPhoneProfileUse by remember { mutableStateOf(phoneProfileUse) }
+    LaunchedEffect(phoneProfileUse) {
+        if (
+            previousPhoneProfileUse == PhoneProfileUse.UsesOther &&
+            phoneProfileUse == PhoneProfileUse.UsesThisProfile
+        ) {
+            connectionViewModel.refresh(selectedProfile, force = true)
+        }
+        previousPhoneProfileUse = phoneProfileUse
     }
 
     DisposableEffect(lifecycleOwner, selectedProfile) {
@@ -192,7 +208,7 @@ fun AccountSettingsScreen(
                             )
 
                             Spacer(modifier = Modifier.height(16.dp))
-                            if (shouldShowDeviceNameEditor(canControlPrivateDns)) {
+                            if (shouldShowDeviceNameEditor(canControlPrivateDns, phoneProfileUse)) {
                                 OutlinedTextField(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -251,6 +267,13 @@ fun AccountSettingsScreen(
                         onRefresh = {
                             connectionViewModel.refresh(selectedProfile, force = true)
                         },
+                        phoneProfileUse = if (shouldShowPhoneProfileRow(canControlPrivateDns)) {
+                            phoneProfileUse
+                        } else {
+                            PhoneProfileUse.NoConfiguredProfile
+                        },
+                        applying = applyingProfile,
+                        onUseOnThisPhone = viewModel::useProfileOnThisPhone,
                     )
                 }
                 item {
@@ -269,8 +292,20 @@ fun AccountSettingsScreen(
     }
 }
 
-fun shouldShowDeviceNameEditor(canControlPrivateDns: Boolean): Boolean =
-    canControlPrivateDns
+/**
+ * The "this phone" row of the connection card (line + "Use on this phone") only with the permission to change
+ * Private DNS. Without it, the button could only save the choice, and the card would then claim the phone uses the
+ * profile while nothing changed on the phone (Slice 5 review ruling, 2026-12-01).
+ */
+fun shouldShowPhoneProfileRow(canControlPrivateDns: Boolean): Boolean = canControlPrivateDns
+
+/**
+ * The device name is part of the hostname **this phone** uses, so it is editable only with the permission to change
+ * Private DNS and only on the page of the profile the phone uses; from another profile's page it would rename the
+ * phone's entry of a different profile (Slice 5, spec call 3).
+ */
+fun shouldShowDeviceNameEditor(canControlPrivateDns: Boolean, phoneProfileUse: PhoneProfileUse): Boolean =
+    canControlPrivateDns && phoneProfileUse == PhoneProfileUse.UsesThisProfile
 
 internal fun refreshAccountSettings(
     refreshProfiles: () -> Unit,

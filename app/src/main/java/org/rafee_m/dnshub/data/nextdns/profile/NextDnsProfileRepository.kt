@@ -42,7 +42,8 @@ import kotlinx.coroutines.withContext
  * - [currentProfileId]: the profile the active account manages (shown by Settings, Stats and Logs), remembered per
  *   account in the account store;
  * - [privateDnsProfileId]: the profile in the saved Private DNS hostname, i.e. what this phone uses.
- * Choosing a profile ([selectProfile]) sets both, as ADNS did; switching accounts changes only the first.
+ * Choosing a profile on the NextDNS settings page sets only the first ([rememberProfile], Slice 5); "Use on this
+ * phone" sets only the second ([useOnThisPhone]); [selectProfile] (setup, sign-in) sets both, as ADNS did.
  */
 class NextDnsProfileRepository(
     context: Context,
@@ -148,6 +149,14 @@ class NextDnsProfileRepository(
         val name = profileName ?: account.profileName.takeIf { account.profileId == profileId }
         accounts.setProfile(account.id, profileId, name)
     }
+
+    /**
+     * Puts [profileId] on this phone ("Use on this phone", Slice 5) **without** changing which profile the account
+     * configures: the profile is already the configured one, and remembering it here would write to whichever
+     * account is active when the slow Private DNS write finishes (a switch in between would hit the wrong account).
+     */
+    suspend fun useOnThisPhone(profileId: String, deviceName: String?): DnsConfigurationResult =
+        selectProfileHostname(nextDnsProfileHostname(profileId, deviceName))
 
     /** Changes the device name inside the Private DNS hostname (the profile this phone uses stays the same). */
     suspend fun setDeviceName(deviceName: String): DnsConfigurationResult? {

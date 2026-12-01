@@ -23,6 +23,7 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 import org.rafee_m.dnshub.data.nextdns.connection.NextDnsConnectionStatus
+import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.ExpressiveCardHeader
 
@@ -32,6 +33,10 @@ fun NextDnsConnectionStatusSection(
     profiles: List<NextDnsProfile>,
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    /** The phone part (Slice 5): whether the phone uses the configured profile, and the button to make it so. */
+    phoneProfileUse: PhoneProfileUse = PhoneProfileUse.NoConfiguredProfile,
+    applying: Boolean = false,
+    onUseOnThisPhone: () -> Unit = {},
 ) {
     ExpressiveCard {
         ExpressiveCardHeader(
@@ -61,6 +66,7 @@ fun NextDnsConnectionStatusSection(
                 }
             } else null,
         )
+        PhoneProfileUseRow(use = phoneProfileUse, applying = applying, onUseOnThisPhone = onUseOnThisPhone)
     }
 }
 

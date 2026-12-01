@@ -111,6 +111,14 @@ Names of the pure functions and strings; whether the "uses another profile" line
 the apply split + button); handling of the `LaunchedEffect(selectedProvider)` profile refresh in
 `SettingsTabRouter.kt` (it should follow the active account, which `SettingsViewModel` already does).
 
+## Changes during the build (2026-12-01, reviewed rulings)
+
+- "Use on this phone" applies **without** remembering the profile (`NextDnsProfileRepository.useOnThisPhone`):
+  `selectProfile` remembers on whichever account is active when the write finishes, so an account switch during a
+  slow apply would have changed the wrong account.
+- No phone row in dashboard-only mode (replaces "including the existing dashboard-only behaviour" above): without
+  the permission the button could only save the choice, and the card would then claim the phone uses the profile.
+
 ## Calls I made (check these)
 
 1. Device-name editor only when the phone uses the configured profile.

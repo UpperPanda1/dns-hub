@@ -215,7 +215,11 @@ the official token endpoint **refuses** does (as on official paths). **Built 202
    once; private 401 with a time-expired token refreshes, with a valid token doesn't, never signs out; requests of
    two accounts never cross credentials. Mutation: drop the expiry-time check; build without the tag interceptor.
    Commits: (a) factory + headers, (b) C2 rule (behaviour change, test fails first).
-2. **Slice 5 — service-aware app** (logic first, then the small UI changes of C5): `deriveAppCapabilities` with the
+2. **Slice 5 — service-aware app** — **done 2026-12-01** as `docs/superpowers/plans/2026-12-01-service-aware-dashboards.md`
+   (spec `docs/superpowers/specs/2026-12-01-service-aware-dashboards-design.md`): dashboards follow the active account,
+   choosing a profile only configures, "Use on this phone" applies. Moved to Slice 7: `ProviderId("adguard_account")`,
+   `PrivateDnsLink`, `adGuardPrivateDnsHostname`, Change Account's service choice, the `DashboardOnly` rename. Original
+   scope (logic first, then the small UI changes of C5): `deriveAppCapabilities` with the
    active account's service, `ActivationMode.DashboardOnly`, provider id `adguard_account`, `PrivateDnsLink`,
    `adGuardPrivateDnsHostname`; Change Account for both services. Test table first.
 3. **Slice 7 — AdGuard sign-in** (key, password, 2FA per R3; C8) and "use on this phone" (server, device pick/create,

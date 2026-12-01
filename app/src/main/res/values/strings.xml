@@ -29,6 +29,10 @@
     <string name="accounts">Accounts</string>
     <string name="accounts_description">Choose the account whose profiles, statistics and logs you want to see. Switching accounts doesn\'t change this phone\'s Private DNS.</string>
     <string name="add_account">Add account</string>
+    <!-- NextDNS settings, connection card: choosing a profile configures it; this puts it on the phone (Slice 5). -->
+    <string name="phone_uses_this_profile">This phone uses this profile.</string>
+    <string name="phone_uses_other_profile">This phone uses another profile.</string>
+    <string name="use_on_this_phone">Use on this phone</string>
     <string name="account_signed_out">Signed out · tap to sign in</string>
     <string name="account_service_and_profile">%1$s · %2$s</string>
     <string name="account_no_profile">No profile chosen</string>
