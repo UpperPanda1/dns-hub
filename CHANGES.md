@@ -19,6 +19,77 @@ Template:
 
 ---
 
+## 2026-12-01 — AdGuard DNS account page and server choice in Settings
+
+**What.** When the active account is an AdGuard DNS account, Settings shows **"AdGuard DNS Settings"** (in the
+provider group, with the account's e-mail) and a group **"AdGuard DNS server"** with **Server** (the chosen server's
+name). The account page shows the e-mail and how it signed in, the plan and its status, **usage bars** for requests,
+devices, servers, user rules, access rules and dedicated IPv4 addresses (D12), a link "Manage on the AdGuard DNS
+website" and **Logout** (confirmation; a password sign-in's token pair is also revoked at AdGuard, an API key stays
+valid and the text says so). The Servers page lists the servers (default marked, device count) and remembers the
+one to configure; it never changes the phone's Private DNS (S2). New: `AdGuardAccountViewModel`,
+`AdGuardAccountScreens.kt` (previews light/dark), `LoadingError(message, onAction, actionLabel)` overload (the old one
+delegates to it, unchanged look), pages `ADGUARD_ACCOUNT`/`ADGUARD_SERVERS`.
+**Why.** Screens design §7.0, §7.4, §7.14 (approved 2026-12-01); the owner asked for the main screen first.
+**Battery and speed.** Nothing loads until a page opens; then the overview (limits + licence) and the server list are
+requested **in parallel**, once per account; reopening shows the kept answers with no request (only after an error
+does reopening try again); pull-to-refresh asks again. The main Settings page needs no request (e-mail and server
+name come from the account store in memory).
+**Verified.** gate passed (453 tests per flavor, +10; lint clean; the gate first caught a `RedundantLabel` lint error on the new activity's manifest entry, fixed). `AdGuardAccountViewModelTest` (10).
+Mutation: dropping the "already loaded for this account" check failed `opening loads the overview and the servers
+once`. Found in my own review and fixed test-first: after an error, reopening the page never tried again
+(`opening again after a failed load tries again` failed before the fix). **Not verified:** the pages on a phone
+(previews only compiled), TalkBack reading of the usage rows.
+**Size.** foss release APK 4,167,588 → 4,220,436 bytes (+52,848; clean builds) for the series (account reads, sign-in, account pages).
+
+**What to test on your phone**
+1. With an AdGuard account active: Settings shows "AdGuard DNS Settings" (your e-mail) and "Server" (Default).
+2. Open AdGuard DNS Settings: plan "Starter plan (free) · Active", usage bars (Requests 829 of 300,000 …). Go back and
+   open it again: it appears at once (no spinner). Pull down: it reloads.
+3. Server: pick another server; back on Settings, "Server" shows its name; Android's Private DNS is unchanged.
+4. Logout → confirm: the account disappears from Change Account; sign in with the password again works.
+5. Airplane mode, pull down on the account page: an error card with Retry; the old numbers stay.
+
+---
+
+## 2026-12-01 — Add an AdGuard DNS account (sign-in with password, 2FA or API key)
+
+**What.** Settings → Change Account → **Add account** now asks **NextDNS or AdGuard DNS**. The new AdGuard sign-in
+(`AdGuardSignInActivity`, not exported) has the NextDNS sign-in's layout: e-mail + password (a 6-digit code field
+appears when AdGuard asks for 2FA) or "Log in with an API key instead…" (with a note on what needs e-mail sign-in
+and a link to create a key), then **Server**: choose which server to configure (default preselected), **Finish**.
+The account is stored encrypted and becomes the active one; Private DNS is not touched. A signed-out AdGuard
+account chosen in Change Account opens the AdGuard sign-in for that account (`AccountsEvent.SignInAgain(service,
+id)`). New: `AdGuardSignInViewModel` (plain ViewModel, ports `AdGuardSignInAuth`, `AdGuardAccountStore`,
+`AdGuardSignInProbe`), `AdGuardSignInPages.kt` (previews light/dark), `ServiceChoiceDialog`,
+`AppRuntimeRepositories.appScope` (the app's one long-lived scope, now readable).
+**Why.** Screens design §7.1–7.2 (approved); without it no AdGuard account can exist, so every other AdGuard screen
+depends on it.
+**Security.** Password and code live only in ViewModel memory: cleared after every failed attempt (kept only between
+the password and the 2FA step, plan R3), after success, cancel and when the ViewModel is destroyed; never saved
+state. A token pair the app won't store (cancel, back, account limit, refused) is **revoked** at AdGuard, in the app
+scope so leaving the screen can't cancel it. A pasted key is stripped of spaces/line breaks; nothing is stored until
+**Finish**.
+**Verified.** gate passed (443 tests per flavor at this step, +14; lint clean). `AdGuardSignInViewModelTest` (13:
+success, 2FA, wrong code, wrong password, double tap, API key trim + probe, refused key, offline server list with
+retry, finish saves + remembers the server, account limit, cancel revokes, back revokes, API key never revoked),
+`AccountsViewModelTest` (+1). Mutations: dropping the single-flight guard failed `two submits while one runs send one
+request`; always routing "sign in again" to NextDNS failed `a signed-out AdGuard account asks for the AdGuard
+sign-in`. **Not verified:** the screens on a phone, the keyboard actions, TalkBack; a live sign-in through the app
+(the same endpoints were checked live with curl today).
+**Size.** measured once for the series: see "AdGuard DNS account page and server choice in Settings".
+
+**What to test on your phone**
+1. Change Account → Add account → AdGuard DNS → e-mail + password → (2FA code if enabled) → Server → Finish: the
+   account is listed and active; Android's Private DNS is unchanged.
+2. Same with "Log in with an API key instead…": paste a key with a trailing space; it works. A wrong key says
+   "invalid API key".
+3. Sign in, then press back on the Server page: you are back on the form (sign in again works). Close the sign-in
+   from the form: nothing is added.
+4. Rotate the phone on each page: what you typed stays (except after the app was killed in the background).
+
+---
+
 ## 2026-12-01 — AdGuard account reads and a probe for unsaved credentials
 
 **What.** `data/adguard/account/`: app models `AdGuardServer`, `AdGuardAccountOverview` (`AdGuardUsage`,

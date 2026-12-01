@@ -16,9 +16,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.nextDnsKey
 import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 
@@ -89,8 +91,24 @@ class AccountsViewModelTest {
         vm.select(b)
         val event = vm.events.first()
 
-        assertEquals(AccountsEvent.SignInAgain, event)
+        assertEquals(AccountsEvent.SignInAgain(DnsService.NEXTDNS, b), event)
         assertEquals(b, accounts.activeId())
+    }
+
+    @Test
+    fun `a signed-out AdGuard account asks for the AdGuard sign-in`() = runTest(dispatcher) {
+        val key = AccountCredential.AdGuard(AdGuardCredential.ApiKey("ag-key"))
+        val accounts = repository(ioDispatcher = dispatcher).apply {
+            add("alice@example.com")
+            saveSignIn(DnsService.ADGUARD, "carol@example.com", key, activate = false, target = null)
+            expireBlocking(b, key)
+        }
+        val vm = viewModel(accounts)
+
+        vm.select(b)
+        val event = vm.events.first()
+
+        assertEquals(AccountsEvent.SignInAgain(DnsService.ADGUARD, b), event)
     }
 
     @Test

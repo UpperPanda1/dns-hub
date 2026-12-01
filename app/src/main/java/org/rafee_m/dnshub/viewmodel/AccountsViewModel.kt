@@ -18,6 +18,7 @@ import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
 
 /** What the Change Account screen shows. */
@@ -31,8 +32,8 @@ data class AccountsUiState(
 
 /** One-off things the screen must do, which don't belong in its state (opening another screen). */
 sealed interface AccountsEvent {
-    /** The account just chosen is signed out: open the NextDNS sign-in for it. */
-    data object SignInAgain : AccountsEvent
+    /** The account just chosen is signed out: open the sign-in of its [service] for it. */
+    data class SignInAgain(val service: DnsService, val id: AccountId) : AccountsEvent
 }
 
 /**
@@ -65,7 +66,7 @@ class AccountsViewModel(private val accounts: AccountRepository) : ViewModel() {
         viewModelScope.launch {
             if (!accounts.activate(id)) return@launch
             val chosen = accounts.accounts.value.firstOrNull { it.id == id } ?: return@launch
-            if (!chosen.signedIn) _events.emit(AccountsEvent.SignInAgain)
+            if (!chosen.signedIn) _events.emit(AccountsEvent.SignInAgain(chosen.service, chosen.id))
         }
     }
 

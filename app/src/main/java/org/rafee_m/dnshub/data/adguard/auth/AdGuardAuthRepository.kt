@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.auth
 
 import com.google.gson.JsonParseException
+import org.rafee_m.dnshub.data.adguard.account.AdGuardSignInAuth
 import org.rafee_m.dnshub.data.adguard.api.AdGuardErrorParser
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
@@ -21,10 +22,10 @@ import java.io.IOException
 class AdGuardAuthRepository(
     private val api: AdGuardAuthApi,
     private val clock: () -> Long = System::currentTimeMillis,
-) {
+) : AdGuardSignInAuth {
 
     /** One attempt. Call again with [code] after [AdGuardSignInOutcome.TwoFactorRequired]. */
-    suspend fun signInWithPassword(email: String, password: String, code: String?): AdGuardSignInOutcome {
+    override suspend fun signInWithPassword(email: String, password: String, code: String?): AdGuardSignInOutcome {
         val result = adGuardApiCall { api.passwordGrant(email, password, code).toAdGuardResult() }
         return classifyPasswordGrant(result, codeSent = code != null, nowMillis = clock())
     }
@@ -61,6 +62,6 @@ class AdGuardAuthRepository(
      * never add a logging interceptor to the auth client, it would print the token. The local copy is deleted by
      * the caller whatever this returns, so a failure here never keeps the user signed in.
      */
-    suspend fun revoke(refreshToken: String): ApiResult<Unit> =
+    override suspend fun revoke(refreshToken: String): ApiResult<Unit> =
         adGuardApiCall { api.revoke(refreshToken).toAdGuardEmptyResult() }
 }

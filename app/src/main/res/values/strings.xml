@@ -449,4 +449,58 @@
     <string name="unreleased_warning_title">Unreleased Feature</string>
     <string name="unreleased_warning_description">This setting is an experimental internal feature not yet officially launched by NextDNS. Enabling it may cause unexpected website breakage, high false positives, or DNS resolution failures. NextDNS may alter or remove it at any time.</string>
     <string name="unreleased_warning_enable">I Understand the Risks, Enable</string>
+
+    <!-- AdGuard DNS sign-in (screens design §7.2). Short functional labels in our own words; D15 asks for AdGuard's
+         dashboard wording where a label matches one of its pages, checked again when those pages are built. -->
+    <string name="adguard_sign_in_title">Sign in to AdGuard DNS</string>
+    <string name="adguard_sign_in_password_note">DNS Hub uses your e-mail and password once to sign in. Only the sign-in token is kept, encrypted on this phone.</string>
+    <string name="adguard_two_factor_hint">Enter the 6-digit code from your authenticator app.</string>
+    <string name="adguard_api_key_note">For accounts that sign in with Google, Apple or Facebook. With an API key, some features stay on the website: parental control categories, service groups, custom blocklists and the account\'s log settings.</string>
+    <string name="adguard_create_api_key">Create an API key on the AdGuard DNS website</string>
+    <string name="adguard_server_title">Server</string>
+    <string name="adguard_server_description">Choose the server to configure. This doesn\'t change this phone\'s Private DNS.</string>
+    <string name="adguard_server_change_later">You can change it later in Settings.</string>
+    <string name="adguard_default_server_with">Default · %1$s</string>
+    <plurals name="adguard_devices_count">
+        <item quantity="one">%d device</item>
+        <item quantity="other">%d devices</item>
+    </plurals>
+    <string name="adguard_error_invalid_credentials">E-mail or password is wrong.</string>
+    <string name="adguard_error_invalid_code">The code is wrong. Try again.</string>
+    <string name="adguard_error_too_many_attempts">Too many attempts. Wait a moment, then try again.</string>
+    <string name="adguard_error_no_servers">This account has no DNS servers. Create one on the AdGuard DNS website.</string>
+    <string name="add_account_nextdns_description">Sign in with your NextDNS account.</string>
+    <string name="add_account_adguard_description">Sign in with your AdGuard DNS account.</string>
+    <!-- AdGuard account and servers pages (screens design §7.4, §7.14) -->
+    <string name="adguard_account_title">AdGuard DNS account</string>
+    <string name="adguard_account_section">Account</string>
+    <string name="adguard_sign_in_method_password">Signed in with e-mail and password</string>
+    <string name="adguard_sign_in_method_api_key">Signed in with an API key</string>
+    <string name="adguard_plan_starter">Starter plan (free)</string>
+    <string name="adguard_plan_personal">Personal plan</string>
+    <string name="adguard_plan_team">Team plan</string>
+    <string name="adguard_plan_enterprise">Enterprise plan</string>
+    <string name="adguard_plan_unknown">Plan unknown</string>
+    <string name="adguard_plan_status_valid">Active</string>
+    <string name="adguard_plan_status_expired">Expired</string>
+    <string name="adguard_plan_status_blocked">Blocked</string>
+    <string name="adguard_usage_section">Usage</string>
+    <string name="adguard_usage_requests">Requests</string>
+    <string name="adguard_usage_devices">Devices</string>
+    <string name="adguard_usage_servers">Servers</string>
+    <string name="adguard_usage_user_rules">User rules</string>
+    <string name="adguard_usage_access_rules">Access rules</string>
+    <string name="adguard_usage_dedicated_ipv4">Dedicated IPv4 addresses</string>
+    <string name="adguard_usage_value">%1$s of %2$s</string>
+    <string name="adguard_usage_not_in_plan">Not in your plan</string>
+    <string name="adguard_more_section">More</string>
+    <string name="adguard_manage_on_website">Manage on the AdGuard DNS website</string>
+    <string name="adguard_manage_on_website_description">Plan, billing and API keys</string>
+    <string name="adguard_logout_message_password">The account is removed from this phone and its sign-in is ended at AdGuard.</string>
+    <string name="adguard_logout_message_api_key">The account is removed from this phone. The API key stays valid until you delete it on the AdGuard DNS website.</string>
+    <string name="adguard_error_signed_out">AdGuard no longer accepts this account\'s sign-in. Sign in again.</string>
+    <string name="adguard_servers_title">Servers</string>
+    <string name="adguard_server_group">AdGuard DNS server</string>
+    <string name="adguard_server_entry">Server</string>
+    <string name="adguard_no_server">No server chosen</string>
 </resources>

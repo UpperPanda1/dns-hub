@@ -225,7 +225,9 @@ the official token endpoint **refuses** does (as on official paths). **Built 202
 Screen-by-screen design for everything below: `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` (draft,
 owner review pending; it wins over §2 and §4 where they differ).
 
-3. **Slice 7 — AdGuard sign-in** (key, password, 2FA per R3; C8) and "use on this phone" (server, device pick/create,
+3. **Slice 7 — AdGuard sign-in** — **part 1 built 2026-12-01** (plan `2026-12-01-adguard-sign-in-and-account.md`:
+   sign-in, Add account service choice, account page, servers page; official API only). **Still open:** devices,
+   `PrivateDnsLink`, `adGuardPrivateDnsHostname`, "Use on this phone". (key, password, 2FA per R3; C8) and "use on this phone" (server, device pick/create,
    hostname from `dns_over_tls_url`). First AdGuard UI the owner can try.
 4. **Slice 6, reduced by C4** — service badge, Connected card, status headline, usage bar, regrouped settings.
 5. **Slices 8 → 8b, 9 → 9b, 10 → 10b**, each screen preceded by its just-in-time shared model (C6) and the private

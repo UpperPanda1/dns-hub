@@ -90,6 +90,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         GENERIC_LIST,
         LANGUAGE,
         APPEARANCE,
+        ADGUARD_ACCOUNT,
+        ADGUARD_SERVERS,
     }
 
     private val repository = DnsRepository(application)
@@ -383,6 +385,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ACCOUNTS,
         Page.LANGUAGE,
         Page.APPEARANCE,
+        // AdGuard pages need no NextDNS session; the router leaves them when no AdGuard account is active.
+        Page.ADGUARD_ACCOUNT,
+        Page.ADGUARD_SERVERS,
         -> true
     }
 

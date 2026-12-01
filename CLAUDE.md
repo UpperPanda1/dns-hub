@@ -471,6 +471,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
-        (2026-12-01), 5 (2026-12-01); §0.7 order: next **Slice 7**, then 6 reduced, 8–10 with just-in-time shared
-        models; handoff §3).
+        (2026-12-01), 5 (2026-12-01), 7 part 1 (2026-12-01: sign-in, account and servers pages; screens design
+        `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); next: Slice 7 part 2 (devices,
+        "Use on this phone"), then 6 reduced, 8–10 with just-in-time shared models; handoff §3).
   - [ ] Phase 5 app lock.

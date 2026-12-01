@@ -1,7 +1,9 @@
 # AdGuard DNS screens — design (every screen, every field, every action)
 
-Status: **draft for the owner's review** (2026-12-01). Nothing here is built. After approval:
-`superpowers:writing-plans` turns §9 into the implementation plan, one slice at a time.
+Status: **approved by the owner** (2026-12-01), with the recommended answers to Q1–Q5 (§10). Implementation plans,
+one per slice: first `docs/superpowers/plans/2026-12-01-adguard-sign-in-and-account.md` (§7.0 server row, §7.1,
+§7.2, §7.4 choose, §7.14 official part; built 2026-12-01). Recorded deviation: §7.2 step 1 follows the NextDNS
+sign-in page (one form with a "Log in with an API key instead…" link) instead of two method cards.
 
 Builds on: AdGuard plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (§0.7 order, §2, §4; D10–D18),
 the dashboard inventory `docs/adguard-dashboard-inventory.md` (what each web page shows, 2026-11-28), the API catalog

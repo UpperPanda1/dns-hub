@@ -419,6 +419,9 @@ fun Greeting(
                         SettingsTabRouter(
                             onNavigateToProvidersActivity = onNavigateToProviders,
                             onOpenSignIn = openSignIn,
+                            onOpenAdGuardSignIn = { target ->
+                                context.startActivity(AdGuardSignInActivity.intent(context, target))
+                            },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

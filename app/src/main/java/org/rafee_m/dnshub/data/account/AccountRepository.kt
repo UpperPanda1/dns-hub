@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountStore
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -52,7 +53,7 @@ class AccountRepository internal constructor(
     private val cipher: SecretCipher,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : AdGuardAccountStore {
     private data class Snapshot(val accounts: List<StoredAccount>, val activeId: AccountId?) {
         fun find(id: AccountId): StoredAccount? = accounts.firstOrNull { it.id == id }
         fun active(): StoredAccount? = activeId?.let(::find)
@@ -103,7 +104,7 @@ class AccountRepository internal constructor(
      * Where a sign-in would go, asked **before** the network: a 21st password sign-in would otherwise create an API
      * key on the user's NextDNS account only to be refused here ([admitSignIn]).
      */
-    fun admission(
+    override fun admission(
         service: DnsService,
         email: String?,
         credential: AccountCredential?,
@@ -115,7 +116,7 @@ class AccountRepository internal constructor(
      * The remembered profile of a matched account is kept. The account becomes active if [activate] is true or if
      * no account is active yet.
      */
-    suspend fun saveSignIn(
+    override suspend fun saveSignIn(
         service: DnsService,
         email: String?,
         credential: AccountCredential,
@@ -171,7 +172,7 @@ class AccountRepository internal constructor(
     }
 
     /** Remembers which profile [id] manages (and its name, for the account list). */
-    suspend fun setProfile(id: AccountId, profileId: String?, profileName: String?) {
+    override suspend fun setProfile(id: AccountId, profileId: String?, profileName: String?) {
         withContext(ioDispatcher) {
             synchronized(lock) {
                 val account = snapshot.find(id) ?: return@synchronized

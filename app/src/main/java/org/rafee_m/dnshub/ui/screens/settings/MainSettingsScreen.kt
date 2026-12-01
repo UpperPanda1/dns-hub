@@ -24,14 +24,15 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.BroadcastOnPersonal
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.SettingsSuggest
+import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
@@ -70,6 +71,7 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.dns.DnsDisableBehavior
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.ui.components.ExpressiveIcon
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
@@ -99,6 +101,12 @@ fun MainSettingsScreen(
      * profile on this phone is a separate action (Slice 5, owner 2026-12-01).
      */
     showNextDnsSettings: Boolean = false,
+    /**
+     * The active account when it is a signed-in AdGuard DNS account: shows "AdGuard DNS settings" and the server
+     * group (screens design §7.0). Its e-mail and chosen server come from the account store, so the main page needs
+     * no network request.
+     */
+    adGuardAccount: Account? = null,
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
@@ -164,6 +172,8 @@ fun MainSettingsScreen(
 
 
     val onAccountSettingsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNT_SETTINGS) } }
+    val onAdGuardAccountClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCOUNT) } }
+    val onAdGuardServersClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SERVERS) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -236,8 +246,39 @@ fun MainSettingsScreen(
                                 ),
                             )
                         }
+                        if (adGuardAccount != null) {
+                            add(
+                                SettingsNavigationEntry(
+                                    title = stringResource(
+                                        R.string.settings_1,
+                                        stringResource(R.string.adguard_dns_service_name),
+                                    ),
+                                    description = adGuardAccount.email ?: stringResource(R.string.api_key_account),
+                                    icon = Icons.Filled.AccountCircle,
+                                    onClick = onAdGuardAccountClick,
+                                ),
+                            )
+                        }
                     },
                 )
+            }
+
+            if (adGuardAccount != null) {
+                item {
+                    SettingsNavigationGroup(
+                        title = stringResource(R.string.adguard_server_group),
+                        entries = listOf(
+                            SettingsNavigationEntry(
+                                title = stringResource(R.string.adguard_server_entry),
+                                description = adGuardAccount.profileName
+                                    ?: adGuardAccount.profileId
+                                    ?: stringResource(R.string.adguard_no_server),
+                                icon = Icons.Filled.Dns,
+                                onClick = onAdGuardServersClick,
+                            ),
+                        ),
+                    )
+                }
             }
 
 

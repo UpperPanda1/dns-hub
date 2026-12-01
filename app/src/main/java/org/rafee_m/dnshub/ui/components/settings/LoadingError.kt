@@ -23,6 +23,25 @@ fun LoadingError(
     error: ApiResult<*>,
     onRetry: () -> Unit,
 ) {
+    LoadingError(
+        message = when (error) {
+            is ApiResult.NetworkFailure -> stringResource(R.string.network_error_please_try_again)
+            else -> stringResource(R.string.unknown_error)
+        },
+        onAction = onRetry,
+    )
+}
+
+/**
+ * The same error card with any [message] and button: for screens whose errors are not an [ApiResult] (AdGuard
+ * pages map theirs to their own messages, e.g. "sign in again").
+ */
+@Composable
+fun LoadingError(
+    message: String,
+    onAction: () -> Unit,
+    actionLabel: String = stringResource(R.string.retry),
+) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -36,15 +55,12 @@ fun LoadingError(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = when (error) {
-                    is ApiResult.NetworkFailure -> stringResource(R.string.network_error_please_try_again)
-                    else -> stringResource(R.string.unknown_error)
-                },
+                text = message,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = onRetry) {
-                Text(stringResource(R.string.retry))
+            Button(onClick = onAction) {
+                Text(actionLabel)
             }
         }
     }

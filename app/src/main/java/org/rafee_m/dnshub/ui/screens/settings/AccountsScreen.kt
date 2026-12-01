@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -34,6 +37,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
@@ -47,24 +51,27 @@ import org.rafee_m.dnshub.viewmodel.AccountsViewModel
  * This screen-level composable only connects the ViewModel; everything visible is drawn by the stateless
  * [AccountsContent] ("state hoisting": values in, events out), which is what the previews render.
  *
- * @param onAddAccount opens the NextDNS sign-in to add an account.
- * @param onSignInAgain opens the NextDNS sign-in for the account just chosen, which is signed out.
+ * @param onAddAccount opens the sign-in of the chosen service to add an account.
+ * @param onSignInAgain opens the sign-in of the account's service for the account just chosen, which is signed out.
  */
 @Composable
 fun AccountsScreen(
     onBack: () -> Unit,
-    onAddAccount: () -> Unit,
-    onSignInAgain: () -> Unit,
+    onAddAccount: (DnsService) -> Unit,
+    onSignInAgain: (DnsService, AccountId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
     val state by viewModel.state.collectAsState()
+    // Whether the "which service?" dialog is open: UI state only, so plain `remember` (it closes on rotation, which
+    // loses nothing: nothing was chosen yet).
+    var choosingService by remember { mutableStateOf(false) }
 
     // A one-off event, collected once per ViewModel (keyed on it), not on every recomposition.
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                AccountsEvent.SignInAgain -> onSignInAgain()
+                is AccountsEvent.SignInAgain -> onSignInAgain(event.service, event.id)
             }
         }
     }
@@ -72,10 +79,54 @@ fun AccountsScreen(
     AccountsContent(
         state = state,
         onSelect = viewModel::select,
-        onAddAccount = onAddAccount,
+        onAddAccount = { choosingService = true },
         onBack = onBack,
         modifier = modifier,
     )
+
+    if (choosingService) {
+        ServiceChoiceDialog(
+            onChoose = { service ->
+                choosingService = false
+                onAddAccount(service)
+            },
+            onDismiss = { choosingService = false },
+        )
+    }
+}
+
+/**
+ * "Add account" first asks which service (screens design §7.1). Built like the app's other choice dialogs: radio
+ * rows, then "Next", enabled once a service is picked.
+ */
+@Composable
+internal fun ServiceChoiceDialog(onChoose: (DnsService) -> Unit, onDismiss: () -> Unit) {
+    var selected by remember { mutableStateOf<DnsService?>(null) }
+    val choices = listOf(
+        Triple(DnsService.NEXTDNS, R.string.nextdns_name, R.string.add_account_nextdns_description),
+        Triple(DnsService.ADGUARD, R.string.adguard_dns_service_name, R.string.add_account_adguard_description),
+    )
+    BaseDialog(
+        title = stringResource(R.string.add_account),
+        confirmLabel = stringResource(R.string.next),
+        destructive = false,
+        confirmEnabled = selected != null,
+        onConfirm = { selected?.let(onChoose) },
+        onDismiss = onDismiss,
+    ) {
+        Spacer(Modifier.height(8.dp))
+        choices.forEachIndexed { index, (service, title, description) ->
+            ResourceSettingRow(
+                title = stringResource(title),
+                description = stringResource(description),
+                selected = selected == service,
+                onClick = { selected = service },
+                leading = { RadioButton(selected = selected == service, onClick = null) },
+                position = segmentPosition(index, choices.size),
+                alignment = Alignment.CenterVertically,
+            )
+        }
+    }
 }
 
 /**
@@ -213,5 +264,14 @@ private fun AccountsContentLimitPreview() {
             onAddAccount = {},
             onBack = {},
         )
+    }
+}
+
+@Preview(name = "Add account · choose service · light", showBackground = true)
+@Preview(name = "Add account · choose service · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ServiceChoiceDialogPreview() {
+    AdnsTheme {
+        ServiceChoiceDialog(onChoose = {}, onDismiss = {})
     }
 }

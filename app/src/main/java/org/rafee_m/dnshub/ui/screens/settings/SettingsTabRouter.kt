@@ -27,22 +27,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
-import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
-import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingRegistry
-import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
+import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
+import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingRegistry
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
+import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 
 @Composable
 fun SettingsTabRouter(
     modifier: Modifier = Modifier,
     onNavigateToProvidersActivity: (String) -> Unit,
     onOpenSignIn: (ProviderLoginPurpose) -> Unit,
+    onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -62,6 +68,18 @@ fun SettingsTabRouter(
     val permissionAcquisitionState by permissionViewModel.permissionState.collectAsState()
 
     val mainListState = rememberLazyListState()
+
+    // The active account, when it is a signed-in AdGuard account (screens design §7.0). The account store keeps its
+    // list in memory, so this is a read of a StateFlow, not a disk or network access.
+    val activeAccount by remember(context) {
+        AccountRepositories.getInstance(context.applicationContext)
+    }.active.collectAsState()
+    val adGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
+    val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT || page == SettingsViewModel.Page.ADGUARD_SERVERS
+    // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
+    LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
+        if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
+    }
 
     // Load the profile list when the active account is a NextDNS one, whatever the phone uses (Slice 5).
     LaunchedEffect(capabilities.showNextDnsSettings) {
@@ -125,6 +143,7 @@ fun SettingsTabRouter(
                     state = mainListState,
                     onScrollVisibilityChange = onScrollVisibilityChange,
                     showNextDnsSettings = capabilities.showNextDnsSettings,
+                    adGuardAccount = adGuardAccount,
                 )
             }
             SettingsViewModel.Page.PROVIDERS -> {
@@ -138,8 +157,18 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AccountsScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
-                    onAddAccount = { onOpenSignIn(ProviderLoginPurpose.AddAccount) },
-                    onSignInAgain = { onOpenSignIn(ProviderLoginPurpose.SignInAgain) },
+                    onAddAccount = { service ->
+                        when (service) {
+                            DnsService.NEXTDNS -> onOpenSignIn(ProviderLoginPurpose.AddAccount)
+                            DnsService.ADGUARD -> onOpenAdGuardSignIn(null)
+                        }
+                    },
+                    onSignInAgain = { service, id ->
+                        when (service) {
+                            DnsService.NEXTDNS -> onOpenSignIn(ProviderLoginPurpose.SignInAgain)
+                            DnsService.ADGUARD -> onOpenAdGuardSignIn(id)
+                        }
+                    },
                 )
             }
             SettingsViewModel.Page.ACTIVATION -> {
@@ -300,6 +329,20 @@ fun SettingsTabRouter(
             SettingsViewModel.Page.APPEARANCE -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AppearanceScreen(onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) })
+            }
+            SettingsViewModel.Page.ADGUARD_ACCOUNT -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardAccountScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_SERVERS -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardServersScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
             }
         }
     }

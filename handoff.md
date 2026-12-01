@@ -2,21 +2,19 @@
 
 Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
-## 1. State right now (2026-12-01)
+## 1. State right now (2026-12-01, end of session)
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); **several NextDNS accounts built** (up to 20, Settings → Change Account); dashboards follow the active account, "Use on this phone" applies a profile (2026-12-01); AdGuard DNS: API layer, sign-in logic, credential storage and per-account clients built (`ApiClient.adGuardApiFor`), **no screens**. Kotlin/Compose, GPL-3.0 |
-| Repository | `UpperPanda1/dns-hub`. `main` = `76217a2`: ADNS `v2.1.9` history + our commits, **AdGuard work and several accounts merged** (pull requests, 2026-11-28/30) |
-| Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
-| Gate | **green, 403 tests per flavor** (224 ADNS + 179 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01, ~7½ min]; the gate passes on GitHub too (owner, 2026-12-01) |
-| Release APKs | foss 4,167,796 bytes (clean build 2026-12-01, after Slice 3e; unchanged since 2026-11-28) |
-| AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. Live checks with the owner's AdGuard account are **allowed** (D18, 2026-12-01), but a new session has the credentials only if the owner gives them in that session (secure form preferred); they are never stored in the repository |
-| Reproducible | yes: two fresh clones → identical APKs (commit `1e90e86`) |
-| Parity with ADNS | unchanged import = ADNS's official v2.1.9 APK in all 436 app files |
-| CI | `ci.yml` (gate on every push) passes (owner); `release.yml` (tag → signed, F-Droid-checked APKs) not run yet |
-| Phone test | **none** — including the several-accounts migration of an existing sign-in (plan §0.7 C9) |
-| Old app | NextDNS Manager+ (Java/WebView), `UpperPanda1/nextdnsmanager-plus`, frozen at `b1ef396` |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several NextDNS accounts (up to 20); dashboards follow the active account. **AdGuard DNS: first screens built** (2026-12-01): Add account → "NextDNS or AdGuard DNS" → AdGuard sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout) and "Server" (choose the server to configure). Kotlin/Compose, GPL-3.0 |
+| Branch | `claude/magical-noether-4po977` (pushed 2026-12-01), on top of `main` `76217a2`; no pull request yet |
+| Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
+| Gate | **green, 453 tests per flavor (224 ADNS + 229 ours)**, lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01]; CI on GitHub green for `eca8496` (run 46622956277, incl. the new signing step) |
+| Release APKs | foss 4,220,436 bytes (clean build 2026-12-01) |
+| CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
+| Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
+| AdGuard facts | `docs/API.md` §3 (live checks 2026-11-28 and 2026-12-01): the private `/api/v1/` refuses API keys (only e-mail/password tokens work); `user.email` is null with an API key (`accounts[].owner_email` has it); v2 `dns_servers.device_ids` is always empty. Live checks are allowed (D18) only with credentials the owner gives in that session; tokens are revoked at the end |
+| Phone test | **none** of anything; CHANGES "What to test" lists are the checklist |
 
 ## 2. The documents
 
@@ -28,35 +26,53 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `docs/adguard-dashboard-inventory.md` | every page of AdGuard's web dashboard and its native counterpart (the parity reference) | the website changes |
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
+| `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | **the AdGuard screens design (approved): every screen, its data, API-key limits, UI checklist, build order** | a screen is built or the design changes |
 | `docs/superpowers/plans/` | **current: `2026-11-26-adguard-dns-integration.md` — read its §0.7 first** (critical review 2026-12-01, order from here), then §0 (revision 2026-11-28: facts, decisions D10–D16, parity table, review resolutions); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md` (Tasks 1–6) | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
 
-Plans: **`2026-11-26-adguard-dns-integration.md` §0.7** (critical review 2026-12-01, order from here) and
-`2026-11-23-roadmap-after-bootstrap.md` (phases).
+Current design: **`docs/superpowers/specs/2026-12-01-adguard-screens-design.md`** (approved, with the recommended
+answers to Q1–Q5): every AdGuard screen, its data, the API-key limits (§4.3), the UI checklist (§5) and the build
+order (§9). Done plan: `docs/superpowers/plans/2026-12-01-adguard-sign-in-and-account.md`. Overall order: AdGuard plan
+`2026-11-26-adguard-dns-integration.md` §0.7.
 
-1. **Done 2026-12-01: AdGuard Slice 3e** (plan §0.7 C1, C2): per-account AdGuard clients in `ApiClient`, AdGuard
-   `User-Agent`/`Accept-Language`, private-path refresh of an expired token. No UI.
-2. **Done 2026-12-01: Slice 5 — service-aware dashboards** (plan `2026-12-01-service-aware-dashboards.md`, owner
-   decisions S1–S3): Stats, Logs, NextDNS settings and Change Account follow the active account, not Private DNS;
-   choosing a NextDNS profile only configures it; "Use on this phone" on the connection card applies it. Plus the
-   client cache and shared Gson converter (owner's overhead review).
-   **Next (session): Slice 7 — AdGuard sign-in and "use on this phone"**: Change Account → Add account asks
-   "NextDNS or AdGuard DNS"; AdGuard sign-in (API key; e-mail + password + 2FA, plan R3) storing one account per
-   login (D17); `ProviderId("adguard_account")` named apart from the public "AdGuard" preset; `PrivateDnsLink`;
-   `adGuardPrivateDnsHostname` from `dns_over_tls_url`; server/device pick or create; the same "Use on this phone"
-   pattern as NextDNS. Brainstorm first (screens); it is the first time the AdGuard API runs in a release build (R8).
-3. **Owner decisions** (§0.7): decided 2026-12-01: **C3** yes, one DNS Hub account per AdGuard login (D17); **C4**
-   no chip, native UI elements (D12 updated). Open: **C10** take roadmap Task 2.1 (exported toggle, security) off
-   hold (explained to the owner 2026-12-01). Still open: D5, D6 + D15 licence, D9;
-   Phase 2 questions on 2.3 (self-recovering `TokenManager`) and 2.4 (per-version dismissal).
-4. **Owner phone check** (§0.7 C9) of the several-accounts build, **over an existing install** (migration): CHANGES
-   2026-11-28 "What to test" lists. Session work on 3e and 5 can go on meanwhile; AdGuard screens should wait for it.
-5. **Phase 1, release readiness:** release dry run (test key, then real key); owner: release key + secrets, D6, final
-   name, screenshots; tag `v0.1.0`; F-Droid recipe. Phase 2: 2.2 and 2.3 done (several-accounts Tasks 3 and 1);
-   2.1, 2.4 on hold. Phase 5 app lock later.
-6. **Owner checks:** change the AdGuard password (it was sent in chat); confirm only the "Default" server exists.
+**Screen progress (critical review, end of 2026-12-01)**
+
+| Design § | Screen | State |
+|---|---|---|
+| 7.1, 7.2 | Add account → service choice; AdGuard sign-in (password + 2FA, API key), server choice | **built** (tests, previews; not seen on a phone; never run against the live API from the app) |
+| 7.14 | Account page (official part: e-mail, method, plan, usage bars, website link, Logout + revoke) | **built**; private parts (log settings, API keys, custom domains) open (Slice 8b) |
+| 7.4 | Servers: choose | **built**; create / rename / delete open (Slice 8) |
+| 7.0 | Settings server group | **partly**: only "Server"; Devices, Blocklists, Security, Parental, Rules, Access, Advanced rows come with their pages |
+| 7.11 | Devices + device page + **Use on this phone** | **open — next** (needs one design decision, below) |
+| 7.3 | Home (Connected card, usage strip, server cards) | open (Slice 6 reduced) |
+| 7.5–7.10 | Advanced, Security, Blocklists, Rules, Parental, Access | open (Slice 8 / 8b) |
+| 7.12, 7.13 | Stats, Logs (tabs hidden for AdGuard accounts today) | open (Slices 9, 10) |
+
+**Gaps and risks found in the review**
+- **"Use on this phone" needs a design decision first:** the Private DNS side knows one "enhanced" provider
+  (`nextdns`) and **one** stored enhanced hostname (`ProviderSelectionRepository`). An AdGuard device needs either a
+  second enhanced provider `adguard_account` with its own hostname slot (plus the Change Provider / onboarding
+  entries) or the existing **Custom hostname** selection. Brainstorm with the owner before building (design §7.11,
+  AdGuard plan Slice 7 "`PrivateDnsLink`").
+- **D15 wording not checked:** the new AdGuard labels are in our own words; the dashboard's string table could not be
+  re-read (a headless web sign-in sends no password, design §2 F-F). Check the labels when the next pages are built.
+- **R8:** AdGuard DTOs are now used by app code in release builds. The keep rules cover `data.adguard.api.**`; a
+  real sign-in in a release APK on a phone is the only proof.
+- **Phone:** nothing has been tested on a device (CHANGES lists for C10, fresh-install, AdGuard sign-in, account
+  page).
+
+**Next tasks, in order**
+1. **Owner:** set the `CI_*` secrets (RELEASE.md §3b), install the CI APK, run the CHANGES "What to test" lists
+   (2026-12-01 entries). Change the AdGuard password and delete the API key that were sent in chat.
+2. **Slice 7 part 2:** brainstorm "Use on this phone" for AdGuard (above), then devices list, add device, device
+   page (addresses, protection switch, Use on this phone).
+3. **Slice 6 reduced:** AdGuard Home (Connected card, usage strip, server protection switches; Q5: device switches
+   stay on the Devices page).
+4. **Slice 8:** server create/rename/delete, Security, Advanced, Access, Rules, Blocklists, Parental (official API).
+5. Slices 8b (private features, password logins only), 9 (Stats), 10 (Logs), 11, 12.
+6. Still open decisions: D5, D6 + D15 licence, D9; roadmap 2.4; Phase 1 release readiness (release dry run, key).
 
 ## 4. Prompt for a new session
 
@@ -101,11 +117,12 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: AdGuard plan Slice 7: an AdGuard DNS account can be added, switched to and put on this phone.
-Acceptance: Change Account → Add account offers NextDNS or AdGuard DNS; AdGuard sign-in with an API key or e-mail +
-  password (+ 6-digit code) through the official OAuth endpoint, one account per login (D17); password only in
-  ViewModel memory (R3); "Use on this phone" for an AdGuard server/device, hostname from dns_over_tls_url; tests
-  first (flow classes, MockWebServer), previews light/dark; gate green after each commit; release build checked.
-Out of scope: AdGuard settings/stats/logs screens (Slices 8–10), new libraries or hosts.
-Notes: C10 (exported toggle fix): <...>. Commit and push when done.
+Goal: AdGuard plan Slice 7 part 2: an AdGuard device can be added, inspected and put on this phone.
+Acceptance: brainstorm first how an AdGuard device's hostname fits the Private DNS provider model (enhanced provider
+  "adguard_account" vs Custom hostname; handoff §3) and get my choice; then Settings → AdGuard server group →
+  Devices (list, add with name/type/server and the limit pre-check) → device page (protection switch, DoT/DoH/DoQ
+  addresses with copy, "Use on this phone" with the hostname from dns_over_tls_url, delete with confirmation); tests
+  first, previews light/dark, gate green after each commit.
+Out of scope: Home, settings pages, Stats, Logs; private API; new libraries or hosts.
+Notes: design docs/superpowers/specs/2026-12-01-adguard-screens-design.md §7.11, §4. Commit and push when done.
 ```

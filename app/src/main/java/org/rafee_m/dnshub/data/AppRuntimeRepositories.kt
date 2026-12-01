@@ -13,6 +13,13 @@ import kotlinx.coroutines.SupervisorJob
 object AppRuntimeRepositories {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /**
+     * The app's one long-lived coroutine scope (CLAUDE.md §8): for short work that must finish even when the screen
+     * that started it is gone, e.g. revoking an AdGuard token after the user cancelled a sign-in. A `SupervisorJob`
+     * keeps one failed job from cancelling the others.
+     */
+    val appScope: CoroutineScope get() = scope
+
     @Volatile
     private var capabilities: AppCapabilityRepository? = null
 
