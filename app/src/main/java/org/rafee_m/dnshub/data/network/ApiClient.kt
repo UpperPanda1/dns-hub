@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.data.network
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import java.util.UUID
 import org.rafee_m.dnshub.BuildConfig
 import org.rafee_m.dnshub.data.account.AccountAdGuardCredentialSource
 import org.rafee_m.dnshub.data.account.AccountRepositories
@@ -45,6 +46,7 @@ object ApiClient {
     private lateinit var nextDnsAccountApis: SingleSlotCache<AccountId, NextDnsApi>
     private lateinit var adGuardApis: SingleSlotCache<AccountId, AdGuardApi>
     private lateinit var adGuardAuthRepositoryInternal: AdGuardAuthRepository
+    private lateinit var adGuardProbeApis: (FixedAdGuardCredentialSource) -> AdGuardApi
 
     /**
      * Initialize the API client. Call this once from Application.onCreate() or similar with an app Context.
@@ -133,6 +135,17 @@ object ApiClient {
             )
             retrofit(ADGUARD_BASE_URL, client).create(AdGuardApi::class.java)
         }
+        adGuardProbeApis = { source ->
+            val client = adGuardAccountClient(
+                base = baseClient,
+                account = AccountId("probe-${UUID.randomUUID()}"),
+                credentials = source,
+                locks = adGuardLocks,
+                refresh = adGuardAuth::refreshBlocking,
+                headers = adGuardHeaders,
+            )
+            retrofit(ADGUARD_BASE_URL, client).create(AdGuardApi::class.java)
+        }
         nextDnsAccountApis = SingleSlotCache { account ->
             retrofit(API_BASE_URL, accountClient { account }).create(NextDnsApi::class.java)
         }
@@ -192,6 +205,14 @@ object ApiClient {
      * (credentials are read from the encrypted store per request), and its client shares the main connection pool.
      */
     fun adGuardApiFor(account: AccountId): AdGuardApi = initialized { adGuardApis.get(account) }
+
+    /**
+     * An AdGuard API for a credential that is **not stored yet** (the sign-in checks a key, reads the e-mail and
+     * the servers before saving anything). Built by the same factory as [adGuardApiFor], so the same host allow-list
+     * and headers apply; the credential comes from [source], which also receives a refreshed token. Build one per
+     * sign-in and drop it afterwards.
+     */
+    fun adGuardProbeApi(source: FixedAdGuardCredentialSource): AdGuardApi = initialized { adGuardProbeApis(source) }
 
     /** Sign-in, refresh and sign-out against AdGuard; its client carries no account credential. */
     val adGuardAuthRepository: AdGuardAuthRepository

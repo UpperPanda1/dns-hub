@@ -1,0 +1,127 @@
+package org.rafee_m.dnshub.data.adguard.account
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardLimitDto
+import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
+import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
+import org.rafee_m.dnshub.domain.ApiResult
+
+// Account-level reads built on the official AdGuard API (docs/API.md §3.3). They are extension functions on
+// AdGuardApi, so they work with any AdGuardApi object: an account's own (`ApiClient.adGuardApiFor`) or the sign-in's
+// probe for a credential that isn't stored yet (`ApiClient.adGuardProbeApi`). Every call goes through
+// `adGuardApiCall`, so no exception reaches the caller (CLAUDE.md §8 "Results").
+
+/**
+ * The e-mail of the signed-in login, used to label the account and to recognise the same login added twice.
+ *
+ * `GET /oapi/v1/user` has it for a password sign-in, but answers `{"email": null}` to an API key [live 2026-12-01];
+ * then the `OWNER` entry of `GET /oapi/v1/accounts` (the login's own account) has it as `owner_email`. A success
+ * with `null` means AdGuard told us no e-mail at all; the account is then listed as an API-key account.
+ */
+suspend fun AdGuardApi.signInEmail(): ApiResult<String?> {
+    val user = when (val result = adGuardApiCall { getUser().toAdGuardResult() }) {
+        is ApiResult.Success -> result
+        is ApiResult.ServerFailure -> return result
+        is ApiResult.NetworkFailure -> return result
+        is ApiResult.SerializationFailure -> return result
+    }
+    user.value.email.cleanEmail()?.let { return ApiResult.Success(it, user.status) }
+    return when (val accounts = adGuardApiCall { getAccounts().toAdGuardResult() }) {
+        is ApiResult.Success -> ApiResult.Success(
+            accounts.value.firstOrNull { it.accessLevel == OWNER }?.ownerEmail.cleanEmail(),
+            accounts.status,
+        )
+        // The key worked for /user, so a failing /accounts only costs the label, not the sign-in.
+        is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure ->
+            ApiResult.Success(null, user.status)
+    }
+}
+
+/**
+ * Every server of the account, the default one first, then by name.
+ *
+ * `GET /oapi/v2/dns_servers` is paged with a cursor (`navigation.next.page_cursor`); this follows it until there is
+ * no next page, but at most [maxPages] pages, so a server that kept sending a cursor couldn't keep the app (and the
+ * battery) busy forever. A failing page fails the whole list: a partial list would look complete.
+ */
+suspend fun AdGuardApi.allServers(maxPages: Int = 20): ApiResult<List<AdGuardServer>> {
+    val servers = mutableListOf<AdGuardServer>()
+    var cursor: String? = null
+    var lastStatus = 200
+    for (page in 0 until maxPages) {
+        when (val result = adGuardApiCall { getDnsServers(cursor = cursor).toAdGuardResult() }) {
+            is ApiResult.Success -> {
+                lastStatus = result.status
+                result.value.items.orEmpty().mapNotNullTo(servers) { it.toServer() }
+                cursor = result.value.navigation?.next?.pageCursor?.takeIf(String::isNotBlank) ?: break
+            }
+            is ApiResult.ServerFailure -> return result
+            is ApiResult.NetworkFailure -> return result
+            is ApiResult.SerializationFailure -> return result
+        }
+    }
+    val sorted = servers.sortedWith(compareByDescending<AdGuardServer> { it.isDefault }.thenBy { it.name.lowercase() })
+    return ApiResult.Success(sorted, lastStatus)
+}
+
+/**
+ * The plan and its limits for the account page. Both requests run **at the same time** (`async` inside
+ * `coroutineScope`: if the screen goes away, both are cancelled together), so the page waits for one round trip,
+ * not two. The limits are required; the licence is only for owners (`x-required-account-access-level: OWNER`), so
+ * its failure just leaves the plan unknown.
+ * https://kotlinlang.org/docs/composing-suspending-functions.html#concurrent-using-async
+ */
+suspend fun AdGuardApi.accountOverview(): ApiResult<AdGuardAccountOverview> = coroutineScope {
+    val limitsCall = async { adGuardApiCall { getAccountLimits().toAdGuardResult() } }
+    val licenseCall = async { adGuardApiCall { getAccountLicense().toAdGuardResult() } }
+    val limits = limitsCall.await()
+    val license = licenseCall.await()
+    when (limits) {
+        is ApiResult.Success -> {
+            val plan = (license as? ApiResult.Success)?.value
+                ?.let { AdGuardPlan(it.licenseType?.takeIf(String::isNotBlank), it.status?.takeIf(String::isNotBlank)) }
+                ?: AdGuardPlan(type = null, status = null)
+            val value = limits.value
+            ApiResult.Success(
+                AdGuardAccountOverview(
+                    plan = plan,
+                    requests = value.requests.toUsage(),
+                    devices = value.devices.toUsage(),
+                    servers = value.dnsServers.toUsage(),
+                    userRules = value.userRules.toUsage(),
+                    accessRules = value.accessRules.toUsage(),
+                    dedicatedIpv4 = value.dedicatedIpv4.toUsage(),
+                ),
+                limits.status,
+            )
+        }
+        is ApiResult.ServerFailure -> limits
+        is ApiResult.NetworkFailure -> limits
+        is ApiResult.SerializationFailure -> limits
+    }
+}
+
+private const val OWNER = "OWNER"
+
+private fun String?.cleanEmail(): String? = this?.trim()?.takeIf { '@' in it }
+
+/** `null` for an entry AdGuard sent without an id: nothing could be done with it (open, select, write). */
+private fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
+    val id = id?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    return AdGuardServer(
+        id = id,
+        name = name?.trim()?.takeIf(String::isNotEmpty) ?: id,
+        isDefault = isDefault == true,
+        devicesCount = (devicesCount ?: 0).coerceAtLeast(0),
+        protectionEnabled = settings?.protectionEnabled == true,
+    )
+}
+
+private fun AdGuardLimitDto?.toUsage(): AdGuardUsage? {
+    val used = this?.used ?: return null
+    val limit = this.limit ?: return null
+    return AdGuardUsage(used.coerceAtLeast(0), limit.coerceAtLeast(0))
+}

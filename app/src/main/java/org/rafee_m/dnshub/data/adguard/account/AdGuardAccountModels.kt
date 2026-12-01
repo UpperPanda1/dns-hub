@@ -1,0 +1,41 @@
+package org.rafee_m.dnshub.data.adguard.account
+
+/**
+ * App models for an AdGuard DNS account, mapped from the official API's DTOs (CLAUDE.md §9: DTOs stay in
+ * `data/adguard/api/`, screens get these). Every field is already checked and non-null, so the UI never has to
+ * guess what a missing value means.
+ */
+
+/**
+ * One DNS server ("profile" in NextDNS terms): a set of filtering settings that devices connect to.
+ *
+ * @param devicesCount from `devices_count`; the v2 list's `device_ids` is always empty [live 2026-12-01], so it is
+ *   never used.
+ */
+data class AdGuardServer(
+    val id: String,
+    val name: String,
+    val isDefault: Boolean,
+    val devicesCount: Int,
+    val protectionEnabled: Boolean,
+)
+
+/** One `{used, limit}` pair of the account's plan limits. Counters are `Long` (CLAUDE.md §9). */
+data class AdGuardUsage(val used: Long, val limit: Long)
+
+/**
+ * The plan, as AdGuard names it. Both are AdGuard's own constants (`STARTER`, `PERSONAL`, …; `VALID`, `EXPIRED`,
+ * `BLOCKED`), kept as strings so a new value can't break the app; `null` when the licence couldn't be read.
+ */
+data class AdGuardPlan(val type: String?, val status: String?)
+
+/** What the account page shows besides the e-mail: the plan and how much of each limit is used. */
+data class AdGuardAccountOverview(
+    val plan: AdGuardPlan,
+    val requests: AdGuardUsage?,
+    val devices: AdGuardUsage?,
+    val servers: AdGuardUsage?,
+    val userRules: AdGuardUsage?,
+    val accessRules: AdGuardUsage?,
+    val dedicatedIpv4: AdGuardUsage?,
+)

@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-01 — AdGuard account reads and a probe for unsaved credentials
+
+**What.** `data/adguard/account/`: app models `AdGuardServer`, `AdGuardAccountOverview` (`AdGuardUsage`,
+`AdGuardPlan`) and three reads on `AdGuardApi`: `signInEmail()` (the user e-mail; with an API key AdGuard sends
+`null`, so the `OWNER` entry of `accounts` is used), `allServers()` (follows the v2 cursor, at most 20 pages, a failing
+page fails the list, default first), `accountOverview()` (limits and licence **in parallel**; a missing licence only
+leaves the plan unknown). `ApiClient.adGuardProbeApi(FixedAdGuardCredentialSource)`: the same client factory as a
+stored account (host allow-list, headers, refresh), but the credential comes from memory, so a sign-in can check a
+key before anything is stored.
+**Why.** Plan `2026-12-01-adguard-sign-in-and-account.md` Tasks 1–2; the e-mail fallback is the live finding F-C of
+the screens design.
+**Verified.** gate passed (429 tests per flavor at this step, +14; lint clean). `AdGuardAccountReadsTest` (11, all
+failed against `TODO()` stubs first), `FixedAdGuardCredentialSourceTest` (3). Mutations: taking the first `accounts`
+entry instead of the `OWNER` one failed `falls back to the owner e-mail…`; a source that returns no credential failed
+both header tests. **Not verified:** nothing on a phone needed (no UI).
+**Size.** measured once for the series: see "AdGuard DNS account page and server choice in Settings".
+
+---
+
 ## 2026-12-01 — Docs: AdGuard screens design (draft) and today's live API checks
 
 **What.** New `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`: every AdGuard web-dashboard page mapped
