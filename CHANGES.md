@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-01 — One JSON converter for all API objects (refactor, no behaviour change)
+
+**What.** `ApiClient` builds every Retrofit object with one shared `GsonConverterFactory` instead of a new one each
+time. **Why.** Owner's review of the HTTP clients' overhead. `GsonConverterFactory.create()` makes a new `Gson` per call
+(read in converter-gson 3.0.0 bytecode), and each `Gson` learns every DTO by reflection and caches that per instance
+(`typeTokenCache`, gson 2.11.0). Before: 6 `Gson`s at start-up plus one per `nextDnsApiFor`/`adGuardApiFor` call; now
+one per app run. Same default configuration; `Gson` is thread-safe.
+**Verified.** gate passed (403 tests per flavor, unchanged; lint clean; both release builds). No new test: `ApiClient`
+needs an Android `Context`, and nothing observable changes. **Not verified:** the saving itself (not measured); nothing
+on a phone.
+
+**What to test on your phone**
+1. NextDNS screens load as before (settings, stats, logs).
+
+---
+
 ## 2026-12-01 — A week-old AdGuard token is refreshed on private-API screens too
 
 **What.** AdGuard plan Slice 3e (b), §0.7 C2. `AdGuardTokenAuthenticator` takes a `clock` and has one new rule: a 401

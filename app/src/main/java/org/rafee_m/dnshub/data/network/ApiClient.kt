@@ -140,11 +140,19 @@ object ApiClient {
     private fun appLanguageTag(): String? =
         AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
 
+    /**
+     * One JSON converter for every Retrofit object. `GsonConverterFactory.create()` makes a new `Gson` each time
+     * (read in converter-gson 3.0.0), and each `Gson` learns every DTO class by reflection on first use and keeps
+     * that in its own cache (`typeTokenCache`, gson 2.11.0). Sharing one means each DTO is learned once per app
+     * run. `Gson` is thread-safe, so all clients may use it at once. Same default configuration as before.
+     */
+    private val gsonConverter: GsonConverterFactory = GsonConverterFactory.create()
+
     private fun retrofit(baseUrl: String, client: OkHttpClient): Retrofit =
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(gsonConverter)
             .build()
 
     val nextDnsApi: NextDnsApi
