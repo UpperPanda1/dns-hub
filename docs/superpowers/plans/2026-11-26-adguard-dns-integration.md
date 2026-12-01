@@ -201,7 +201,7 @@ disagree with this section, **this section wins**. Items marked *owner* need the
 
 **Order from here** (replaces §0.4's order for what is left):
 
-1. **Slice 3e — AdGuard client wiring** (no UI). `data/network/AdGuardClients.kt`: `internal fun
+1. **Slice 3e — AdGuard client wiring** (no UI). **(a) built 2026-12-01** (factory, headers, `ApiClient`). `data/network/AdGuardClients.kt`: `internal fun
    adGuardAccountClient(base, account: AccountId, credentials: AdGuardCredentialSource, locks: AdGuardRefreshLocks,
    refresh, userAgent: String, language: () -> String, allowedHost)` = base + `AdGuardRequestTagInterceptor`
    (application) + header interceptor (`User-Agent: DNSHub/<versionName> (Android)` replacing the Chrome string,

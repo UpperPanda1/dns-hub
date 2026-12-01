@@ -1,7 +1,13 @@
 package org.rafee_m.dnshub.data.network
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
+import org.rafee_m.dnshub.BuildConfig
+import org.rafee_m.dnshub.data.account.AccountAdGuardCredentialSource
 import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthApi
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthRepository
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCookieAuthApi
@@ -13,6 +19,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
@@ -22,6 +29,7 @@ object ApiClient {
     private const val IPV4_API_BASE_URL = "https://ipv4.api.nextdns.io/"
     private const val IPV4_API_HOST = "ipv4.api.nextdns.io"
     private const val LINK_IP_BASE_URL = "https://link-ip.nextdns.io/"
+    private const val ADGUARD_BASE_URL = "https://$ADGUARD_API_HOST/"
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -34,6 +42,8 @@ object ApiClient {
     private lateinit var nextDnsLinkIpApiInternal: NextDnsLinkIpApi
     private lateinit var nextDnsConnectionApiInternal: NextDnsConnectionApi
     private lateinit var accountClient: (account: () -> AccountId?) -> OkHttpClient
+    private lateinit var adGuardClient: (account: AccountId) -> OkHttpClient
+    private lateinit var adGuardAuthRepositoryInternal: AdGuardAuthRepository
 
     /**
      * Initialize the API client. Call this once from Application.onCreate() or similar with an app Context.
@@ -98,7 +108,37 @@ object ApiClient {
             .create(NextDnsLinkIpApi::class.java)
         nextDnsConnectionApiInternal = retrofit(API_BASE_URL, baseClient)
             .create(NextDnsConnectionApi::class.java)
+
+        // AdGuard (plan §0.7 Slice 3e). Exactly one of each for the whole app: the lock set (see
+        // adGuardAccountClient), the credential source and the auth repository whose refresh the authenticator uses.
+        val adGuardHeaders = AdGuardHeadersInterceptor(
+            userAgent = adGuardUserAgent(BuildConfig.VERSION_NAME),
+            language = ::appLanguageTag,
+        )
+        val adGuardAuthApi = retrofit(ADGUARD_BASE_URL, adGuardAuthClient(baseClient, adGuardHeaders))
+            .create(AdGuardAuthApi::class.java)
+        val adGuardAuth = AdGuardAuthRepository(adGuardAuthApi)
+        val adGuardCredentials = AccountAdGuardCredentialSource(accounts)
+        val adGuardLocks = AdGuardRefreshLocks()
+        adGuardAuthRepositoryInternal = adGuardAuth
+        adGuardClient = { account ->
+            adGuardAccountClient(
+                base = baseClient,
+                account = account,
+                credentials = adGuardCredentials,
+                locks = adGuardLocks,
+                refresh = adGuardAuth::refreshBlocking,
+                headers = adGuardHeaders,
+            )
+        }
     }
+
+    /**
+     * The language the app shows, as a BCP 47 tag ("de-DE"): the one picked in DNS Hub's language setting
+     * (AppCompat per-app language), else the phone's. Same order as `localizedContext` uses.
+     */
+    private fun appLanguageTag(): String? =
+        AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
 
     private fun retrofit(baseUrl: String, client: OkHttpClient): Retrofit =
         Retrofit.Builder()
@@ -133,6 +173,18 @@ object ApiClient {
     fun nextDnsApiFor(account: AccountId): NextDnsApi = initialized {
         retrofit(API_BASE_URL, accountClient { account }).create(NextDnsApi::class.java)
     }
+
+    /**
+     * The AdGuard API of one account: every call carries [account]'s credential and refreshes its token when
+     * AdGuard answers 401 (plan §3.3). Cheap, like [nextDnsApiFor]: the client shares the main connection pool.
+     */
+    fun adGuardApiFor(account: AccountId): AdGuardApi = initialized {
+        retrofit(ADGUARD_BASE_URL, adGuardClient(account)).create(AdGuardApi::class.java)
+    }
+
+    /** Sign-in, refresh and sign-out against AdGuard; its client carries no account credential. */
+    val adGuardAuthRepository: AdGuardAuthRepository
+        get() = initialized { adGuardAuthRepositoryInternal }
 
     private fun <T> initialized(api: () -> T): T {
         if (!::nextDnsApiInternal.isInitialized) {

@@ -19,6 +19,40 @@ Template:
 
 ---
 
+## 2026-12-01 — AdGuard requests get a client per account (wiring, no UI)
+
+**What.** AdGuard plan Slice 3e (a), §0.7 C1. Until now the AdGuard network pieces were built and tested but nothing
+in the app created them. New `data/network/AdGuardClients.kt`:
+- `adGuardAccountClient(…)` builds the client for one account, in this order: account tag + stamp
+  (`AdGuardRequestTagInterceptor`) → `AdGuardHeadersInterceptor` → credential (**network** interceptor, exact host)
+  → token authenticator. It is the one way AdGuard clients are built, so tests use exactly what the app uses.
+- `AdGuardHeadersInterceptor`: `User-Agent: DNSHub/<version> (Android)` **replaces** the desktop-Chrome string the
+  shared client sets for NextDNS (plan R20); `Accept-Language` = the app's language (the one chosen in DNS Hub's
+  language setting, else the phone's), so AdGuard names filter lists in it (F12); left out when empty.
+- `adGuardAuthClient(…)`: for sign-in/refresh/sign-out: headers only, no credential, no authenticator, so a refresh
+  can never start another refresh.
+- `ApiClient` gains `adGuardApiFor(id)` and `adGuardAuthRepository`, built in `init` with **one** `AdGuardRefreshLocks`,
+  one `AccountAdGuardCredentialSource` and one `AdGuardAuthRepository` for the whole app (a lock set per client would
+  let two screens refresh the same account at once, and every refresh kills the previous token).
+**Why.** Slices 5 and 7 need to call AdGuard for a stored account.
+**Verified.** gate passed (400 tests per flavor, +6; lint clean). Baseline before the change: 394 per flavor, gate green
+[run 2026-12-01]. `AdGuardClientsTest` (6, MockWebServer, the same factory functions): DNS Hub User-Agent instead of
+the base client's; `Accept-Language` sent, and absent when blank; two accounts' clients each send only their own
+credential; a 401 refreshes once, stores the token and retries; a redirect to another host loses the credential; the
+auth client sends no credential and doesn't retry a 401. All six failed against a stub first. Mutation checks:
+dropping the tag interceptor failed 3 tests; adding the credential interceptor as an *application* interceptor failed
+the refresh test (the redirect test alone does **not** catch it: OkHttp's redirect step also drops `Authorization`
+across hosts); giving the auth client a retrying authenticator failed the auth-client test; sending an empty
+`Accept-Language` failed the language test. **Not verified:** a real AdGuard call (none is made; no screen uses the
+client yet). R8: the release APK keeps the headers code, but R8 removes the AdGuard API methods because nothing calls
+them yet, so their release behaviour is first proven when Slice 7 uses them. `Accept-Language` follows an in-app
+language change on API 27–32 [unverified: AppCompat per-app language, needs a phone]. Nothing on a phone.
+
+**What to test on your phone**
+1. Nothing yet (no AdGuard screen).
+
+---
+
 ## 2026-12-01 — Docs: critical review of the plan and a revised order
 
 **What.** Docs only. The AdGuard plan gets §0.7: the plan checked against the code merged into `main` (`76217a2`).

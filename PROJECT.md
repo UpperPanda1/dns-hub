@@ -121,7 +121,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | (root, ours) | the app's own web addresses | `AppLinks` (repository; translation project = `null` for now) |
 | `data/` | cross-cutting repositories | `TokenManager` (encrypted key + e-mail), `DnsRepository` (302 lines: DNS on/off, shortcuts), `Locales` (NextDNS catalog), `AppRuntimeRepositories` |
 | `data/account/` (ours) | several accounts: list, active account, encrypted per-account secrets | `AccountRepository` (list + active id + NextDNS session as `StateFlow`s; save/activate/sign out/expire), `AccountEntryCodec` (entry JSON), `admitSignIn` (duplicate + limit rule), `AccountCredential`/`StoredAccount`, `AccountStorage` (`KeyValueStorage`, `SecretCipher`, `LegacyCredentialSource`), `AndroidAccountAdapters` (`AccountRepositories.getInstance`, prefs, `KeystoreAead`, `TinkSecretCipher`, legacy reader) |
-| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); `nextDnsAccountClient` (`NextDnsClients.kt`: account tag → expiry check → key, the one way NextDNS clients are built); AdGuard: `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`), `AdGuardRequestTagInterceptor` — built and tested, **not wired into `ApiClient` yet** (Slice 3) |
+| `data/network/` | HTTP clients | `ApiClient` (OkHttp clients, Retrofit instances, hosts); `nextDnsAccountClient` (`NextDnsClients.kt`: account tag → expiry check → key, the one way NextDNS clients are built); AdGuard: `adGuardAccountClient` / `adGuardAuthClient` (`AdGuardClients.kt`: account tag → `AdGuardHeadersInterceptor` (User-Agent `DNSHub/<version> (Android)`, `Accept-Language`) → credential network interceptor → token authenticator, the one way AdGuard clients are built), `AdGuardCredentialInterceptor` (+ `AdGuardCredentialSource`, `CredentialStamp`), `AdGuardTokenAuthenticator` (+ `AdGuardRefreshLocks`), `AdGuardRequestTagInterceptor`; wired 2026-12-01: `ApiClient.adGuardApiFor(id)`, `ApiClient.adGuardAuthRepository` (one lock set, one credential source for the app) |
 | `data/adguard/api/` (ours) | official AdGuard API (Slice 1) | `AdGuardApi` (34 operations: account, servers, settings, devices, reference lists, stats, query log), DTO files `AdGuard*Dtos.kt`, `adGuardApiCall` + `toAdGuardResult`, `AdGuardErrorParser` |
 | `data/adguard/auth/` (ours) | AdGuard sign-in (Slice 2) | `AdGuardAuthApi` (password/2FA, refresh, revoke), `AdGuardAuthRepository`, `classifyPasswordGrant`, `AdGuardCredential`, `AdGuardSignInOutcome`, `AdGuardRefreshResult` |
 | `data/nextdns/api/` | NextDNS endpoints and DTOs | `NextDnsApi` (main), `NextDnsCookieAuthApi`, `NextDnsApiKeyAuthApi`, `NextDnsIpv4Api`, `NextDnsLinkIpApi`, interceptors, `NextDnsErrorParser`, `NextDnsResponseMapper`, `NextDnsApiCall` |
@@ -228,9 +228,9 @@ account A's expiry while B is active only marks A "Signed out" (no dialog, B unt
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
 (`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
-`AccountAdGuardCredentialSource` (Slice 3 storage part, 2026-11-28, §5.3); nothing calls them from the app yet. Not
-built yet: per-account AdGuard clients in `ApiClient` and proactive token refresh (rest of Slice 3), the private-API
-layer (Slice 1e), all screens. **Goal now:** parity with
+`AccountAdGuardCredentialSource` (Slice 3 storage part, 2026-11-28, §5.3); per-account clients in `ApiClient`
+(Slice 3e, 2026-12-01). No screen calls them yet. Not built yet: the private-API layer (added per screen, plan §0.7
+C7), all screens. **Goal now:** parity with
 AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
 dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
 uses the official OAuth endpoint. Summary of the plan (details and reasons there):
