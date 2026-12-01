@@ -11,7 +11,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT); ADNS sha last looked at: `76b100a` |
 | Gate | **green, 403 tests per flavor** (224 ADNS + 179 ours), lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01, ~7½ min]; the gate passes on GitHub too (owner, 2026-12-01) |
 | Release APKs | foss 4,167,796 bytes (clean build 2026-12-01, after Slice 3e; unchanged since 2026-11-28) |
-| AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. A new session has **no** AdGuard access unless the owner provides it |
+| AdGuard facts | owner's account read and written (throwaway server) on 2026-11-28: `docs/API.md` §3, `docs/adguard-dashboard-inventory.md`. Live checks with the owner's AdGuard account are **allowed** (D18, 2026-12-01), but a new session has the credentials only if the owner gives them in that session (secure form preferred); they are never stored in the repository |
 | Reproducible | yes: two fresh clones → identical APKs (commit `1e90e86`) |
 | Parity with ADNS | unchanged import = ADNS's official v2.1.9 APK in all 436 app files |
 | CI | `ci.yml` (gate on every push) passes (owner); `release.yml` (tag → signed, F-Droid-checked APKs) not run yet |

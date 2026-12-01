@@ -413,7 +413,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   (direct `github.com/.../releases/download/...` links work); installing `actionlint` via `go install` was blocked by
   the session's permission system.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
-  Keystore, Compose rendering). Live API calls need the owner's keys: never ask for them in chat.
+  Keystore, Compose rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what
 
@@ -450,6 +450,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
 | D17 | AdGuard logins with several reachable accounts (`X-Account-Id`, team accounts) | **one DNS Hub account per AdGuard login**, using the login's own account; team accounts later (owner, 2026-12-01, AdGuard plan §0.7 C3) |
+| D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 
 ## 15. TODO
