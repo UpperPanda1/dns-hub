@@ -6,6 +6,7 @@ import org.rafee_m.dnshub.data.activation.PermissionState
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.ProviderId
+import org.rafee_m.dnshub.data.provider.ResolverPresetId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -80,6 +81,28 @@ class AppCapabilityRepositoryTest {
 
         assertFalse(repository.state.value.showStats)
         assertFalse(repository.state.value.showLogs)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `stats follow the active account's profile with a standard provider`() = runTest {
+        val repository = AppCapabilityRepository(
+            activation = MutableStateFlow(
+                ActivationState(
+                    onboardingComplete = true,
+                    mode = ActivationMode.PrivilegedDnsControl,
+                    permission = PermissionState.Granted,
+                )
+            ),
+            provider = MutableStateFlow(DnsProviderSelection.Standard(ProviderId("cloudflare"), ResolverPresetId("default"))),
+            activeAccount = MutableStateFlow(nextDnsAccount(profileId = "abc123")),
+            nextDnsSession = MutableStateFlow(NextDnsManagementSession.Active),
+            scope = backgroundScope,
+        )
+        runCurrent()
+
+        assertTrue(repository.state.value.showStats)
+        assertTrue(repository.state.value.showNextDnsSettings)
     }
 
     private fun nextDnsAccount(profileId: String?) = Account(

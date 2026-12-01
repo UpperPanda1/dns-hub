@@ -33,7 +33,6 @@
     <string name="create">Yarat</string>
     <string name="create_new_profile">Yeni Profil Yaradın</string>
     <string name="create_profile">Profil Yarat</string>
-    <string name="custom_dns_hostname">Xüsusi DNS Host Adı</string>
     <string name="custom_hostname_advanced">Xüsusi Host Adı (qabaqcıl)</string>
     <string name="denylist">Blok siyahısı</string>
     <string name="device_name_for_logs">Cihaz Adı (Qeydlər üçün)</string>

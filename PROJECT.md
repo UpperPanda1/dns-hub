@@ -197,9 +197,11 @@ notes; pushing a change to it on `master` releases).
   `ApiClient.nextDnsApiFor(id)`; no Private DNS write, no success screen), `SignInAgain` (session-expired dialog;
   e-mail prefilled; completes at once if the remembered profile still exists; no Private DNS write). A 21st account
   is refused **before** any network call (`AccountRepository.admission`).
-- Tabs: Stats/Logs exist only while the Private DNS selection is `Enhanced(NEXTDNS)` and the active account has a
-  profile; `NextDnsControlOnly` with another
-  provider counts as incompatible and forces Activation (`deriveAppCapabilities`, `AppCapabilities.kt:45-51`).
+- Tabs and settings pages follow the **active account**, not the phone's Private DNS (Slice 5, owner 2026-12-01):
+  Stats/Logs exist while the active NextDNS account is signed in and has a profile; "NextDNS settings" and its
+  pages while the active account is a NextDNS account (`AppCapabilities.showNextDnsSettings`); Change Account is
+  always shown. `NextDnsControlOnly` (dashboard-only) forces Activation only when the provider isn't NextDNS **and**
+  there is no account (`deriveAppCapabilities`).
 
 ### 5.3 Several accounts (NextDNS built 2026-11-28; design `docs/superpowers/specs/2026-11-28-several-accounts-design.md`)
 
@@ -215,7 +217,7 @@ Up to **20** accounts (`MAX_ACCOUNTS`). In ADNS three things assumed one account
 | HTTP | one client, global key provider | **built 2026-11-28:** `ApiClient`'s client tags every call with the account active when it starts (`NextDnsAccountTagInterceptor`); key and expiry look the account up by the tag; `ApiClient.nextDnsApiFor(id)` gives a client fixed to one account. AdGuard uses per-account clients (`AdGuardRequestTagInterceptor`) with the same tag type |
 | Capabilities | tabs depend on Private DNS = NextDNS | **partly built 2026-11-28:** Stats/Logs need the NextDNS provider **and** a profile remembered for the active account. Dashboards without NextDNS as provider: AdGuard plan Slice 5 |
 | Profile selection | from Private DNS hostname, writes system DNS | **built 2026-11-28:** per account: last chosen profile (`currentProfileId`), separate from the phone's Private DNS profile (`privateDnsProfileId`). Choosing a profile writes Private DNS (as ADNS); **switching accounts never does** |
-| UI | — | **built 2026-11-28:** Settings → "Provider settings" → **Change Account** ("Change the account to use"), right below Change Provider, shown when the provider is NextDNS. `AccountsScreen` (`ui/screens/settings/`, built like Change Provider: title, explanation, one radio row per account with "NextDNS · <profile>" or "Signed out · tap to sign in", **Add account** button, disabled at 20 with the reason). `AccountsViewModel` (plain `ViewModel` + factory). Tapping a signed-out account makes it active and opens `SignInAgain`; Add account opens `AddAccount` |
+| UI | — | **built 2026-11-28:** Settings → "Provider settings" → **Change Account** ("Change the account to use"), right below Change Provider, always shown (since 2026-12-01; before: only with the NextDNS provider). `AccountsScreen` (`ui/screens/settings/`, built like Change Provider: title, explanation, one radio row per account with "NextDNS · <profile>" or "Signed out · tap to sign in", **Add account** button, disabled at 20 with the reason). `AccountsViewModel` (plain `ViewModel` + factory). Tapping a signed-out account makes it active and opens `SignInAgain`; Add account opens `AddAccount` |
 
 Backup and device transfer exclude `accounts.xml` with the other credential files (`CredentialFiles.ALL`).
 

@@ -156,7 +156,6 @@
     <string name="filter_the_logs_to_a_certain_device">按特定设备筛选日志</string>
     <string name="logged_in_as">已登录为</string>
     <string name="api_key_account">API 密钥账户</string>
-    <string name="custom_dns_hostname">自定义 DNS 主机名</string>
     <string name="disable_blocker">禁用DNS</string>
     <string name="enable_blocker">开启DNS</string>
     <string name="enable_or_disable_blocker_state_notifications">开启或关闭状态通知</string>

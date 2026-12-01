@@ -70,8 +70,6 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.dns.DnsDisableBehavior
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
-import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.ui.components.ExpressiveIcon
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
@@ -95,6 +93,12 @@ fun MainSettingsScreen(
     innerPadding: PaddingValues,
     state: LazyListState = rememberLazyListState(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
+    /**
+     * Show "NextDNS settings" and the NextDNS profile pages: the **active account** is a NextDNS account
+     * (`AppCapabilities.showNextDnsSettings`). Not the phone's provider: the app configures accounts, and using a
+     * profile on this phone is a separate action (Slice 5, owner 2026-12-01).
+     */
+    showNextDnsSettings: Boolean = false,
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
@@ -117,7 +121,6 @@ fun MainSettingsScreen(
                 if (isAtTop) onScrollVisibilityChange(true)
             }
     }
-    val provider by viewModel.selectedProvider.collectAsState()
     val disableBehavior by viewModel.disableBehavior.collectAsState()
     val context = LocalContext.current
     val capabilities by remember(context) {
@@ -187,10 +190,6 @@ fun MainSettingsScreen(
             contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            val isNextDns = (provider as? DnsProviderSelection.Enhanced)
-                ?.providerId == DnsProviderCatalog.NEXTDNS
-            val providerNameRes = DnsProviderCatalog.default.provider(provider)?.titleRes
-                ?: R.string.custom_dns_hostname
             item {
                 Text(
                     text = stringResource(R.string.settings),
@@ -212,21 +211,22 @@ fun MainSettingsScreen(
                                 onClick = onProvidersClick,
                             ),
                         )
-                        if (isNextDns) {
-                            // Several accounts (owner, 2026-11-28): directly below Change Provider.
-                            add(
-                                SettingsNavigationEntry(
-                                    title = stringResource(R.string.change_account),
-                                    description = stringResource(R.string.change_the_account_to_use),
-                                    icon = Icons.Filled.SwitchAccount,
-                                    onClick = onAccountsClick,
-                                ),
-                            )
+                        // Several accounts (owner, 2026-11-28): directly below Change Provider. Always shown, so a
+                        // first account can be added whatever the phone uses (Slice 5).
+                        add(
+                            SettingsNavigationEntry(
+                                title = stringResource(R.string.change_account),
+                                description = stringResource(R.string.change_the_account_to_use),
+                                icon = Icons.Filled.SwitchAccount,
+                                onClick = onAccountsClick,
+                            ),
+                        )
+                        if (showNextDnsSettings) {
                             add(
                                 SettingsNavigationEntry(
                                     title = stringResource(
                                         R.string.settings_1,
-                                        stringResource(providerNameRes),
+                                        stringResource(R.string.nextdns_name),
                                     ),
                                     description = stringResource(
                                         R.string.change_account_settings_for,
@@ -242,7 +242,7 @@ fun MainSettingsScreen(
 
 
 
-            if (isNextDns) {
+            if (showNextDnsSettings) {
                 item {
                     SettingsNavigationGroup(
                         title = stringResource(R.string.nextdns_profile_settings),

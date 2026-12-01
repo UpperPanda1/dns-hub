@@ -35,7 +35,6 @@
     <string name="create">製作</string>
     <string name="create_new_profile">製作新設定檔</string>
     <string name="create_profile">製作設定檔</string>
-    <string name="custom_dns_hostname">自訂 DNS Hostname</string>
     <string name="custom_hostname_advanced">自訂 Hostname（進階）</string>
     <string name="denylist">黑名單</string>
     <string name="device_name_for_logs">裝置名稱（用於記錄）</string>

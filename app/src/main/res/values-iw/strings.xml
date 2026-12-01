@@ -33,7 +33,6 @@
     <string name="create">יצירה</string>
     <string name="create_new_profile">צור פרופיל חדש</string>
     <string name="create_profile">צור פרופיל</string>
-    <string name="custom_dns_hostname">שם מארח DNS מותאם אישית</string>
     <string name="custom_hostname_advanced">שם מארח מותאם אישית (מתקדם)</string>
     <string name="denylist">רשימת חסימות</string>
     <string name="device_name_for_logs">שם מכשיר (עבור הלוגים)</string>

@@ -33,7 +33,6 @@
     <string name="create">作成</string>
     <string name="create_new_profile">新しいプロフィールを作成する</string>
     <string name="create_profile">プロフィールの作成</string>
-    <string name="custom_dns_hostname">DNSホスト名を指定する</string>
     <string name="custom_hostname_advanced">ホスト名を指定(高度)</string>
     <string name="denylist">拒否リスト</string>
     <string name="device_name_for_logs">デバイス名(ログ用)</string>

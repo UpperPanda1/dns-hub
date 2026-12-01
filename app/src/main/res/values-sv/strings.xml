@@ -33,7 +33,6 @@
     <string name="create">Skapa</string>
     <string name="create_new_profile">Skapa ny profil</string>
     <string name="create_profile">Skapa profil</string>
-    <string name="custom_dns_hostname">Anpassat DNS-värdnamn</string>
     <string name="custom_hostname_advanced">Anpassat värdnamn (avancerat)</string>
     <string name="denylist">Blockeringslista</string>
     <string name="device_name_for_logs">Enhetsnamn (för loggar)</string>

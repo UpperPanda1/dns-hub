@@ -33,7 +33,6 @@
     <string name="create">Crea</string>
     <string name="create_new_profile">Crea nuovo profilo</string>
     <string name="create_profile">Crea profilo</string>
-    <string name="custom_dns_hostname">Nome host DNS personalizzato</string>
     <string name="custom_hostname_advanced">Nome host personalizzato (avanzato)</string>
     <string name="denylist">Lista bloccati</string>
     <string name="failed_to_load_list_data_check_your_network_connection_and_try_again_later">Impossibile caricare i dati della lista. Controlla la tua connessione di rete e riprova più tardi.</string>

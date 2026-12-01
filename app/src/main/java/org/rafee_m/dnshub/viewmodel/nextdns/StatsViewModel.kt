@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import org.rafee_m.dnshub.data.DnsRepository
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsDeviceItem
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsStatsGraphResponse
 import org.rafee_m.dnshub.data.nextdns.analytics.AnalyticsPeriod
@@ -83,10 +82,9 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
                 .map { account -> account?.id to account?.profileId }
                 .distinctUntilChanged()
             combine(dnsRepository.getDnsUrlFlow(), activeProfile) { _, _ -> }.collectLatest {
-                val provider = dnsRepository.currentSelection()
+                // The active account's profile, whatever the phone's Private DNS uses (Slice 5).
                 val profileId = profileRepository.currentProfileId()
                 if (
-                    provider is DnsProviderSelection.Enhanced &&
                     profileId != null &&
                     sessionManager.state.value == NextDnsManagementSession.Active
                 ) {
@@ -118,7 +116,7 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
                     (_state.value.graphError as? ApiResult.ServerFailure)?.status == 401
                 ) {
                     val profileId = profileRepository.currentProfileId()
-                    if (dnsRepository.currentSelection() is DnsProviderSelection.Enhanced && profileId != null) {
+                    if (profileId != null) {
                         activateProfile(profileId)
                     }
                 }

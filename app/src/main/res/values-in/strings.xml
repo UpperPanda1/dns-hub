@@ -69,7 +69,6 @@
     <string name="blockerndisabled">Pemblokir\nDinonaktifkan</string>
     <string name="bypass_age_verification">Lewati Verifikasi Usia</string>
     <string name="change_the_provider_to_use">Ubah provider yang digunakan</string>
-    <string name="custom_dns_hostname">Nama Host DNS Kustom</string>
     <string name="custom_hostname_advanced">Nama Host Kustom (lanjutan)</string>
     <string name="device_name_for_logs">Nama Perangkat (untuk Log)</string>
     <string name="enable_or_disable_blocker_state_notifications">Aktifkan atau nonaktifkan notifikasi status</string>

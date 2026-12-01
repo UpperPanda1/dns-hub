@@ -33,7 +33,6 @@
     <string name="create">Создади</string>
     <string name="create_new_profile">Создади нов профил</string>
     <string name="create_profile">Создади профил</string>
-    <string name="custom_dns_hostname">Приспособено DNS-име на хостот</string>
     <string name="custom_hostname_advanced">Приспособено име на хост (напредно)</string>
     <string name="denylist">Блокирани домени</string>
     <string name="device_name_for_logs">Име на уред (за логови)</string>

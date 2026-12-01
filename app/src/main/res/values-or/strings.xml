@@ -33,7 +33,6 @@
     <string name="create">ତିଆରି କରନ୍ତୁ</string>
     <string name="create_new_profile">ନୂଆ ପ୍ରୋଫାଇଲ୍ ତିଆରି କରନ୍ତୁ</string>
     <string name="create_profile">ପ୍ରୋଫାଇଲ୍ ତିଆରି କରନ୍ତୁ</string>
-    <string name="custom_dns_hostname">କଷ୍ଟମ୍ DNS ହୋଷ୍ଟନାମ</string>
     <string name="custom_hostname_advanced">କଷ୍ଟମ୍ ହୋଷ୍ଟନାମ (ଉନ୍ନତ)</string>
     <string name="denylist">ପ୍ରତ୍ୟାଖ୍ୟାନ ତାଲିକାଭୁକ୍ତ</string>
     <string name="device_name_for_logs">ଡିଭାଇସର ନାମ (ଲଗ୍ ପାଇଁ)</string>

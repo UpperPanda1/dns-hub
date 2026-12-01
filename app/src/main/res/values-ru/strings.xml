@@ -33,7 +33,6 @@
     <string name="create">Создать</string>
     <string name="create_new_profile">Создать новый профиль</string>
     <string name="create_profile">Создать профиль</string>
-    <string name="custom_dns_hostname">Свое имя хоста DNS</string>
     <string name="custom_hostname_advanced">Свое имя хоста (дополнительно)</string>
     <string name="denylist">Черный список</string>
     <string name="device_name_for_logs">Имя устройства (для журналов)</string>

@@ -6,6 +6,7 @@ import org.rafee_m.dnshub.data.activation.PermissionState
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.data.provider.ResolverPresetId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +87,81 @@ class AppCapabilitiesTest {
         assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
     }
 
+    // --- Slice 5: dashboards follow the active account, not the phone's Private DNS provider ---
+
+    private fun inputs(
+        mode: ActivationMode = ActivationMode.PrivilegedDnsControl,
+        provider: DnsProviderSelection = standardProvider,
+        service: DnsService?,
+        session: Boolean,
+        profile: Boolean,
+    ) = AppCapabilityInputs(
+        activation = ActivationState(
+            onboardingComplete = true,
+            mode = mode,
+            permission = if (mode == ActivationMode.PrivilegedDnsControl) PermissionState.Granted else PermissionState.Missing,
+        ),
+        provider = provider,
+        nextDnsSessionActive = session,
+        nextDnsProfileSelected = profile,
+        activeService = service,
+    )
+
+    @Test
+    fun `stats and logs follow the active account whatever the provider`() {
+        val capabilities = deriveAppCapabilities(inputs(service = DnsService.NEXTDNS, session = true, profile = true))
+
+        assertTrue(capabilities.canManageNextDns)
+        assertTrue(capabilities.showStats)
+        assertTrue(capabilities.showLogs)
+        assertTrue(capabilities.showNextDnsSettings)
+    }
+
+    @Test
+    fun `an adguard account never shows nextdns dashboards`() {
+        val capabilities = deriveAppCapabilities(inputs(service = DnsService.ADGUARD, session = false, profile = false))
+
+        assertFalse(capabilities.canManageNextDns)
+        assertFalse(capabilities.showStats)
+        assertFalse(capabilities.showNextDnsSettings)
+    }
+
+    @Test
+    fun `nextdns settings show for a signed-out nextdns account`() {
+        val capabilities = deriveAppCapabilities(inputs(service = DnsService.NEXTDNS, session = false, profile = true))
+
+        assertTrue(capabilities.showNextDnsSettings)
+        assertFalse(capabilities.canManageNextDns)
+    }
+
+    @Test
+    fun `dashboard-only stays available with the NextDNS provider and no account`() {
+        val capabilities = deriveAppCapabilities(
+            inputs(mode = ActivationMode.NextDnsControlOnly, provider = nextDnsProvider, service = null, session = false, profile = false),
+        )
+
+        assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
+    }
+
+    @Test
+    fun `dashboard-only with another provider is fine once an account is active`() {
+        val capabilities = deriveAppCapabilities(
+            inputs(mode = ActivationMode.NextDnsControlOnly, service = DnsService.NEXTDNS, session = true, profile = true),
+        )
+
+        assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
+        assertFalse(capabilities.showActivationWarning)
+    }
+
+    @Test
+    fun `dashboard-only with another provider and no account still asks to activate`() {
+        val capabilities = deriveAppCapabilities(
+            inputs(mode = ActivationMode.NextDnsControlOnly, service = null, session = false, profile = false),
+        )
+
+        assertEquals(AppDestination.Activation, capabilities.startupDestination)
+    }
+
     @Test
     fun `unfinished onboarding always routes to onboarding`() {
         val capabilities = deriveAppCapabilities(
@@ -134,5 +210,6 @@ class AppCapabilitiesTest {
             ProviderId("adguard"),
             ResolverPresetId("default"),
         )
+        val nextDnsProvider = DnsProviderSelection.Enhanced(ProviderId("nextdns"))
     }
 }

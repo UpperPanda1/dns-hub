@@ -29,7 +29,8 @@ class AppCapabilityRepository(
                 activation = activationState,
                 provider = providerSelection,
                 nextDnsSessionActive = session == NextDnsManagementSession.Active,
-                nextDnsProfileSelected = hasNextDnsProfile(providerSelection, account),
+                nextDnsProfileSelected = hasNextDnsProfile(account),
+                activeService = account?.service,
             )
         )
     }.stateIn(
@@ -43,16 +44,15 @@ class AppCapabilityRepository(
             activation = activation.value,
             provider = provider.value,
             nextDnsSessionActive = nextDnsSession.value == NextDnsManagementSession.Active,
-            nextDnsProfileSelected = hasNextDnsProfile(provider.value, activeAccount.value),
+            nextDnsProfileSelected = hasNextDnsProfile(activeAccount.value),
+            activeService = activeAccount.value?.service,
         )
     )
 }
 
 /**
  * Stats and Logs need a profile: the one the **active account** remembers (several accounts: switching changes it
- * without touching Private DNS), and the NextDNS provider selected, as before.
+ * without touching Private DNS). Whatever the phone's provider is (Slice 5, owner 2026-12-01).
  */
-private fun hasNextDnsProfile(provider: DnsProviderSelection, account: Account?): Boolean =
-    provider is DnsProviderSelection.Enhanced &&
-        account?.service == DnsService.NEXTDNS &&
-        account.profileId != null
+private fun hasNextDnsProfile(account: Account?): Boolean =
+    account?.service == DnsService.NEXTDNS && account.profileId != null

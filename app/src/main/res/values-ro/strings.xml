@@ -33,7 +33,6 @@
     <string name="create">Crează</string>
     <string name="create_new_profile">Crează un profil nou</string>
     <string name="create_profile">Crează un Profil</string>
-    <string name="custom_dns_hostname">DNS Personalizat</string>
     <string name="custom_hostname_advanced">Serviciu Personalizat (Avansat)</string>
     <string name="denylist">Listă Neagră</string>
     <string name="device_name_for_logs">Numele Dispozitivului (pentru Loguri)</string>

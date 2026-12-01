@@ -33,7 +33,6 @@
     <string name="create">Créer</string>
     <string name="create_new_profile">Créer un nouveau profil</string>
     <string name="create_profile">Créer un profil</string>
-    <string name="custom_dns_hostname">Hôte DNS personnalisé</string>
     <string name="custom_hostname_advanced">Hôte personnalisé (avancé)</string>
     <string name="denylist">Liste noire</string>
     <string name="device_name_for_logs">Nom de l\'appareil (pour les journaux)</string>

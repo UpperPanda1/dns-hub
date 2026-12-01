@@ -30,8 +30,6 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
 import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingRegistry
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel
-import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
@@ -51,7 +49,6 @@ fun SettingsTabRouter(
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val page by viewModel.page.collectAsState()
-    val selectedProvider by viewModel.selectedProvider.collectAsState()
     val profileSession by viewModel.profileSessionState.collectAsState()
     val context = LocalContext.current
     val activationRepository = remember(context) {
@@ -66,11 +63,9 @@ fun SettingsTabRouter(
 
     val mainListState = rememberLazyListState()
 
-    LaunchedEffect(selectedProvider) {
-        if (
-            (selectedProvider as? DnsProviderSelection.Enhanced)?.providerId ==
-            DnsProviderCatalog.NEXTDNS
-        ) {
+    // Load the profile list when the active account is a NextDNS one, whatever the phone uses (Slice 5).
+    LaunchedEffect(capabilities.showNextDnsSettings) {
+        if (capabilities.showNextDnsSettings) {
             viewModel.refreshProfileSession()
         }
     }
@@ -129,6 +124,7 @@ fun SettingsTabRouter(
                     innerPadding = innerPadding,
                     state = mainListState,
                     onScrollVisibilityChange = onScrollVisibilityChange,
+                    showNextDnsSettings = capabilities.showNextDnsSettings,
                 )
             }
             SettingsViewModel.Page.PROVIDERS -> {

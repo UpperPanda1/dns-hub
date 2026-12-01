@@ -51,13 +51,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.domain.AppCapabilities
 import org.rafee_m.dnshub.domain.AppDestination
@@ -105,7 +105,8 @@ class MainActivity : AppCompatActivity() {
             ActivationRepositories.getInstance(applicationContext).refreshPermission()
             runtimeMonitoringViewModel.refreshSystemState()
             settingsViewModel.refreshProvider()
-            if (settingsViewModel.selectedProvider.value is DnsProviderSelection.Enhanced) {
+            // The active NextDNS account's profiles, whatever the phone uses (Slice 5).
+            if (AppRuntimeRepositories.capabilities(applicationContext).current().showNextDnsSettings) {
                 settingsViewModel.refreshProfileSession()
                 settingsViewModel.email = settingsViewModel.getEmail()
             }
@@ -451,6 +452,7 @@ fun GreetingPreview() {
                 canControlPrivateDns = true,
                 canUseDnsToggleSurfaces = true,
                 canManageNextDns = false,
+                showNextDnsSettings = false,
                 showHome = true,
                 showStats = false,
                 showLogs = false,

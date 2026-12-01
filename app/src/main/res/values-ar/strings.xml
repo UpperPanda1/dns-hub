@@ -31,7 +31,6 @@
     <string name="create">أصنع</string>
     <string name="create_new_profile">إنشاء ملف تعريف جديد</string>
     <string name="create_profile">إنشاء ملف الشخصي</string>
-    <string name="custom_dns_hostname">اسم مضيف DNS مخصص</string>
     <string name="custom_hostname_advanced">اسم مضيف مخصص (متقدم)</string>
     <string name="denylist">منكر</string>
     <string name="device_name_for_logs">اسم الجهاز (للسجلات)</string>

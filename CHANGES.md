@@ -19,6 +19,36 @@ Template:
 
 ---
 
+## 2026-12-01 — Stats, Logs and NextDNS settings follow the account, not the phone's DNS
+
+**What.** AdGuard plan Slice 5, Task 1 of `docs/superpowers/plans/2026-12-01-service-aware-dashboards.md`. What the
+app shows now depends on the **active account in DNS Hub**, not on what the phone's Private DNS uses:
+- Stats and Logs show the active NextDNS account's profile even when the phone uses e.g. Cloudflare.
+- Settings: **Change Account** is always there (add a first account whatever the phone uses); "NextDNS settings"
+  and the NextDNS profile pages appear when the active account is a NextDNS account. The entry is now always titled
+  "NextDNS settings" (before it took the phone provider's name).
+- Dashboard-only mode (no permission to change Private DNS) no longer sends you to the Activation screen when the
+  phone's provider isn't NextDNS but you have an account. It is never stricter than before.
+- `deriveAppCapabilities` gets the active account's service and a new `showNextDnsSettings`; `StatsViewModel`,
+  `MainActivity.onResume` and the Settings router no longer check the provider. The string `custom_dns_hostname`
+  (only used by the old title) is removed in all languages (lint `UnusedResources`).
+**Why.** Owner decision S1 (2026-12-01): DNS Hub is mainly for configuring accounts; using a profile on this phone
+is a separate action (next change). Also needed before AdGuard accounts can be active (plan §0.7 C5).
+**Verified.** gate passed (413 tests per flavor, +7; lint clean). New tests: 6 in `AppCapabilitiesTest`, 1 in
+`AppCapabilityRepositoryTest`; the 4 new behaviours failed before the change, the 3 others pin what must not change
+(an AdGuard account shows no NextDNS pages; dashboard-only with the NextDNS provider and no account stays; another
+provider and no account still asks to activate). Mutation checks: putting the provider check back into
+`canManageNextDns` failed 2 tests; making dashboard-only need an account failed 2 (incl. an ADNS test). **Not
+verified:** the screens (no phone; previews only compiled).
+
+**What to test on your phone**
+1. Change Provider → Cloudflare (or another preset). Stats and Logs still show your NextDNS profile; Settings still
+   has "NextDNS settings" and Change Account.
+2. Sign out of every account: "NextDNS settings" disappears; Change Account → Add account signs in again.
+3. Dashboard-only mode with a preset provider and an account: the app opens normally, not on the Activation screen.
+
+---
+
 ## 2026-12-01 — Per-account API objects are kept for the account in use (refactor, no behaviour change)
 
 **What.** New `data/network/SingleSlotCache.kt`: remembers the object made for the most recently asked key, and only

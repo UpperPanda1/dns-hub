@@ -33,7 +33,6 @@
     <string name="create">Oluştur</string>
     <string name="create_new_profile">Yeni Profil Oluştur</string>
     <string name="create_profile">Profil Oluştur</string>
-    <string name="custom_dns_hostname">Özel DNS Sunucu Adı</string>
     <string name="custom_hostname_advanced">Özel Sunucu Adı (gelişmiş)</string>
     <string name="denylist">Engelleme Listesi</string>
     <string name="device_name_for_logs">Cihaz Adı (Günlükler için)</string>
