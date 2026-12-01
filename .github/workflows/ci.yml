@@ -2,8 +2,9 @@
 # open the run and the failing step's log says what. Nothing here publishes anything.
 #
 # Job `android` runs THE GATE (CLAUDE.md §6): unit tests of both flavors, Android lint of both flavors, release
-# builds of both flavors, and a compile of the instrumented tests. The APKs are attached to the run
-# (Actions → the run → Artifacts → apks-<commit>); test and lint reports are attached when something fails.
+# builds of both flavors, and a compile of the instrumented tests. Copies of the release APKs, signed with the CI
+# testing key so a phone can install them, are attached to the run (Actions → the run → Artifacts → apks-<commit>);
+# test and lint reports are attached when something fails.
 name: CI
 
 on:
@@ -58,8 +59,53 @@ jobs:
             app/build/reports/
             app/build/test-results/
 
-      - name: Upload APKs
+      # The release APKs are built UNSIGNED on purpose (F-Droid needs that; release.yml signs real releases), and
+      # Android refuses to install an unsigned APK ("INSTALL_PARSE_FAILED_NO_CERTIFICATES"). So sign copies here,
+      # for testing on a phone, with the CI TESTING key (never the release key): RELEASE.md §3b. The same key on every
+      # run means each build installs over the previous one and keeps the app's data. Without the four CI_* secrets
+      # (not set up yet, or a pull request from a fork, which gets no secrets) a throw-away key is made instead: that
+      # APK installs only after uninstalling the previous one.
+      # Same scheme as release.yml: v2 + v3, v1 off. Secrets exist only inside this step.
+      - name: Sign copies for testing (CI testing key)
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.CI_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CI_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CI_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/ci-testing.jks"
+          trap 'rm -f "$KS"' EXIT
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            export KS_PASS="$KEYSTORE_PASSWORD" KEY_PASS="$KEY_PASSWORD"
+            KEY_NOTE="CI testing key: installs over the previous CI build"
+          else
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            KEY_ALIAS=throwaway
+            keytool -genkeypair -keystore "$KS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=DNS Hub CI throw-away key" > /dev/null 2>&1
+            export KS_PASS="$PASS" KEY_PASS="$PASS"
+            KEY_NOTE="throw-away key (CI_* secrets missing): uninstall the previous build first"
+            echo "::warning::CI_* secrets not set: APKs signed with a throw-away key (RELEASE.md §3b)"
+          fi
+          # apksigner of the newest build-tools on the runner (AGP installs its own during the build).
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          mkdir -p signed
+          for FLAVOR in foss normal; do
+            OUT="signed/DNS-Hub-ci-${GITHUB_SHA::7}-$FLAVOR.apk"
+            "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS \
+              --v1-signing-enabled false --v4-signing-enabled false \
+              --out "$OUT" "app/build/outputs/apk/$FLAVOR/release/app-$FLAVOR-release-unsigned.apk"
+            "$BT/apksigner" verify --min-sdk-version 27 "$OUT"
+          done
+          echo "Test APKs signed with the **$KEY_NOTE**." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the signed test APKs
         uses: actions/upload-artifact@v7
         with:
           name: apks-${{ github.sha }}
-          path: app/build/outputs/apk/*/release/*.apk
+          path: signed/*.apk
+          if-no-files-found: error

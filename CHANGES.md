@@ -19,6 +19,36 @@ Template:
 
 ---
 
+## 2026-12-01 — CI attaches APKs you can install (signed with a CI testing key)
+
+**What.** `ci.yml` now signs **copies** of the two release APKs after the gate and attaches those
+(`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk` / `-normal.apk`) instead of the unsigned files. It signs with the
+**CI testing key** from four new repository secrets (`CI_KEYSTORE_BASE64`, `CI_KEYSTORE_PASSWORD`, `CI_KEY_ALIAS`,
+`CI_KEY_PASSWORD`; set-up in RELEASE.md §3b), the same scheme as releases (v2 + v3, v1 off). Without the secrets
+(not set up yet, or a pull request from a fork) it signs with a throw-away key and warns. Docs: RELEASE.md §3b (new),
+BUILDING.md (troubleshooting row), PROJECT.md §9.
+**Why.** Installing a CI artifact failed with "no certificates" (owner, 2026-12-01). Cause: the release build type has
+no signing config on purpose (F-Droid needs unsigned builds, `release.yml` signs releases), and CI uploaded those
+unsigned APKs; `apksigner verify` on one says `DOES NOT VERIFY — Missing META-INF/MANIFEST.MF`. A **stable** key was
+chosen (owner, option A) so each CI build installs over the previous one and keeps the app's data; a debug build or a
+key made per run can't do that, and a debug build would hide R8 problems. The release build itself is unchanged.
+**Verified.** The new step's script, taken from `ci.yml` with PyYAML, run locally three times on the gate's APKs:
+twice with one stable keystore given as the four "secrets" → both runs' APKs carry the **same** certificate
+(SHA-256 `a70fbe…`), and once with no secrets → a different, throw-away certificate plus the `::warning::`. All six
+APKs: `apksigner verify --min-sdk-version 27` → verifies, v2 + v3, no v1; the step's keystore file was deleted by its
+`trap`. **Not verified:** a real GitHub Actions run (secrets and the runner's build-tools), installing on a phone.
+**Size.** unchanged (release build not touched).
+
+**What to test on your phone**
+1. Before setting the secrets: open the next CI run → Artifacts → `apks-<commit>`, unzip, install
+   `DNS-Hub-ci-<commit>-foss.apk`: it installs (uninstall any earlier DNS Hub test build first). The run shows a
+   warning "CI_* secrets not set".
+2. Create the testing key and the four secrets (RELEASE.md §3b). The next run's summary says "CI testing key".
+3. Install that run's APK, sign in; push anything, install the next run's APK **over it**: it installs and you are
+   still signed in.
+
+---
+
 ## 2026-12-01 — Choosing a NextDNS profile configures it; "Use on this phone" applies it
 
 **What.** AdGuard plan Slice 5, Task 2 of `docs/superpowers/plans/2026-12-01-service-aware-dashboards.md`.

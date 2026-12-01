@@ -409,7 +409,7 @@ separate redesign.
 | Unit tests | 224 imported `@Test`s per flavor: parsers, validation, registries, capability rules, Wi-Fi engine, Private DNS controller, codecs, string contract; repositories against `MockWebServer` | CLAUDE.md §6 |
 | Instrumented | 4 files in `app/src/androidTest` (Compose UI) | the gate compiles them; running needs a device |
 | Lint | Android lint per flavor | CLAUDE.md §6 |
-| CI | `.github/workflows/ci.yml`: the gate on every push/PR; `release.yml`: tag → signed, F-Droid-checked APKs | RELEASE.md §4 |
+| CI | `.github/workflows/ci.yml`: the gate on every push/PR, plus copies of the release APKs signed with the CI testing key (installable on a phone); `release.yml`: tag → signed, F-Droid-checked APKs | RELEASE.md §3b, §4 |
 
 Mutation checks are ours to add: for each important rule we touch (key-to-host, expiry, login classification,
 capabilities), break it once and record which test failed in the CHANGES entry.

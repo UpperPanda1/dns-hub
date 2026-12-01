@@ -44,6 +44,38 @@ variables → Actions: `RELEASE_KEYSTORE_BASE64` (`base64 -w0 release.jks`), `RE
 `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (same as the store password with current keytool's PKCS12 [old]). The
 certificate's SHA-256 (lower case, no colons) is needed by F-Droid's `AllowedAPKSigningKeys`.
 
+## 3b. One-time set-up: the CI testing key (to install CI builds on your phone)
+
+The release APKs are built **unsigned** (F-Droid needs that), and Android installs only signed APKs ("App not
+installed" / `INSTALL_PARSE_FAILED_NO_CERTIFICATES`). So CI (`ci.yml`) signs **copies** with a separate **testing
+key** and attaches them to every run: Actions → the run → Artifacts → `apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`.
+Because every run uses the same testing key, each CI build installs **over** the previous one and keeps the app's data.
+
+- **Never use the release key for this**, and never the testing key for a release: anyone with push access to the
+  repository can use the testing key in a workflow run. It is only for your own phone.
+- CI builds have the real app id `org.rafee_m.dnshub`. Before installing an official release, uninstall the CI build
+  once (Android refuses an update signed with another key).
+- Without the four secrets CI still works, but signs with a **throw-away key** made for that run (a warning on the
+  run): such an APK installs only after uninstalling the previous one.
+
+Create it once (keytool comes with any JDK; Android Studio's is in its `jbr/bin` folder), with a password only you know:
+
+```bash
+keytool -genkeypair -v -keystore ci-testing.jks -alias citesting -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DNS Hub CI testing key"
+```
+
+```bash
+base64 -w0 ci-testing.jks > ci-testing.jks.b64
+```
+
+(macOS: `base64 -i ci-testing.jks -o ci-testing.jks.b64`; Windows PowerShell:
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("ci-testing.jks")) > ci-testing.jks.b64`.)
+
+GitHub → Settings → Secrets and variables → Actions → New repository secret, four times: `CI_KEYSTORE_BASE64` (the
+content of `ci-testing.jks.b64`), `CI_KEYSTORE_PASSWORD`, `CI_KEY_ALIAS` (`citesting`), `CI_KEY_PASSWORD` (the same
+password: keytool's PKCS12 keystores use one password). Then delete `ci-testing.jks.b64`; keep `ci-testing.jks` (losing it
+only means one uninstall). The run's summary says which key signed the APKs.
+
 ## 4. Publishing a release on GitHub
 
 The workflow is `.github/workflows/release.yml` (ported from NextDNS Manager+, adapted to two flavors). Its scripts

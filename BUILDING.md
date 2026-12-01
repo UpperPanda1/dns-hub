@@ -98,7 +98,8 @@ Build from a **normal clone**, never a `git worktree` (AGP can't read git there 
 
 `assemble*Release` gives an unsigned APK; the release workflow signs it with **apksigner 34, v1 off**, the only
 combination that passes F-Droid's `apksigcopier compare` for this app (tested 2026-11-23, RELEASE.md §4). Don't sign
-releases with Gradle or a newer apksigner. To try a release build on your own phone, sign a copy yourself:
+releases with Gradle or a newer apksigner. Every CI run attaches signed copies for phones (RELEASE.md §3b). To try a
+local release build on your own phone, sign a copy yourself:
 `<sdk>/build-tools/34.0.0/apksigner sign --ks your.jks --v1-signing-enabled false --out test.apk <unsigned.apk>`.
 
 ## Troubleshooting
@@ -111,3 +112,4 @@ releases with Gradle or a newer apksigner. To try a release build on your own ph
 | HTTP 429 from Maven Central (cloud sandbox) | the session hook's mirror init script (CLAUDE.md §6) |
 | Release build crashes when parsing a response, debug works | R8 removed a Gson model's fields: `@SerializedName` + keep rule (CLAUDE.md §6) |
 | "App not installed" | an APK signed with another key is installed; uninstall it first |
+| "App not installed" with a CI artifact, or `INSTALL_PARSE_FAILED_NO_CERTIFICATES` | install `DNS-Hub-ci-…apk` from the `apks-<commit>` artifact (signed), never `app-…-release-unsigned.apk`; RELEASE.md §3b |
