@@ -7,7 +7,9 @@
 **Status (2026-12-13): D19 decided by the owner: A′ (own slot). Tasks 0–3 are implemented and committed** (one
 commit each, 2026-12-13). Their tests and mutation checks ran in a local harness (Kotlin
 compiler + JUnit outside Gradle, see Task 5 note), **not** in the gate: this session could not install the Android SDK
-(`dl.google.com` refused by the session's network settings). Tasks 4–5 are not started. The owner asked to run the
+(`dl.google.com` refused by the session's network settings). **Pushed 2026-12-13; CI's gate is green on `c03c4e3`**
+(GitHub run 49076846716: unit tests of both flavors, lint, both release APKs, instrumented tests compile). Tasks 4–5
+are not started. The owner asked to run the
 gate and the build **after** the implementation, so each task's "gate" box stays open until then.
 
 **Goal:** an AdGuard account's devices can be listed and added, a device page shows its addresses and protection

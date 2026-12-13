@@ -37,14 +37,15 @@ pages of 100; skips devices without id or of another server; `createDevice`; `de
 moved in from Task 4; differences listed there). A device's own page ("Use on this phone", protection, addresses,
 remove) is Task 4: tapping a row does nothing yet.
 **Why.** First step of using an AdGuard device on this phone: see the account's devices and add this phone as one.
-**Verified.** Local harness, not the gate (CLAUDE.md §12: no Android SDK in the session), with the project's
+**Verified.** CI's gate green on `c03c4e3` (GitHub run 49076846716: unit tests of both flavors, lint with no new
+issues, both release APKs, instrumented tests compile; this also compiles Tasks 0–2's Android files). Before that, a
+local harness (CLAUDE.md §12: no Android SDK in the session), with the project's
 versions (Kotlin 2.2.10, Retrofit 3.0.0, OkHttp/MockWebServer 5.4.0, coroutines 1.11.0; from Maven Central, local
 only): 83 tests OK (41 new: `AdGuardDeviceReadsTest` 17 with MockWebServer, `AdGuardDevicesViewModelTest` 24);
 the first harness still 68 OK. Mutations, each caught and restored: limit pre-check skipped, cursor not followed,
 device without id kept, name check dropped (reads, ViewModel), other server's device kept, second "Add" while the
 first runs, stale answers kept (all three guards removed together; each alone is a backup of the others).
-**Not verified:** the gate, lint, compile of the Compose page, `SettingsViewModel`, `SettingsTabRouter` and
-`MainSettingsScreen` (syntax checked only); previews not seen; no phone. The AdGuard API was not tried live: the
+**Not verified:** the test count and APK size (CI prints neither in its log); previews not seen; no phone. The AdGuard API was not tried live: the
 session's network settings refused `api.adguard-dns.io` (API facts as read 2026-12-01).
 **Size.** not measured (no build in this session).
 

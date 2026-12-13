@@ -483,6 +483,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); reviewed again 2026-12-13 (plan §0.8);
         D19 decided (A′, 2026-12-13); Slice 7 part 2 as plan
         `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–3 committed and pushed
-        2026-12-13 (3 = devices list + add), not gated yet; next Tasks 4–5, then 6 reduced, 8–10 with just-in-time
+        2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; next Tasks 4–5, then 6 reduced, 8–10 with just-in-time
         shared models; handoff §3).
   - [ ] Phase 5 app lock.

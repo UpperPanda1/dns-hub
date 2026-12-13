@@ -7,9 +7,9 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | | |
 |---|---|
 | App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several NextDNS accounts (up to 20); dashboards follow the active account. **AdGuard DNS: first screens built** (2026-12-01): Add account → "NextDNS or AdGuard DNS" → AdGuard sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout) and "Server" (choose the server to configure); **2026-12-13: Settings → "Devices"** (the server's devices, "This phone" mark, Add device; a device's own page is next). Kotlin/Compose, GPL-3.0 |
-| Branch | `claude/magical-noether-4po977`, 22 commits on top of `main` `76217a2`; no pull request yet. **5 commits on 2026-12-13, pushed with the last one**: the docs review (plan §0.8, devices plan), then plan `2026-12-13-adguard-devices-and-phone-use.md` **Tasks 0–3** (profile-removal fix; one saved hostname per account provider; the AdGuard device provider and its rules; the devices list and "Add device"), each with its CHANGES entry; the gate has not run on them |
+| Branch | `claude/magical-noether-4po977`, 22 commits on top of `main` `76217a2`; no pull request yet. **5 commits on 2026-12-13, pushed with the last one**: the docs review (plan §0.8, devices plan), then plan `2026-12-13-adguard-devices-and-phone-use.md` **Tasks 0–3** (profile-removal fix; one saved hostname per account provider; the AdGuard device provider and its rules; the devices list and "Add device"), each with its CHANGES entry; **CI's gate is green on `c03c4e3`** (run 49076846716) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
-| Gate | last run: **green, 453 tests per flavor (224 ADNS + 229 ours)**, lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01]. **Not run on the 2026-12-13 code** (532 `@Test` now; the 79 new ones and the code they test passed in two local harnesses, see CLAUDE.md §12; the Compose page and the Settings wiring are not compiled yet); CI on GitHub green for `eca8496` (run 46622956277, incl. the new signing step) |
+| Gate | last run: **green, 453 tests per flavor (224 ADNS + 229 ours)**, lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01]. **2026-12-13 code: CI's gate green on `c03c4e3`** (run 49076846716: unit tests of both flavors, lint with no new issues, both release APKs, instrumented tests compile; CI prints no test count, 532 `@Test` in the source; APK sizes are only in the run's summary page); CI on GitHub green for `eca8496` (run 46622956277, incl. the new signing step) |
 | Release APKs | foss 4,220,436 bytes (clean build 2026-12-01) |
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
@@ -67,7 +67,7 @@ order (§9). Done plan: `docs/superpowers/plans/2026-12-01-adguard-sign-in-and-a
   stays the final proof.
 
 **Next tasks, in order**
-1. **Owner:** run the gate on the five 2026-12-13 commits (pushed). In parallel: set the
+1. **Owner:** the five 2026-12-13 commits are pushed and CI's gate is green on them; a local gate run would add the test count and APK sizes. In parallel: set the
    `CI_*` secrets (RELEASE.md §3b), install the CI APK and run the 2026-12-01 "What to test" lists; decide whether
    sessions may reach `api.adguard-dns.io` / `adguard-dns.io` (E6); change the AdGuard password and delete the API
    key that were sent in chat (open since 2026-12-01). Optional: a draft pull request to `main` for CI and review.
