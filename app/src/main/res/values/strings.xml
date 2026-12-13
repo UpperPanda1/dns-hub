@@ -503,4 +503,35 @@
     <string name="adguard_server_group">AdGuard DNS server</string>
     <string name="adguard_server_entry">Server</string>
     <string name="adguard_no_server">No server chosen</string>
+    <!-- AdGuard devices (plan 2026-12-13, Task 3). Type names follow the AdGuard DNS dashboard's own; D15 wording not re-checked live. -->
+    <string name="adguard_devices_title">Devices</string>
+    <string name="adguard_devices_server">Server: %1$s</string>
+    <string name="adguard_devices_entry_description">See and add devices</string>
+    <string name="adguard_devices_empty">No devices yet. Add one to use this server on this phone.</string>
+    <string name="adguard_devices_usage">%1$s of %2$s devices on your plan</string>
+    <string name="adguard_device_this_phone">This phone</string>
+    <string name="adguard_device_protection_off">Protection off</string>
+    <string name="adguard_device_unknown_on_phone">This phone uses an AdGuard device that this server doesn\'t list. It may have been removed, or belong to another server or account.</string>
+    <string name="adguard_device_type_android">Android</string>
+    <string name="adguard_device_type_ios">iOS</string>
+    <string name="adguard_device_type_windows">Windows</string>
+    <string name="adguard_device_type_mac">Mac</string>
+    <string name="adguard_device_type_linux">Linux</string>
+    <string name="adguard_device_type_router">Router</string>
+    <string name="adguard_device_type_smart_tv">Smart TV</string>
+    <string name="adguard_device_type_game_console">Game console</string>
+    <string name="adguard_device_type_other">Other</string>
+    <string name="adguard_add_device">Add device</string>
+    <string name="adguard_add_device_body">The device is added to %1$s.</string>
+    <string name="adguard_device_name">Device name</string>
+    <string name="adguard_device_type">Device type</string>
+    <string name="adguard_device_added">%1$s added</string>
+    <string name="adguard_device_name_required">Enter a name.</string>
+    <string name="adguard_device_name_too_long">Use 64 characters or fewer.</string>
+    <string name="adguard_add_device_limit_reached">Your plan\'s device limit is reached. Remove a device on the AdGuard DNS website, or upgrade the plan.</string>
+    <string name="adguard_add_device_name_refused">AdGuard didn\'t accept this name. Try another one.</string>
+    <string name="adguard_add_device_not_allowed">This account can\'t add devices.</string>
+    <string name="adguard_add_device_server_gone">This server no longer exists. Choose another server in Settings.</string>
+    <string name="adguard_add_device_not_in_plan">Your plan doesn\'t include adding devices.</string>
+    <string name="adguard_add_device_too_many_requests">Too many requests. Wait a moment, then try again.</string>
 </resources>

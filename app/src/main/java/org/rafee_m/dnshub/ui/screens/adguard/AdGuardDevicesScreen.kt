@@ -1,0 +1,425 @@
+package org.rafee_m.dnshub.ui.screens.adguard
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.DevicesOther
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.PhoneIphone
+import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.text.NumberFormat
+import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.ui.components.ExpressiveCard
+import org.rafee_m.dnshub.ui.components.RadioSettingRow
+import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
+import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.components.settings.LoadingError
+import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.ui.theme.settingsLabel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAddDeviceError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAddDeviceForm
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDevicesUiState
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDevicesViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
+
+/**
+ * Settings → Devices: the devices of the AdGuard server being configured, and "Add device" (screens design §7.11;
+ * plan 2026-12-13, Task 3). Laid out like the Servers page ([AdGuardServersContent]). The device page a row opens
+ * comes with Task 4; until then a row only shows the device.
+ */
+@Composable
+fun AdGuardDevicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+    val viewModel: AdGuardDevicesViewModel = viewModel(factory = AdGuardDevicesViewModel.Factory)
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) { viewModel.open() }
+
+    val addedMessage = state.added?.let { stringResource(R.string.adguard_device_added, it.name) }
+    LaunchedEffect(addedMessage) {
+        if (addedMessage == null) return@LaunchedEffect
+        try {
+            snackbarHostState.showSnackbar(addedMessage)
+        } finally {
+            viewModel.consumeAdded()
+        }
+    }
+
+    AdGuardDevicesContent(
+        state = state,
+        onRefresh = viewModel::refresh,
+        onSignInAgain = { state.account?.id?.let(onSignInAgain) },
+        onBack = onBack,
+        onStartAdding = viewModel::startAdding,
+        onAddNameChange = viewModel::setAddName,
+        onAddTypeChange = viewModel::setAddType,
+        onConfirmAdd = viewModel::confirmAdd,
+        onDismissAdd = viewModel::dismissAdd,
+        snackbarHostState = snackbarHostState,
+    )
+}
+
+@Composable
+fun AdGuardDevicesContent(
+    state: AdGuardDevicesUiState,
+    onRefresh: () -> Unit,
+    onSignInAgain: () -> Unit,
+    onBack: () -> Unit,
+    onStartAdding: () -> Unit,
+    onAddNameChange: (String) -> Unit,
+    onAddTypeChange: (AdGuardDeviceType) -> Unit,
+    onConfirmAdd: () -> Unit,
+    onDismissAdd: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
+) {
+    val serverName = state.account?.profileName ?: state.serverId
+    // Only once the list is known (before that "Add" could go to a server AdGuard just refused), and not after AdGuard
+    // ended the sign-in: then the page offers "Sign in" instead.
+    val canAdd = state.loaded && state.serverId != null && state.error != AdGuardLoadError.SignedOut
+    SettingsScreenScaffold(
+        onBack = onBack,
+        title = stringResource(R.string.adguard_devices_title),
+        description = serverName?.let { stringResource(R.string.adguard_devices_server, it) }
+            ?: stringResource(R.string.adguard_no_server),
+        refreshing = state.refreshing,
+        onRefresh = onRefresh,
+        snackbarHostState = snackbarHostState,
+        floatingActionButton = {
+            if (canAdd) {
+                ExtendedFloatingActionButton(
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.adguard_add_device)) },
+                    onClick = onStartAdding,
+                )
+            }
+        },
+    ) {
+        loadStateItems(state, onRetry = onRefresh, onSignInAgain = onSignInAgain)
+        if (state.phoneUsesUnknownDevice) {
+            item { Notice(stringResource(R.string.adguard_device_unknown_on_phone), Icons.Filled.Info) }
+        }
+        if (state.loaded && state.devices.isEmpty()) {
+            item { Notice(stringResource(R.string.adguard_devices_empty), Icons.Filled.DevicesOther) }
+        }
+        val rows = state.rows
+        itemsIndexed(rows, key = { _, row -> row.device.id }) { index, row ->
+            Column(Modifier.padding(bottom = 4.dp)) {
+                ResourceSettingRow(
+                    title = row.device.name,
+                    description = deviceDescription(row.device, row.isThisPhone),
+                    // "This phone" is also written in the description, so the mark isn't colour alone.
+                    selected = row.isThisPhone,
+                    leading = { Icon(row.device.type.icon(), contentDescription = null) },
+                    position = segmentPosition(index, rows.size),
+                    alignment = Alignment.CenterVertically,
+                )
+            }
+        }
+        state.usage?.takeIf { state.loaded && it.limit > 0 }?.let { usage ->
+            item { UsageLine(usage) }
+        }
+        // Room under the last row for the add button, as on the other list pages (GenericListScreen).
+        if (canAdd) item { Spacer(Modifier.height(80.dp)) }
+    }
+
+    state.addForm?.let { form ->
+        AddDeviceDialog(
+            form = form,
+            serverName = serverName.orEmpty(),
+            onNameChange = onAddNameChange,
+            onTypeChange = onAddTypeChange,
+            onConfirm = onConfirmAdd,
+            onDismiss = onDismissAdd,
+        )
+    }
+}
+
+/**
+ * "Add device": a name (this phone's model to start with) and a type. The device goes to the server this page shows;
+ * another server is chosen in Settings → Server (a deviation from §7.11's picker, plan Task 3).
+ */
+@Composable
+private fun AddDeviceDialog(
+    form: AdGuardAddDeviceForm,
+    serverName: String,
+    onNameChange: (String) -> Unit,
+    onTypeChange: (AdGuardDeviceType) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FormDialog(
+        title = stringResource(R.string.adguard_add_device),
+        confirmLabel = stringResource(R.string.add),
+        body = stringResource(R.string.adguard_add_device_body, serverName),
+        submitting = form.submitting,
+        errorMessage = form.error?.let { addErrorText(it) },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
+        // The dialog's own content doesn't scroll; nine types and the keyboard need it on small phones.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                value = form.name,
+                onValueChange = onNameChange,
+                label = { Text(stringResource(R.string.adguard_device_name)) },
+                isError = form.nameError != null,
+                enabled = !form.submitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = {
+                    form.nameError?.let { error ->
+                        Text(
+                            when (error) {
+                                AdGuardDeviceNameError.Required -> stringResource(R.string.adguard_device_name_required)
+                                AdGuardDeviceNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
+                            },
+                        )
+                    }
+                },
+            )
+            Text(
+                text = stringResource(R.string.adguard_device_type),
+                style = MaterialTheme.typography.settingsLabel,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+            )
+            val types = AdGuardDeviceType.entries
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                types.forEachIndexed { index, type ->
+                    RadioSettingRow(
+                        title = typeLabel(type),
+                        selected = form.type == type,
+                        position = segmentPosition(index, types.size),
+                        enabled = !form.submitting,
+                        radio = { selected, onClick -> RadioButton(selected = selected, onClick = onClick) },
+                        onClick = { onTypeChange(type) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The first load's spinner, and the error card (with "Sign in" when AdGuard refused the account); as on Servers. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.loadStateItems(
+    state: AdGuardDevicesUiState,
+    onRetry: () -> Unit,
+    onSignInAgain: () -> Unit,
+) {
+    if (state.loading) {
+        item {
+            Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                CircularWavyProgressIndicator(modifier = Modifier.size(64.dp))
+            }
+        }
+    }
+    state.error?.let { error ->
+        item {
+            Column(Modifier.padding(bottom = 16.dp)) {
+                when (error) {
+                    AdGuardLoadError.SignedOut -> LoadingError(
+                        message = stringResource(R.string.adguard_error_signed_out),
+                        onAction = onSignInAgain,
+                        actionLabel = stringResource(R.string.sign_in),
+                    )
+                    AdGuardLoadError.Offline -> LoadingError(
+                        message = stringResource(R.string.network_error_please_try_again),
+                        onAction = onRetry,
+                    )
+                    AdGuardLoadError.Unknown -> LoadingError(
+                        message = stringResource(R.string.unknown_error),
+                        onAction = onRetry,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Notice(text: String, icon: ImageVector) {
+    Column(Modifier.padding(bottom = 16.dp)) {
+        ExpressiveCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsageLine(usage: AdGuardUsage) {
+    val format = NumberFormat.getIntegerInstance()
+    Text(
+        text = stringResource(R.string.adguard_devices_usage, format.format(usage.used), format.format(usage.limit)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+    )
+}
+
+@Composable
+private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean): String = listOfNotNull(
+    typeLabel(device.type),
+    stringResource(R.string.adguard_device_this_phone).takeIf { isThisPhone },
+    stringResource(R.string.adguard_device_protection_off).takeIf { device.protectionEnabled == false },
+).joinToString(" · ")
+
+@Composable
+private fun typeLabel(type: AdGuardDeviceType): String = stringResource(
+    when (type) {
+        AdGuardDeviceType.Android -> R.string.adguard_device_type_android
+        AdGuardDeviceType.Ios -> R.string.adguard_device_type_ios
+        AdGuardDeviceType.Windows -> R.string.adguard_device_type_windows
+        AdGuardDeviceType.Mac -> R.string.adguard_device_type_mac
+        AdGuardDeviceType.Linux -> R.string.adguard_device_type_linux
+        AdGuardDeviceType.Router -> R.string.adguard_device_type_router
+        AdGuardDeviceType.SmartTv -> R.string.adguard_device_type_smart_tv
+        AdGuardDeviceType.GameConsole -> R.string.adguard_device_type_game_console
+        AdGuardDeviceType.Other -> R.string.adguard_device_type_other
+    },
+)
+
+private fun AdGuardDeviceType.icon(): ImageVector = when (this) {
+    AdGuardDeviceType.Android -> Icons.Filled.PhoneAndroid
+    AdGuardDeviceType.Ios -> Icons.Filled.PhoneIphone
+    AdGuardDeviceType.Windows -> Icons.Filled.DesktopWindows
+    AdGuardDeviceType.Mac -> Icons.Filled.LaptopMac
+    AdGuardDeviceType.Linux -> Icons.Filled.Computer
+    AdGuardDeviceType.Router -> Icons.Filled.Router
+    AdGuardDeviceType.SmartTv -> Icons.Filled.Tv
+    AdGuardDeviceType.GameConsole -> Icons.Filled.SportsEsports
+    AdGuardDeviceType.Other -> Icons.Filled.DevicesOther
+}
+
+@Composable
+private fun addErrorText(error: AdGuardAddDeviceError): String = stringResource(
+    when (error) {
+        AdGuardAddDeviceError.LimitReached -> R.string.adguard_add_device_limit_reached
+        AdGuardAddDeviceError.NotInPlan -> R.string.adguard_add_device_not_in_plan
+        AdGuardAddDeviceError.NameRefused -> R.string.adguard_add_device_name_refused
+        AdGuardAddDeviceError.NotAllowed -> R.string.adguard_add_device_not_allowed
+        AdGuardAddDeviceError.ServerGone -> R.string.adguard_add_device_server_gone
+        AdGuardAddDeviceError.TooManyRequests -> R.string.adguard_add_device_too_many_requests
+        AdGuardAddDeviceError.Offline -> R.string.network_error_please_try_again
+        AdGuardAddDeviceError.Unknown -> R.string.unknown_error
+    },
+)
+
+// --- Previews (not seen on a phone; plan Task 3) ---
+
+private val previewAccount =
+    Account(AccountId("a"), DnsService.ADGUARD, "me@example.com", "s1", "Default", signedIn = true)
+
+private val previewDevices = listOf(
+    AdGuardDevice("d1", "Living room TV", AdGuardDeviceType.SmartTv, "s1", true, null),
+    AdGuardDevice("d2", "Pixel 9", AdGuardDeviceType.Android, "s1", true, PrivateDnsHostname.parse("d2.d.adguard-dns.com")),
+    AdGuardDevice("d3", "Work laptop", AdGuardDeviceType.Windows, "s1", false, null),
+)
+
+private val previewState = AdGuardDevicesUiState(
+    account = previewAccount,
+    devices = previewDevices,
+    loaded = true,
+    usage = AdGuardUsage(3, 5),
+    phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d2.d.adguard-dns.com"),
+)
+
+@Composable
+private fun PreviewContent(state: AdGuardDevicesUiState) {
+    AdnsTheme {
+        AdGuardDevicesContent(
+            state = state,
+            onRefresh = {}, onSignInAgain = {}, onBack = {}, onStartAdding = {},
+            onAddNameChange = {}, onAddTypeChange = {}, onConfirmAdd = {}, onDismissAdd = {},
+        )
+    }
+}
+
+@Preview(name = "AdGuard devices · light", showBackground = true)
+@Preview(name = "AdGuard devices · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDevicesPreview() = PreviewContent(previewState)
+
+@Preview(name = "AdGuard devices empty · light", showBackground = true)
+@Preview(name = "AdGuard devices empty · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDevicesEmptyPreview() =
+    PreviewContent(previewState.copy(devices = emptyList(), usage = AdGuardUsage(0, 5)))
+
+@Preview(name = "AdGuard add device · light", showBackground = true)
+@Preview(name = "AdGuard add device · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardAddDevicePreview() = PreviewContent(
+    previewState.copy(
+        addForm = AdGuardAddDeviceForm(name = "Pixel 9", error = AdGuardAddDeviceError.LimitReached),
+    ),
+)
+
+@Preview(name = "AdGuard devices offline · light", showBackground = true)
+@Preview(name = "AdGuard devices offline · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDevicesOfflinePreview() = PreviewContent(
+    AdGuardDevicesUiState(account = previewAccount, error = AdGuardLoadError.Offline),
+)

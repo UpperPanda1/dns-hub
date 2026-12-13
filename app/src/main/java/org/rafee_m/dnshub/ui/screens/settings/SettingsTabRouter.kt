@@ -38,6 +38,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
@@ -75,7 +76,9 @@ fun SettingsTabRouter(
         AccountRepositories.getInstance(context.applicationContext)
     }.active.collectAsState()
     val adGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
-    val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT || page == SettingsViewModel.Page.ADGUARD_SERVERS
+    val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT ||
+        page == SettingsViewModel.Page.ADGUARD_SERVERS ||
+        page == SettingsViewModel.Page.ADGUARD_DEVICES
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
@@ -340,6 +343,13 @@ fun SettingsTabRouter(
             SettingsViewModel.Page.ADGUARD_SERVERS -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardServersScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_DEVICES -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardDevicesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )

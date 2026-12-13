@@ -341,6 +341,11 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   Devices list, no write. Slice 7
   part 2 builds the list, add, and the device page **core** (protection switch, addresses with copy, Use on this
   phone, remove); everything else on this page is Slice 8. Plan: `2026-12-13-adguard-devices-and-phone-use.md`.
+- **Progress 2026-12-13 (plan Task 3):** the Devices list (type, "This phone", "Protection off", the unknown-device
+  line, "N of M devices on your plan") and **Add device** (name + type) are built, with the Settings row. Two
+  differences from this section: the add dialog has **no server picker** (the device goes to the server the page shows;
+  the dialog names it), and rows show **no last activity or protocol** yet (needs `stats/devices`, Slice 8). After
+  adding, the new device is shown in the list; opening it waits for the device page (Task 4). Not seen on a phone.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being

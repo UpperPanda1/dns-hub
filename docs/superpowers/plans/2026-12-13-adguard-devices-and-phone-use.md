@@ -4,10 +4,10 @@
 > checkbox (`- [ ]`) syntax for tracking. Before Task 4's first screen, run `ui-consistency:finding-patterns` for the
 > settings-page family (screens design §5 is its checklist) and follow `implementing` / `verifying`.
 
-**Status (2026-12-13): D19 decided by the owner: A′ (own slot). Tasks 0–2 are implemented and committed** (one
-commit each, 2026-12-13, not pushed). Their tests and mutation checks ran in a local harness (Kotlin
+**Status (2026-12-13): D19 decided by the owner: A′ (own slot). Tasks 0–3 are implemented and committed** (one
+commit each, 2026-12-13). Their tests and mutation checks ran in a local harness (Kotlin
 compiler + JUnit outside Gradle, see Task 5 note), **not** in the gate: this session could not install the Android SDK
-(`dl.google.com` refused by the session's network settings). Tasks 3–5 are not started. The owner asked to run the
+(`dl.google.com` refused by the session's network settings). Tasks 4–5 are not started. The owner asked to run the
 gate and the build **after** the implementation, so each task's "gate" box stays open until then.
 
 **Goal:** an AdGuard account's devices can be listed and added, a device page shows its addresses and protection
@@ -161,21 +161,50 @@ bootstrap)`), `AdGuardDeviceReads.kt` (`AdGuardApi.devicesOf(serverId, maxPages 
 `viewmodel/adguard/AdGuardDevicesViewModel.kt`; Tests with MockWebServer fixtures scrubbed from the 2026-11-28
 answers (`app/src/test/resources/adguard/official/`).
 
-- [ ] API tests: exact `GET /oapi/v2/devices?dns_servers=<id>` (+ cursor), `POST /oapi/v1/devices` body; success
-  parsing; 401, 429 (limit), 400 with `FIELD_*`, malformed JSON, empty body, offline; a device without id skipped;
-  unknown `device_type` → `Unknown`; the auth URL fields are **not** in the model.
-- [ ] ViewModel tests: loads once per (account, server); refresh reloads; failure keeps the old list; "This phone"
+- [x] API tests: exact `GET /oapi/v2/devices?dns_servers=<id>&limit=100` (+ cursor), `POST /oapi/v1/devices` body;
+  success parsing; 401, 429 (limit), 400 with `FIELD_*`, malformed JSON, empty body, offline; a device without id
+  skipped; unknown `device_type` → `Other`; the auth URL fields are **not** in the model (17 tests,
+  `AdGuardDeviceReadsTest`).
+- [x] ViewModel tests: loads once per (account, server); refresh reloads; failure keeps the old list; "This phone"
   marker from Task 2's rule; `UnknownDevice` banner; limit pre-check from `account/limits.devices` (used ≥ limit →
-  no request); add success opens the new device; answers for a previous account are dropped.
-- [ ] Mutation: skip the limit pre-check → `no request at the limit` fails.
-- [ ] CHANGES entry; gate.
+  no request); answers for a previous account are dropped (24 tests, `AdGuardDevicesViewModelTest`).
+- [x] Mutation: skip the limit pre-check → `at the plan's device limit nothing is added…` fails. Also killed: cursor
+  not followed, id-less device kept, name check dropped (reads and ViewModel), other-server device kept, second
+  "Add" while the first runs. The stale-answer guards are layered (`reset()` cancels, `load()` cancels the previous
+  load, then the `loadedFor` check): removing one layer passes, removing all of them fails the two "no longer
+  active" tests. That test first passed for the wrong reason (both answers behind one gate, the old one first); it now
+  holds back only the old account's answer, so it arrives last.
+- [x] CHANGES entry. - [ ] gate (Task 5).
+
+**Moved here from Task 4 (2026-12-13), so the list can be used before the device page exists:** the Devices page
+(`ui/screens/adguard/AdGuardDevicesScreen.kt`, previews light/dark: list with this phone, empty, add dialog, offline),
+the "Devices" row in Settings' AdGuard server group (shown once a server is chosen; generic description, no count:
+the count would need a request on the Settings page), `SettingsViewModel.Page.ADGUARD_DEVICES` and its router case.
+Checklist from `ui-consistency:finding-patterns` with the Servers page as reference: `SettingsScreenScaffold`, the
+Servers page's load/error items (copied, not shared: extracting them is a separate refactor), `ResourceSettingRow` +
+`segmentPosition`, "This phone" as `selected` **and** in the description (not colour alone),
+`ExtendedFloatingActionButton` and an 80 dp end spacer as in `GenericListScreen`, `FormDialog` with an
+`OutlinedTextField` written like `ProfileActionsSection` and `RadioSettingRow`s for the type.
+
+**Differences from the plan above, on purpose:**
+- The model has no addresses (DoH, DoQ, IPs, bootstrap): the list needs only the Private DNS host. Task 4's device
+  page reads its own device (`GET /oapi/v1/devices/{id}`).
+- The unknown type is `Other` (API value `UNKNOWN`, the dashboard's label), not `Unknown`.
+- The name rule lives in `AdGuardDeviceModels.kt` (`adGuardDeviceNameError`), not its own file.
+- After "Add" the page shows "<name> added" and the new row; **opening the new device** waits for Task 4's page.
+- "Add device" adds to the server the page shows (the dialog says which); another server is chosen in Settings →
+  Server. Screens design §7.11 has a server picker in the dialog: left out to keep one way to choose the server.
+- Rows show type, "This phone" and "Protection off"; no last activity or protocol (that needs `stats/devices`,
+  Slice 8). A row is not tappable yet in effect: its page comes with Task 4.
+- The plan's device usage is read again right before "Add" (a full plan gets its message without a refused
+  request) and after it; the list is read again after an add (writes re-read, screens design §4.2).
 
 ### Task 4: Device page core and the Settings row
 
-**Files:** Create `viewmodel/adguard/AdGuardDeviceViewModel.kt`, `ui/screens/adguard/AdGuardDeviceScreens.kt`
-(list page, add dialog, device page; previews light/dark); Modify `MainSettingsScreen.kt` (server group: "Devices"
-row with `devicesCount`), `SettingsViewModel` pages `ADGUARD_DEVICES`/`ADGUARD_DEVICE`, `SettingsTabRouter.kt`,
-`strings.xml`; Tests.
+**Files:** Create `viewmodel/adguard/AdGuardDeviceViewModel.kt`, `ui/screens/adguard/AdGuardDeviceScreen.kt`
+(device page; previews light/dark); Modify `AdGuardDevicesScreen.kt` (a row opens its device; after "Add" open the new
+device), `SettingsViewModel` page `ADGUARD_DEVICE`, `SettingsTabRouter.kt`, `strings.xml`; Tests. The list page, add
+dialog, Settings row and `ADGUARD_DEVICES` were done in Task 3.
 
 - Device page: name, type, server (read-only here); **protection switch** (optimistic; `PUT
   /oapi/v1/devices/{id}/settings {protection_enabled}`; re-read wins; failure → back + snackbar; one write at a time);
@@ -185,19 +214,28 @@ row with `devicesCount`), `SettingsViewModel` pages `ADGUARD_DEVICES`/`ADGUARD_D
   text says Private DNS on this phone will stop working; Private DNS is not changed by the app).
 - [ ] ViewModel tests: switch success/failure/re-read; use-on-phone single-flight and permission-missing; remove
   then back to the list; account switched while a write runs.
-- [ ] Previews light/dark for list, empty list, dialog, device page (this phone / other / unknown device); reported "not
-  seen".
+- [ ] Previews light/dark for the device page (this phone / other / unknown device); reported "not seen". (List,
+  empty list and dialog previews were done in Task 3.)
 - [ ] CHANGES entry with phone test steps; gate.
 
 ### Task 5: Docs and verification (after the implementation, as the owner asked)
 
-- [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, 491 in all).
+- [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, Task 3
+  adds 41: 532 in all).
   Note: on 2026-12-13 the gate could not run in the cloud session (the Android SDK download from `dl.google.com` was
   refused by the session's network settings). Tasks 0–2 were checked instead with a local harness: the pure Kotlin
   files and their tests compiled with the Kotlin 2.0.21 compiler and JUnit 4.13.2 that ship inside Gradle, with stubs
   for `R` and `@StringRes`. Android-only files (`SettingsViewModel`, `NextDnsProfileRepository`, `DnsRepository`,
   `SharedPreferencesProviderSelectionStore`, `ProviderSelection.kt`, `OnboardingViewModel`) were read by hand only, so
   the gate is the first compile of those.
+  Task 3 used a second harness that matches the project's versions: Kotlin compiler 2.2.10, Retrofit/converter-gson
+  3.0.0, Gson 2.13.1, OkHttp + MockWebServer 5.4.0, Okio 3.17.0, coroutines(-test) 1.11.0, from Maven Central
+  (sha1-checked; local tests only, **no new dependency in the app**). It compiles the AdGuard API, reads and account
+  files, the two AdGuard ViewModels (their Android-only factory removed by a script, `Lifecycle` stubbed) and their
+  tests: 83 tests OK, and the first harness still 68 OK. The Compose page, `SettingsViewModel`, `SettingsTabRouter`
+  and `MainSettingsScreen` were checked for syntax only (the Kotlin compiler reports no parse errors); the gate is
+  their first full compile. The ten device-type icons were checked by name in JetBrains' build of
+  `material-icons-extended` 1.7.3.
 - [ ] Clean `assembleFossRelease`, record the APK size.
 - [ ] R8 check without a phone: in `app/build/outputs/mapping/fossRelease/mapping.txt` every `data.adguard.api.*Dto`
   field keeps its name (`grep` the class lines); write the result in CHANGES.

@@ -6,10 +6,10 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several NextDNS accounts (up to 20); dashboards follow the active account. **AdGuard DNS: first screens built** (2026-12-01): Add account → "NextDNS or AdGuard DNS" → AdGuard sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout) and "Server" (choose the server to configure). Kotlin/Compose, GPL-3.0 |
-| Branch | `claude/magical-noether-4po977` (`2413f44` pushed 2026-12-01), 21 commits on top of `main` `76217a2`; no pull request yet. **4 commits on 2026-12-13, not pushed** (the session's push access was refused): the docs review (plan §0.8, devices plan), then plan `2026-12-13-adguard-devices-and-phone-use.md` **Tasks 0–2** (profile-removal fix; one saved hostname per account provider; the AdGuard device provider and its rules), each with its CHANGES entry; the gate has not run on them |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several NextDNS accounts (up to 20); dashboards follow the active account. **AdGuard DNS: first screens built** (2026-12-01): Add account → "NextDNS or AdGuard DNS" → AdGuard sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout) and "Server" (choose the server to configure); **2026-12-13: Settings → "Devices"** (the server's devices, "This phone" mark, Add device; a device's own page is next). Kotlin/Compose, GPL-3.0 |
+| Branch | `claude/magical-noether-4po977`, 22 commits on top of `main` `76217a2`; no pull request yet. **5 commits on 2026-12-13, pushed with the last one**: the docs review (plan §0.8, devices plan), then plan `2026-12-13-adguard-devices-and-phone-use.md` **Tasks 0–3** (profile-removal fix; one saved hostname per account provider; the AdGuard device provider and its rules; the devices list and "Add device"), each with its CHANGES entry; the gate has not run on them |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
-| Gate | last run: **green, 453 tests per flavor (224 ADNS + 229 ours)**, lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01]. **Not run on the 2026-12-13 code** (491 `@Test` now; the 38 new ones and the pure code they test passed in a local harness, see CLAUDE.md §12); CI on GitHub green for `eca8496` (run 46622956277, incl. the new signing step) |
+| Gate | last run: **green, 453 tests per flavor (224 ADNS + 229 ours)**, lint clean (baseline 34 + 1 hint), both release APKs, instrumented tests compile [run 2026-12-01]. **Not run on the 2026-12-13 code** (532 `@Test` now; the 79 new ones and the code they test passed in two local harnesses, see CLAUDE.md §12; the Compose page and the Settings wiring are not compiled yet); CI on GitHub green for `eca8496` (run 46622956277, incl. the new signing step) |
 | Release APKs | foss 4,220,436 bytes (clean build 2026-12-01) |
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
@@ -28,7 +28,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
 | `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | **the AdGuard screens design (approved): every screen, its data, API-key limits, UI checklist, build order** | a screen is built or the design changes |
-| `docs/superpowers/plans/` | **next to build: `2026-12-13-adguard-devices-and-phone-use.md`** (Slice 7 part 2, Tasks 0–5; D19 = A′; Tasks 0–2 built 2026-12-13). **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.8 first** (critical review 2026-12-13, order from here), then §0.7 (review 2026-12-01), then §0 (revision 2026-11-28: facts, decisions D10–D16, parity table, review resolutions); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md` (Tasks 1–6) | while a plan runs |
+| `docs/superpowers/plans/` | **next to build: `2026-12-13-adguard-devices-and-phone-use.md`** (Slice 7 part 2, Tasks 0–5; D19 = A′; Tasks 0–3 built 2026-12-13). **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.8 first** (critical review 2026-12-13, order from here), then §0.7 (review 2026-12-01), then §0 (revision 2026-11-28: facts, decisions D10–D16, parity table, review resolutions); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md` (Tasks 1–6) | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
@@ -46,8 +46,8 @@ order (§9). Done plan: `docs/superpowers/plans/2026-12-01-adguard-sign-in-and-a
 | 7.1, 7.2 | Add account → service choice; AdGuard sign-in (password + 2FA, API key), server choice | **built** (tests, previews; not seen on a phone; never run against the live API from the app) |
 | 7.14 | Account page (official part: e-mail, method, plan, usage bars, website link, Logout + revoke) | **built**; private parts (log settings, API keys, custom domains) open (Slice 8b) |
 | 7.4 | Servers: choose | **built**; create / rename / delete open (Slice 8) |
-| 7.0 | Settings server group | **partly**: only "Server"; Devices, Blocklists, Security, Parental, Rules, Access, Advanced rows come with their pages |
-| 7.11 | Devices list, add, device page **core** + **Use on this phone** | **open — next**: the logic under it is built (plan 2026-12-13 Tasks 0–2), the screens are Tasks 3–4; the rest of the device page is Slice 8 |
+| 7.0 | Settings server group | **partly**: "Server" and "Devices" (2026-12-13); Blocklists, Security, Parental, Rules, Access, Advanced rows come with their pages |
+| 7.11 | Devices list, add, device page **core** + **Use on this phone** | **list + add built** (plan 2026-12-13 Task 3; no server picker in the dialog, no last activity on rows: see the plan); **device page core + Use on this phone open — next** (Task 4); the rest of the device page is Slice 8 |
 | 7.3 | Home (Connected card, usage strip, server cards) | open (Slice 6 reduced) |
 | 7.5–7.10 | Advanced, Security, Blocklists, Rules, Parental, Access | open (Slice 8 / 8b) |
 | 7.12, 7.13 | Stats, Logs (tabs hidden for AdGuard accounts today) | open (Slices 9, 10) |
@@ -67,11 +67,11 @@ order (§9). Done plan: `docs/superpowers/plans/2026-12-01-adguard-sign-in-and-a
   stays the final proof.
 
 **Next tasks, in order**
-1. **Owner:** push the four 2026-12-13 commits (or give a session push access) and run the gate. In parallel: set the
+1. **Owner:** run the gate on the five 2026-12-13 commits (pushed). In parallel: set the
    `CI_*` secrets (RELEASE.md §3b), install the CI APK and run the 2026-12-01 "What to test" lists; decide whether
    sessions may reach `api.adguard-dns.io` / `adguard-dns.io` (E6); change the AdGuard password and delete the API
    key that were sent in chat (open since 2026-12-01). Optional: a draft pull request to `main` for CI and review.
-2. **Slice 7 part 2** = that plan: Tasks 0–2 built 2026-12-13 → 3 (devices list + add) → 4 (device page core + Settings row) → 5 (gate, R8 mapping check, docs). The owner asked
+2. **Slice 7 part 2** = that plan: Tasks 0–3 built 2026-12-13 (3 = devices list + add + Settings row) → 4 (device page core, Use on this phone) → 5 (gate, R8 mapping check, docs). The owner asked
    for the gate and the build after the implementation.
 3. **Slice 6 reduced:** AdGuard Home (Connected card, usage strip, server protection switches; Q5: device switches
    stay on the Devices page).
@@ -126,8 +126,8 @@ Notes: <links, screenshots, decisions already made>
 TASK
 Goal: AdGuard plan Slice 7 part 2 (plan docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md): an
   AdGuard device can be listed, added, inspected and put on this phone.
-Acceptance: Tasks 0–2 are built (D19 = A′); Tasks 3–4 built test-first, one commit each, in order (devices list +
-  add, device page core + Settings row); Task 5: gate green,
+Acceptance: Tasks 0–3 are built (D19 = A′; Task 3 = devices list + add + Settings row); Task 4 built test-first,
+  one commit (device page core, Use on this phone, a row and a new device open it); Task 5: gate green,
   R8 mapping check, APK size, docs; previews light/dark, not seen on a phone.
 Out of scope: Home, other settings pages, device rename/move/DoH password/dedicated IPs (Slice 8), Stats, Logs,
   private API; new libraries or hosts.

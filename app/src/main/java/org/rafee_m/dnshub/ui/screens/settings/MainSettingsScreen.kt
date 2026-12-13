@@ -174,6 +174,7 @@ fun MainSettingsScreen(
     val onAccountSettingsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNT_SETTINGS) } }
     val onAdGuardAccountClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCOUNT) } }
     val onAdGuardServersClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SERVERS) } }
+    val onAdGuardDevicesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_DEVICES) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -267,16 +268,29 @@ fun MainSettingsScreen(
                 item {
                     SettingsNavigationGroup(
                         title = stringResource(R.string.adguard_server_group),
-                        entries = listOf(
-                            SettingsNavigationEntry(
-                                title = stringResource(R.string.adguard_server_entry),
-                                description = adGuardAccount.profileName
-                                    ?: adGuardAccount.profileId
-                                    ?: stringResource(R.string.adguard_no_server),
-                                icon = Icons.Filled.Dns,
-                                onClick = onAdGuardServersClick,
-                            ),
-                        ),
+                        entries = buildList {
+                            add(
+                                SettingsNavigationEntry(
+                                    title = stringResource(R.string.adguard_server_entry),
+                                    description = adGuardAccount.profileName
+                                        ?: adGuardAccount.profileId
+                                        ?: stringResource(R.string.adguard_no_server),
+                                    icon = Icons.Filled.Dns,
+                                    onClick = onAdGuardServersClick,
+                                ),
+                            )
+                            // Devices belong to a server: the row shows once one is chosen (plan Task 3).
+                            if (adGuardAccount.profileId != null) {
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.adguard_devices_title),
+                                        description = stringResource(R.string.adguard_devices_entry_description),
+                                        icon = Icons.Filled.Devices,
+                                        onClick = onAdGuardDevicesClick,
+                                    ),
+                                )
+                            }
+                        },
                     )
                 }
             }

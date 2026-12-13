@@ -19,6 +19,54 @@ Template:
 
 ---
 
+## 2026-12-13 — AdGuard devices list and "Add device"
+
+**What.** Settings → AdGuard DNS server → **Devices** (the row shows once a server is chosen): the devices of the
+server being configured, sorted by name, each with its type icon, type, "This phone" when the phone's Private DNS is
+set to it (Task 2's rule; marked and written, not colour alone) and "Protection off" when it is off. A line says when
+the phone uses an AdGuard device this server doesn't list. "N of M devices on your plan" under the list. **Add
+device**: name (starts with this phone's model) and type (nine, as on the AdGuard dashboard); the device is added to
+the server the page shows. Before adding, the plan's device limit is read; a full plan gets its message without a
+refused request. Each AdGuard refusal has its own message (limit, name, not allowed, server gone, not in plan, too
+many requests, offline). After adding: "<name> added", the new row, and the list and usage read again. Pull to
+refresh; nothing loads until the page opens, and only once per account and server. New:
+`data/adguard/device/AdGuardDeviceModels.kt`, `AdGuardDeviceReads.kt` (`devicesOf` follows the v2 cursor, max 20
+pages of 100; skips devices without id or of another server; `createDevice`; `deviceUsage`),
+`viewmodel/adguard/AdGuardDevicesViewModel.kt`, `ui/screens/adguard/AdGuardDevicesScreen.kt`; page
+`ADGUARD_DEVICES`. Plan `2026-12-13-adguard-devices-and-phone-use.md` Task 3 (with the list page and Settings row
+moved in from Task 4; differences listed there). A device's own page ("Use on this phone", protection, addresses,
+remove) is Task 4: tapping a row does nothing yet.
+**Why.** First step of using an AdGuard device on this phone: see the account's devices and add this phone as one.
+**Verified.** Local harness, not the gate (CLAUDE.md §12: no Android SDK in the session), with the project's
+versions (Kotlin 2.2.10, Retrofit 3.0.0, OkHttp/MockWebServer 5.4.0, coroutines 1.11.0; from Maven Central, local
+only): 83 tests OK (41 new: `AdGuardDeviceReadsTest` 17 with MockWebServer, `AdGuardDevicesViewModelTest` 24);
+the first harness still 68 OK. Mutations, each caught and restored: limit pre-check skipped, cursor not followed,
+device without id kept, name check dropped (reads, ViewModel), other server's device kept, second "Add" while the
+first runs, stale answers kept (all three guards removed together; each alone is a backup of the others).
+**Not verified:** the gate, lint, compile of the Compose page, `SettingsViewModel`, `SettingsTabRouter` and
+`MainSettingsScreen` (syntax checked only); previews not seen; no phone. The AdGuard API was not tried live: the
+session's network settings refused `api.adguard-dns.io` (API facts as read 2026-12-01).
+**Size.** not measured (no build in this session).
+
+**What to test on your phone**
+1. With an AdGuard account active and a server chosen, Settings shows "Devices" under the server row; with no server
+   chosen it doesn't.
+2. Open Devices: a spinner, then the server's devices in name order, matching the AdGuard dashboard for that server
+   (another server's devices are not listed). The top says "Server: <name>". Pull down to refresh.
+3. Tap "Add device": the name is the phone's model and the type is Android. Clear the name and tap Add: "Enter a
+   name." Type 65 characters: "Use 64 characters or fewer." Nothing is added in either case.
+4. Add a device with a real name: the dialog closes, "<name> added" shows, the row appears, and the usage line counts
+   one more. The dashboard shows the device on the same server.
+5. With the plan's device limit reached (Starter plan: check Settings → AdGuard account → Usage), tap Add: the limit
+   message shows in the dialog, and the dashboard shows no new device.
+6. Airplane mode, then Add: the connection message shows and the name is kept; turn the connection on and Add again.
+7. Choose another server in Settings → Server, open Devices again: that server's devices load.
+8. Switch to a NextDNS account while on Devices: the app goes back to Settings.
+9. Light and dark theme: rows, the dialog's type list (scrolls on a small screen) and the add button look like the
+   other Settings pages; the last row is not hidden under the add button.
+
+---
+
 ## 2026-12-13 — AdGuard device as the phone's Private DNS (logic, no screen yet)
 
 **What.** New unlisted account provider `adguard_account` ("AdGuard DNS account", `DnsProviderCatalog.ADGUARD_ACCOUNT`):
