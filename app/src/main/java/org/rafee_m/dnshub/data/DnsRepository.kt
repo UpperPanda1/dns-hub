@@ -194,6 +194,10 @@ class DnsRepository(rawContext: Context) {
     fun clearEnhancedHostname(): ProviderSelectionUpdateResult =
         providerSelectionRepository.setEnhancedHostname(null)
 
+    /** Saves the NextDNS hostname (`null` clears it) without changing the selection or Private DNS. */
+    fun saveEnhancedHostname(hostname: String?): ProviderSelectionUpdateResult =
+        providerSelectionRepository.setEnhancedHostname(hostname)
+
     fun currentSelection(): DnsProviderSelection =
         providerSelectionRepository.selection.value
 

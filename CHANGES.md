@@ -19,6 +19,33 @@ Template:
 
 ---
 
+## 2026-12-13 — Fix: removing a NextDNS profile no longer switches the phone back to NextDNS
+
+**What.** `SettingsViewModel.onProfileRemoved` now uses the pure, tested `profileRemovalEffect(...)`
+(`domain/nextdns/PhoneProfileUse.kt`). Private DNS changes only when the phone's provider is NextDNS **and** it uses
+the removed profile; then it moves to the profile the account configures (if that remains) or the first remaining
+one. When the removed profile is only in the saved NextDNS hostname (the phone uses another provider), only that saved
+hostname moves to the fallback profile (or is cleared), so choosing NextDNS later doesn't use a deleted profile. The
+configured profile is forgotten before the slow Private DNS write. Plan `2026-12-13-adguard-devices-and-phone-use.md`
+Task 0.
+**Why.** The old check compared only the saved hostname, which stays after the phone switches provider: deleting
+that profile wrote Private DNS back to NextDNS without being asked (AdGuard plan §0.8 E2; owner decision S3: only
+"Use on this phone" writes Private DNS).
+**Verified.** Local harness, not the gate: 8 new tests (`ProfileRemovalEffectTest`). Mutations caught: provider check
+dropped → only the bug test fails (the old behaviour); fallback ignores the configured profile → its test fails.
+**Not verified:** the gate, lint, compile of `SettingsViewModel` and `NextDnsProfileRepository` (Android files, read
+by hand); no phone.
+**Size.** not measured (no build in this session).
+
+**What to test on your phone**
+1. NextDNS account with two profiles A and B, phone on A. Switch the phone to Cloudflare. Delete A in DNS Hub: the phone
+   stays on Cloudflare. Then choose NextDNS: the phone uses B.
+2. Phone on A (NextDNS). Delete A: the phone moves to B, Home shows B.
+3. Phone on A, account configures B. Delete B: Private DNS stays on A; the account now configures A.
+4. Delete the last profile while the phone uses it: the phone moves to the public AdGuard server, as before.
+
+---
+
 ## 2026-12-13 — Docs: critical review of the AdGuard plan and the devices plan
 
 **What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` gained **§0.8** (findings E1–E7, order from here; it

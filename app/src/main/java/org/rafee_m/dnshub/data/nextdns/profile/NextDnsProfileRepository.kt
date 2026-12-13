@@ -158,6 +158,15 @@ class NextDnsProfileRepository(
     suspend fun useOnThisPhone(profileId: String, deviceName: String?): DnsConfigurationResult =
         selectProfileHostname(nextDnsProfileHostname(profileId, deviceName))
 
+    /**
+     * Points the **saved** NextDNS hostname at [profileId] (or clears it with `null`) without touching Private DNS or
+     * the provider: for when the phone uses another provider but the saved hostname names a profile that is gone
+     * (plan 2026-12-13, Task 0). Choosing NextDNS again later then uses [profileId], not the deleted one.
+     */
+    fun saveProfileHostname(profileId: String?, deviceName: String?) {
+        dnsRepository.saveEnhancedHostname(profileId?.let { nextDnsProfileHostname(it, deviceName) })
+    }
+
     /** Changes the device name inside the Private DNS hostname (the profile this phone uses stays the same). */
     suspend fun setDeviceName(deviceName: String): DnsConfigurationResult? {
         val profileId = privateDnsProfileId() ?: return null

@@ -21,9 +21,12 @@ import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceSpec
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.data.provider.isNextDns
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
+import org.rafee_m.dnshub.domain.nextdns.SavedHostnameChange
 import org.rafee_m.dnshub.domain.nextdns.phoneProfileUse
+import org.rafee_m.dnshub.domain.nextdns.profileRemovalEffect
 import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
@@ -192,17 +195,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 else -> _profileSessionState.value.profiles.filterNot { it.id == removedProfileId }
             }
             // Two different "current" profiles (several accounts): the one this account manages, and the one
-            // this phone's Private DNS uses. Only the second needs a Private DNS change.
-            val wasManaged = profileRepository.currentProfileId() == removedProfileId
-            val wasOnThisPhone = profileRepository.privateDnsProfileId() == removedProfileId
-            val fallback = remaining.firstOrNull()
-            if (wasOnThisPhone) {
-                fallback?.let {
-                    profileRepository.selectProfile(it, profileRepository.deviceName())
-                } ?: profileRepository.clearSelectedProfile()
-                refreshProvider()
-            } else if (wasManaged) {
+            // this phone's Private DNS uses. Only the second needs a Private DNS change, and only when the phone's
+            // provider really is NextDNS (the saved hostname stays after switching provider): the pure, tested
+            // profileRemovalEffect decides.
+            val effect = profileRemovalEffect(
+                removedProfileId = removedProfileId,
+                configuredProfileId = profileRepository.currentProfileId(),
+                providerIsNextDns = repository.currentSelection().isNextDns(),
+                savedProfileId = profileRepository.privateDnsProfileId(),
+                remainingProfileIds = remaining.map { it.id },
+            )
+            val fallback = remaining.firstOrNull { it.id == effect.fallbackProfileId }
+            // First, while the same account is still active: the Private DNS write below can be slow, and an account
+            // switch in between would otherwise remember the fallback for the wrong account.
+            if (effect.forgetConfigured) {
                 profileRepository.rememberProfile(fallback?.id, fallback?.name)
+            }
+            when (effect.savedHostname) {
+                SavedHostnameChange.MovePhone -> {
+                    fallback?.let {
+                        profileRepository.useOnThisPhone(it.id, profileRepository.deviceName())
+                    } ?: profileRepository.clearSelectedProfile()
+                    refreshProvider()
+                }
+
+                SavedHostnameChange.MoveSavedOnly ->
+                    profileRepository.saveProfileHostname(fallback?.id, profileRepository.deviceName())
+
+                SavedHostnameChange.Keep -> Unit
             }
             invalidateProfileScopedState()
             publishProfileSession(remaining)
@@ -323,7 +343,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     ) { provider, _, account ->
         phoneProfileUse(
             configuredProfileId = account?.takeIf { it.service == DnsService.NEXTDNS }?.profileId,
-            providerIsNextDns = (provider as? DnsProviderSelection.Enhanced)?.providerId == DnsProviderCatalog.NEXTDNS,
+            providerIsNextDns = provider.isNextDns(),
             phoneProfileId = profileRepository.privateDnsProfileId(),
         )
     }

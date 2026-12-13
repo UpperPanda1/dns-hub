@@ -69,3 +69,7 @@ val DnsProviderSelection.providerId: ProviderId
         is DnsProviderSelection.Enhanced -> providerId
         is DnsProviderSelection.Custom -> ProviderId(ProviderSelectionMigration.CUSTOM_PROVIDER_ID)
     }
+
+/** The phone's Private DNS selection is the NextDNS provider (whose hostname names a NextDNS profile). */
+fun DnsProviderSelection.isNextDns(): Boolean =
+    this is DnsProviderSelection.Enhanced && providerId == DnsProviderCatalog.NEXTDNS
