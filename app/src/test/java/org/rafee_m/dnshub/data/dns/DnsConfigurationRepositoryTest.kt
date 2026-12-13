@@ -136,7 +136,7 @@ class DnsConfigurationRepositoryTest {
         val selectionRepository = selectionRepository(
             LegacyProviderSnapshot(
                 selectedProviderId = "nextdns",
-                enhancedHostname = "old.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "old.dns.nextdns.io"),
             )
         )
         val control = FakePrivateDnsControl(
@@ -185,7 +185,7 @@ class DnsConfigurationRepositoryTest {
                             ?.presetId
                             ?.value,
                         customHostname = result.customHostname,
-                        enhancedHostname = result.enhancedHostname,
+                        enhancedHostnames = result.enhancedHostnames,
                     )
                 }
             },

@@ -11,7 +11,7 @@ class SharedPreferencesProviderSelectionStore(
 
     override fun write(result: ProviderSelectionMigrationResult) {
         val editor = preferences.edit()
-        ProviderSelectionSnapshotCodec.encode(result).forEach { (key, value) ->
+        ProviderSelectionSnapshotCodec.encode(result, preferences.all.keys).forEach { (key, value) ->
             when (value) {
                 null -> editor.remove(key)
                 is Int -> editor.putInt(key, value)

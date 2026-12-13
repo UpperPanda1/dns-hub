@@ -28,7 +28,9 @@ class ProviderSelectionRepository(
 ) {
     private val migration = ProviderSelectionMigration(catalog)
     private var customHostname: String?
-    private var enhancedHostname: String?
+
+    /** One saved Private DNS hostname per account-based provider (D19); see [setEnhancedHostname]. */
+    private val enhancedHostnames: MutableMap<ProviderId, String>
     private val _selection: MutableStateFlow<DnsProviderSelection>
     private val _resolvedHostname: MutableStateFlow<String?>
 
@@ -42,7 +44,7 @@ class ProviderSelectionRepository(
         val snapshot = store.read()
         val migrated = migration.migrate(snapshot)
         customHostname = migrated.customHostname
-        enhancedHostname = migrated.enhancedHostname
+        enhancedHostnames = migrated.enhancedHostnames.toMutableMap()
         _selection = MutableStateFlow(migrated.selection)
         _resolvedHostname = MutableStateFlow(resolveHostname(migrated.selection))
         if (snapshot.migrationVersion < ProviderSelectionMigration.CURRENT_VERSION) {
@@ -55,8 +57,11 @@ class ProviderSelectionRepository(
     ): String? = when (value) {
         is DnsProviderSelection.Standard -> catalog.resolveHostname(value)
         is DnsProviderSelection.Custom -> PrivateDnsHostname.parse(value.hostname)?.ascii
-        is DnsProviderSelection.Enhanced -> enhancedHostname
+        is DnsProviderSelection.Enhanced -> enhancedHostnames[value.providerId]
     }
+
+    /** [providerId]'s saved Private DNS hostname, whether or not that provider is selected now. */
+    fun enhancedHostname(providerId: ProviderId): String? = enhancedHostnames[providerId]
 
     fun save(value: DnsProviderSelection): ProviderSelectionUpdateResult {
         val normalized = validateSelection(value) ?: return invalidResult(value)
@@ -67,7 +72,17 @@ class ProviderSelectionRepository(
         return ProviderSelectionUpdateResult.Saved(normalized)
     }
 
-    fun setEnhancedHostname(hostname: String?): ProviderSelectionUpdateResult {
+    /**
+     * Saves (or with `null` clears) [providerId]'s Private DNS hostname. Only that provider's slot changes: NextDNS's
+     * hostname and an AdGuard device's live side by side, so switching between them loses neither. Doesn't change
+     * the selection.
+     */
+    fun setEnhancedHostname(providerId: ProviderId, hostname: String?): ProviderSelectionUpdateResult {
+        if (catalog.enhancedProviders.none { it.id == providerId }) {
+            return ProviderSelectionUpdateResult.Invalid(
+                ProviderSelectionUpdateResult.Invalid.Reason.Provider
+            )
+        }
         val normalized = if (hostname == null) {
             null
         } else {
@@ -76,7 +91,11 @@ class ProviderSelectionRepository(
                     ProviderSelectionUpdateResult.Invalid.Reason.Hostname
                 )
         }
-        enhancedHostname = normalized
+        if (normalized == null) {
+            enhancedHostnames.remove(providerId)
+        } else {
+            enhancedHostnames[providerId] = normalized
+        }
         persist(selection.value)
         return ProviderSelectionUpdateResult.Saved(selection.value)
     }
@@ -118,7 +137,7 @@ class ProviderSelectionRepository(
             ProviderSelectionMigrationResult(
                 selection = value,
                 customHostname = customHostname,
-                enhancedHostname = enhancedHostname,
+                enhancedHostnames = enhancedHostnames.toMap(),
                 migrationVersion = ProviderSelectionMigration.CURRENT_VERSION,
             )
         )

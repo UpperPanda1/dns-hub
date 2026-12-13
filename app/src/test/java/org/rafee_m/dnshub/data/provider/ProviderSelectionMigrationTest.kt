@@ -11,7 +11,7 @@ class ProviderSelectionMigrationTest {
         val result = migration.migrate(
             LegacyProviderSnapshot(
                 selectedProviderId = "nextdns",
-                enhancedHostname = "profile.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "profile.dns.nextdns.io"),
             )
         )
 
@@ -19,7 +19,7 @@ class ProviderSelectionMigrationTest {
             DnsProviderSelection.Enhanced(ProviderId("nextdns")),
             result.selection,
         )
-        assertEquals("profile.dns.nextdns.io", result.enhancedHostname)
+        assertEquals("profile.dns.nextdns.io", result.enhancedHostnames[DnsProviderCatalog.NEXTDNS])
     }
 
     @Test

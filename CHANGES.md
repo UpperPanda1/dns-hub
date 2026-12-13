@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-13 — One saved Private DNS hostname per account provider (refactor, no behaviour change)
+
+**What.** The saved hostname of an account-based provider is now kept per provider: NextDNS stays on the old key
+`enhanced_url`, another provider `x` uses `enhanced_url.x` (no migration, no version bump; a key no longer set is
+removed). `ProviderSelectionRepository.enhancedHostname(providerId)` / `setEnhancedHostname(providerId, hostname)`;
+`DnsRepository.changeEnhancedSelection` / `stageEnhancedSelection` / `saveEnhancedHostname` / `enhancedHostname`
+take the provider id. `NextDnsProfileRepository` reads its hostname through `DnsRepository` instead of the prefs key,
+and "forget the profile" moves the phone off NextDNS only when the phone's provider is NextDNS. Plan
+`2026-12-13-adguard-devices-and-phone-use.md` Task 1 (D19 = A′, owner 2026-12-13).
+**Why.** An AdGuard device on the phone must not overwrite the saved NextDNS hostname (AdGuard plan §0.8 E1).
+**Verified.** Local harness, not the gate: 12 new tests (`EnhancedHostnameSlotsTest`: the old key is read and written
+as before, a second provider gets its own key, neither overwrites the other, restart keeps both, a removed slot's key
+is deleted, unknown providers and bad hostnames are dropped, a non-account provider is refused); the existing codec,
+migration, repository and configuration tests moved to the per-provider API with the same assertions. Mutations
+caught: every slot written to `enhanced_url` (3 failures), resolve always reads NextDNS's slot (2), no removal of an
+unset slot (2). **Not verified:** the gate, lint, compile of `DnsRepository`, `NextDnsProfileRepository` and
+`SharedPreferencesProviderSelectionStore` (Android files, read by hand); no phone.
+**Size.** not measured (no build in this session).
+
+**What to test on your phone**
+1. Install over the previous CI build (no reinstall). The phone keeps its NextDNS profile; Home shows the same hostname.
+2. Switch NextDNS → Cloudflare → NextDNS: the same profile and device name come back.
+3. Rename the device in NextDNS settings: the hostname changes, the profile stays.
+
+---
+
 ## 2026-12-13 — Fix: removing a NextDNS profile no longer switches the phone back to NextDNS
 
 **What.** `SettingsViewModel.onProfileRemoved` now uses the pure, tested `profileRemovalEffect(...)`

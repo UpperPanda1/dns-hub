@@ -153,7 +153,7 @@ class DnsConfigurationRepository(
         appliedToDevice: Boolean,
     ): DnsConfigurationResult {
         if (
-            selectionRepository.setEnhancedHostname(hostname) !is
+            selectionRepository.setEnhancedHostname(selection.providerId, hostname) !is
             ProviderSelectionUpdateResult.Saved
         ) {
             return DnsConfigurationResult.MissingHostname

@@ -5,13 +5,18 @@ data class LegacyProviderSnapshot(
     val selectedProviderId: String? = null,
     val selectedPresetId: String? = null,
     val customHostname: String? = null,
-    val enhancedHostname: String? = null,
+    /** The saved Private DNS hostname of each account-based provider, as stored (not validated yet). */
+    val enhancedHostnames: Map<ProviderId, String> = emptyMap(),
 )
 
 data class ProviderSelectionMigrationResult(
     val selection: DnsProviderSelection,
     val customHostname: String?,
-    val enhancedHostname: String?,
+    /**
+     * The saved Private DNS hostname of each account-based provider (D19, plan 2026-12-13): one slot per provider, so
+     * NextDNS's hostname and an AdGuard device's never overwrite each other.
+     */
+    val enhancedHostnames: Map<ProviderId, String>,
     val migrationVersion: Int,
 )
 
@@ -30,9 +35,12 @@ class ProviderSelectionMigration(
             selection = selection,
             customHostname = (selection as? DnsProviderSelection.Custom)?.hostname
                 ?: PrivateDnsHostname.parse(snapshot.customHostname)?.ascii,
-            enhancedHostname = PrivateDnsHostname.parsePreservingCase(
-                snapshot.enhancedHostname
-            )?.ascii,
+            enhancedHostnames = snapshot.enhancedHostnames
+                .filterKeys { providerId -> catalog.enhancedProviders.any { it.id == providerId } }
+                .mapNotNull { (providerId, hostname) ->
+                    PrivateDnsHostname.parsePreservingCase(hostname)?.ascii?.let { providerId to it }
+                }
+                .toMap(),
             migrationVersion = CURRENT_VERSION,
         )
     }

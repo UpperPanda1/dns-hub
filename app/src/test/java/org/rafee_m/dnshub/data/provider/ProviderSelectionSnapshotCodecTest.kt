@@ -13,7 +13,7 @@ class ProviderSelectionSnapshotCodecTest {
                 selectedProviderId = "nextdns",
                 selectedPresetId = null,
                 customHostname = "custom.example",
-                enhancedHostname = "profile.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "profile.dns.nextdns.io"),
             ),
             ProviderSelectionSnapshotCodec.decode(
                 mapOf(
@@ -34,7 +34,7 @@ class ProviderSelectionSnapshotCodecTest {
                     ResolverPresetId("security"),
                 ),
                 customHostname = "custom.example",
-                enhancedHostname = "profile.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "profile.dns.nextdns.io"),
                 migrationVersion = 1,
             )
         )
@@ -42,7 +42,7 @@ class ProviderSelectionSnapshotCodecTest {
             ProviderSelectionMigrationResult(
                 selection = DnsProviderSelection.Custom("custom.example"),
                 customHostname = "custom.example",
-                enhancedHostname = "profile.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "profile.dns.nextdns.io"),
                 migrationVersion = 1,
             )
         )

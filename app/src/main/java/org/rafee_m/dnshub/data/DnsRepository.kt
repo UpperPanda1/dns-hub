@@ -20,8 +20,8 @@ import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.dns.DnsDisableBehaviorRepositories
 import org.rafee_m.dnshub.data.dns.DnsWriteResult
 import org.rafee_m.dnshub.data.dns.PrivateDnsController
-import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 import org.rafee_m.dnshub.data.provider.ProviderSelectionUpdateResult
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
@@ -172,31 +172,35 @@ class DnsRepository(rawContext: Context) {
             .also(::onConfigurationResult)
     }
 
-    suspend fun changeEnhancedSelection(hostname: String): DnsConfigurationResult {
+    /**
+     * Selects the account-based provider [providerId] with [hostname] (e.g. a NextDNS profile or an AdGuard device)
+     * and writes it to Private DNS when DNS Hub's resolver is on. Only [providerId]'s saved hostname changes (D19).
+     */
+    suspend fun changeEnhancedSelection(providerId: ProviderId, hostname: String): DnsConfigurationResult {
         if (!canControlPrivateDns()) return DnsConfigurationResult.PermissionMissing
         return configurationRepository.changeEnhancedSelection(
-            providerId = DnsProviderCatalog.NEXTDNS,
+            providerId = providerId,
             hostname = hostname,
         ).also(::onConfigurationResult)
     }
 
-    fun stageEnhancedSelection(hostname: String): ProviderSelectionUpdateResult {
-        val hostnameResult = providerSelectionRepository.setEnhancedHostname(hostname)
+    /** As [changeEnhancedSelection], but only saved (no permission to write Private DNS: dashboard-only mode). */
+    fun stageEnhancedSelection(providerId: ProviderId, hostname: String): ProviderSelectionUpdateResult {
+        val hostnameResult = providerSelectionRepository.setEnhancedHostname(providerId, hostname)
         if (hostnameResult !is ProviderSelectionUpdateResult.Saved) return hostnameResult
-        return providerSelectionRepository.save(
-            DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS)
-        )
+        return providerSelectionRepository.save(DnsProviderSelection.Enhanced(providerId))
     }
 
     fun stageSelection(selection: DnsProviderSelection): ProviderSelectionUpdateResult =
         providerSelectionRepository.save(selection)
 
-    fun clearEnhancedHostname(): ProviderSelectionUpdateResult =
-        providerSelectionRepository.setEnhancedHostname(null)
+    /** Saves [providerId]'s hostname (`null` clears it) without changing the selection or Private DNS. */
+    fun saveEnhancedHostname(providerId: ProviderId, hostname: String?): ProviderSelectionUpdateResult =
+        providerSelectionRepository.setEnhancedHostname(providerId, hostname)
 
-    /** Saves the NextDNS hostname (`null` clears it) without changing the selection or Private DNS. */
-    fun saveEnhancedHostname(hostname: String?): ProviderSelectionUpdateResult =
-        providerSelectionRepository.setEnhancedHostname(hostname)
+    /** [providerId]'s saved hostname, whether or not that provider is selected now. */
+    fun enhancedHostname(providerId: ProviderId): String? =
+        providerSelectionRepository.enhancedHostname(providerId)
 
     fun currentSelection(): DnsProviderSelection =
         providerSelectionRepository.selection.value

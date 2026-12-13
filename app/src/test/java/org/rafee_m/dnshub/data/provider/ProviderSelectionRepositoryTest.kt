@@ -50,7 +50,7 @@ class ProviderSelectionRepositoryTest {
         val store = FakeProviderSelectionStore(
             LegacyProviderSnapshot(
                 selectedProviderId = "nextdns",
-                enhancedHostname = "profile.dns.nextdns.io",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "profile.dns.nextdns.io"),
             )
         )
         val repository = ProviderSelectionRepository(store, DnsProviderCatalog.default)
@@ -58,7 +58,7 @@ class ProviderSelectionRepositoryTest {
         assertEquals("profile.dns.nextdns.io", repository.resolveHostname())
         assertEquals("profile.dns.nextdns.io", repository.resolvedHostname.value)
         assertTrue(
-            repository.setEnhancedHostname("other.dns.nextdns.io")
+            repository.setEnhancedHostname(DnsProviderCatalog.NEXTDNS, "other.dns.nextdns.io")
                 is ProviderSelectionUpdateResult.Saved
         )
         assertEquals("other.dns.nextdns.io", repository.resolveHostname())
@@ -86,7 +86,7 @@ class ProviderSelectionRepositoryTest {
                     ?.presetId
                     ?.value,
                 customHostname = result.customHostname,
-                enhancedHostname = result.enhancedHostname,
+                enhancedHostnames = result.enhancedHostnames,
             )
         }
     }

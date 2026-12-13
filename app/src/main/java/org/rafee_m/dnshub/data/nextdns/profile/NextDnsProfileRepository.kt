@@ -16,6 +16,7 @@ import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.ResolverPresetId
+import org.rafee_m.dnshub.data.provider.isNextDns
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCreateProfileRequest
@@ -56,8 +57,6 @@ class NextDnsProfileRepository(
     private val accountId: AccountId? = null,
 ) {
     private val appContext = context.applicationContext
-    private val sharedPreferences =
-        appContext.getSharedPreferences("adns_settings", Context.MODE_PRIVATE)
     private val dnsRepository = DnsRepository(appContext)
     private val gson = Gson()
 
@@ -66,7 +65,7 @@ class NextDnsProfileRepository(
 
     /** The profile this phone's saved Private DNS hostname points at (whichever account it belongs to). */
     fun privateDnsProfileId(): String? =
-        nextDnsProfileIdFromHostname(sharedPreferences.getString("enhanced_url", null))
+        nextDnsProfileIdFromHostname(dnsRepository.enhancedHostname(DnsProviderCatalog.NEXTDNS))
 
     /** The active account's e-mail; "API Key Account" for one added with a key; empty without an account. */
     suspend fun email(): String {
@@ -164,7 +163,10 @@ class NextDnsProfileRepository(
      * (plan 2026-12-13, Task 0). Choosing NextDNS again later then uses [profileId], not the deleted one.
      */
     fun saveProfileHostname(profileId: String?, deviceName: String?) {
-        dnsRepository.saveEnhancedHostname(profileId?.let { nextDnsProfileHostname(it, deviceName) })
+        dnsRepository.saveEnhancedHostname(
+            DnsProviderCatalog.NEXTDNS,
+            profileId?.let { nextDnsProfileHostname(it, deviceName) },
+        )
     }
 
     /** Changes the device name inside the Private DNS hostname (the profile this phone uses stays the same). */
@@ -174,7 +176,7 @@ class NextDnsProfileRepository(
     }
 
     fun deviceName(): String {
-        val hostname = sharedPreferences.getString("enhanced_url", "").orEmpty()
+        val hostname = dnsRepository.enhancedHostname(DnsProviderCatalog.NEXTDNS).orEmpty()
         val cleanUrl = hostname.removeSuffix(".dns.nextdns.io")
         return if ('-' in cleanUrl) {
             cleanUrl.substringBeforeLast('-').replace("--", " ")
@@ -183,11 +185,15 @@ class NextDnsProfileRepository(
         }
     }
 
+    /**
+     * Forgets the NextDNS profile on this phone: when the phone uses NextDNS it moves to the public AdGuard server
+     * first; another provider (e.g. an AdGuard device, D19) is left alone. Then NextDNS's saved hostname is cleared.
+     */
     suspend fun clearSelectedProfile() {
-        if (dnsRepository.currentSelection() is DnsProviderSelection.Enhanced) {
+        if (dnsRepository.currentSelection().isNextDns()) {
             if (!selectFallbackProvider()) return
         }
-        dnsRepository.clearEnhancedHostname()
+        dnsRepository.saveEnhancedHostname(DnsProviderCatalog.NEXTDNS, null)
         rememberProfile(null, null)
     }
 
@@ -203,9 +209,9 @@ class NextDnsProfileRepository(
     private suspend fun selectProfileHostname(hostname: String): DnsConfigurationResult {
         val capabilities = AppRuntimeRepositories.capabilities(appContext).current()
         return if (capabilities.canControlPrivateDns) {
-            dnsRepository.changeEnhancedSelection(hostname)
+            dnsRepository.changeEnhancedSelection(DnsProviderCatalog.NEXTDNS, hostname)
         } else {
-            when (dnsRepository.stageEnhancedSelection(hostname)) {
+            when (dnsRepository.stageEnhancedSelection(DnsProviderCatalog.NEXTDNS, hostname)) {
                 is org.rafee_m.dnshub.data.provider.ProviderSelectionUpdateResult.Saved ->
                     DnsConfigurationResult.Changed(
                         DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS),
