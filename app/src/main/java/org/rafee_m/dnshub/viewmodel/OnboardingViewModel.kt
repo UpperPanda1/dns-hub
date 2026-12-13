@@ -20,6 +20,7 @@ import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.data.provider.isNextDns
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,7 +55,7 @@ class OnboardingViewModel(
             if (
                 restored == OnboardingFlowState() &&
                 activationRepository.state.value.needsModeChoice &&
-                dnsRepository.currentSelection() is DnsProviderSelection.Enhanced
+                dnsRepository.currentSelection().isNextDns()
             ) {
                 OnboardingFlowState(
                     step = OnboardingStep.ActivationMode,

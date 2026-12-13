@@ -9,6 +9,10 @@ class DnsProviderCatalog(
 ) {
     val providers: List<ProviderDefinition> = enhancedProviders + standardProviders
 
+    /** The providers the lists offer (onboarding, Change Provider): every one except unlisted account providers. */
+    val listedProviders: List<ProviderDefinition> =
+        providers.filter { it !is EnhancedProviderDefinition || it.listed }
+
     fun provider(id: ProviderId): ProviderDefinition? =
         providers.firstOrNull { it.id == id }
 
@@ -89,6 +93,12 @@ class DnsProviderCatalog(
         val CLOUDFLARE = ProviderId("cloudflare")
         val GOOGLE = ProviderId("google")
         val NEXTDNS = ProviderId("nextdns")
+
+        /**
+         * A device of the user's AdGuard DNS account on this phone (D19, plan 2026-12-13). Not the public "AdGuard"
+         * server ([ADGUARD]); unlisted: only "Use on this phone" on a device page selects it.
+         */
+        val ADGUARD_ACCOUNT = ProviderId("adguard_account")
         val QUAD9 = ProviderId("quad9")
         val OPENDNS = ProviderId("opendns")
         val DNSFORGE = ProviderId("dnsforge")
@@ -330,7 +340,13 @@ class DnsProviderCatalog(
                     id = NEXTDNS,
                     titleRes = R.string.nextdns_name,
                     descriptionRes = R.string.connect_your_account_to_use_nextdns_as_a_dns_provider,
-                )
+                ),
+                EnhancedProviderDefinition(
+                    id = ADGUARD_ACCOUNT,
+                    titleRes = R.string.adguard_account_title,
+                    descriptionRes = R.string.add_account_adguard_description,
+                    listed = false,
+                ),
             ),
         ).also { catalog ->
             require(catalog.validationProblems().isEmpty()) {

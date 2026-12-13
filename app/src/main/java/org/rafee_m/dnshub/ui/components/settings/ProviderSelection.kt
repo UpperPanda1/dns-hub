@@ -44,7 +44,7 @@ fun LazyListScope.ProviderSelection(
     showCustomConfirmButton: Boolean = true,
 ) {
 
-    catalog.providers.forEachIndexed { index, provider ->
+    catalog.listedProviders.forEachIndexed { index, provider ->
         val selected = currentSelection?.providerId == provider.id && !isCustomSelected
         item(key = provider.id.value) {
             ResourceSettingRow(
@@ -77,7 +77,7 @@ fun LazyListScope.ProviderSelection(
                 } else {
                     null
                 },
-                position = segmentPosition(index, catalog.providers.size + 1),
+                position = segmentPosition(index, catalog.listedProviders.size + 1),
                 alignment = Alignment.CenterVertically
             )
         }

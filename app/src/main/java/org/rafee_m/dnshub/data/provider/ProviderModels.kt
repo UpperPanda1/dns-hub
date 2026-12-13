@@ -42,10 +42,18 @@ data class StandardProviderDefinition(
     val presets: List<ResolverPreset>,
 ) : ProviderDefinition
 
+/**
+ * An account-based provider: its hostname comes from the user's account (a NextDNS profile, an AdGuard device) and is
+ * saved in the provider's own slot (`ProviderSelectionRepository.setEnhancedHostname`).
+ *
+ * @property listed shown in the provider lists (onboarding, Change Provider). `false` for a provider that only its
+ *   own pages put on the phone, e.g. an AdGuard device ("Use on this phone").
+ */
 data class EnhancedProviderDefinition(
     override val id: ProviderId,
     @param:StringRes override val titleRes: Int,
     @param:StringRes override val descriptionRes: Int,
+    val listed: Boolean = true,
 ) : ProviderDefinition
 
 sealed interface DnsProviderSelection {

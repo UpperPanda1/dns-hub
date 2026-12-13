@@ -164,6 +164,44 @@ class DnsConfigurationRepositoryTest {
         )
     }
 
+    @Test
+    fun `an AdGuard device goes on the phone without touching the saved NextDNS hostname`() = runTest {
+        // D19 (plan 2026-12-13): own slot per account provider; switching back to NextDNS finds its hostname again.
+        val selectionRepository = selectionRepository(
+            LegacyProviderSnapshot(
+                selectedProviderId = "nextdns",
+                enhancedHostnames = mapOf(DnsProviderCatalog.NEXTDNS to "My--Phone-abc123.dns.nextdns.io"),
+            )
+        )
+        val control = FakePrivateDnsControl(PrivateDnsObservation.Hostname("My--Phone-abc123.dns.nextdns.io"))
+        val repository = DnsConfigurationRepository(
+            selectionRepository = selectionRepository,
+            privateDnsControl = control,
+            disableBehavior = { DnsDisableBehavior.Off },
+        )
+
+        val toAdGuard = repository.changeEnhancedSelection(
+            providerId = DnsProviderCatalog.ADGUARD_ACCOUNT,
+            hostname = "1a2b3c4d.d.adguard-dns.com",
+        )
+        control.observation = PrivateDnsObservation.Hostname("1a2b3c4d.d.adguard-dns.com")
+        val backToNextDns = repository.changeSelection(DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS))
+
+        assertEquals(
+            DnsConfigurationResult.Changed(DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT), appliedToDevice = true),
+            toAdGuard,
+        )
+        assertEquals(
+            DnsConfigurationResult.Changed(DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS), appliedToDevice = true),
+            backToNextDns,
+        )
+        assertEquals(
+            listOf("enable:1a2b3c4d.d.adguard-dns.com", "enable:My--Phone-abc123.dns.nextdns.io"),
+            control.operations,
+        )
+        assertEquals("1a2b3c4d.d.adguard-dns.com", selectionRepository.enhancedHostname(DnsProviderCatalog.ADGUARD_ACCOUNT))
+    }
+
     private fun selectionRepository(
         initial: LegacyProviderSnapshot = LegacyProviderSnapshot(),
     ): ProviderSelectionRepository =

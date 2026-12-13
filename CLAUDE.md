@@ -419,7 +419,11 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   (direct `github.com/.../releases/download/...` links work); installing `actionlint` via `go install` was blocked by
   the session's permission system. **[run 2026-12-13]:** the session's network settings refused
   `api.adguard-dns.io` and `adguard-dns.io` (proxy HTTP 403), so the AdGuard spec/changelog re-read (§9) and the D15
-  label check could not run that day; whether this holds in every session is not known.
+  label check could not run that day; whether this holds in every session is not known. The same day the session's
+  network settings also refused `dl.google.com` (HTTP 403), so the Android SDK could not be installed and the gate
+  could not run. Pure Kotlin files and their tests can still be checked without the SDK: compile them with the Kotlin
+  compiler jars that ship in Gradle's `lib/` (plus `kotlinx-coroutines-core-jvm`, stubs for `R` and `@StringRes`, and a
+  `runTest` stub) and run JUnit 4 from the same folder. That is a check, not the gate: Android files don't compile there.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, Compose rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
@@ -460,7 +464,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D17 | AdGuard logins with several reachable accounts (`X-Account-Id`, team accounts) | **one DNS Hub account per AdGuard login**, using the login's own account; team accounts later (owner, 2026-12-01, AdGuard plan §0.7 C3) |
 | D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
-| D19 | How "Use on this phone" stores an AdGuard device's hostname | open (recommended **A′**: unlisted enhanced provider `adguard_account` with its own hostname slot; AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md`) |
+| D19 | How "Use on this phone" stores an AdGuard device's hostname | **A′, own slot** (owner, 2026-12-13): unlisted enhanced provider `adguard_account`; each account provider keeps its own saved hostname (NextDNS `enhanced_url`, another provider `x` `enhanced_url.x`), so the NextDNS and custom hostnames are never overwritten. AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
 
 ## 15. TODO
 
@@ -477,6 +481,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
         (2026-12-01), 5 (2026-12-01), 7 part 1 (2026-12-01: sign-in, account and servers pages; screens design
         `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); reviewed again 2026-12-13 (plan §0.8);
-        next: D19, then Slice 7 part 2 as plan `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`
-        (Tasks 0–5), then 6 reduced, 8–10 with just-in-time shared models; handoff §3).
+        D19 decided (A′, 2026-12-13); Slice 7 part 2 as plan
+        `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–2 committed 2026-12-13, not
+        pushed and not gated yet; next Tasks 3–5, then 6 reduced, 8–10 with just-in-time shared models; handoff §3).
   - [ ] Phase 5 app lock.

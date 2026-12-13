@@ -334,9 +334,11 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 - **Notes:** AdGuard's "Connect device" wizard for other platforms → "Set up another device" page with the addresses and
   the automatic-link generator (inventory §3.15); no setup ID (§8).
 - **Revision 2026-12-13 (AdGuard plan §0.8):** how "Use on this phone" stores the device's hostname is decision
-  **D19** (recommended: an unlisted enhanced provider `adguard_account` with its own hostname slot, so the stored
-  NextDNS and custom hostnames stay untouched). New state: **the phone points at an AdGuard device that this account
-  doesn't have** (deleted on the website, or another login's device) → a line on the Devices list, no write. Slice 7
+  **D19**, decided 2026-12-13 by the owner: an unlisted enhanced provider `adguard_account` with its own hostname
+  slot, so the stored NextDNS and custom hostnames stay untouched (built: plan Tasks 1–2). New state
+  (`AdGuardPhoneDeviceUse.UnknownDevice`): **the phone points at an AdGuard device that this account doesn't have**
+  (deleted on the website, or another login's device; one account's list can't tell them apart) → a line on the
+  Devices list, no write. Slice 7
   part 2 builds the list, add, and the device page **core** (protection switch, addresses with copy, Use on this
   phone, remove); everything else on this page is Slice 8. Plan: `2026-12-13-adguard-devices-and-phone-use.md`.
 

@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.viewmodel
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.data.provider.EnhancedProviderDefinition
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,7 +83,9 @@ class OnboardingFlow(
         if (_state.value.step != OnboardingStep.Provider) return
         when (selection) {
             is DnsProviderSelection.Enhanced -> {
-                if (catalog.provider(selection) == null) return
+                val provider = catalog.provider(selection) as? EnhancedProviderDefinition ?: return
+                // An unlisted account provider (the AdGuard device) is used from its own page, never here.
+                if (!provider.listed) return
                 _state.value = OnboardingFlowState(
                     step = OnboardingStep.ProviderLogin,
                     draft = OnboardingDraft(providerSelection = selection),

@@ -4,9 +4,11 @@
 > checkbox (`- [ ]`) syntax for tracking. Before Task 4's first screen, run `ui-consistency:finding-patterns` for the
 > settings-page family (screens design §5 is its checklist) and follow `implementing` / `verifying`.
 
-**Status (2026-12-13): draft, waits for the owner's decision D19** (below). Written from the critical review in the
-AdGuard plan §0.8. Nothing here is built. The owner asked to run the gate and the build **after** the implementation,
-so each task ends with "gate" as the last step of its commit, not before.
+**Status (2026-12-13): D19 decided by the owner: A′ (own slot). Tasks 0–2 are implemented and committed** (one
+commit each, 2026-12-13, not pushed). Their tests and mutation checks ran in a local harness (Kotlin
+compiler + JUnit outside Gradle, see Task 5 note), **not** in the gate: this session could not install the Android SDK
+(`dl.google.com` refused by the session's network settings). Tasks 3–5 are not started. The owner asked to run the
+gate and the build **after** the implementation, so each task's "gate" box stays open until then.
 
 **Goal:** an AdGuard account's devices can be listed and added, a device page shows its addresses and protection
 switch, and **"Use on this phone"** points Android's Private DNS at that device, without disturbing the NextDNS or
@@ -34,8 +36,10 @@ prefs key `enhanced_url`) and it belongs to NextDNS: `NextDnsProfileRepository.p
 | A | Same provider, **sharing** the one slot | as A′ | **rejected:** picking "NextDNS" in Change Provider after using AdGuard would point the phone at the AdGuard device under the NextDNS name, and `privateDnsProfileId()` would parse an AdGuard host |
 | B | Write a **Custom hostname** selection | Change Provider shows "Custom: 1a2b3c4d.d.adguard-dns.com" | smallest code; but it **overwrites the user's own custom hostname** (one slot) and the phone's state no longer says it is AdGuard |
 
-**Recommendation: A′.** If the owner picks B, Tasks 1–2 shrink to one commit (write `Custom`, rule compares the custom
-hostname); Tasks 0, 3–5 stay.
+**Decided 2026-12-13 (owner): A′.** Several accounts: profile ids and AdGuard device hosts are unique across
+accounts, and the phone has one Private DNS at a time, so one slot **per provider** (not per account) is enough; the
+"use" rules compare the provider and the saved host with the active account's data. (Was: if the owner picks B, Tasks 1–2 shrink to one commit (write `Custom`, rule compares the custom
+hostname); Tasks 0, 3–5 stay.)
 
 ## Global constraints
 
@@ -71,17 +75,26 @@ hostname, which stays stored after the phone switches to another provider (the r
 `providerIsNextDns`). So: phone on Cloudflare, stored NextDNS hostname still names profile P, user deletes P → the app
 selects the fallback profile with `selectProfile`, which writes Private DNS back to NextDNS.
 
-**Files:** Modify `domain/nextdns/PhoneProfileUse.kt` (add a pure `profileRemovalEffect(removedProfileId,
-configuredProfileId, providerIsNextDns, phoneProfileId): ProfileRemovalEffect` = `RepointPhone` / `ForgetConfigured` /
-`Nothing`, built on `phoneProfileUse`), `viewmodel/SettingsViewModel.kt` (use it); Test
-`domain/nextdns/PhoneProfileUseTest.kt` (or a new `ProfileRemovalEffectTest`).
+**Files (as built):** `domain/nextdns/PhoneProfileUse.kt` gained `SavedHostnameChange { Keep, MovePhone,
+MoveSavedOnly }`, `ProfileRemovalEffect(fallbackProfileId, savedHostname, forgetConfigured)` and the pure
+`profileRemovalEffect(removedProfileId, configuredProfileId, providerIsNextDns, savedProfileId, remainingProfileIds)`,
+built on `phoneProfileUse`; `viewmodel/SettingsViewModel.kt` (`onProfileRemoved` uses it);
+`data/provider/ProviderModels.kt` (`DnsProviderSelection.isNextDns()`); `NextDnsProfileRepository.saveProfileHostname`
+(moves the saved NextDNS hostname without touching Private DNS); Test `domain/nextdns/ProfileRemovalEffectTest.kt`.
 
-- [ ] Tests first: `removing the profile the phone uses re-points the phone`; `removing a profile only remembered in
-  the stored hostname while the phone uses another provider leaves Private DNS alone`; `removing the configured
-  profile that the phone doesn't use only forgets it`; `removing an unrelated profile does nothing`. Run, see the
-  second fail for the right reason.
-- [ ] Implement; run; mutation: drop the provider check → the second test fails.
-- [ ] CHANGES entry ("Fix …"), phone test steps; gate.
+Rules: the fallback is the profile the account configures when it remains, else the first remaining one (never the
+removed one). Phone really on the removed profile (provider NextDNS) → `MovePhone` (writes Private DNS). Removed
+profile only in the saved hostname while the phone uses another provider → `MoveSavedOnly` (the saved hostname points
+at the fallback, or is cleared; Private DNS untouched, so picking NextDNS later doesn't use a deleted profile).
+Removed profile configured → forgotten first, before the slow Private DNS write (an account switch in between would
+otherwise remember the fallback for the wrong account).
+
+- [x] Tests (8). The bug test ("a removed profile only remembered in the saved hostname leaves Private DNS alone")
+  fails when the provider check is removed, i.e. with the old rule.
+- [x] Implement; run: harness OK. Mutations: drop the provider check → only the bug test fails; fallback ignores the
+  configured profile → its test fails. Both restored.
+- [x] CHANGES entry ("Fix …"), phone test steps.
+- [ ] Gate (after the implementation, owner).
 
 ### Task 1: One stored hostname per enhanced provider (refactor, no behaviour change)
 
@@ -92,12 +105,19 @@ provider `x` on `enhanced_url.x`; no version bump), `SharedPreferencesProviderSe
 `data/DnsRepository.kt` and `data/dns/DnsConfigurationRepository.kt` (pass the provider id through instead of
 assuming NextDNS); Tests next to them.
 
-- [ ] Tests first: `stored NextDNS hostname is read from enhanced_url as before`; `a second provider's hostname is
-  stored under its own key`; `setting the second provider's hostname leaves NextDNS's alone`; `encode then decode
-  keeps every slot`; existing provider tests pass unchanged.
-- [ ] Mutation: write every provider to `enhanced_url` → `leaves NextDNS's alone` fails.
-- [ ] No user-visible change (only NextDNS uses the API until Task 2); CHANGES entry says "refactor, no behaviour
-  change"; gate.
+As built: `ProviderSelectionRepository.enhancedHostname(providerId)` / `setEnhancedHostname(providerId, hostname)`
+(`null` removes the slot; a non-account provider → `Invalid(Provider)`); `DnsRepository.changeEnhancedSelection` /
+`stageEnhancedSelection` / `saveEnhancedHostname` / `enhancedHostname` take the provider id; `NextDnsProfileRepository`
+reads its slot through `DnsRepository` (no direct prefs read of `enhanced_url` any more), and `clearSelectedProfile`
+only moves the phone off NextDNS when the provider **is** NextDNS. The codec removes slot keys that are no longer set
+(`encode(result, storedKeys)`), and the migration drops slots of unknown providers and invalid hostnames.
+
+- [x] Tests: `EnhancedHostnameSlotsTest` (12, with a test catalog that has a second account provider and a store
+  that uses the real codec); existing codec/migration/repository tests moved to the map API, same assertions.
+- [x] Mutations: every slot written to `enhanced_url` (3 failures); resolve always reads the NextDNS slot (2); no
+  stale-slot removal (2). All restored.
+- [x] No user-visible change; CHANGES entry says "refactor, no behaviour change".
+- [ ] Gate (after the implementation, owner).
 
 ### Task 2: AdGuard device as the phone's Private DNS (logic)
 
@@ -111,18 +131,26 @@ Tests.
 **Produces:**
 - `fun adGuardPrivateDnsHostname(dnsOverTlsUrl: String?): PrivateDnsHostname?` — only `tls://host[:853]` accepted;
   path, other scheme, blank → `null`.
-- `enum class AdGuardPhoneDeviceUse { ThisDevice, OtherDevice, NotAdGuard, DeviceMissing }` and
-  `fun adGuardPhoneDeviceUse(deviceHost, providerIsAdGuardAccount, phoneHost, accountDeviceHosts)`.
-- `DnsRepository.useAdGuardDeviceOnThisPhone(host)` (permission-missing → staged as NextDNS's
-  `selectProfileHostname` does; read that path first and copy its behaviour).
+- `enum class AdGuardPhoneDeviceUse { ThisDevice, OtherDevice, NotAdGuard, UnknownDevice }` (renamed from
+  `DeviceMissing`: from one account's list a device removed on the website and a device of **another** AdGuard login
+  look the same) and `fun adGuardPhoneDeviceUse(deviceHost, providerIsAdGuardAccount, phoneHost, accountDeviceHosts)`.
+- The write path needs no new function: `DnsRepository.changeEnhancedSelection(ADGUARD_ACCOUNT, host)` and
+  `stageEnhancedSelection(ADGUARD_ACCOUNT, host)` (Task 1). Task 4 adds the one caller and the permission-missing
+  branch, copied from NextDNS's `selectProfileHostname` (or both share one helper then).
 
-- [ ] Tests first: hostname table (`tls://1a2b3c4d.d.adguard-dns.com` → host; `https://…` → null; `tls://` → null;
-  upper case and trailing dot normalised; a path → null); use table (each enum case, incl. "NextDNS provider with a
-  stored AdGuard host is NotAdGuard"); catalog: `adguard_account` is not in the onboarding list nor in Change
-  Provider's list; selecting it resolves to its own slot.
-- [ ] Mutation: build the host from the device id → the hostname tests fail; drop the provider check → the
-  NotAdGuard test fails.
-- [ ] CHANGES entry; gate.
+- [x] Tests: `AdGuardPrivateDnsHostnameTest` (5), `AdGuardPhoneDeviceUseTest` (7), `AdGuardAccountProviderTest`
+  (4: unlisted, the lists keep the others in order, told apart from the public AdGuard server, NextDNS + AdGuard
+  device + custom kept side by side across a restart), `OnboardingFlowTest` (+1: never chosen in onboarding),
+  `DnsConfigurationRepositoryTest` (+1: an AdGuard device goes on the phone, NextDNS's slot unchanged, switching back
+  writes the NextDNS hostname again).
+- [x] Mutations (the host is never built from the device id, so the hostname mutations were: accept any scheme; accept
+  any port): each caught; drop the provider check → the NotAdGuard test fails; drop `OtherDevice` (2); drop the
+  `listed` filter (2); drop the onboarding guard (1); resolve the AdGuard selection from the NextDNS slot (4). All
+  restored.
+- [x] Not done here, on purpose: showing the AdGuard device as the current row in Change Provider (Task 4, with the
+  device page that selects it; until then nothing selects `adguard_account`).
+- [x] CHANGES entry.
+- [ ] Gate (after the implementation, owner).
 
 ### Task 3: Devices list and "Add device"
 
@@ -137,7 +165,7 @@ answers (`app/src/test/resources/adguard/official/`).
   parsing; 401, 429 (limit), 400 with `FIELD_*`, malformed JSON, empty body, offline; a device without id skipped;
   unknown `device_type` → `Unknown`; the auth URL fields are **not** in the model.
 - [ ] ViewModel tests: loads once per (account, server); refresh reloads; failure keeps the old list; "This phone"
-  marker from Task 2's rule; `DeviceMissing` banner; limit pre-check from `account/limits.devices` (used ≥ limit →
+  marker from Task 2's rule; `UnknownDevice` banner; limit pre-check from `account/limits.devices` (used ≥ limit →
   no request); add success opens the new device; answers for a previous account are dropped.
 - [ ] Mutation: skip the limit pre-check → `no request at the limit` fails.
 - [ ] CHANGES entry; gate.
@@ -157,13 +185,19 @@ row with `devicesCount`), `SettingsViewModel` pages `ADGUARD_DEVICES`/`ADGUARD_D
   text says Private DNS on this phone will stop working; Private DNS is not changed by the app).
 - [ ] ViewModel tests: switch success/failure/re-read; use-on-phone single-flight and permission-missing; remove
   then back to the list; account switched while a write runs.
-- [ ] Previews light/dark for list, empty list, dialog, device page (this phone / other / missing); reported "not
+- [ ] Previews light/dark for list, empty list, dialog, device page (this phone / other / unknown device); reported "not
   seen".
 - [ ] CHANGES entry with phone test steps; gate.
 
 ### Task 5: Docs and verification (after the implementation, as the owner asked)
 
-- [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new).
+- [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, 491 in all).
+  Note: on 2026-12-13 the gate could not run in the cloud session (the Android SDK download from `dl.google.com` was
+  refused by the session's network settings). Tasks 0–2 were checked instead with a local harness: the pure Kotlin
+  files and their tests compiled with the Kotlin 2.0.21 compiler and JUnit 4.13.2 that ship inside Gradle, with stubs
+  for `R` and `@StringRes`. Android-only files (`SettingsViewModel`, `NextDnsProfileRepository`, `DnsRepository`,
+  `SharedPreferencesProviderSelectionStore`, `ProviderSelection.kt`, `OnboardingViewModel`) were read by hand only, so
+  the gate is the first compile of those.
 - [ ] Clean `assembleFossRelease`, record the APK size.
 - [ ] R8 check without a phone: in `app/build/outputs/mapping/fossRelease/mapping.txt` every `data.adguard.api.*Dto`
   field keeps its name (`grep` the class lines); write the result in CHANGES.

@@ -116,6 +116,18 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun `an unlisted account provider is never chosen in onboarding`() {
+        // An AdGuard device is put on the phone from its device page only (plan 2026-12-13, Task 2).
+        val flow = OnboardingFlow(DnsProviderCatalog.default)
+        flow.dispatch(OnboardingIntent.Continue)
+
+        flow.dispatch(OnboardingIntent.ProviderSelected(DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT)))
+
+        assertEquals(OnboardingStep.Provider, flow.state.value.step)
+        assertEquals(null, flow.state.value.draft.providerSelection)
+    }
+
+    @Test
     fun `back transitions follow the actual branch`() {
         val flow = OnboardingFlow(DnsProviderCatalog.default)
         flow.dispatch(OnboardingIntent.Continue)

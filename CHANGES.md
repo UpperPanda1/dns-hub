@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-13 — AdGuard device as the phone's Private DNS (logic, no screen yet)
+
+**What.** New unlisted account provider `adguard_account` ("AdGuard DNS account", `DnsProviderCatalog.ADGUARD_ACCOUNT`):
+not offered in onboarding or Change Provider (`EnhancedProviderDefinition.listed = false`,
+`DnsProviderCatalog.listedProviders`; `OnboardingFlow` refuses it), kept apart from the public "AdGuard" server.
+`adGuardPrivateDnsHostname(dnsOverTlsUrl)` takes a device's Private DNS hostname from its `dns_over_tls_url` (only
+`tls://host` or `tls://host:853`; never built from the device id). `adGuardPhoneDeviceUse(...)` says whether the phone
+uses this device, another device of the account, another provider, or a device this account doesn't list
+(`UnknownDevice`: removed on the website, or another AdGuard login's). Onboarding's "choose the mode" shortcut now
+checks for NextDNS rather than any account provider. Plan `2026-12-13-adguard-devices-and-phone-use.md` Task 2, D19.
+**Why.** "Use on this phone" (next tasks) needs a place for the device's hostname that never overwrites the NextDNS or
+custom one, and the rules for the "This phone" chip and button.
+**Verified.** Local harness, not the gate (CLAUDE.md §12: no Android SDK in the session): 68 tests OK, 18 new
+(`AdGuardPrivateDnsHostnameTest` 5, `AdGuardPhoneDeviceUseTest` 7, `AdGuardAccountProviderTest` 4, +1
+`OnboardingFlowTest`, +1 `DnsConfigurationRepositoryTest`: NextDNS's saved hostname survives an AdGuard device and
+comes back). Mutations, each caught and restored: any scheme accepted, any port accepted, provider check dropped,
+`OtherDevice` dropped, `listed` filter dropped, onboarding guard dropped, AdGuard resolved from NextDNS's slot.
+**Not verified:** the gate, lint, compile of `ProviderSelection.kt` and `OnboardingViewModel` (Android files); no phone.
+**Size.** not measured (no build in this session).
+
+**What to test on your phone**
+1. Onboarding and Settings → Change Provider list the same providers as before (no "AdGuard DNS account" row).
+2. Choosing NextDNS, a public server or a custom hostname works as before.
+
+---
+
 ## 2026-12-13 — One saved Private DNS hostname per account provider (refactor, no behaviour change)
 
 **What.** The saved hostname of an account-based provider is now kept per provider: NextDNS stays on the old key
