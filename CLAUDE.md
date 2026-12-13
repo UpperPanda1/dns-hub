@@ -99,8 +99,9 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-11-23]:** the gate passes: tests 228/228 per flavor (224 from ADNS + 4 ours); lint clean in both flavors (34 imported issues
-+ 1 hint in the baseline); both release APKs build; the instrumented tests compile. **Parity:** a build of the
+**Status [run 2026-12-01]:** the gate passes: **453 tests per flavor (224 from ADNS + 229 ours)**; lint clean in both
+flavors (34 imported issues + 1 hint in the baseline); both release APKs build; the instrumented tests compile. The
+current numbers always live in handoff §1; this line was 228 from 2026-11-23 until 2026-12-13. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
 `version-control-info.textproto` differ).
 
@@ -116,8 +117,8 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
 ./gradlew --no-daemon clean assembleFossRelease && stat -c %s app/build/outputs/apk/foss/release/*.apk
 ```
 
-- **Results:** `app/build/test-results/testFossDebugUnitTest/*.xml`, report in `app/build/reports/tests/`. ADNS has
-  **228 tests per flavor**, so the gate runs 456 (the count only goes up, §10). `compileFossDebugAndroidTestKotlin` only *compiles* the instrumented
+- **Results:** `app/build/test-results/testFossDebugUnitTest/*.xml`, report in `app/build/reports/tests/`. ADNS brought
+  **224 tests** (CHANGES, first build); the gate runs every test once per flavor; the count only goes up (§10). `compileFossDebugAndroidTestKotlin` only *compiles* the instrumented
   tests, so they can't rot; running them needs a device (the task is hidden from `tasks --all` but works [run]).
 - **SDK:** `platforms;android-36.1` (`compileSdk { version = release(36) { minorApiLevel = 1 } }`), build-tools
   **36.0.0** (AGP 9.2.1 installed it by itself [run]), platform-tools. Cloud sessions:
@@ -416,7 +417,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   (Playwright) must run on `ubuntu-24.04`; Gradle jobs are fine on `ubuntu-latest`.
 - **Sandbox limits** [run 2026-11-23]: the GitHub REST API (`api.github.com`) answers 403 from the cloud sandbox
   (direct `github.com/.../releases/download/...` links work); installing `actionlint` via `go install` was blocked by
-  the session's permission system.
+  the session's permission system. **[run 2026-12-13]:** the session's network settings refused
+  `api.adguard-dns.io` and `adguard-dns.io` (proxy HTTP 403), so the AdGuard spec/changelog re-read (§9) and the D15
+  label check could not run that day; whether this holds in every session is not known.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, Compose rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
@@ -457,6 +460,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D17 | AdGuard logins with several reachable accounts (`X-Account-Id`, team accounts) | **one DNS Hub account per AdGuard login**, using the login's own account; team accounts later (owner, 2026-12-01, AdGuard plan §0.7 C3) |
 | D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
+| D19 | How "Use on this phone" stores an AdGuard device's hostname | open (recommended **A′**: unlisted enhanced provider `adguard_account` with its own hostname slot; AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md`) |
 
 ## 15. TODO
 
@@ -472,6 +476,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
         (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
         (2026-12-01), 5 (2026-12-01), 7 part 1 (2026-12-01: sign-in, account and servers pages; screens design
-        `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); next: Slice 7 part 2 (devices,
-        "Use on this phone"), then 6 reduced, 8–10 with just-in-time shared models; handoff §3).
+        `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); reviewed again 2026-12-13 (plan §0.8);
+        next: D19, then Slice 7 part 2 as plan `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`
+        (Tasks 0–5), then 6 reduced, 8–10 with just-in-time shared models; handoff §3).
   - [ ] Phase 5 app lock.

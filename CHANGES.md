@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-13 — Docs: critical review of the AdGuard plan and the devices plan
+
+**What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` gained **§0.8** (findings E1–E7, order from here; it
+wins over §0.7). New plan `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md` for Slice 7 part 2,
+split into Tasks 0–5, with the owner decision **D19** (how "Use on this phone" stores an AdGuard device's hostname;
+recommended: its own hostname slot, so the stored NextDNS and custom hostnames stay untouched). Screens design §7.11
+and §9 got a revision note; CLAUDE.md §6 (test count was stale: 228 → 453 per flavor, from handoff §1), §12 (sandbox
+fact), §14 (D19 open), §15; handoff §1–§4. No code.
+**Why.** Owner, 2026-12-13: review the plan critically before building. The review found that the Private DNS side has
+one stored NextDNS hostname that an AdGuard device can't share (E1), a likely bug in removing a NextDNS profile (E2,
+read in the code, not run), a next step too big for one commit (E3), and docs that disagreed with each other (E5).
+**Verified.** Read the code at `2413f44` and the docs; `grep`: 453 `@Test` in `app/src/test` (matches handoff §1),
+0 uses of `DashboardOnly`, 14 of `NextDnsControlOnly`. **Not verified:** the gate was not run (owner: after the
+implementation); E2 is a reading of the code, not a failing test yet (plan Task 0 writes it); no live AdGuard check:
+the session's network settings refused `api.adguard-dns.io` and `adguard-dns.io` (proxy HTTP 403).
+**Size.** unchanged (docs only).
+
+---
+
 ## 2026-12-01 — AdGuard DNS account page and server choice in Settings
 
 **What.** When the active account is an AdGuard DNS account, Settings shows **"AdGuard DNS Settings"** (in the

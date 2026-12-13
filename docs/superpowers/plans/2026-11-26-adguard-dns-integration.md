@@ -5,6 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-13): revised again — read §0.8 first (critical review, order from here), then §0.7, then §0.**
 **Status (2026-12-01): revised again — read §0.7 first (critical review, order from here), then §0.**
 **Status (2026-11-28): revised — read §0 first.** Decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -222,8 +223,8 @@ the official token endpoint **refuses** does (as on official paths). **Built 202
    scope (logic first, then the small UI changes of C5): `deriveAppCapabilities` with the
    active account's service, `ActivationMode.DashboardOnly`, provider id `adguard_account`, `PrivateDnsLink`,
    `adGuardPrivateDnsHostname`; Change Account for both services. Test table first.
-Screen-by-screen design for everything below: `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` (draft,
-owner review pending; it wins over §2 and §4 where they differ).
+Screen-by-screen design for everything below: `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
+(approved by the owner 2026-12-01; it wins over §2 and §4 where they differ).
 
 3. **Slice 7 — AdGuard sign-in** — **part 1 built 2026-12-01** (plan `2026-12-01-adguard-sign-in-and-account.md`:
    sign-in, Add account service choice, account page, servers page; official API only). **Still open:** devices,
@@ -233,6 +234,37 @@ owner review pending; it wins over §2 and §4 where they differ).
 5. **Slices 8 → 8b, 9 → 9b, 10 → 10b**, each screen preceded by its just-in-time shared model (C6) and the private
    reads it needs (C7).
 6. **Slices 11, 12.**
+
+### 0.8 Revision 2026-12-13: critical review before Slice 7 part 2, revised order
+
+**Why.** The owner asked for a critical look at the plan before more is built. Checked against the branch
+`claude/magical-noether-4po977` at `2413f44` (17 commits, ~5,560 added lines on top of `main` `76217a2`, no pull
+request) and the docs, read 2026-12-13. Nothing was built or run (owner: gate and build after the implementation).
+Where §0.7 and this section disagree, **this section wins**. *Owner* marks items that need the owner.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| E1 | **"Use on this phone" cannot share the stored NextDNS hostname.** The Private DNS side has one enhanced hostname (`enhanced_url`), and NextDNS code reads that key directly (`privateDnsProfileId()`, `deviceName()`); Change Provider's "NextDNS" row resolves to it. An AdGuard device written there would show as NextDNS and be parsed as a NextDNS profile; writing it as a **Custom** hostname overwrites the user's own custom hostname | [src] `ProviderSelectionRepository`, `NextDnsProfileRepository:68,168`, `ProviderSelection.kt:197` | **D19** (*owner*): recommended **A′**, one hostname slot per enhanced provider and an unlisted provider `adguard_account`. Replaces §3.7's `PrivateDnsLink` (no extra abstraction needed): plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
+| E2 | **Likely bug in the current NextDNS code:** removing a NextDNS profile treats it as "on this phone" when only the *stored* hostname names it, without checking that the phone's provider is NextDNS, and then writes Private DNS back to NextDNS | [src] `SettingsViewModel.onProfileRemoved` (`wasOnThisPhone = privateDnsProfileId() == removedProfileId`); `phoneProfileUse` documents why the provider check is needed. Not run | fix first, test first (new plan Task 0): small, independent, and Task 1 touches the same code |
+| E3 | **Slice 7 part 2 is too big for one step:** the handoff bundles the decision, the Private DNS model, the devices list, add device and the whole device page (§7.11 also has DoH password, dedicated IPs, linked IP, private actions). That is well over CLAUDE.md §5's ~400 code lines per commit and mixes a refactor with features | handoff §3 item 2; screens design §7.11 | split into Tasks 0–5 of the new plan (fix → refactor → logic → list/add → page); the rest of §7.11 moves to Slice 8, as the screens design §9 row 3 already says for list/add/edit |
+| E4 | **The stack keeps growing without a phone test.** C9 asked for a phone run of the several-accounts work **before** AdGuard screens are stacked on it; since then three AdGuard screen commits were added; nothing has run on a device, and the next slice adds the first AdGuard write to the phone's Private DNS | handoff §1 "Phone test: none"; CHANGES 2026-11-28 → 2026-12-01 | *owner, parallel:* install the CI APK and run the 2026-12-01 "What to test" lists (sign-in, account page, C10, fresh install) **before Task 2 is merged**; a **draft pull request** to `main` (owner's call) would run CI and give one place to review 17 commits. Session work on Tasks 0–1 (no new UI) can go on meanwhile |
+| E5 | **Docs disagree with each other**, so a new session can follow the wrong text: §0.7 said the screens design was "draft, owner review pending" (approved 2026-12-01; fixed above); CLAUDE.md §6 says 228 ADNS tests and "the gate runs 456" while handoff §1 says 453 = 224 + 229 (a static count of `@Test` in `app/src/test` gives 453, read 2026-12-13, not run); handoff §3 puts the devices list and add in Slice 7 part 2, screens design §9 puts them in Slice 8; §0.7 item 2 still lists `ActivationMode.DashboardOnly` (code still says `NextDnsControlOnly`, 14 uses) | `grep` 2026-12-13 | fixed in this revision (CLAUDE.md §6, handoff §3, screens design §9 note); the `DashboardOnly` rename moves to Slice 11 (wording), it changes no behaviour |
+| E6 | **Live checks are blocked in today's sandbox.** `api.adguard-dns.io` and `adguard-dns.io` were refused by the session's network settings (proxy HTTP 403, 2026-12-13). CLAUDE.md §9 requires a changelog re-read at the start of every AdGuard task, and D15 needs the dashboard's labels | [run] `curl` 2026-12-13 | *owner:* allow those two hosts for sessions, or accept **[live 2026-12-01]** facts for this slice. New strings carry `<!-- D15: not re-checked -->` until then |
+| E7 | **R8 proof needn't wait for a phone.** Handoff names a real release sign-in as the only proof that AdGuard DTOs survive R8; the release build's `mapping.txt` already shows whether DTO fields keep their names | CLAUDE.md §9 "JSON models" | add a `mapping.txt` check to the verification of each slice that adds DTO use (new plan Task 5); the phone test stays the final proof |
+
+**Order from here** (replaces §0.7's list for what is left):
+
+0. *Owner, in parallel:* D19; phone run of the current CI APK (E4); network decision (E6); credential hygiene from
+   2026-12-01 (change the AdGuard password, delete the API key that was sent in chat).
+1. **Slice 7 part 2** = plan `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`:
+   Task 0 fix (E2) → Task 1 hostname slots (refactor) → Task 2 AdGuard device as Private DNS (logic) → Task 3 devices
+   list + add → Task 4 device page core + Settings row → Task 5 verification and docs. Gate and build after the
+   implementation, as the owner asked, then once per commit before it is made.
+2. **Slice 6, reduced** (Home: Connected card, usage strip, server switches; Q5), as §0.7 item 4.
+3. **Slice 8** (now also the rest of §7.11: rename/move, DoH password with `SecretUrl`, dedicated IPs, per-device
+   stats), then **8b, 9, 10, 11, 12** as §0.7 items 5–6.
 
 ---
 

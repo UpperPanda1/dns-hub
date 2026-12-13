@@ -333,6 +333,12 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   (destructive; if it is this phone's device: "Private DNS on this phone will stop working. Turn it off first?").
 - **Notes:** AdGuard's "Connect device" wizard for other platforms → "Set up another device" page with the addresses and
   the automatic-link generator (inventory §3.15); no setup ID (§8).
+- **Revision 2026-12-13 (AdGuard plan §0.8):** how "Use on this phone" stores the device's hostname is decision
+  **D19** (recommended: an unlisted enhanced provider `adguard_account` with its own hostname slot, so the stored
+  NextDNS and custom hostnames stay untouched). New state: **the phone points at an AdGuard device that this account
+  doesn't have** (deleted on the website, or another login's device) → a line on the Devices list, no write. Slice 7
+  part 2 builds the list, add, and the device page **core** (protection switch, addresses with copy, Use on this
+  phone, remove); everything else on this page is Slice 8. Plan: `2026-12-13-adguard-devices-and-phone-use.md`.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being
@@ -390,7 +396,8 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 ## 9. Build order
 
-Slices follow plan §0.7; each slice = its own plan task list, tests first, gate, CHANGES, previews, "not seen on a
+Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's devices work, see §7.11's
+revision note); each slice = its own plan task list, tests first, gate, CHANGES, previews, "not seen on a
 phone". Shared models are extracted just in time (C6), private reads added with the screen that needs them (C7),
 `tools/adguard-api` drift check before each private read.
 
