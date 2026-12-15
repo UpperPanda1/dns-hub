@@ -115,6 +115,7 @@ class AdGuardDeviceActions(
  * @param canControlPrivateDns DNS Hub may write Android's Private DNS (Shizuku/ADB permission). Without it "Use on this
  *   phone" becomes a way to the Activation page, as NextDNS's profile row hides its button then.
  * @param onRemoved called once after "Remove device" worked: the router goes back to the list.
+ * @param addedName set when the device was just added on the Devices page: "<name> added" is shown once.
  */
 @Composable
 fun AdGuardDeviceScreen(
@@ -124,6 +125,8 @@ fun AdGuardDeviceScreen(
     onRemoved: () -> Unit,
     onSignInAgain: (AccountId) -> Unit,
     onOpenActivation: () -> Unit,
+    addedName: String? = null,
+    onAddedShown: () -> Unit = {},
 ) {
     val viewModel: AdGuardDeviceViewModel = viewModel(factory = AdGuardDeviceViewModel.Factory)
     val state by viewModel.state.collectAsState()
@@ -133,6 +136,14 @@ fun AdGuardDeviceScreen(
     val copiedMessage = stringResource(R.string.copied_to_clipboard)
     LaunchedEffect(viewModel, deviceId) { viewModel.open(deviceId) }
     LaunchedEffect(state.removed) { if (state.removed) onRemoved() }
+
+    // Just added on the Devices page: say so once here, where the user landed.
+    val addedMessage = addedName?.let { stringResource(R.string.adguard_device_added, it) }
+    LaunchedEffect(addedMessage) {
+        if (addedMessage == null) return@LaunchedEffect
+        onAddedShown()
+        snackbarHostState.showSnackbar(addedMessage)
+    }
 
     val noticeText = state.notice?.let { noticeText(it, state.detail?.device?.name.orEmpty()) }
     LaunchedEffect(noticeText) {
@@ -562,7 +573,7 @@ private fun Notice(text: String, icon: ImageVector) {
 private fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
 
 /** "5 minutes ago", "Yesterday"… in the phone's language (`DateUtils`, android.text.format). */
-private fun relativeTime(millis: Long): String =
+internal fun relativeTime(millis: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
 
 @Composable

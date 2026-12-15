@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-15 — AdGuard devices: last activity, add opens the device, current device in Change Provider
+
+**What.** (plan Task 4d)
+- **Devices list:** each row also says when the device was last active ("2 hours ago"), the website's *Last activity*
+  column (official `stats/devices`, 90 days, read with the list; if that read fails only this part is left out).
+- **Add device** now opens the new device's page, where "<name> added" shows and **Use on this phone** is right there
+  (the website also goes on to its "connect" step after adding).
+- **Settings → Change Provider:** when this phone uses an AdGuard device (chosen with "Use on this phone"), a selected
+  row "AdGuard DNS account" is on top, saying to change it on the device's page or choose another provider below.
+  Before, no row looked selected. New pure rule `currentUnlistedProvider` (`ProviderSelection.kt`).
+- The "device limit reached" message now says a device can be removed in the app (open it, then Remove device).
+**Why.** The website's list shows last activity; the add flow should end where the device is put to use; Change
+Provider must show what the phone uses (left over from plan Task 2).
+**Verified.** Tests first: `AdGuardDevicesViewModelTest` +2 (27; one existing test now counts list reads instead of all
+calls, because a load also reads activity), `ProviderSelectionBehaviorTest` +2 (6). Mutations, each caught and restored: activity not put on
+the rows; an unlisted provider never found. Gate passed: 581 tests per flavor (577 + 4), lint no new issues, both
+release APKs, instrumented tests compile. **Not verified:** previews not seen; nothing tried on a phone.
+**Size.** measured at the end of this work (Task 5).
+
+**What to test on your phone**
+1. Settings → Devices: a device that was used recently says e.g. "Android · 2 hours ago"; one unused for 90 days says
+   only its type.
+2. Add device: after Add, the new device's page opens and "<name> added" shows; Back returns to the list, which has it.
+3. Use on this phone on a device, then Settings → Change Provider: the top row "AdGuard DNS account" is selected with
+   the explanation; tapping NextDNS or another provider switches away as before.
+4. With the plan full, Add device: the message mentions removing a device in the app.
+
+---
+
 ## 2026-12-15 — AdGuard device page
 
 **What.** Settings → Devices → tap a device: its own page (`ui/screens/adguard/AdGuardDeviceScreen.kt`, Settings page

@@ -372,6 +372,8 @@ fun SettingsTabRouter(
                         onRemoved = { backToList() },
                         onSignInAgain = onOpenAdGuardSignIn,
                         onOpenActivation = { viewModel.setPage(SettingsViewModel.Page.ACTIVATION) },
+                        addedName = viewModel.adGuardDeviceAddedName,
+                        onAddedShown = viewModel::clearAdGuardDeviceAddedName,
                     )
                 }
             }

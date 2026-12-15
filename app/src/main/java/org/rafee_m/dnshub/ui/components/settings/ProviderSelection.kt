@@ -43,6 +43,24 @@ fun LazyListScope.ProviderSelection(
     isCustomHostnameValid: Boolean,
     showCustomConfirmButton: Boolean = true,
 ) {
+    // The AdGuard device this phone uses (D19) is never offered in the list, but when it is the current choice it is
+    // shown on top as selected, so the page never looks as if nothing were chosen. Choosing it again happens on the
+    // device's page; any row below switches away from it.
+    val unlisted = currentUnlistedProvider(catalog, currentSelection)
+    val offset = if (unlisted != null) 1 else 0
+    val total = offset + catalog.listedProviders.size + 1
+    unlisted?.let { provider ->
+        item(key = provider.id.value) {
+            ResourceSettingRow(
+                title = stringResource(provider.titleRes),
+                description = stringResource(R.string.provider_adguard_device_current),
+                selected = true,
+                leading = { RadioButton(selected = true, onClick = null) },
+                position = segmentPosition(0, total),
+                alignment = Alignment.CenterVertically,
+            )
+        }
+    }
 
     catalog.listedProviders.forEachIndexed { index, provider ->
         val selected = currentSelection?.providerId == provider.id && !isCustomSelected
@@ -77,7 +95,7 @@ fun LazyListScope.ProviderSelection(
                 } else {
                     null
                 },
-                position = segmentPosition(index, catalog.listedProviders.size + 1),
+                position = segmentPosition(index + offset, total),
                 alignment = Alignment.CenterVertically
             )
         }
@@ -133,6 +151,15 @@ fun LazyListScope.ProviderSelection(
             position = SegmentPosition.Last,
         )
     }
+}
+
+/** The selected provider when the lists don't offer it (the AdGuard device provider, D19), else `null`. */
+fun currentUnlistedProvider(
+    catalog: DnsProviderCatalog,
+    currentSelection: DnsProviderSelection?,
+): ProviderDefinition? {
+    val selected = currentSelection?.providerId ?: return null
+    return catalog.providers.firstOrNull { it.id == selected && catalog.listedProviders.none { listed -> listed.id == selected } }
 }
 
 fun LazyListScope.ProviderPresetSelection(

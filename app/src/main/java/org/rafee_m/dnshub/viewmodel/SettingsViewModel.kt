@@ -526,9 +526,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     var adGuardDeviceId: String? = null
         private set
 
-    /** Opens one AdGuard device's page from the Devices list. */
-    fun openAdGuardDevice(deviceId: String) {
+    /** The name of the device [Page.ADGUARD_DEVICE] shows when it was just added, for a one-off "added" message. */
+    var adGuardDeviceAddedName: String? = null
+        private set
+
+    /** Opens one AdGuard device's page from the Devices list; [addedName] when the device was just added. */
+    fun openAdGuardDevice(deviceId: String, addedName: String? = null) {
         adGuardDeviceId = deviceId
+        adGuardDeviceAddedName = addedName
         _page.value = Page.ADGUARD_DEVICE
+    }
+
+    fun clearAdGuardDeviceAddedName() {
+        adGuardDeviceAddedName = null
     }
 }

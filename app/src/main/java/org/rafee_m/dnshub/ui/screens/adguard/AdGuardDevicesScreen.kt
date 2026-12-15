@@ -42,7 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -87,21 +86,19 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
 fun AdGuardDevicesScreen(
     onBack: () -> Unit,
     onSignInAgain: (AccountId) -> Unit,
-    onOpenDevice: (String) -> Unit,
+    onOpenDevice: (deviceId: String, addedName: String?) -> Unit,
 ) {
     val viewModel: AdGuardDevicesViewModel = viewModel(factory = AdGuardDevicesViewModel.Factory)
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) { viewModel.open() }
 
-    val addedMessage = state.added?.let { stringResource(R.string.adguard_device_added, it.name) }
-    LaunchedEffect(addedMessage) {
-        if (addedMessage == null) return@LaunchedEffect
-        try {
-            snackbarHostState.showSnackbar(addedMessage)
-        } finally {
-            viewModel.consumeAdded()
-        }
+    // After "Add device", the new device's page opens (the website's "connect" step): "Use on this phone" is right
+    // there, and that page says "<name> added".
+    val added = state.added
+    LaunchedEffect(added) {
+        if (added == null) return@LaunchedEffect
+        viewModel.consumeAdded()
+        onOpenDevice(added.id, added.name)
     }
 
     AdGuardDevicesContent(
@@ -114,8 +111,7 @@ fun AdGuardDevicesScreen(
         onAddTypeChange = viewModel::setAddType,
         onConfirmAdd = viewModel::confirmAdd,
         onDismissAdd = viewModel::dismissAdd,
-        onOpenDevice = onOpenDevice,
-        snackbarHostState = snackbarHostState,
+        onOpenDevice = { onOpenDevice(it, null) },
     )
 }
 
@@ -167,7 +163,7 @@ fun AdGuardDevicesContent(
             Column(Modifier.padding(bottom = 4.dp)) {
                 ResourceSettingRow(
                     title = row.device.name,
-                    description = deviceDescription(row.device, row.isThisPhone),
+                    description = deviceDescription(row.device, row.isThisPhone, row.lastActivityMillis),
                     // "This phone" is also written in the description, so the mark isn't colour alone.
                     selected = row.isThisPhone,
                     leading = { Icon(row.device.type.icon(), contentDescription = null) },
@@ -329,11 +325,14 @@ private fun UsageLine(usage: AdGuardUsage) {
 }
 
 @Composable
-private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean): String = listOfNotNull(
-    typeLabel(device.type),
-    stringResource(R.string.adguard_device_this_phone).takeIf { isThisPhone },
-    stringResource(R.string.adguard_device_protection_off).takeIf { device.protectionEnabled == false },
-).joinToString(" · ")
+private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean, lastActivityMillis: Long?): String =
+    listOfNotNull(
+        typeLabel(device.type),
+        stringResource(R.string.adguard_device_this_phone).takeIf { isThisPhone },
+        stringResource(R.string.adguard_device_protection_off).takeIf { device.protectionEnabled == false },
+        // The website's "Last activity" column, as one more part of the line ("2 hours ago").
+        lastActivityMillis?.let { relativeTime(it) },
+    ).joinToString(" · ")
 
 @Composable
 internal fun typeLabel(type: AdGuardDeviceType): String = stringResource(

@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.components.settings
 
+import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.EnhancedProviderDefinition
 import org.rafee_m.dnshub.data.provider.ProviderId
@@ -115,4 +116,20 @@ class ProviderSelectionBehaviorTest {
         titleRes = 1,
         descriptionRes = 2,
     )
+
+    @Test
+    fun `the AdGuard device the phone uses is shown although the lists don't offer it`() {
+        val catalog = DnsProviderCatalog.default
+        val selection = DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT)
+
+        assertEquals(DnsProviderCatalog.ADGUARD_ACCOUNT, currentUnlistedProvider(catalog, selection)?.id)
+    }
+
+    @Test
+    fun `a listed or missing selection needs no extra row`() {
+        val catalog = DnsProviderCatalog.default
+
+        assertEquals(null, currentUnlistedProvider(catalog, DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS)))
+        assertEquals(null, currentUnlistedProvider(catalog, null))
+    }
 }

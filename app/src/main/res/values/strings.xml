@@ -528,7 +528,7 @@
     <string name="adguard_device_added">%1$s added</string>
     <string name="adguard_device_name_required">Enter a name.</string>
     <string name="adguard_device_name_too_long">Use 64 characters or fewer.</string>
-    <string name="adguard_add_device_limit_reached">Your plan\'s device limit is reached. Remove a device on the AdGuard DNS website, or upgrade the plan.</string>
+    <string name="adguard_add_device_limit_reached">Your plan\'s device limit is reached. Remove a device first (open it, then Remove device), or upgrade the plan on the AdGuard DNS website.</string>
     <string name="adguard_add_device_name_refused">AdGuard didn\'t accept this name. Try another one.</string>
     <string name="adguard_add_device_not_allowed">This account can\'t add devices.</string>
     <string name="adguard_add_device_server_gone">This server no longer exists. Choose another server in Settings.</string>
@@ -585,5 +585,6 @@
     <string name="adguard_device_error_not_allowed">This account can\'t change this device.</string>
     <string name="adguard_device_error_gone">This device or server no longer exists. Pull down to refresh.</string>
     <string name="adguard_device_error_permission">DNS Hub can\'t change Private DNS yet. Allow it in Settings → Activation.</string>
+    <string name="provider_adguard_device_current">This phone uses an AdGuard DNS device. Change it on the device\'s page in Settings → Devices, or choose another provider below.</string>
     <string name="adguard_device_error_private_dns">Private DNS couldn\'t be changed. Try again.</string>
 </resources>

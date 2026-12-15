@@ -76,6 +76,13 @@ class AdGuardDevicesViewModelTest {
             return usageResult
         }
 
+        var activityResult: ApiResult<Map<String, Long>> = ApiResult.Success(mapOf("d1" to 5_000L), 200)
+
+        override suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>> {
+            calls += "activity:${account.value}:$serverId"
+            return activityResult
+        }
+
         override suspend fun createDevice(
             account: AccountId,
             name: String,
@@ -128,7 +135,7 @@ class AdGuardDevicesViewModelTest {
         assertEquals(AdGuardUsage(2, 5), state.usage)
         assertTrue(state.loaded)
         assertFalse(state.loading)
-        assertEquals(listOf("devices:id-1:s1", "usage:id-1"), calls.calls.sorted())
+        assertEquals(listOf("activity:id-1:s1", "devices:id-1:s1", "usage:id-1"), calls.calls.sorted())
     }
 
     @Test
@@ -204,7 +211,7 @@ class AdGuardDevicesViewModelTest {
         vm.refresh()
         advanceUntilIdle()
 
-        assertEquals(4, calls.calls.size)
+        assertEquals(2, calls.calls.count { it.startsWith("devices") })
         assertEquals(AdGuardLoadError.Offline, vm.state.value.error)
         assertEquals(listOf(laptop, pixel), vm.state.value.devices)
         assertFalse(vm.state.value.refreshing)
@@ -224,6 +231,30 @@ class AdGuardDevicesViewModelTest {
 
         assertNull(vm.state.value.error)
         assertEquals(listOf(pixel), vm.state.value.devices)
+    }
+
+    @Test
+    fun `each row says when its device was last active`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+
+        vm.open()
+        advanceUntilIdle()
+
+        // pixel (d1) sent requests; laptop (d2) none in the last 90 days.
+        assertEquals(mapOf("d2" to null, "d1" to 5_000L), vm.state.value.rows.associate { it.device.id to it.lastActivityMillis })
+    }
+
+    @Test
+    fun `a failed activity read only leaves the activity out`() = runTest(dispatcher) {
+        calls.activityResult = ApiResult.NetworkFailure(IOException("offline"))
+        val vm = viewModel(accounts())
+
+        vm.open()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.error)
+        assertEquals(listOf(laptop, pixel), vm.state.value.devices)
+        assertTrue(vm.state.value.rows.all { it.lastActivityMillis == null })
     }
 
     @Test
