@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-15 — Share the AdGuard "phone setting" flow (refactor, no behaviour change)
+
+**What.** The flow that tells the Devices page whether this phone uses an AdGuard device (provider + saved AdGuard
+hostname) moved out of `AdGuardDevicesViewModel.Factory` into `adGuardPhoneSettings(selections)` in the same file,
+unchanged, so the device page's ViewModel (next commit) uses the same code.
+**Why.** One rule for "this phone" on both pages; a refactor in its own commit (CLAUDE.md §5).
+**Verified.** Gate passed: 550 tests per flavor (unchanged), lint no new issues, both release APKs, instrumented
+tests compile. **Not verified:** no phone (no visible change).
+**Size.** unchanged in behaviour; not measured.
+
+---
+
 ## 2026-12-15 — AdGuard device page: the calls it needs (no screen yet)
 
 **What.** New `data/adguard/device/AdGuardDeviceDetailCalls.kt` with the official AdGuard calls the device page uses

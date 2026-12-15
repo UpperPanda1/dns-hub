@@ -33,6 +33,7 @@ import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
+import org.rafee_m.dnshub.data.provider.ProviderSelectionRepository
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -59,6 +60,21 @@ interface AdGuardDeviceCalls {
  * what Android reports): is the AdGuard account provider selected, and which AdGuard hostname is saved.
  */
 data class AdGuardPhoneSetting(val providerIsAdGuardAccount: Boolean, val savedHost: String?)
+
+/**
+ * The phone's [AdGuardPhoneSetting] as it changes, for the Devices list and a device's page. The AdGuard slot is what
+ * `resolvedHostname` reads while the AdGuard provider is selected, so these two flows change whenever the answer can.
+ * `flowOn(IO)`: the slot read is in memory, but the repository's first creation reads SharedPreferences
+ * (CLAUDE.md §9).
+ */
+internal fun adGuardPhoneSettings(selections: ProviderSelectionRepository): Flow<AdGuardPhoneSetting> =
+    combine(selections.selection, selections.resolvedHostname) { selection, _ ->
+        AdGuardPhoneSetting(
+            providerIsAdGuardAccount = (selection as? DnsProviderSelection.Enhanced)?.providerId ==
+                DnsProviderCatalog.ADGUARD_ACCOUNT,
+            savedHost = selections.enhancedHostname(DnsProviderCatalog.ADGUARD_ACCOUNT),
+        )
+    }.flowOn(Dispatchers.IO)
 
 data class AdGuardDeviceRow(val device: AdGuardDevice, val isThisPhone: Boolean)
 
@@ -357,16 +373,7 @@ class AdGuardDevicesViewModel(
                             serverId: String,
                         ) = ApiClient.adGuardApiFor(account).createDevice(name, type, serverId)
                     },
-                    // The AdGuard slot is what `resolvedHostname` reads while the AdGuard provider is selected, so
-                    // these two flows change whenever the answer can. `flowOn(IO)`: the slot read is in memory, but
-                    // the repository's first creation reads SharedPreferences (CLAUDE.md §9).
-                    phoneSetting = combine(selections.selection, selections.resolvedHostname) { selection, _ ->
-                        AdGuardPhoneSetting(
-                            providerIsAdGuardAccount = (selection as? DnsProviderSelection.Enhanced)?.providerId ==
-                                DnsProviderCatalog.ADGUARD_ACCOUNT,
-                            savedHost = selections.enhancedHostname(DnsProviderCatalog.ADGUARD_ACCOUNT),
-                        )
-                    }.flowOn(Dispatchers.IO),
+                    phoneSetting = adGuardPhoneSettings(selections),
                     suggestedName = Build.MODEL.orEmpty(),
                 )
             }
