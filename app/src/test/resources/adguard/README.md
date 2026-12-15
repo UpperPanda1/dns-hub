@@ -10,5 +10,9 @@ read-only from the owner's account on **2026-11-28** (docs/API.md §3, "Update 2
 - every domain the owner visited → `example.com`-style names; the DoH password → `example-password`;
 - lists trimmed to a few items; web-service SVG icons replaced by a square.
 
+`official/device_dedicated_addresses.json` was recorded on **2026-12-15** from the project's throwaway account
+(`GET /oapi/v1/devices/{id}/dedicated_addresses`), scrubbed the same way (the two per-device IPv6 addresses →
+`2001:db8:c000::…`).
+
 Shapes, enum values, numbers and the order of keys are as AdGuard sent them. If AdGuard changes a shape, record a
 new answer the same way rather than editing these by hand.

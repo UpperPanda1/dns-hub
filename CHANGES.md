@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-12-15 — AdGuard device page: the calls it needs (no screen yet)
+
+**What.** New `data/adguard/device/AdGuardDeviceDetailCalls.kt` with the official AdGuard calls the device page uses
+(plan `2026-12-13-adguard-devices-and-phone-use.md`, Task 4a): `deviceDetail` (one device with its DNS-over-TLS,
+-HTTPS and -QUIC addresses), `dedicatedAddresses` (the device's own IPv4/IPv6; new endpoint in `AdGuardApi`),
+`deviceLastActivity` (when each device of a server last sent a request, last 90 days), `setDeviceProtection`,
+`changeDevice` (name, type or server, one field per request) and `removeDevice`. New models in
+`AdGuardDeviceModels.kt`: `AdGuardDeviceAddresses`, `AdGuardDeviceDetail`, `AdGuardDedicatedAddresses`,
+`AdGuardDeviceChange`. Nothing calls them yet: the ViewModel and screen are the next commits.
+**Why.** The device page shows and changes these, as the website's *Device settings* page does.
+**Safety.** An address is kept only if it is a plain `tls://`, `https://` or `quic://` address **without a login
+inside**, so the DoH-with-password address can't reach the screen or the clipboard (AG-21). A blank or 65-character
+name is never sent: AdGuard itself **accepts a blank name** and stores `""` (tried live today), so this check is the
+only guard.
+**Verified.** Tests first: `AdGuardDeviceDetailCallsTest` (18, MockWebServer): exact method, path, query and body;
+parsing of the real answers (a new scrubbed fixture `device_dedicated_addresses.json`, recorded today); 404 in both
+shapes, 401 empty, 400 with a field error, malformed JSON, empty body, offline, and a failing second stats page.
+Mutations, each caught and restored: login inside an address kept; scheme not checked; name check dropped; stats cursor
+not followed; a zero time kept as activity. Live (throwaway device and server, deleted again): every call and answer
+shape above. Gate passed: 550 tests per flavor (532 + 18), lint no new issues, both release APKs, instrumented tests compile. **Not verified:** no phone (nothing visible changes).
+**Size.** not measured (no screen change; measured at the end of the device page work).
+
+---
+
 ## 2026-12-15 — Docs: the AdGuard device page planned against the live website
 
 **What.** Plan `2026-12-13-adguard-devices-and-phone-use.md`, Task 4 revised: the device page follows the AdGuard

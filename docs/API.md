@@ -246,16 +246,16 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 | `GET /oapi/v2/devices` | VIEWER | `limit`, `cursor`, `dns_servers[]`, `devices[]`, `search` | `DevicesResponse {items: [Device], navigation}` | v1 |
 | `GET /oapi/v1/devices` | VIEWER | — | `[Device]` | **no**: deprecated |
 | `POST /oapi/v1/devices` | ADMIN | `DeviceCreate {name 1–64, device_type, dns_server_id}` | `Device`; 400; 429 limit | v1: "add this phone" |
-| `GET /oapi/v1/devices/{id}` | VIEWER | — | `Device`; 404 | v1 |
-| `PUT /oapi/v1/devices/{id}` | ADMIN | `DeviceUpdate {name?, device_type?, dns_server_id?}` ("only the specified fields") | 200; 400; 404 | v1: rename, move to another server |
-| `DELETE /oapi/v1/devices/{id}` | ADMIN | — | 200; 404 | v1 |
+| `GET /oapi/v1/devices/{id}` | VIEWER | — | `Device`; 404 `{"message":"Not Found","status":"404"}` [live 2026-12-15] | v1: device page (`deviceDetail`) |
+| `PUT /oapi/v1/devices/{id}` | ADMIN | `DeviceUpdate {name?, device_type?, dns_server_id?}` ("only the specified fields") | 200 **empty body**; 400 `FIELD_WRONG_VALUE` on `name` over 64; 404 **empty** for a missing device or `dns_server_id` [live 2026-12-15]. **A blank `name` is accepted and stored as `""`** [live 2026-12-15]: the app checks names itself | v1: rename, type, move (`changeDevice`) |
+| `DELETE /oapi/v1/devices/{id}` | ADMIN | — | 200 empty; a second delete → 404 empty [live 2026-12-15] | v1: Remove device (`removeDevice`) |
 | `GET /oapi/v1/devices/{id}/settings` | VIEWER | — | `DeviceSettings {protection_enabled, detect_doh_auth_only, doh_auth_enabled}` | v1 |
-| `PUT /oapi/v1/devices/{id}/settings` | ADMIN | `DeviceSettingsUpdate {protection_enabled?, detect_doh_auth_only?}` | 200; 400 (auth-only without a DoH password → 400, v1.17.1) | v1: per-device protection switch |
+| `PUT /oapi/v1/devices/{id}/settings` | ADMIN | `DeviceSettingsUpdate {protection_enabled?, detect_doh_auth_only?}` | 200 empty body, a re-read shows the change [live 2026-12-15]; 400 (auth-only without a DoH password → 400, v1.17.1); 404 empty | v1: per-device protection switch (`setDeviceProtection`) |
 | `POST /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 ("refetch the device to obtain the authenticated address"); 400; 404 | later (DoH is not usable for Android Private DNS) |
 | `DELETE /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200; 404 | later |
 | `PUT /oapi/v1/devices/{id}/doh_password/reset` | ADMIN | — | 200; 400; 404 | later |
 | `GET /oapi/v1/devices/{id}/doh.mobileconfig`, `…/dot.mobileconfig` | VIEWER | `exclude_wifi_networks[]`, `exclude_domain[]` | file (Apple profile) | later: "share setup with an iPhone/Mac" via the share sheet |
-| `GET /oapi/v1/devices/{id}/dedicated_addresses` | VIEWER | — | `DedicatedIps {ipv4[], ipv6[], ipv4_limit}` | later |
+| `GET /oapi/v1/devices/{id}/dedicated_addresses` | VIEWER | — | `DedicatedIps {ipv4[], ipv6[], ipv4_limit}`; Starter [live 2026-12-15]: `ipv4: []`, **two per-device IPv6**, `ipv4_limit {used: 0, limit: 2}` (the account's own `dedicated_ipv4` limit is 0) | v1: device page "Plain DNS server addresses" (`dedicatedAddresses`) |
 | `POST /oapi/v1/devices/{id}/dedicated_addresses/ipv4` | ADMIN | `LinkDedicatedIPv4 {ip}` | 200; 400; 404; 429 | later |
 | `DELETE /oapi/v1/devices/{id}/dedicated_addresses/ipv4?ip=` | ADMIN | query `ip` | 200; 404 | later |
 
@@ -283,7 +283,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 | `/oapi/v1/stats/domains` | `{stats: [{domain, value}], navigation}` | yes | v1: "Top domains" (sorted by **queries**; there is no "top blocked domains" endpoint) |
 | `/oapi/v1/stats/companies` | `{stats: [{company_name, value}], navigation}` | yes | v1: "Top companies" |
 | `/oapi/v1/stats/companies/detailed` | `{stats: [{company_name, domains_count, top_queries_domain, top_blocked_domain?, value}], navigation}` | yes | v1: company detail sheet |
-| `/oapi/v1/stats/devices` | `{stats: [{device_id, last_activity_time_millis?, value}], navigation}` | yes | v1: "Devices" card (names from the device list) |
+| `/oapi/v1/stats/devices` | `{stats: [{device_id, last_activity_time_millis?, value}], navigation}` | yes | v1: "Devices" card (names from the device list); **device last activity** with `timespan=LAST_DAYS_90&dns_servers=<id>` (`deviceLastActivity`; a device without requests in the window sends `null`) [live 2026-12-15] |
 | `/oapi/v1/stats/countries` | `{stats: [{country, value}], navigation}` | yes | v1: "Countries" card (flags as today) |
 | `/oapi/v1/stats/categories` | `{stats: [{category_type ADS/TRACKERS/SOCIAL_MEDIA/CDN/OTHERS, queries}]}` | no | v1: "Categories" percentage card |
 | `/oapi/v1/stats/filter_lists` | `{stats: [{filter_id, blocked}]}` | no | v1: "Blocked by filter list" (names from v2 filter lists) |
@@ -351,6 +351,12 @@ in the v1.17.4 schema. `DNSAddresses`: `dns_over_tls_url` (e.g. `tls://b3e82cd1.
 `dns_over_https_url`, `dns_over_quic_url`, `dns_over_https_with_auth_url` (null until DoH auth is on, v1.17.1),
 `ip_addresses [{ip_address, type V4/V6}]`, `bootstrap_addresses[]`, and eight `adguard_*`/`adguard_vpn_*` links
 (`adguard:add_dns_server?address=…` deep links into AdGuard's own apps).
+**[live 2026-12-15]:** `ip_addresses` are AdGuard's **shared** public resolvers (the same two IPv4 and two IPv6 for
+every device of the account); on the website they appear only under "Linked IPv4 address", i.e. they recognise a
+device only after IP linking (private API). A device's **own** plain addresses come from
+`devices/{id}/dedicated_addresses`. A new device starts with `doh_auth_enabled: false`. The app keeps only plain
+`tls://`, `https://`, `quic://` addresses without a login inside (`deviceDetail`); the DoH-with-auth address and the
+deep links are never read (AG-21).
 
 **Android Private DNS hostname for a device.** AdGuard's Android guide says: enter
 **`{Your_Device_ID}.d.adguard-dns.com`** ("Android devices only support DNS-over-TLS"). The spec's example

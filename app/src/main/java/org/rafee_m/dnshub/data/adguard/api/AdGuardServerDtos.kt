@@ -173,6 +173,16 @@ data class AdGuardIpAddressDto(
     @SerializedName("type") val type: String? = null,
 )
 
+/**
+ * `GET /oapi/v1/devices/{id}/dedicated_addresses` (`DedicatedIps`): plain-DNS addresses that belong to this one device,
+ * so its requests are recognised without a DoH/DoT identifier. `ipv4_limit` is not declared: the account's own limit
+ * (`account/limits.dedicated_ipv4`) is what the plan allows.
+ */
+data class AdGuardDedicatedAddressesDto(
+    @SerializedName("ipv4") val ipv4: List<String?>? = null,
+    @SerializedName("ipv6") val ipv6: List<String?>? = null,
+)
+
 /** `POST /oapi/v1/devices`. */
 data class AdGuardDeviceCreateDto(
     @SerializedName("name") val name: String,

@@ -98,7 +98,7 @@ suspend fun AdGuardApi.deviceUsage(): ApiResult<AdGuardUsage?> =
     }
 
 /** `null` for an entry without an id. The `*_with_auth_url` addresses are not read (screens design §4.5). */
-private fun AdGuardDeviceDto.toDevice(): AdGuardDevice? {
+internal fun AdGuardDeviceDto.toDevice(): AdGuardDevice? {
     val id = id?.trim()?.takeIf(String::isNotEmpty) ?: return null
     return AdGuardDevice(
         id = id,

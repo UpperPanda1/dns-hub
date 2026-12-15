@@ -65,3 +65,47 @@ fun adGuardDeviceNameError(name: String): AdGuardDeviceNameError? {
         else -> null
     }
 }
+
+/**
+ * A device's encrypted addresses, as the website's "Encrypted DNS server addresses" lists them (plan Task 4a). Each is
+ * `null` when AdGuard sent none, or one that isn't a plain address of the expected kind (see `deviceDetail`): a value
+ * with a login inside (the DoH-with-password form, AG-21) is never kept.
+ *
+ * @param dnsOverTls `tls://<id>.d.adguard-dns.com`; its host is what Android's Private DNS uses
+ *   ([AdGuardDevice.privateDnsHost]).
+ */
+data class AdGuardDeviceAddresses(
+    val dnsOverTls: String?,
+    val dnsOverHttps: String?,
+    val dnsOverQuic: String?,
+)
+
+/** What a device's own page shows from `GET /oapi/v1/devices/{id}`. */
+data class AdGuardDeviceDetail(
+    val device: AdGuardDevice,
+    val addresses: AdGuardDeviceAddresses,
+)
+
+/**
+ * The plain-DNS addresses that belong to this one device ("Dedicated IPv4/IPv6 addresses" on the website). The
+ * device's `ip_addresses` are **not** these: they are AdGuard's shared resolvers, which recognise a device only after
+ * IP linking (a private-API feature), so the device page doesn't list them as the device's own.
+ */
+data class AdGuardDedicatedAddresses(
+    val ipv4: List<String>,
+    val ipv6: List<String>,
+)
+
+/**
+ * One change to a device through `PUT /oapi/v1/devices/{id}`, which changes only the fields sent ("Only the specified
+ * fields will be modified", OpenAPI v1.17.4). A sealed interface, so each edit on the device page is exactly one of
+ * these and the body builder lists them all without an `else` (CLAUDE.md §9 "Outcomes are types").
+ */
+sealed interface AdGuardDeviceChange {
+    /** Trimmed before sending; checked with [adGuardDeviceNameError] first. */
+    data class Name(val name: String) : AdGuardDeviceChange
+    data class Type(val type: AdGuardDeviceType) : AdGuardDeviceChange
+
+    /** Moves the device to another server of the same account. */
+    data class Server(val serverId: String) : AdGuardDeviceChange
+}

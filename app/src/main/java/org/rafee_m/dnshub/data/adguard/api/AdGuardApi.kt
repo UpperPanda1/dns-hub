@@ -97,6 +97,10 @@ interface AdGuardApi {
     @DELETE("oapi/v1/devices/{id}")
     suspend fun deleteDevice(@Path("id") id: String): Response<Unit>
 
+    /** The device's own dedicated IPv4 (plan-dependent; Starter: none) and IPv6 addresses (docs/API.md §3.3). */
+    @GET("oapi/v1/devices/{id}/dedicated_addresses")
+    suspend fun getDedicatedAddresses(@Path("id") id: String): Response<AdGuardDedicatedAddressesDto>
+
     @PUT("oapi/v1/devices/{id}/settings")
     suspend fun updateDeviceSettings(
         @Path("id") id: String,
