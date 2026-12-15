@@ -38,6 +38,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
@@ -78,7 +79,8 @@ fun SettingsTabRouter(
     val adGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
     val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT ||
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
-        page == SettingsViewModel.Page.ADGUARD_DEVICES
+        page == SettingsViewModel.Page.ADGUARD_DEVICES ||
+        page == SettingsViewModel.Page.ADGUARD_DEVICE
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
@@ -352,7 +354,26 @@ fun SettingsTabRouter(
                 AdGuardDevicesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
+                    onOpenDevice = viewModel::openAdGuardDevice,
                 )
+            }
+            SettingsViewModel.Page.ADGUARD_DEVICE -> {
+                val backToList = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICES) }
+                BackHandler { backToList() }
+                val deviceId = viewModel.adGuardDeviceId
+                if (deviceId == null) {
+                    // Nothing chosen (should not happen): the list is the only way in.
+                    LaunchedEffect(Unit) { backToList() }
+                } else {
+                    AdGuardDeviceScreen(
+                        deviceId = deviceId,
+                        canControlPrivateDns = capabilities.canControlPrivateDns,
+                        onBack = { backToList() },
+                        onRemoved = { backToList() },
+                        onSignInAgain = onOpenAdGuardSignIn,
+                        onOpenActivation = { viewModel.setPage(SettingsViewModel.Page.ACTIVATION) },
+                    )
+                }
             }
         }
     }

@@ -346,6 +346,14 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   differences from this section: the add dialog has **no server picker** (the device goes to the server the page shows;
   the dialog names it), and rows show **no last activity or protocol** yet (needs `stats/devices`, Slice 8). After
   adding, the new device is shown in the list; opening it waits for the device page (Task 4). Not seen on a phone.
+- **Progress 2026-12-15 (plan Task 4c):** the **device page** is built, in the website's order (read live, signed in):
+  protection switch; **Use on this phone** card (or the way to Activation without the permission); Device type, name and
+  server (dialogs; server only with two or more servers); Connection information (last activity, 90 days); Encrypted
+  DNS server addresses (Private DNS hostname, DoT, DoH, DoQ; a tap copies); Plain DNS server addresses (dedicated IPv4
+  or "No dedicated IPv4 addresses available", dedicated IPv6); Actions → Remove device (the website's warning, plus the
+  Private DNS warning when it is this phone's device). A Devices row opens its page. Not here (plan Task 4 revision,
+  "Left for later"): DoH with authentication, linked IP, clear logs/statistics, connection protocol, dedicated IPv4
+  Assign. Not seen on a phone.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being

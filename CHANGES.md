@@ -19,6 +19,59 @@ Template:
 
 ---
 
+## 2026-12-15 — AdGuard device page
+
+**What.** Settings → Devices → tap a device: its own page (`ui/screens/adguard/AdGuardDeviceScreen.kt`, Settings page
+`ADGUARD_DEVICE`), laid out like the AdGuard website's *Device settings* page, which was read live today:
+- **Protection is enabled / disabled** switch.
+- **Use on this phone** (our Android part): "This phone uses this device." or a button that sets this phone's Private
+  DNS to the device. Without the permission to change Private DNS, the button leads to Settings → Activation instead.
+- **Device**: type, name and server, each changed in a dialog (the server row shows only with two or more servers).
+- **Connection information**: last activity ("5 minutes ago", or "No requests in the last 90 days").
+- **Encrypted DNS server addresses**: the Private DNS hostname to type into Android, DNS-over-TLS, -HTTPS, -QUIC.
+- **Plain DNS server addresses**: dedicated IPv4 ("No dedicated IPv4 addresses available" on Starter) and IPv6.
+- **Actions → Remove device**, with the website's warning, plus "Private DNS on this phone will stop working" when
+  this phone uses the device.
+Tapping an address copies it. Devices list rows now open their page (with an arrow). Showing the Devices list or a
+device again reads it again quietly, so a rename, move or removal (here or on the website) shows up. Labels use the
+website's own wording where it has one (D15; the dashboard key is in a comment next to each string).
+**Why.** Plan Task 4c: parity with the website's device page, plus the Android-only "Use on this phone".
+**Verified.** `AdGuardDeviceViewModelTest` +2 (26) and `AdGuardDevicesViewModelTest` +1 (25), tests first: the same
+device opened again is read again while the page stays; after a removal the page starts afresh instead of leaving
+again; the Devices list re-reads quietly when shown again (one existing test no longer opens twice: that was the old
+"load once" rule). Mutations, each caught and restored: no re-read on a second open (device page, list); a removed
+state kept for the same device. The screen follows the settings-page checklist (screens design §5): scaffold with
+"Server: <name>", group labels, `ToggleSettingRow`, `NavigationSettingRow` + arrow, `ResourceSettingRow`,
+`RadioSettingRow` in `FormDialog`, `DestructiveConfirmationDialog`, the wavy spinner and `LoadingError`, snackbar for
+results; copying works like the NextDNS Setup page (clipboard + toast). Previews light and dark: other device, this
+phone, no permission, rename with an error, remove dialog, offline. Gate passed: 577 tests per flavor (574 + 3),
+lint no new issues, both release APKs, instrumented tests compile. **Not verified:** previews
+not seen (no Android Studio here); nothing tried on a phone.
+**Size.** measured at the end of this work (Task 5).
+
+**What to test on your phone**
+1. Settings → Devices: each row has an arrow; tap one: its page opens with the name as the title and "Server: <name>"
+   under it, then the sections listed above.
+2. Turn **Protection** off: the switch moves at once and the title reads "Protection is disabled"; the AdGuard website
+   shows it off. Turn it on again. In airplane mode the switch goes back and a message says to check the connection.
+3. **Use on this phone** on a device: "This phone now uses <name>." shows, the card says "This phone uses this device",
+   Android's Private DNS (Settings → Network → Private DNS) shows the device's hostname, and Home shows protection on.
+   Back on the Devices list, that row says "This phone".
+4. Without the permission (a fresh install that skipped activation): the button reads "Allow changing Private DNS" and
+   opens Settings → Activation.
+5. Tap **Device name**, clear it, Save: "Enter a name." Type a new name, Save: "Saved", the title changes, and the
+   website shows the new name. Same for **Device type**.
+6. With two servers on the account: tap **Server**, choose the other one, Save: "Saved"; back on Devices the device is
+   gone from this server's list (it moved).
+7. Tap an address: it is in the clipboard (paste it somewhere) and "Copied to clipboard." shows.
+8. **Remove device** on a spare device: the dialog shows the website's warning; Remove: back on the list without that
+   device; the website agrees. On the device this phone uses, the dialog also warns about Private DNS.
+9. Rename a device on the website, then open it in the app again: the new name shows after a moment.
+10. Light and dark theme, and font size at the largest: long addresses wrap, nothing is cut off; TalkBack reads each
+    address row with "Copy".
+
+---
+
 ## 2026-12-15 — AdGuard device page: the ViewModel (no screen yet)
 
 **What.** New `viewmodel/adguard/AdGuardDeviceViewModel.kt` (plan Task 4b): the state and rules of one AdGuard

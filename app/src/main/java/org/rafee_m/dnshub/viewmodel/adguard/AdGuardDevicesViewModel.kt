@@ -152,8 +152,8 @@ data class AdGuardDevicesUiState(
  * Settings → Devices for the AdGuard server being configured (screens design §7.11; plan 2026-12-13, Task 3).
  *
  * **Battery and speed:** nothing loads until the page opens ([open]); then the device list and the plan's device
- * usage are asked **at the same time**, once per (account, server). Opening the page again shows the kept list;
- * pull-to-refresh asks again. No polling. The "This phone" mark follows the phone's setting without any request.
+ * usage are asked **at the same time**. Opening the page again shows the kept list at once and reads it again
+ * quietly (a device's page may have changed it); pull-to-refresh asks again. No polling. The "This phone" mark follows the phone's setting without any request.
  *
  * **Add device** asks AdGuard only on the user's explicit "Add" (screens design §4.6): the name is checked first,
  * then the plan's device limit is read fresh (a full plan gets its message without a refused request), then the
@@ -197,6 +197,9 @@ class AdGuardDevicesViewModel(
         val key = account.id to serverId
         if (key == loadedFor && _state.value.error == null) {
             _state.update { it.copy(account = account) }
+            // Back from a device's page, which may have renamed, moved or removed a device: read the list again,
+            // quietly (the kept list stays on screen; ignored while a load already runs).
+            refresh()
             return
         }
         if (key != loadedFor) reset()

@@ -534,4 +534,56 @@
     <string name="adguard_add_device_server_gone">This server no longer exists. Choose another server in Settings.</string>
     <string name="adguard_add_device_not_in_plan">Your plan doesn\'t include adding devices.</string>
     <string name="adguard_add_device_too_many_requests">Too many requests. Wait a moment, then try again.</string>
+    <!-- AdGuard device page (plan 2026-12-13, Task 4c). D15: wording from the AdGuard DNS dashboard's string table, read live 2026-12-15; the dashboard key is in each comment. Our own texts (this phone, Private DNS) have none. -->
+    <!-- device_settings_title -->
+    <string name="adguard_device_settings_title">Device settings</string>
+    <!-- dashboard_protection_enabled -->
+    <string name="adguard_protection_enabled">Protection is enabled</string>
+    <!-- dashboard_protection_disabled -->
+    <string name="adguard_protection_disabled">Protection is disabled</string>
+    <string name="adguard_device_phone_uses_it">This phone uses this device.</string>
+    <string name="adguard_device_phone_uses_other">This phone doesn\'t use this device.</string>
+    <string name="adguard_device_phone_needs_permission">To use this device on this phone, allow DNS Hub to change Private DNS.</string>
+    <string name="adguard_device_phone_allow">Allow changing Private DNS</string>
+    <string name="adguard_device_phone_no_hostname">AdGuard sent no DNS-over-TLS address for this device, so Android can\'t use it.</string>
+    <string name="adguard_device_section_device">Device</string>
+    <string name="adguard_device_server">Server</string>
+    <!-- device_settings_technical_title -->
+    <string name="adguard_device_connection_title">Connection information</string>
+    <!-- last_activity -->
+    <string name="adguard_device_last_activity">Last activity</string>
+    <string name="adguard_device_no_activity">No requests in the last 90 days</string>
+    <!-- encrypted_server_addresses -->
+    <string name="adguard_device_encrypted_title">Encrypted DNS server addresses</string>
+    <!-- addresses_of_your_dns_server_with_unique_identifier (second sentence) -->
+    <string name="adguard_device_encrypted_description">Connect to one of the following addresses on your device — its DNS requests will be recognized and filtered automatically</string>
+    <string name="adguard_device_private_dns_hostname">Private DNS hostname (Android)</string>
+    <string name="adguard_dns_over_tls" translatable="false">DNS-over-TLS</string>
+    <string name="adguard_dns_over_https" translatable="false">DNS-over-HTTPS</string>
+    <string name="adguard_dns_over_quic" translatable="false">DNS-over-QUIC</string>
+    <!-- plain_dns -->
+    <string name="adguard_device_plain_title">Plain DNS server addresses</string>
+    <!-- if_your_device_doesnt_support_encrypted_dns (second sentence) -->
+    <string name="adguard_device_plain_description">Use plain DNS addresses only if you have no other options: this reduces the security of DNS requests. If you decide to use plain DNS, we recommend choosing dedicated IP addresses</string>
+    <!-- account_dedicated_ipv4_title -->
+    <string name="adguard_device_dedicated_ipv4">Dedicated IPv4 addresses</string>
+    <!-- dedicated_addresses_ipv4_not_available (without the link) -->
+    <string name="adguard_device_dedicated_ipv4_none">No dedicated IPv4 addresses available</string>
+    <!-- windows_instruction_other_item5_item2_card2_desc heading: "Dedicated IPv6 addresses" -->
+    <string name="adguard_device_dedicated_ipv6">Dedicated IPv6 addresses</string>
+    <!-- account_settings_actions_title -->
+    <string name="adguard_device_actions_title">Actions</string>
+    <!-- device_settings_delete_btn -->
+    <string name="adguard_remove_device">Remove device</string>
+    <!-- device_settings_delete_device_info_first_point -->
+    <string name="adguard_remove_device_body">If you remove the device from the %1$s DNS server, it will stop using its rules and blocklists. All stats for this device will be deleted.</string>
+    <string name="adguard_remove_device_this_phone">This phone uses this device: Private DNS on this phone will stop working until you choose another provider in Settings.</string>
+    <string name="adguard_device_gone">This device no longer exists. It may have been removed on the AdGuard DNS website.</string>
+    <string name="adguard_device_saved">Saved</string>
+    <string name="adguard_device_used_on_phone">This phone now uses %1$s.</string>
+    <string name="adguard_device_selected_not_applied">Chosen for this phone. Turn on protection on Home to use it.</string>
+    <string name="adguard_device_error_not_allowed">This account can\'t change this device.</string>
+    <string name="adguard_device_error_gone">This device or server no longer exists. Pull down to refresh.</string>
+    <string name="adguard_device_error_permission">DNS Hub can\'t change Private DNS yet. Allow it in Settings → Activation.</string>
+    <string name="adguard_device_error_private_dns">Private DNS couldn\'t be changed. Try again.</string>
 </resources>

@@ -116,12 +116,11 @@ class AdGuardDevicesViewModelTest {
     // --- the list ---
 
     @Test
-    fun `opening loads the server's devices and the plan usage once`() = runTest(dispatcher) {
+    fun `opening loads the server's devices and the plan usage`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
 
         vm.open()
-        advanceUntilIdle()
-        vm.open()
+        vm.open() // a second open while the first load runs asks nothing more
         advanceUntilIdle()
 
         val state = vm.state.value
@@ -130,6 +129,28 @@ class AdGuardDevicesViewModelTest {
         assertTrue(state.loaded)
         assertFalse(state.loading)
         assertEquals(listOf("devices:id-1:s1", "usage:id-1"), calls.calls.sorted())
+    }
+
+    @Test
+    fun `opening again reads the list again quietly, keeping it on screen meanwhile`() = runTest(dispatcher) {
+        // Coming back from a device's page, where it may have been renamed, moved or removed (plan Task 4c).
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.devicesGate = CompletableDeferred()
+
+        vm.open()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.refreshing)
+        assertFalse(vm.state.value.loading)
+        assertEquals(listOf(laptop, pixel), vm.state.value.devices)
+
+        calls.devicesFor = { _, _ -> ApiResult.Success(listOf(pixel), 200) }
+        calls.devicesGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(pixel), vm.state.value.devices)
+        assertEquals(2, calls.calls.count { it.startsWith("devices") })
     }
 
     @Test

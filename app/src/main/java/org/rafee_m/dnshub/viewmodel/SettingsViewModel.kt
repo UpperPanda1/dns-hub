@@ -96,6 +96,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_ACCOUNT,
         ADGUARD_SERVERS,
         ADGUARD_DEVICES,
+        ADGUARD_DEVICE,
     }
 
     private val repository = DnsRepository(application)
@@ -410,6 +411,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_ACCOUNT,
         Page.ADGUARD_SERVERS,
         Page.ADGUARD_DEVICES,
+        Page.ADGUARD_DEVICE,
         -> true
     }
 
@@ -519,4 +521,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun getListParentPage(): Page = listParentPage
+
+    /** The AdGuard device [Page.ADGUARD_DEVICE] shows; set by [openAdGuardDevice] (as [currentListSetting] is). */
+    var adGuardDeviceId: String? = null
+        private set
+
+    /** Opens one AdGuard device's page from the Devices list. */
+    fun openAdGuardDevice(deviceId: String) {
+        adGuardDeviceId = deviceId
+        _page.value = Page.ADGUARD_DEVICE
+    }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DesktopWindows
@@ -79,11 +80,15 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
 
 /**
  * Settings → Devices: the devices of the AdGuard server being configured, and "Add device" (screens design §7.11;
- * plan 2026-12-13, Task 3). Laid out like the Servers page ([AdGuardServersContent]). The device page a row opens
- * comes with Task 4; until then a row only shows the device.
+ * plan 2026-12-13, Task 3). Laid out like the Servers page ([AdGuardServersContent]). A row opens its device
+ * ([AdGuardDeviceScreen], Task 4c).
  */
 @Composable
-fun AdGuardDevicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardDevicesScreen(
+    onBack: () -> Unit,
+    onSignInAgain: (AccountId) -> Unit,
+    onOpenDevice: (String) -> Unit,
+) {
     val viewModel: AdGuardDevicesViewModel = viewModel(factory = AdGuardDevicesViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -109,6 +114,7 @@ fun AdGuardDevicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit)
         onAddTypeChange = viewModel::setAddType,
         onConfirmAdd = viewModel::confirmAdd,
         onDismissAdd = viewModel::dismissAdd,
+        onOpenDevice = onOpenDevice,
         snackbarHostState = snackbarHostState,
     )
 }
@@ -124,6 +130,7 @@ fun AdGuardDevicesContent(
     onAddTypeChange: (AdGuardDeviceType) -> Unit,
     onConfirmAdd: () -> Unit,
     onDismissAdd: () -> Unit,
+    onOpenDevice: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
 ) {
     val serverName = state.account?.profileName ?: state.serverId
@@ -164,8 +171,10 @@ fun AdGuardDevicesContent(
                     // "This phone" is also written in the description, so the mark isn't colour alone.
                     selected = row.isThisPhone,
                     leading = { Icon(row.device.type.icon(), contentDescription = null) },
+                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     position = segmentPosition(index, rows.size),
                     alignment = Alignment.CenterVertically,
+                    onClick = { onOpenDevice(row.device.id) },
                 )
             }
         }
@@ -327,7 +336,7 @@ private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean): Stri
 ).joinToString(" · ")
 
 @Composable
-private fun typeLabel(type: AdGuardDeviceType): String = stringResource(
+internal fun typeLabel(type: AdGuardDeviceType): String = stringResource(
     when (type) {
         AdGuardDeviceType.Android -> R.string.adguard_device_type_android
         AdGuardDeviceType.Ios -> R.string.adguard_device_type_ios
@@ -341,7 +350,7 @@ private fun typeLabel(type: AdGuardDeviceType): String = stringResource(
     },
 )
 
-private fun AdGuardDeviceType.icon(): ImageVector = when (this) {
+internal fun AdGuardDeviceType.icon(): ImageVector = when (this) {
     AdGuardDeviceType.Android -> Icons.Filled.PhoneAndroid
     AdGuardDeviceType.Ios -> Icons.Filled.PhoneIphone
     AdGuardDeviceType.Windows -> Icons.Filled.DesktopWindows

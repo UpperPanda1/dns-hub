@@ -181,8 +181,6 @@ class AdGuardDeviceViewModelTest {
     @Test
     fun `opening reads the device, its addresses, activity and the servers once`() = runTest(dispatcher) {
         val vm = opened()
-        vm.open("d1")
-        advanceUntilIdle()
 
         val state = vm.state.value
         assertEquals(detail(), state.detail)
@@ -195,6 +193,36 @@ class AdGuardDeviceViewModelTest {
             listOf("activity:s1", "dedicated:d1", "detail:id-1:d1", "servers"),
             calls.calls.sorted(),
         )
+    }
+
+    @Test
+    fun `opening the same device again reads it again, keeping the page meanwhile`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.stored = detail(name = "Renamed on the website")
+
+        vm.open("d1")
+        assertTrue(vm.state.value.refreshing)
+        assertEquals("Pixel", vm.state.value.detail?.device?.name)
+        advanceUntilIdle()
+
+        assertEquals("Renamed on the website", vm.state.value.detail?.device?.name)
+        assertFalse(vm.state.value.refreshing)
+    }
+
+    @Test
+    fun `after a removal the same page starts afresh instead of leaving again`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askRemove()
+        vm.confirmRemove()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.removed)
+        calls.stored = detail()
+
+        vm.open("d1")
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.removed)
+        assertEquals("Pixel", vm.state.value.detail?.device?.name)
     }
 
     @Test

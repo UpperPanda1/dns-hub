@@ -1,0 +1,660 @@
+package org.rafee_m.dnshub.ui.screens.adguard
+
+import android.content.res.Configuration
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+import org.rafee_m.dnshub.ui.components.ExpressiveCard
+import org.rafee_m.dnshub.ui.components.NavigationSettingRow
+import org.rafee_m.dnshub.ui.components.RadioSettingRow
+import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.ToggleSettingRow
+import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
+import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
+import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.components.settings.LoadingError
+import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.ui.theme.settingsLabel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceAction
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceActionError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceEdit
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceField
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceNotice
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceUiState
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
+
+/** What the device page can do; one object instead of ten lambda parameters (state hoisting, CLAUDE.md §9). */
+class AdGuardDeviceActions(
+    val onRefresh: () -> Unit = {},
+    val onSignInAgain: () -> Unit = {},
+    val onBack: () -> Unit = {},
+    val onProtectionChange: (Boolean) -> Unit = {},
+    val onUseOnThisPhone: () -> Unit = {},
+    val onOpenActivation: () -> Unit = {},
+    val onStartEdit: (AdGuardDeviceField) -> Unit = {},
+    val onEditName: (String) -> Unit = {},
+    val onEditType: (AdGuardDeviceType) -> Unit = {},
+    val onEditServer: (String) -> Unit = {},
+    val onConfirmEdit: () -> Unit = {},
+    val onDismissEdit: () -> Unit = {},
+    val onAskRemove: () -> Unit = {},
+    val onConfirmRemove: () -> Unit = {},
+    val onDismissRemove: () -> Unit = {},
+    val onCopy: (String) -> Unit = {},
+)
+
+/**
+ * Settings → Devices → a device: the AdGuard website's *Device settings* page, section by section (screens design
+ * §7.11; plan 2026-12-13 Task 4c): the protection switch; **Use on this phone** (our Android part, right under it);
+ * type, name and server; connection information; the encrypted and plain addresses (a tap copies one); Remove device.
+ *
+ * @param canControlPrivateDns DNS Hub may write Android's Private DNS (Shizuku/ADB permission). Without it "Use on this
+ *   phone" becomes a way to the Activation page, as NextDNS's profile row hides its button then.
+ * @param onRemoved called once after "Remove device" worked: the router goes back to the list.
+ */
+@Composable
+fun AdGuardDeviceScreen(
+    deviceId: String,
+    canControlPrivateDns: Boolean,
+    onBack: () -> Unit,
+    onRemoved: () -> Unit,
+    onSignInAgain: (AccountId) -> Unit,
+    onOpenActivation: () -> Unit,
+) {
+    val viewModel: AdGuardDeviceViewModel = viewModel(factory = AdGuardDeviceViewModel.Factory)
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val copiedMessage = stringResource(R.string.copied_to_clipboard)
+    LaunchedEffect(viewModel, deviceId) { viewModel.open(deviceId) }
+    LaunchedEffect(state.removed) { if (state.removed) onRemoved() }
+
+    val noticeText = state.notice?.let { noticeText(it, state.detail?.device?.name.orEmpty()) }
+    LaunchedEffect(noticeText) {
+        if (noticeText == null) return@LaunchedEffect
+        try {
+            snackbarHostState.showSnackbar(noticeText)
+        } finally {
+            viewModel.consumeNotice()
+        }
+    }
+
+    AdGuardDeviceContent(
+        state = state,
+        canControlPrivateDns = canControlPrivateDns,
+        snackbarHostState = snackbarHostState,
+        actions = AdGuardDeviceActions(
+            onRefresh = viewModel::refresh,
+            onSignInAgain = { state.account?.id?.let(onSignInAgain) },
+            onBack = onBack,
+            onProtectionChange = viewModel::setProtection,
+            onUseOnThisPhone = viewModel::useOnThisPhone,
+            onOpenActivation = onOpenActivation,
+            onStartEdit = viewModel::startEdit,
+            onEditName = viewModel::setEditName,
+            onEditType = viewModel::setEditType,
+            onEditServer = viewModel::setEditServer,
+            onConfirmEdit = viewModel::confirmEdit,
+            onDismissEdit = viewModel::dismissEdit,
+            onAskRemove = viewModel::askRemove,
+            onConfirmRemove = viewModel::confirmRemove,
+            onDismissRemove = viewModel::dismissRemove,
+            // As the NextDNS Setup page copies its addresses (SetupScreen): the clipboard, then a short toast.
+            onCopy = { text ->
+                clipboard.setText(AnnotatedString(text))
+                Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+            },
+        ),
+    )
+}
+
+@Composable
+fun AdGuardDeviceContent(
+    state: AdGuardDeviceUiState,
+    canControlPrivateDns: Boolean,
+    actions: AdGuardDeviceActions,
+    snackbarHostState: SnackbarHostState? = null,
+) {
+    val detail = state.detail
+    SettingsScreenScaffold(
+        onBack = actions.onBack,
+        title = detail?.device?.name ?: stringResource(R.string.adguard_device_settings_title),
+        description = state.serverName?.let { stringResource(R.string.adguard_devices_server, it) }.orEmpty(),
+        refreshing = state.refreshing,
+        onRefresh = actions.onRefresh,
+        snackbarHostState = snackbarHostState,
+    ) {
+        loadStateItems(state, actions)
+        if (state.gone) item { Notice(stringResource(R.string.adguard_device_gone), Icons.Filled.Info) }
+        if (detail != null) deviceItems(state, detail, canControlPrivateDns, actions)
+    }
+
+    state.edit?.let { edit -> EditDialog(edit, state.servers, actions) }
+    if (state.confirmingRemove && detail != null) {
+        DestructiveConfirmationDialog(
+            title = stringResource(R.string.adguard_remove_device),
+            body = listOfNotNull(
+                stringResource(R.string.adguard_remove_device_body, state.serverName.orEmpty()),
+                stringResource(R.string.adguard_remove_device_this_phone)
+                    .takeIf { state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice },
+            ).joinToString("\n\n"),
+            confirmLabel = stringResource(R.string.adguard_remove_device),
+            submitting = state.working == AdGuardDeviceAction.Remove,
+            onConfirm = actions.onConfirmRemove,
+            onDismiss = actions.onDismissRemove,
+        )
+    }
+}
+
+private fun LazyListScope.deviceItems(
+    state: AdGuardDeviceUiState,
+    detail: AdGuardDeviceDetail,
+    canControlPrivateDns: Boolean,
+    actions: AdGuardDeviceActions,
+) {
+    val device = detail.device
+    val idle = state.working == null
+    item(key = "protection") {
+        Column(Modifier.padding(bottom = 12.dp)) {
+            val on = device.protectionEnabled != false
+            ToggleSettingRow(
+                title = stringResource(if (on) R.string.adguard_protection_enabled else R.string.adguard_protection_disabled),
+                checked = on,
+                enabled = idle && device.protectionEnabled != null,
+                saving = state.working == AdGuardDeviceAction.Protection,
+                toggle = { value, onChange -> Switch(checked = value, onCheckedChange = onChange) },
+                onCheckedChange = actions.onProtectionChange,
+            )
+        }
+    }
+    item(key = "phone") {
+        PhoneCard(state.phoneUse, device.privateDnsHost != null, canControlPrivateDns, state.applyingPhone, actions)
+    }
+    item(key = "device") {
+        Group(stringResource(R.string.adguard_device_section_device)) {
+            val rows = 2 + if (state.canMove) 1 else 0
+            NavigationSettingRow(
+                title = stringResource(R.string.adguard_device_type),
+                description = typeLabel(device.type),
+                leading = { Icon(device.type.icon(), contentDescription = null) },
+                trailing = { Chevron() },
+                enabled = idle,
+                position = segmentPosition(0, rows),
+                onClick = { actions.onStartEdit(AdGuardDeviceField.Type) },
+            )
+            NavigationSettingRow(
+                title = stringResource(R.string.adguard_device_name),
+                description = device.name,
+                trailing = { Chevron() },
+                enabled = idle,
+                position = segmentPosition(1, rows),
+                onClick = { actions.onStartEdit(AdGuardDeviceField.Name) },
+            )
+            if (state.canMove) {
+                NavigationSettingRow(
+                    title = stringResource(R.string.adguard_device_server),
+                    description = state.serverName,
+                    trailing = { Chevron() },
+                    enabled = idle,
+                    position = segmentPosition(2, rows),
+                    onClick = { actions.onStartEdit(AdGuardDeviceField.Server) },
+                )
+            }
+        }
+    }
+    if (state.activityKnown) {
+        item(key = "connection") {
+            Group(stringResource(R.string.adguard_device_connection_title)) {
+                ResourceSettingRow(
+                    title = stringResource(R.string.adguard_device_last_activity),
+                    description = state.lastActivityMillis?.let { relativeTime(it) }
+                        ?: stringResource(R.string.adguard_device_no_activity),
+                )
+            }
+        }
+    }
+    item(key = "encrypted") {
+        val addresses = listOfNotNull(
+            device.privateDnsHost?.let { stringResource(R.string.adguard_device_private_dns_hostname) to it.ascii },
+            detail.addresses.dnsOverTls?.let { stringResource(R.string.adguard_dns_over_tls) to it },
+            detail.addresses.dnsOverHttps?.let { stringResource(R.string.adguard_dns_over_https) to it },
+            detail.addresses.dnsOverQuic?.let { stringResource(R.string.adguard_dns_over_quic) to it },
+        )
+        if (addresses.isNotEmpty()) {
+            Group(
+                stringResource(R.string.adguard_device_encrypted_title),
+                stringResource(R.string.adguard_device_encrypted_description),
+            ) {
+                addresses.forEachIndexed { index, (label, value) ->
+                    AddressRow(label, value, segmentPosition(index, addresses.size), actions.onCopy)
+                }
+            }
+        }
+    }
+    state.dedicated?.let { dedicated ->
+        item(key = "plain") { PlainAddresses(dedicated, actions.onCopy) }
+    }
+    item(key = "actions") {
+        Group(stringResource(R.string.adguard_device_actions_title)) {
+            ResourceSettingRow(
+                title = stringResource(R.string.adguard_remove_device),
+                titleContent = {
+                    // The row's own title style (LocalTextStyle), only in the error colour: a destructive action.
+                    Text(stringResource(R.string.adguard_remove_device), color = MaterialTheme.colorScheme.error)
+                },
+                leading = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                enabled = idle,
+                alignment = Alignment.CenterVertically,
+                onClick = actions.onAskRemove,
+            )
+        }
+    }
+}
+
+/**
+ * "Use on this phone", our Android touch: written like NextDNS's `PhoneProfileUseRow` (one line when this phone
+ * uses the device; else a line and a full-width button, disabled while it runs, so two taps apply once).
+ */
+@Composable
+private fun PhoneCard(
+    use: AdGuardPhoneDeviceUse,
+    hasHostname: Boolean,
+    canControlPrivateDns: Boolean,
+    applying: Boolean,
+    actions: AdGuardDeviceActions,
+) {
+    Column(Modifier.padding(bottom = 20.dp)) {
+        ExpressiveCard {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val thisPhone = use == AdGuardPhoneDeviceUse.ThisDevice
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (thisPhone) Icons.Filled.CheckCircle else Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = if (thisPhone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(
+                            when {
+                                thisPhone -> R.string.adguard_device_phone_uses_it
+                                !hasHostname -> R.string.adguard_device_phone_no_hostname
+                                !canControlPrivateDns -> R.string.adguard_device_phone_needs_permission
+                                else -> R.string.adguard_device_phone_uses_other
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (!thisPhone && hasHostname) {
+                    Button(
+                        onClick = if (canControlPrivateDns) actions.onUseOnThisPhone else actions.onOpenActivation,
+                        enabled = !applying,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (canControlPrivateDns) R.string.use_on_this_phone else R.string.adguard_device_phone_allow,
+                            ),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, onCopy: (String) -> Unit) {
+    Group(
+        stringResource(R.string.adguard_device_plain_title),
+        stringResource(R.string.adguard_device_plain_description),
+    ) {
+        val ipv4Label = stringResource(R.string.adguard_device_dedicated_ipv4)
+        val ipv6Label = stringResource(R.string.adguard_device_dedicated_ipv6)
+        val rows = dedicated.ipv4.map { ipv4Label to it } + dedicated.ipv6.map { ipv6Label to it }
+        val total = rows.size + if (dedicated.ipv4.isEmpty()) 1 else 0
+        if (dedicated.ipv4.isEmpty()) {
+            ResourceSettingRow(
+                title = ipv4Label,
+                description = stringResource(R.string.adguard_device_dedicated_ipv4_none),
+                position = segmentPosition(0, total),
+            )
+        }
+        val offset = total - rows.size
+        rows.forEachIndexed { index, (label, value) ->
+            AddressRow(label, value, segmentPosition(index + offset, total), onCopy)
+        }
+    }
+}
+
+/** One address; a tap copies it. The copy icon says so to sight and TalkBack (`Copy` + the label). */
+@Composable
+private fun AddressRow(
+    label: String,
+    value: String,
+    position: SegmentPosition,
+    onCopy: (String) -> Unit,
+) {
+    ResourceSettingRow(
+        title = label,
+        description = value,
+        position = position,
+        trailing = { Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.copy)) },
+        alignment = Alignment.CenterVertically,
+        onClick = { onCopy(value) },
+    )
+}
+
+@Composable
+private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, actions: AdGuardDeviceActions) {
+    val title = stringResource(
+        when (edit) {
+            is AdGuardDeviceEdit.Name -> R.string.adguard_device_name
+            is AdGuardDeviceEdit.Type -> R.string.adguard_device_type
+            is AdGuardDeviceEdit.Server -> R.string.adguard_device_server
+        },
+    )
+    FormDialog(
+        title = title,
+        confirmLabel = stringResource(R.string.save),
+        submitting = edit.submitting,
+        errorMessage = edit.failure?.let { errorText(it) },
+        onConfirm = actions.onConfirmEdit,
+        onDismiss = actions.onDismissEdit,
+    ) {
+        when (edit) {
+            is AdGuardDeviceEdit.Name -> OutlinedTextField(
+                value = edit.text,
+                onValueChange = actions.onEditName,
+                label = { Text(stringResource(R.string.adguard_device_name)) },
+                isError = edit.error != null,
+                enabled = !edit.submitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = {
+                    edit.error?.let { error ->
+                        Text(
+                            when (error) {
+                                AdGuardDeviceNameError.Required -> stringResource(R.string.adguard_device_name_required)
+                                AdGuardDeviceNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
+                            },
+                        )
+                    }
+                },
+            )
+            is AdGuardDeviceEdit.Type -> Choices(
+                options = AdGuardDeviceType.entries.map { it to typeLabel(it) },
+                selected = edit.selected,
+                enabled = !edit.submitting,
+                onSelect = actions.onEditType,
+            )
+            is AdGuardDeviceEdit.Server -> Choices(
+                options = servers.map { it.id to it.name },
+                selected = edit.selected,
+                enabled = !edit.submitting,
+                onSelect = actions.onEditServer,
+            )
+        }
+    }
+}
+
+/** A radio list inside a dialog; it scrolls, because nine types and a small phone don't fit. */
+@Composable
+private fun <T> Choices(options: List<Pair<T, String>>, selected: T, enabled: Boolean, onSelect: (T) -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.forEachIndexed { index, (value, label) ->
+            RadioSettingRow(
+                title = label,
+                selected = value == selected,
+                position = segmentPosition(index, options.size),
+                enabled = enabled,
+                radio = { isSelected, onClick -> RadioButton(selected = isSelected, onClick = onClick) },
+                onClick = { onSelect(value) },
+            )
+        }
+    }
+}
+
+/** The first load's spinner, and the error card (with "Sign in" when AdGuard refused the account); as on Devices. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.loadStateItems(state: AdGuardDeviceUiState, actions: AdGuardDeviceActions) {
+    if (state.loading) {
+        item {
+            Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                CircularWavyProgressIndicator(modifier = Modifier.size(64.dp))
+            }
+        }
+    }
+    state.error?.let { error ->
+        item {
+            Column(Modifier.padding(bottom = 16.dp)) {
+                when (error) {
+                    AdGuardLoadError.SignedOut -> LoadingError(
+                        message = stringResource(R.string.adguard_error_signed_out),
+                        onAction = actions.onSignInAgain,
+                        actionLabel = stringResource(R.string.sign_in),
+                    )
+                    AdGuardLoadError.Offline -> LoadingError(
+                        message = stringResource(R.string.network_error_please_try_again),
+                        onAction = actions.onRefresh,
+                    )
+                    AdGuardLoadError.Unknown -> LoadingError(
+                        message = stringResource(R.string.unknown_error),
+                        onAction = actions.onRefresh,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A group label (and an optional explanation) above its rows, as on the AdGuard account page. */
+@Composable
+private fun Group(title: String, description: String? = null, content: @Composable () -> Unit) {
+    Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.settingsLabel,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp, bottom = if (description == null) 8.dp else 4.dp),
+        )
+        description?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            )
+        }
+        content()
+    }
+}
+
+@Composable
+private fun Notice(text: String, icon: ImageVector) {
+    Column(Modifier.padding(bottom = 16.dp)) {
+        ExpressiveCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+
+/** "5 minutes ago", "Yesterday"… in the phone's language (`DateUtils`, android.text.format). */
+private fun relativeTime(millis: Long): String =
+    DateUtils.getRelativeTimeSpanString(millis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+
+@Composable
+private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String = when (notice) {
+    AdGuardDeviceNotice.Saved -> stringResource(R.string.adguard_device_saved)
+    AdGuardDeviceNotice.UsedOnPhone -> stringResource(R.string.adguard_device_used_on_phone, deviceName)
+    AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
+    is AdGuardDeviceNotice.Failed -> errorText(notice.error)
+}
+
+@Composable
+private fun errorText(error: AdGuardDeviceActionError): String = stringResource(
+    when (error) {
+        AdGuardDeviceActionError.Offline -> R.string.network_error_please_try_again
+        AdGuardDeviceActionError.NotAllowed -> R.string.adguard_device_error_not_allowed
+        AdGuardDeviceActionError.Gone -> R.string.adguard_device_error_gone
+        AdGuardDeviceActionError.NameRefused -> R.string.adguard_add_device_name_refused
+        AdGuardDeviceActionError.TooManyRequests -> R.string.adguard_add_device_too_many_requests
+        AdGuardDeviceActionError.PermissionNeeded -> R.string.adguard_device_error_permission
+        AdGuardDeviceActionError.PrivateDnsFailed -> R.string.adguard_device_error_private_dns
+        AdGuardDeviceActionError.Unknown -> R.string.unknown_error
+    },
+)
+
+// --- Previews (not seen on a phone; plan Task 4c) ---
+
+private val previewDetail = AdGuardDeviceDetail(
+    AdGuardDevice("d1", "Pixel 9", AdGuardDeviceType.Android, "s1", true, PrivateDnsHostname.parse("d1.d.adguard-dns.com")),
+    AdGuardDeviceAddresses(
+        dnsOverTls = "tls://d1.d.adguard-dns.com",
+        dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
+        dnsOverQuic = "quic://d1.d.adguard-dns.com",
+    ),
+)
+
+private val previewState = AdGuardDeviceUiState(
+    account = Account(AccountId("a"), DnsService.ADGUARD, "me@example.com", "s1", "Default", signedIn = true),
+    deviceId = "d1",
+    detail = previewDetail,
+    dedicated = AdGuardDedicatedAddresses(emptyList(), listOf("2001:db8:c000::d1", "2001:db8:c000::1:d1")),
+    lastActivityMillis = System.currentTimeMillis() - 3_600_000L,
+    activityKnown = true,
+    servers = listOf(
+        AdGuardServer("s1", "Default", isDefault = true, devicesCount = 2, protectionEnabled = true),
+        AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = true),
+    ),
+)
+
+@Composable
+private fun PreviewContent(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean = true) {
+    AdnsTheme {
+        AdGuardDeviceContent(state = state, canControlPrivateDns = canControlPrivateDns, actions = AdGuardDeviceActions())
+    }
+}
+
+@Preview(name = "AdGuard device · other · light", showBackground = true, heightDp = 1600)
+@Preview(name = "AdGuard device · other · dark", showBackground = true, heightDp = 1600, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceOtherPreview() = PreviewContent(previewState)
+
+@Preview(name = "AdGuard device · this phone · light", showBackground = true)
+@Preview(name = "AdGuard device · this phone · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
+    previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
+)
+
+@Preview(name = "AdGuard device · no permission · light", showBackground = true)
+@Preview(name = "AdGuard device · no permission · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceNoPermissionPreview() = PreviewContent(previewState, canControlPrivateDns = false)
+
+@Preview(name = "AdGuard device · rename · light", showBackground = true)
+@Preview(name = "AdGuard device · rename · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceRenamePreview() = PreviewContent(
+    previewState.copy(edit = AdGuardDeviceEdit.Name("", error = AdGuardDeviceNameError.Required)),
+)
+
+@Preview(name = "AdGuard device · remove · light", showBackground = true)
+@Preview(name = "AdGuard device · remove · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceRemovePreview() = PreviewContent(
+    previewState.copy(
+        confirmingRemove = true,
+        phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com"),
+    ),
+)
+
+@Preview(name = "AdGuard device · offline · light", showBackground = true)
+@Preview(name = "AdGuard device · offline · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceOfflinePreview() = PreviewContent(
+    AdGuardDeviceUiState(account = previewState.account, deviceId = "d1", error = AdGuardLoadError.Offline),
+)

@@ -171,7 +171,8 @@ data class AdGuardDeviceUiState(
  *
  * **Loading:** the device, its dedicated addresses, the server's device activity and the account's servers are
  * asked **at the same time** (`async` in a `coroutineScope`: structured concurrency, so leaving cancels all four),
- * once per (account, device). Only the device read decides the page; the other three only hide their part when they
+ * per (account, device); opening it again shows what is kept and reads again quietly. Only the device read decides
+ * the page; the other three only hide their part when they
  * fail. Opening a page never writes (AG-24).
  *
  * **Writes** (protection, name, type, server, remove) run one at a time and only on a tap. After each, the device is
@@ -213,11 +214,13 @@ class AdGuardDeviceViewModel(
         }
         val key = Key(account.id, deviceId, account.profileId)
         val kept = _state.value
-        if (key == loadedFor && kept.error == null && !kept.gone) {
+        if (key == loadedFor && kept.error == null && !kept.gone && !kept.removed) {
             _state.update { it.copy(account = account) }
+            // Shown again (back from another page, or the website changed it): read again, quietly.
+            refresh()
             return
         }
-        if (key != loadedFor) reset()
+        if (key != loadedFor || kept.removed) reset()
         loadedFor = key
         _state.update { it.copy(account = account, deviceId = deviceId, loading = true, error = null, gone = false) }
         load(key)
