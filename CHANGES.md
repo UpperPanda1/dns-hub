@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-15 — Docs and verification: AdGuard devices plan complete
+
+**What.** Plan `2026-12-13-adguard-devices-and-phone-use.md` Task 5: every box ticked with its result; "Deferred to
+Slice 8" shortened to what is really left; AdGuard plan §0.8 progress (Slice 7 part 2 done; next Slice 6 reduced);
+CLAUDE.md §12 (the AdGuard hosts and `dl.google.com` were reachable today; the dashboard string table) and §15. No code.
+**Verified.** Clean `assembleFossRelease`: **4,299,152 bytes** (last clean measurement 2026-12-01: 4,220,436; the
+2026-12-13 work had none, so +78,716 covers both days). R8, without a phone: the release `mapping.txt` keeps all 54
+AdGuard DTO classes under their names and renames no field (the new `AdGuardDedicatedAddressesDto` and the newly used
+update DTOs included). Gate on the last code commit `31b0f57`: 581 tests per flavor, lint no new issues. Live access
+ended: the API token used today was revoked (`revoke_token` → 200; the token then gets 401), the throwaway device and
+server were deleted, the headless browser's saved session deleted. **Not verified:** no phone; the R8 check shows
+names are kept, only a real sign-in on a phone proves the requests parse.
+**Size.** foss release APK 4,220,436 → 4,299,152 bytes (+78,716; clean builds, 2026-12-01 → 2026-12-15).
+
+---
+
 ## 2026-12-15 — AdGuard devices: last activity, add opens the device, current device in Change Provider
 
 **What.** (plan Task 4d)

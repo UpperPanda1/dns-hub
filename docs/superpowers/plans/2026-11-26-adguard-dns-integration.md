@@ -266,6 +266,12 @@ Where §0.7 and this section disagree, **this section wins**. *Owner* marks item
 3. **Slice 8** (now also the rest of §7.11: rename/move, DoH password with `SecretUrl`, dedicated IPs, per-device
    stats), then **8b, 9, 10, 11, 12** as §0.7 items 5–6.
 
+**Progress 2026-12-15:** item 1 is **done**: plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 0–5, with Task 4
+revised against the live website (device page with protection, Use on this phone, type/name/server, last activity,
+encrypted and dedicated addresses, remove; list activity; Change Provider's current AdGuard row). From Slice 8's
+§7.11 part, rename/type/move, dedicated addresses and last activity are therefore done too. E6 resolved for that
+session (both AdGuard hosts reachable; spec v1.17.4 unchanged). Next: item 2, Slice 6 reduced.
+
 ---
 
 ## 1. The app today

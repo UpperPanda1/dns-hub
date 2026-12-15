@@ -8,9 +8,9 @@
 commit each, 2026-12-13). Their tests and mutation checks ran in a local harness (Kotlin
 compiler + JUnit outside Gradle, see Task 5 note), **not** in the gate: this session could not install the Android SDK
 (`dl.google.com` refused by the session's network settings). **Pushed 2026-12-13; CI's gate is green on `c03c4e3`**
-(GitHub run 49076846716: unit tests of both flavors, lint, both release APKs, instrumented tests compile). Tasks 4–5
-are not started. The owner asked to run the
-gate and the build **after** the implementation, so each task's "gate" box stays open until then.
+(GitHub run 49076846716: unit tests of both flavors, lint, both release APKs, instrumented tests compile).
+**2026-12-15: Tasks 4 (as revised: 4a–4d) and 5 done**, one commit each plus a refactor, every commit gated
+locally (from 532 to 581 tests per flavor), pushed. The plan is complete; next is Slice 6 reduced (AdGuard plan §0.8).
 
 **Goal:** an AdGuard account's devices can be listed and added, a device page shows its addresses and protection
 switch, and **"Use on this phone"** points Android's Private DNS at that device, without disturbing the NextDNS or
@@ -96,7 +96,7 @@ otherwise remember the fallback for the wrong account).
 - [x] Implement; run: harness OK. Mutations: drop the provider check → only the bug test fails; fallback ignores the
   configured profile → its test fails. Both restored.
 - [x] CHANGES entry ("Fix …"), phone test steps.
-- [ ] Gate (after the implementation, owner).
+- [x] Gate: green on `8d59253` [run 2026-12-15] (532 tests per flavor, lint no new issues).
 
 ### Task 1: One stored hostname per enhanced provider (refactor, no behaviour change)
 
@@ -119,7 +119,7 @@ only moves the phone off NextDNS when the provider **is** NextDNS. The codec rem
 - [x] Mutations: every slot written to `enhanced_url` (3 failures); resolve always reads the NextDNS slot (2); no
   stale-slot removal (2). All restored.
 - [x] No user-visible change; CHANGES entry says "refactor, no behaviour change".
-- [ ] Gate (after the implementation, owner).
+- [x] Gate: green on `8d59253` [run 2026-12-15] (532 tests per flavor, lint no new issues).
 
 ### Task 2: AdGuard device as the phone's Private DNS (logic)
 
@@ -152,7 +152,7 @@ Tests.
 - [x] Not done here, on purpose: showing the AdGuard device as the current row in Change Provider (Task 4, with the
   device page that selects it; until then nothing selects `adguard_account`).
 - [x] CHANGES entry.
-- [ ] Gate (after the implementation, owner).
+- [x] Gate: green on `8d59253` [run 2026-12-15] (532 tests per flavor, lint no new issues).
 
 ### Task 3: Devices list and "Add device"
 
@@ -214,11 +214,11 @@ dialog, Settings row and `ADGUARD_DEVICES` were done in Task 3.
   while applying); **addresses**: DNS-over-TLS (Private DNS host), DNS-over-HTTPS, DNS-over-QUIC, plain IPv4/IPv6,
   bootstrap, each with copy; **Remove device** (`DestructiveConfirmationDialog`; when it is this phone's device the
   text says Private DNS on this phone will stop working; Private DNS is not changed by the app).
-- [ ] ViewModel tests: switch success/failure/re-read; use-on-phone single-flight and permission-missing; remove
-  then back to the list; account switched while a write runs.
-- [ ] Previews light/dark for the device page (this phone / other / unknown device); reported "not seen". (List,
+- [x] ViewModel tests: switch success/failure/re-read; use-on-phone single-flight and permission-missing; remove
+  then back to the list; account switched while a write runs (done as 4b, `AdGuardDeviceViewModelTest`).
+- [x] Previews light/dark for the device page (this phone / other / unknown device); reported "not seen". (List,
   empty list and dialog previews were done in Task 3.)
-- [ ] CHANGES entry with phone test steps; gate.
+- [x] CHANGES entry with phone test steps; gate (each of 4a–4d).
 
 #### Task 4 revised 2026-12-15 (replaces the bullets above)
 
@@ -283,7 +283,8 @@ the app doesn't list them as the device's addresses. The connection **protocol**
 
 ### Task 5: Docs and verification (after the implementation, as the owner asked)
 
-- [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, Task 3
+- [x] The gate (CLAUDE.md §6) [run 2026-12-15]: 532 per flavor before this work (= 453 + 79, as counted below), 581
+  after 4d; lint no new issues; compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, Task 3
   adds 41: 532 in all).
   Note: on 2026-12-13 the gate could not run in the cloud session (the Android SDK download from `dl.google.com` was
   refused by the session's network settings). Tasks 0–2 were checked instead with a local harness: the pure Kotlin
@@ -299,12 +300,15 @@ the app doesn't list them as the device's addresses. The connection **protocol**
   and `MainSettingsScreen` were checked for syntax only (the Kotlin compiler reports no parse errors); the gate is
   their first full compile. The ten device-type icons were checked by name in JetBrains' build of
   `material-icons-extended` 1.7.3.
-- [ ] Clean `assembleFossRelease`, record the APK size.
-- [ ] R8 check without a phone: in `app/build/outputs/mapping/fossRelease/mapping.txt` every `data.adguard.api.*Dto`
-  field keeps its name (`grep` the class lines); write the result in CHANGES.
-- [ ] PROJECT.md (files, the per-provider hostname slots), `docs/API.md` (nothing new unless a fact changed), AdGuard
+- [x] Clean `assembleFossRelease`, record the APK size: **4,299,152 bytes** [run 2026-12-15] (2026-12-01: 4,220,436;
+  the 12-13 work had no clean measurement, so the +78,716 covers both days).
+- [x] R8 check without a phone: in `app/build/outputs/mapping/fossRelease/mapping.txt` every `data.adguard.api.*Dto`
+  field keeps its name [run 2026-12-15]: 54 AdGuard DTO classes, none renamed, no field rename line (the keep rule
+  `data.adguard.api.** { *; }` lists only renamed members); the three new or newly used DTOs are present.
+- [x] PROJECT.md (files, the per-provider hostname slots), `docs/API.md` (nothing new unless a fact changed), AdGuard
   plan §0.8 progress, screens design §7.11 progress, CLAUDE.md §15; handoff when the owner asks.
 
-**Deferred to Slice 8** (screens design §7.11, unchanged): rename / change type / move to another server, DoH
-password and `SecretUrl` (AG-21), dedicated IPv4, per-device stats and time chips (`stats/devices`), linked IP, clear
-logs/stats (private), "Set up another device".
+**Deferred to Slice 8** (screens design §7.11; revised 2026-12-15, since rename / type / move, the dedicated
+addresses and last activity were built in Task 4): DoH password and `SecretUrl` (AG-21), dedicated IPv4 *Assign*,
+per-device requests/blocked and time chips, connection protocol, linked IP, clear logs/stats (private), "Set up another
+device".

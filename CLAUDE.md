@@ -424,6 +424,12 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   could not run. Pure Kotlin files and their tests can still be checked without the SDK: compile them with the Kotlin
   compiler jars that ship in Gradle's `lib/` (plus `kotlinx-coroutines-core-jvm`, stubs for `R` and `@StringRes`, and a
   `runTest` stub) and run JUnit 4 from the same folder. That is a check, not the gate: Android files don't compile there.
+  **[run 2026-12-15]:** all three hosts were reachable again (SDK present, gate ran; spec and changelog read), and the
+  web dashboard could be read signed in with headless Chromium (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`,
+  owner's permission, throwaway account): so the refusals depend on the session's settings.
+- **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
+  `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
+  key in a comment.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, Compose rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
@@ -483,6 +489,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); reviewed again 2026-12-13 (plan §0.8);
         D19 decided (A′, 2026-12-13); Slice 7 part 2 as plan
         `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–3 committed and pushed
-        2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; next Tasks 4–5, then 6 reduced, 8–10 with just-in-time
-        shared models; handoff §3).
+        2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; **Tasks 4–5 done 2026-12-15** (device page,
+        Use on this phone, list activity, Change Provider row; gate 581 per flavor); next Slice 6 reduced, then 8–10
+        with just-in-time shared models; handoff §3).
   - [ ] Phase 5 app lock.
