@@ -1,0 +1,509 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.rafee_m.dnshub.data.DnsRepository
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.allServers
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.device.adGuardDeviceNameError
+import org.rafee_m.dnshub.data.adguard.device.changeDevice
+import org.rafee_m.dnshub.data.adguard.device.dedicatedAddresses
+import org.rafee_m.dnshub.data.adguard.device.deviceDetail
+import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
+import org.rafee_m.dnshub.data.adguard.device.removeDevice
+import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
+import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
+import org.rafee_m.dnshub.data.network.ApiClient
+import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
+import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
+import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
+import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.adGuardProblem
+
+/** The AdGuard calls one device's page makes, for one stored account (production: `ApiClient.adGuardApiFor`). */
+interface AdGuardDevicePageCalls {
+    suspend fun detail(account: AccountId, deviceId: String): ApiResult<AdGuardDeviceDetail>
+    suspend fun dedicatedAddresses(account: AccountId, deviceId: String): ApiResult<AdGuardDedicatedAddresses>
+    suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>>
+    suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>>
+    suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
+    suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
+    suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
+}
+
+/**
+ * Points this phone's Private DNS at an AdGuard device (production: `DnsRepository.changeEnhancedSelection` with the
+ * unlisted provider `ADGUARD_ACCOUNT`, D19). A `fun interface` (a Kotlin SAM interface) so a test can pass a fake.
+ */
+fun interface AdGuardPhoneDnsWriter {
+    suspend fun useOnThisPhone(host: PrivateDnsHostname): DnsConfigurationResult
+}
+
+/** The device fields changed through a dialog (website: Device type, Device name, Connected to … server). */
+enum class AdGuardDeviceField { Name, Type, Server }
+
+/** The open edit dialog; [submitting] while AdGuard is asked, [failure] when it refused. */
+sealed interface AdGuardDeviceEdit {
+    val submitting: Boolean
+    val failure: AdGuardDeviceActionError?
+
+    data class Name(
+        val text: String,
+        val error: AdGuardDeviceNameError? = null,
+        override val submitting: Boolean = false,
+        override val failure: AdGuardDeviceActionError? = null,
+    ) : AdGuardDeviceEdit
+
+    data class Type(
+        val selected: AdGuardDeviceType,
+        override val submitting: Boolean = false,
+        override val failure: AdGuardDeviceActionError? = null,
+    ) : AdGuardDeviceEdit
+
+    data class Server(
+        val selected: String,
+        override val submitting: Boolean = false,
+        override val failure: AdGuardDeviceActionError? = null,
+    ) : AdGuardDeviceEdit
+}
+
+/** The AdGuard write running now; only one at a time (CLAUDE.md §9 "AdGuard code"). */
+enum class AdGuardDeviceAction { Protection, Edit, Remove }
+
+/** Why an action didn't work; each has its own message (screens design §4.2). */
+enum class AdGuardDeviceActionError {
+    Offline,
+    NotAllowed,
+    Gone,
+    NameRefused,
+    TooManyRequests,
+    PermissionNeeded,
+
+    /** Android didn't take the new Private DNS setting. */
+    PrivateDnsFailed,
+    Unknown,
+}
+
+/** A one-off message for the snackbar, cleared by [AdGuardDeviceViewModel.consumeNotice]. */
+sealed interface AdGuardDeviceNotice {
+    data object Saved : AdGuardDeviceNotice
+    data object UsedOnPhone : AdGuardDeviceNotice
+
+    /** Saved as this phone's choice, but DNS Hub's Private DNS is off right now (Home turns it on). */
+    data object SelectedNotApplied : AdGuardDeviceNotice
+    data class Failed(val error: AdGuardDeviceActionError) : AdGuardDeviceNotice
+}
+
+/**
+ * @param detail the device as AdGuard last answered (or as just switched, until the re-read arrives).
+ * @param dedicated the device's own plain addresses; `null` when unknown (the section then shows nothing).
+ * @param lastActivityMillis when the device last sent a request in the last 90 days; meaningful once [activityKnown].
+ * @param servers the account's servers, for "Connected to … server"; empty when unknown (no move then).
+ * @param gone AdGuard says the device doesn't exist (removed on the website or another phone).
+ * @param removed set once "Remove device" worked: the page goes back to the list.
+ */
+data class AdGuardDeviceUiState(
+    val account: Account? = null,
+    val deviceId: String? = null,
+    val detail: AdGuardDeviceDetail? = null,
+    val dedicated: AdGuardDedicatedAddresses? = null,
+    val lastActivityMillis: Long? = null,
+    val activityKnown: Boolean = false,
+    val servers: List<AdGuardServer> = emptyList(),
+    val phone: AdGuardPhoneSetting = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null),
+    val loading: Boolean = false,
+    val refreshing: Boolean = false,
+    val error: AdGuardLoadError? = null,
+    val gone: Boolean = false,
+    val working: AdGuardDeviceAction? = null,
+    val applyingPhone: Boolean = false,
+    val edit: AdGuardDeviceEdit? = null,
+    val confirmingRemove: Boolean = false,
+    val removed: Boolean = false,
+    val notice: AdGuardDeviceNotice? = null,
+) {
+    /** Task 2's rule for this one device: is the phone's Private DNS set to it? */
+    val phoneUse: AdGuardPhoneDeviceUse
+        get() {
+            val host = detail?.device?.privateDnsHost?.ascii
+            return adGuardPhoneDeviceUse(host, phone.providerIsAdGuardAccount, phone.savedHost, listOfNotNull(host))
+        }
+
+    /** The name of the server the device is on; the account's chosen server name until the list is known. */
+    val serverName: String?
+        get() {
+            val id = detail?.device?.serverId ?: return null
+            return servers.firstOrNull { it.id == id }?.name ?: account?.profileName?.takeIf { account.profileId == id }
+        }
+
+    /** "Connected to … server" can be changed only when there is another server to move to. */
+    val canMove: Boolean get() = servers.size > 1
+}
+
+/**
+ * One AdGuard device's page (screens design §7.11, plan 2026-12-13 Task 4b), the website's *Device settings* page.
+ *
+ * **Loading:** the device, its dedicated addresses, the server's device activity and the account's servers are
+ * asked **at the same time** (`async` in a `coroutineScope`: structured concurrency, so leaving cancels all four),
+ * once per (account, device). Only the device read decides the page; the other three only hide their part when they
+ * fail. Opening a page never writes (AG-24).
+ *
+ * **Writes** (protection, name, type, server, remove) run one at a time and only on a tap. After each, the device is
+ * read again and **the re-read wins** over the write's status (CLAUDE.md §9). The protection switch shows the new
+ * value at once (an "optimistic" update) and goes back if AdGuard didn't apply it.
+ *
+ * **Use on this phone** writes this phone's Private DNS with the device's own DoT hostname (never built from the id),
+ * once however often tapped. It runs in `viewModelScope`, so leaving the page doesn't cancel it halfway.
+ *
+ * Every answer is checked against the (account, device) it was asked for; an answer for a page no longer shown is
+ * dropped, so another account's device can never appear here.
+ */
+class AdGuardDeviceViewModel(
+    private val accounts: AccountRepository,
+    private val calls: AdGuardDevicePageCalls,
+    phoneSetting: Flow<AdGuardPhoneSetting>,
+    private val phoneDns: AdGuardPhoneDnsWriter,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(AdGuardDeviceUiState())
+    val state: StateFlow<AdGuardDeviceUiState> = _state.asStateFlow()
+
+    private data class Key(val account: AccountId, val deviceId: String, val serverId: String?)
+
+    private var loadedFor: Key? = null
+    private var loadJob: Job? = null
+    private var writeJob: Job? = null
+
+    init {
+        viewModelScope.launch { phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } } }
+    }
+
+    /** Called when the page appears for [deviceId]: loads only if nothing is kept for this account and device. */
+    fun open(deviceId: String) {
+        val account = accounts.active.value?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
+        if (account == null) {
+            reset()
+            return
+        }
+        val key = Key(account.id, deviceId, account.profileId)
+        val kept = _state.value
+        if (key == loadedFor && kept.error == null && !kept.gone) {
+            _state.update { it.copy(account = account) }
+            return
+        }
+        if (key != loadedFor) reset()
+        loadedFor = key
+        _state.update { it.copy(account = account, deviceId = deviceId, loading = true, error = null, gone = false) }
+        load(key)
+    }
+
+    /** Pull-to-refresh: asks again, keeping what is shown until the answers arrive. */
+    fun refresh() {
+        val key = loadedFor ?: return
+        if (_state.value.loading || _state.value.refreshing) return
+        _state.update { it.copy(refreshing = true, error = null) }
+        load(key)
+    }
+
+    fun setProtection(enabled: Boolean) {
+        val key = loadedFor ?: return
+        val shown = _state.value.detail ?: return
+        if (_state.value.working != null || shown.device.protectionEnabled == enabled) return
+        val before = shown.device.protectionEnabled
+        _state.update { it.copy(working = AdGuardDeviceAction.Protection, detail = shown.withProtection(enabled)) }
+        writeJob = viewModelScope.launch {
+            val result = calls.setProtection(key.account, key.deviceId, enabled)
+            if (loadedFor != key) return@launch
+            val reread = calls.detail(key.account, key.deviceId)
+            if (loadedFor != key) return@launch
+            val applied = (reread as? ApiResult.Success)?.value?.device?.protectionEnabled?.let { it == enabled }
+                ?: (result is ApiResult.Success)
+            _state.update { state ->
+                state.copy(
+                    working = null,
+                    detail = (reread as? ApiResult.Success)?.value
+                        ?: state.detail?.withProtection(if (applied) enabled else before),
+                )
+            }
+            if (!applied) fail(result)
+        }
+    }
+
+    fun startEdit(field: AdGuardDeviceField) {
+        val device = _state.value.detail?.device ?: return
+        if (_state.value.working != null || _state.value.edit != null) return
+        val edit = when (field) {
+            AdGuardDeviceField.Name -> AdGuardDeviceEdit.Name(device.name)
+            AdGuardDeviceField.Type -> AdGuardDeviceEdit.Type(device.type)
+            AdGuardDeviceField.Server -> AdGuardDeviceEdit.Server(device.serverId ?: return)
+        }
+        _state.update { it.copy(edit = edit) }
+    }
+
+    fun setEditName(text: String) = updateEdit { (it as? AdGuardDeviceEdit.Name)?.copy(text = text, error = null, failure = null) }
+
+    fun setEditType(type: AdGuardDeviceType) = updateEdit { (it as? AdGuardDeviceEdit.Type)?.copy(selected = type, failure = null) }
+
+    fun setEditServer(serverId: String) = updateEdit { (it as? AdGuardDeviceEdit.Server)?.copy(selected = serverId, failure = null) }
+
+    /** Closes the dialog; ignored while AdGuard is being asked, so the answer can't be lost. */
+    fun dismissEdit() {
+        if (_state.value.edit?.submitting == true) return
+        _state.update { it.copy(edit = null) }
+    }
+
+    fun confirmEdit() {
+        val key = loadedFor ?: return
+        val edit = _state.value.edit ?: return
+        val device = _state.value.detail?.device ?: return
+        if (edit.submitting || _state.value.working != null) return
+        val change = when (edit) {
+            is AdGuardDeviceEdit.Name -> {
+                val error = adGuardDeviceNameError(edit.text)
+                if (error != null) return _state.update { it.copy(edit = edit.copy(error = error)) }
+                AdGuardDeviceChange.Name(edit.text.trim()).takeIf { it.name != device.name }
+            }
+            is AdGuardDeviceEdit.Type -> AdGuardDeviceChange.Type(edit.selected).takeIf { it.type != device.type }
+            is AdGuardDeviceEdit.Server ->
+                AdGuardDeviceChange.Server(edit.selected).takeIf { it.serverId != device.serverId }
+        }
+        if (change == null) return _state.update { it.copy(edit = null) }
+        _state.update { it.copy(working = AdGuardDeviceAction.Edit, edit = edit.submitting(true)) }
+        writeJob = viewModelScope.launch {
+            val result = calls.change(key.account, key.deviceId, change)
+            if (loadedFor != key) return@launch
+            val reread = calls.detail(key.account, key.deviceId)
+            if (loadedFor != key) return@launch
+            val fresh = (reread as? ApiResult.Success)?.value
+            val applied = fresh?.device?.let { change.isShownBy(it) } ?: (result is ApiResult.Success)
+            _state.update { state ->
+                state.copy(
+                    working = null,
+                    detail = fresh ?: state.detail,
+                    edit = if (applied) null else state.edit?.let { failed(it, result) },
+                    notice = if (applied) AdGuardDeviceNotice.Saved else state.notice,
+                )
+            }
+            if (!applied && result.adGuardProblem() == AdGuardProblem.Expired) signedOut()
+        }
+    }
+
+    fun askRemove() {
+        if (_state.value.detail == null || _state.value.working != null) return
+        _state.update { it.copy(confirmingRemove = true) }
+    }
+
+    fun dismissRemove() {
+        if (_state.value.working == AdGuardDeviceAction.Remove) return
+        _state.update { it.copy(confirmingRemove = false) }
+    }
+
+    fun confirmRemove() {
+        val key = loadedFor ?: return
+        if (!_state.value.confirmingRemove || _state.value.working != null) return
+        _state.update { it.copy(working = AdGuardDeviceAction.Remove) }
+        writeJob = viewModelScope.launch {
+            val result = calls.remove(key.account, key.deviceId)
+            if (loadedFor != key) return@launch
+            // Already gone (removed elsewhere) is what the user asked for, too.
+            val removed = result is ApiResult.Success || result.adGuardProblem() == AdGuardProblem.NotFound
+            _state.update { it.copy(working = null, confirmingRemove = false, removed = removed) }
+            if (!removed) fail(result)
+        }
+    }
+
+    fun useOnThisPhone() {
+        val key = loadedFor ?: return
+        val host = _state.value.detail?.device?.privateDnsHost ?: return
+        if (_state.value.applyingPhone) return
+        _state.update { it.copy(applyingPhone = true) }
+        viewModelScope.launch {
+            val notice = when (val result = phoneDns.useOnThisPhone(host)) {
+                is DnsConfigurationResult.Changed ->
+                    if (result.appliedToDevice) AdGuardDeviceNotice.UsedOnPhone else AdGuardDeviceNotice.SelectedNotApplied
+                is DnsConfigurationResult.StateChanged -> AdGuardDeviceNotice.UsedOnPhone
+                DnsConfigurationResult.PermissionMissing ->
+                    AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.PermissionNeeded)
+                DnsConfigurationResult.MissingHostname,
+                DnsConfigurationResult.InvalidSelection,
+                is DnsConfigurationResult.WriteFailed,
+                -> AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.PrivateDnsFailed)
+            }
+            _state.update { it.copy(applyingPhone = false, notice = notice.takeIf { loadedFor == key } ?: it.notice) }
+        }
+    }
+
+    /** After the page showed [AdGuardDeviceUiState.notice]. */
+    fun consumeNotice() = _state.update { it.copy(notice = null) }
+
+    private fun load(key: Key) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val answers = coroutineScope {
+                val detail = async { calls.detail(key.account, key.deviceId) }
+                val dedicated = async { calls.dedicatedAddresses(key.account, key.deviceId) }
+                val activity = async { key.serverId?.let { calls.lastActivity(key.account, it) } }
+                val servers = async { calls.servers(key.account) }
+                Answers(detail.await(), dedicated.await(), activity.await(), servers.await())
+            }
+            if (loadedFor != key) return@launch
+            val activity = (answers.activity as? ApiResult.Success)?.value
+            _state.update { state ->
+                state.copy(
+                    loading = false,
+                    refreshing = false,
+                    detail = (answers.detail as? ApiResult.Success)?.value ?: state.detail.takeUnless { answers.goneDevice },
+                    gone = answers.goneDevice,
+                    error = loadError(answers.detail),
+                    dedicated = (answers.dedicated as? ApiResult.Success)?.value ?: state.dedicated,
+                    lastActivityMillis = activity?.get(key.deviceId) ?: state.lastActivityMillis.takeIf { activity == null },
+                    activityKnown = activity != null || state.activityKnown,
+                    servers = (answers.servers as? ApiResult.Success)?.value ?: state.servers,
+                )
+            }
+        }
+    }
+
+    private class Answers(
+        val detail: ApiResult<AdGuardDeviceDetail>,
+        val dedicated: ApiResult<AdGuardDedicatedAddresses>,
+        val activity: ApiResult<Map<String, Long>>?,
+        val servers: ApiResult<List<AdGuardServer>>,
+    ) {
+        val goneDevice: Boolean get() = detail.adGuardProblem() == AdGuardProblem.NotFound
+    }
+
+    /** Forget everything kept for the previous account or device. The phone setting stays: it isn't theirs. */
+    private fun reset() {
+        loadJob?.cancel()
+        writeJob?.cancel()
+        loadedFor = null
+        _state.update { AdGuardDeviceUiState(phone = it.phone, applyingPhone = it.applyingPhone) }
+    }
+
+    private fun updateEdit(change: (AdGuardDeviceEdit) -> AdGuardDeviceEdit?) {
+        val edit = _state.value.edit ?: return
+        if (edit.submitting) return
+        change(edit)?.let { changed -> _state.update { it.copy(edit = changed) } }
+    }
+
+    private fun fail(result: ApiResult<*>) {
+        if (result.adGuardProblem() == AdGuardProblem.Expired) return signedOut()
+        _state.update { it.copy(notice = AdGuardDeviceNotice.Failed(result.actionError())) }
+    }
+
+    /** The token authenticator already signed the account out (CLAUDE.md §11): the page offers "Sign in". */
+    private fun signedOut() = _state.update {
+        it.copy(edit = null, confirmingRemove = false, error = AdGuardLoadError.SignedOut)
+    }
+
+    private fun failed(edit: AdGuardDeviceEdit, result: ApiResult<*>): AdGuardDeviceEdit {
+        val error = result.actionError()
+        return when (edit) {
+            is AdGuardDeviceEdit.Name -> edit.copy(submitting = false, failure = error)
+            is AdGuardDeviceEdit.Type -> edit.copy(submitting = false, failure = error)
+            is AdGuardDeviceEdit.Server -> edit.copy(submitting = false, failure = error)
+        }
+    }
+
+    private fun AdGuardDeviceEdit.submitting(value: Boolean): AdGuardDeviceEdit = when (this) {
+        is AdGuardDeviceEdit.Name -> copy(submitting = value, failure = null)
+        is AdGuardDeviceEdit.Type -> copy(submitting = value, failure = null)
+        is AdGuardDeviceEdit.Server -> copy(submitting = value, failure = null)
+    }
+
+    private fun AdGuardDeviceChange.isShownBy(device: AdGuardDevice): Boolean =
+        when (this) {
+            is AdGuardDeviceChange.Name -> device.name == name
+            is AdGuardDeviceChange.Type -> device.type == type
+            is AdGuardDeviceChange.Server -> device.serverId == serverId
+        }
+
+    private fun AdGuardDeviceDetail.withProtection(enabled: Boolean?) =
+        copy(device = device.copy(protectionEnabled = enabled))
+
+    private fun ApiResult<*>.actionError(): AdGuardDeviceActionError = when (val problem = adGuardProblem()) {
+        AdGuardProblem.Offline -> AdGuardDeviceActionError.Offline
+        AdGuardProblem.Expired, AdGuardProblem.Forbidden, AdGuardProblem.PlanRequired ->
+            AdGuardDeviceActionError.NotAllowed
+        AdGuardProblem.NotFound -> AdGuardDeviceActionError.Gone
+        AdGuardProblem.TooManyRequests -> AdGuardDeviceActionError.TooManyRequests
+        is AdGuardProblem.Invalid ->
+            if ("name" in problem.fields) AdGuardDeviceActionError.NameRefused else AdGuardDeviceActionError.Unknown
+        is AdGuardProblem.LimitReached, AdGuardProblem.Unknown, null -> AdGuardDeviceActionError.Unknown
+    }
+
+    private fun loadError(result: ApiResult<*>): AdGuardLoadError? = when (result.adGuardProblem()) {
+        null, AdGuardProblem.NotFound -> null
+        AdGuardProblem.Offline -> AdGuardLoadError.Offline
+        AdGuardProblem.Expired, AdGuardProblem.Forbidden -> AdGuardLoadError.SignedOut
+        else -> AdGuardLoadError.Unknown
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = requireNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) {
+                    "AdGuardDeviceViewModel needs the Application"
+                }
+                // As the other ViewModels that write Private DNS do (SettingsViewModel, OnboardingViewModel).
+                val dns = DnsRepository(application)
+                AdGuardDeviceViewModel(
+                    accounts = AccountRepositories.getInstance(application),
+                    calls = object : AdGuardDevicePageCalls {
+                        override suspend fun detail(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).deviceDetail(deviceId)
+
+                        override suspend fun dedicatedAddresses(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).dedicatedAddresses(deviceId)
+
+                        override suspend fun lastActivity(account: AccountId, serverId: String) =
+                            ApiClient.adGuardApiFor(account).deviceLastActivity(serverId)
+
+                        override suspend fun servers(account: AccountId) =
+                            ApiClient.adGuardApiFor(account).allServers()
+
+                        override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean) =
+                            ApiClient.adGuardApiFor(account).setDeviceProtection(deviceId, enabled)
+
+                        override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange) =
+                            ApiClient.adGuardApiFor(account).changeDevice(deviceId, change)
+
+                        override suspend fun remove(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).removeDevice(deviceId)
+                    },
+                    phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
+                    phoneDns = AdGuardPhoneDnsWriter { host ->
+                        dns.changeEnhancedSelection(DnsProviderCatalog.ADGUARD_ACCOUNT, host.ascii)
+                    },
+                )
+            }
+        }
+    }
+}

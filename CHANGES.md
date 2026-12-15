@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-15 — AdGuard device page: the ViewModel (no screen yet)
+
+**What.** New `viewmodel/adguard/AdGuardDeviceViewModel.kt` (plan Task 4b): the state and rules of one AdGuard
+device's page. Opening reads the device, its dedicated addresses, the server's device activity and the account's
+servers **at the same time**, once per account and device. The protection switch shows the new value at once and
+goes back if AdGuard didn't apply it; name, type and server are changed through a dialog (the name is checked and
+trimmed first; an unchanged value sends nothing); Remove asks first. Only one AdGuard write runs at a time, and after
+each the device is **read again and the re-read wins** over the write's status. **Use on this phone** writes this
+phone's Private DNS with the device's own DoT hostname, once however often tapped; without the permission nothing is
+written and the page says so. Answers for another account or device are dropped. The production wiring writes through
+`DnsRepository.changeEnhancedSelection(ADGUARD_ACCOUNT, …)` (D19's own slot).
+**Why.** Plan Task 4b; the screen comes next.
+**Verified.** Tests first: `AdGuardDeviceViewModelTest` (24, fakes for the AdGuard calls, the phone setting and the
+Private DNS writer). Mutations, each caught and restored: second "Use on this phone" tap not ignored; two writes at once;
+name not checked; a 404 on remove not treated as removed; missing permission reported as success; the re-read
+ignored (this one first survived: the test now also checks that no failure message appears); the stale-answer guards
+(layered: `reset()` cancels, `load()` cancels, then the key check; removing all three fails the test). Gate passed: 574 tests per flavor (550 + 24),
+lint no new issues, both release APKs, instrumented tests compile. **Not verified:** no phone (no visible change yet).
+**Size.** not measured.
+
+---
+
 ## 2026-12-15 — Share the AdGuard "phone setting" flow (refactor, no behaviour change)
 
 **What.** The flow that tells the Devices page whether this phone uses an AdGuard device (provider + saved AdGuard

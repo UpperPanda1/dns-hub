@@ -1,0 +1,539 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountCredential
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
+import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
+import org.rafee_m.dnshub.data.provider.DnsProviderSelection
+import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
+import org.rafee_m.dnshub.domain.ApiProblem
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+
+/**
+ * One AdGuard device's page (plan 2026-12-13-adguard-devices-and-phone-use, Task 4b), on a real account store with
+ * fake storage, fake AdGuard calls, a fake phone setting and a fake Private DNS writer.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AdGuardDeviceViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun detail(
+        name: String = "Pixel",
+        type: AdGuardDeviceType = AdGuardDeviceType.Android,
+        server: String = "s1",
+        protection: Boolean = true,
+    ) = AdGuardDeviceDetail(
+        AdGuardDevice("d1", name, type, server, protection, PrivateDnsHostname.parse("d1.d.adguard-dns.com")),
+        AdGuardDeviceAddresses(
+            dnsOverTls = "tls://d1.d.adguard-dns.com",
+            dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
+            dnsOverQuic = "quic://d1.d.adguard-dns.com",
+        ),
+    )
+
+    private val servers = listOf(
+        AdGuardServer("s1", "Default", isDefault = true, devicesCount = 2, protectionEnabled = true),
+        AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = true),
+    )
+
+    private inner class FakeCalls : AdGuardDevicePageCalls {
+        /** What AdGuard holds; writes change it, so a re-read shows them as the real server does. */
+        var stored: AdGuardDeviceDetail? = detail()
+        var detailResult: (() -> ApiResult<AdGuardDeviceDetail>)? = null
+        var writeResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
+        var writeGate: CompletableDeferred<Unit>? = null
+        var detailGate: CompletableDeferred<Unit>? = null
+        val calls = mutableListOf<String>()
+
+        override suspend fun detail(account: AccountId, deviceId: String): ApiResult<AdGuardDeviceDetail> {
+            calls += "detail:${account.value}:$deviceId"
+            detailGate?.await()
+            detailResult?.let { return it() }
+            return stored?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(404, emptyList())
+        }
+
+        override suspend fun dedicatedAddresses(account: AccountId, deviceId: String) =
+            ApiResult.Success(AdGuardDedicatedAddresses(emptyList(), listOf("2001:db8::d1")), 200)
+                .also { calls += "dedicated:$deviceId" }
+
+        override suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>> {
+            calls += "activity:$serverId"
+            return ApiResult.Success(mapOf("d1" to 1_000L, "d2" to 2_000L), 200)
+        }
+
+        override suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> {
+            calls += "servers"
+            return ApiResult.Success(servers, 200)
+        }
+
+        override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit> {
+            calls += "protection:$deviceId:$enabled"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success) {
+                stored = stored?.let { it.copy(device = it.device.copy(protectionEnabled = enabled)) }
+            }
+            return writeResult
+        }
+
+        override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit> {
+            calls += "change:$deviceId:$change"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success) {
+                stored = stored?.let { current ->
+                    val device = when (change) {
+                        is AdGuardDeviceChange.Name -> current.device.copy(name = change.name.trim())
+                        is AdGuardDeviceChange.Type -> current.device.copy(type = change.type)
+                        is AdGuardDeviceChange.Server -> current.device.copy(serverId = change.serverId)
+                    }
+                    current.copy(device = device)
+                }
+            }
+            return writeResult
+        }
+
+        override suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit> {
+            calls += "remove:$deviceId"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success) stored = null
+            return writeResult
+        }
+    }
+
+    private inner class FakeWriter : AdGuardPhoneDnsWriter {
+        var result: DnsConfigurationResult =
+            DnsConfigurationResult.Changed(DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT), true)
+        var gate: CompletableDeferred<Unit>? = null
+        val written = mutableListOf<String>()
+
+        override suspend fun useOnThisPhone(host: PrivateDnsHostname): DnsConfigurationResult {
+            written += host.ascii
+            gate?.await()
+            if (result is DnsConfigurationResult.Changed) {
+                phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = host.ascii)
+            }
+            return result
+        }
+    }
+
+    private val calls = FakeCalls()
+    private val writer = FakeWriter()
+    private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
+
+    private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+        saveSignIn(
+            DnsService.ADGUARD,
+            "me@example.com",
+            AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")),
+            activate = true,
+            target = null,
+        )
+        setProfile(AccountId("id-1"), "s1", "Default")
+    }
+
+    private fun viewModel(accounts: AccountRepository) = AdGuardDeviceViewModel(accounts, calls, phone, writer)
+
+    private suspend fun opened(): AdGuardDeviceViewModel = viewModel(accounts()).also {
+        it.open("d1")
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun writes() = calls.calls.filter { it.startsWith("protection") || it.startsWith("change") || it.startsWith("remove") }
+
+    // --- loading ---
+
+    @Test
+    fun `opening reads the device, its addresses, activity and the servers once`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.open("d1")
+        advanceUntilIdle()
+
+        val state = vm.state.value
+        assertEquals(detail(), state.detail)
+        assertEquals(listOf("2001:db8::d1"), state.dedicated?.ipv6)
+        assertEquals(1_000L, state.lastActivityMillis)
+        assertTrue(state.activityKnown)
+        assertEquals(servers, state.servers)
+        assertFalse(state.loading)
+        assertEquals(
+            listOf("activity:s1", "dedicated:d1", "detail:id-1:d1", "servers"),
+            calls.calls.sorted(),
+        )
+    }
+
+    @Test
+    fun `another device opens with its own answers`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.open("d2")
+        advanceUntilIdle()
+
+        assertTrue("detail:id-1:d2" in calls.calls)
+        assertEquals("d2", vm.state.value.deviceId)
+    }
+
+    @Test
+    fun `a removed device says so`() = runTest(dispatcher) {
+        calls.stored = null
+
+        val vm = opened()
+
+        assertTrue(vm.state.value.gone)
+        assertNull(vm.state.value.detail)
+    }
+
+    @Test
+    fun `offline shows the error and keeps nothing stale`() = runTest(dispatcher) {
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        val vm = opened()
+
+        assertEquals(AdGuardLoadError.Offline, vm.state.value.error)
+        assertNull(vm.state.value.detail)
+    }
+
+    @Test
+    fun `a refused credential asks to sign in again`() = runTest(dispatcher) {
+        calls.detailResult = { ApiResult.ServerFailure(401, emptyList()) }
+
+        assertEquals(AdGuardLoadError.SignedOut, opened().state.value.error)
+    }
+
+    @Test
+    fun `an answer for a device no longer shown is dropped`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        val gate = CompletableDeferred<Unit>()
+        calls.detailGate = gate
+        vm.open("d1")
+        advanceUntilIdle()
+
+        calls.detailGate = null
+        calls.stored = detail(name = "Laptop")
+        vm.open("d2")
+        advanceUntilIdle()
+        calls.stored = detail(name = "Stale")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Laptop", vm.state.value.detail?.device?.name)
+        assertEquals("d2", vm.state.value.deviceId)
+    }
+
+    // --- this phone ---
+
+    @Test
+    fun `the phone's setting decides whether this is this phone`() = runTest(dispatcher) {
+        val vm = opened()
+        assertEquals(AdGuardPhoneDeviceUse.NotAdGuard, vm.state.value.phoneUse)
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "D1.d.adguard-dns.com")
+        advanceUntilIdle()
+
+        assertEquals(AdGuardPhoneDeviceUse.ThisDevice, vm.state.value.phoneUse)
+    }
+
+    @Test
+    fun `use on this phone writes the device's own hostname once however often tapped`() = runTest(dispatcher) {
+        val vm = opened()
+        writer.gate = CompletableDeferred()
+
+        vm.useOnThisPhone()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.applyingPhone)
+        writer.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("d1.d.adguard-dns.com"), writer.written)
+        assertFalse(vm.state.value.applyingPhone)
+        assertEquals(AdGuardPhoneDeviceUse.ThisDevice, vm.state.value.phoneUse)
+        assertEquals(AdGuardDeviceNotice.UsedOnPhone, vm.state.value.notice)
+    }
+
+    @Test
+    fun `saved but not applied says how to turn it on`() = runTest(dispatcher) {
+        writer.result = DnsConfigurationResult.Changed(
+            DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT),
+            appliedToDevice = false,
+        )
+        val vm = opened()
+
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardDeviceNotice.SelectedNotApplied, vm.state.value.notice)
+    }
+
+    @Test
+    fun `without the permission nothing is written and the page asks for it`() = runTest(dispatcher) {
+        writer.result = DnsConfigurationResult.PermissionMissing
+        val vm = opened()
+
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.PermissionNeeded), vm.state.value.notice)
+        assertEquals(AdGuardPhoneDeviceUse.NotAdGuard, vm.state.value.phoneUse)
+    }
+
+    @Test
+    fun `a device without a Private DNS hostname is never written`() = runTest(dispatcher) {
+        calls.stored = detail().let { it.copy(device = it.device.copy(privateDnsHost = null)) }
+        val vm = opened()
+
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+
+        assertTrue(writer.written.isEmpty())
+    }
+
+    // --- protection ---
+
+    @Test
+    fun `the switch shows the new value at once and the re-read confirms it`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeGate = CompletableDeferred()
+
+        vm.setProtection(false)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertEquals(AdGuardDeviceAction.Protection, vm.state.value.working)
+
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertNull(vm.state.value.working)
+        assertEquals(2, calls.calls.count { it.startsWith("detail") })
+    }
+
+    @Test
+    fun `a failed switch puts the old value back and says why`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.NetworkFailure(IOException("offline"))
+
+        vm.setProtection(false)
+        advanceUntilIdle()
+
+        assertEquals(true, vm.state.value.detail?.device?.protectionEnabled)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `the re-read wins over the write's answer`() = runTest(dispatcher) {
+        val vm = opened()
+        // The write "fails" but AdGuard applied it anyway (seen with a private write, CLAUDE.md §9).
+        calls.writeResult = ApiResult.ServerFailure(500, emptyList())
+        calls.stored = detail(protection = false)
+
+        vm.setProtection(false)
+        advanceUntilIdle()
+
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertNull("no failure message for a change AdGuard applied", vm.state.value.notice)
+    }
+
+    @Test
+    fun `only one write runs at a time`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeGate = CompletableDeferred()
+
+        vm.setProtection(false)
+        vm.setProtection(true)
+        vm.startEdit(AdGuardDeviceField.Name)
+        vm.askRemove()
+        advanceUntilIdle()
+
+        assertEquals(listOf("protection:d1:false"), writes())
+        assertNull(vm.state.value.edit)
+        assertFalse(vm.state.value.confirmingRemove)
+    }
+
+    // --- name, type, server ---
+
+    @Test
+    fun `renaming checks the name first and sends it trimmed`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.startEdit(AdGuardDeviceField.Name)
+        assertEquals("Pixel", (vm.state.value.edit as AdGuardDeviceEdit.Name).text)
+
+        vm.setEditName("   ")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceNameError.Required, (vm.state.value.edit as AdGuardDeviceEdit.Name).error)
+        assertTrue(writes().isEmpty())
+
+        vm.setEditName("  Kitchen tablet ")
+        vm.confirmEdit()
+        advanceUntilIdle()
+
+        assertEquals(listOf("change:d1:Name(name=Kitchen tablet)"), writes())
+        assertNull(vm.state.value.edit)
+        assertEquals("Kitchen tablet", vm.state.value.detail?.device?.name)
+        assertEquals(AdGuardDeviceNotice.Saved, vm.state.value.notice)
+    }
+
+    @Test
+    fun `an unchanged value closes the dialog without a request`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.startEdit(AdGuardDeviceField.Type)
+        vm.confirmEdit()
+        vm.startEdit(AdGuardDeviceField.Server)
+        vm.confirmEdit()
+        advanceUntilIdle()
+
+        assertTrue(writes().isEmpty())
+        assertNull(vm.state.value.edit)
+    }
+
+    @Test
+    fun `changing the type and the server sends one field each`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.startEdit(AdGuardDeviceField.Type)
+        vm.setEditType(AdGuardDeviceType.SmartTv)
+        vm.confirmEdit()
+        advanceUntilIdle()
+        vm.startEdit(AdGuardDeviceField.Server)
+        vm.setEditServer("s2")
+        vm.confirmEdit()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("change:d1:Type(type=SmartTv)", "change:d1:Server(serverId=s2)"),
+            writes(),
+        )
+        assertEquals("s2", vm.state.value.detail?.device?.serverId)
+        assertEquals("Kids", vm.state.value.serverName)
+    }
+
+    @Test
+    fun `a refused name keeps the dialog open with AdGuard's reason`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(400, listOf(ApiProblem("FIELD_WRONG_VALUE", "name")))
+
+        vm.startEdit(AdGuardDeviceField.Name)
+        vm.setEditName("Phone")
+        vm.confirmEdit()
+        advanceUntilIdle()
+
+        val edit = vm.state.value.edit as AdGuardDeviceEdit.Name
+        assertEquals(AdGuardDeviceActionError.NameRefused, edit.failure)
+        assertFalse(edit.submitting)
+    }
+
+    // --- remove ---
+
+    @Test
+    fun `remove asks first, then removes once and leaves the page`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.askRemove()
+        assertTrue(vm.state.value.confirmingRemove)
+        vm.confirmRemove()
+        vm.confirmRemove()
+        advanceUntilIdle()
+
+        assertEquals(listOf("remove:d1"), writes())
+        assertTrue(vm.state.value.removed)
+    }
+
+    @Test
+    fun `a device already removed elsewhere also leaves the page`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(404, emptyList())
+
+        vm.askRemove()
+        vm.confirmRemove()
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.removed)
+    }
+
+    @Test
+    fun `a failed remove keeps the page and says why`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(403, emptyList())
+
+        vm.askRemove()
+        vm.confirmRemove()
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.removed)
+        assertFalse(vm.state.value.confirmingRemove)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.NotAllowed), vm.state.value.notice)
+    }
+
+    @Test
+    fun `a write answered after another account became active is dropped`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open("d1")
+        advanceUntilIdle()
+        calls.writeGate = CompletableDeferred()
+        vm.askRemove()
+        vm.confirmRemove()
+        advanceUntilIdle()
+
+        accounts.saveSignIn(
+            DnsService.NEXTDNS, "n@example.com", AccountCredential.NextDnsApiKey("k"), activate = true, target = null,
+        )
+        vm.open("d1")
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.removed)
+        assertNull(vm.state.value.detail)
+    }
+
+    @Test
+    fun `a notice is shown once`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.startEdit(AdGuardDeviceField.Name)
+        vm.setEditName("Tablet")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceNotice.Saved, vm.state.value.notice)
+
+        vm.consumeNotice()
+
+        assertNull(vm.state.value.notice)
+    }
+}
