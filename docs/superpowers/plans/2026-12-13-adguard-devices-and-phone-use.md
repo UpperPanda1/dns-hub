@@ -220,6 +220,67 @@ dialog, Settings row and `ADGUARD_DEVICES` were done in Task 3.
   empty list and dialog previews were done in Task 3.)
 - [ ] CHANGES entry with phone test steps; gate.
 
+#### Task 4 revised 2026-12-15 (replaces the bullets above)
+
+**Owner, 2026-12-15:** a throwaway AdGuard account for this project may be used as needed (reads and writes), and
+signing in to the web dashboard (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`) to compare is allowed;
+"feature parity as close as possible"; commit and push when done.
+
+**Evidence, 2026-12-15.** Gate on `8d59253`: 532 tests per flavor, lint no new issues [run]. OpenAPI still **v1.17.4**,
+changelog unchanged since 2026-10-30 [live]. Web dashboard, signed in headless (read-only guard on `/api/` writes):
+the Devices table is *Name · Requests · Blocked · Connection protocol · Last activity* with a time selector (default
+"Last 24 hours"); the device page **Device settings** has, in order: *Protection is enabled* switch; *Device type*;
+*Device name*; *Connected to Default server* (server picker); **Connection information** (*Latest activity*,
+*Connection protocol*, the "It's been a while…" hint, *Reconnect device*, test-page hint); **Encrypted DNS server
+addresses** (DoH with its *Authentication* switch, *Regenerate address*, *Deny other protocols*; DoT; DoQ); **Plain DNS
+server addresses** (*Dedicated IPv4 addresses* with *Assign* / "No dedicated IPv4 addresses available. Upgrade";
+*Dedicated IPv6 addresses*; *Linked IPv4 address*); **Actions** (*Clear logs*, *Clear statistics*, *Remove device*)
+[site]. Labels and their keys from the dashboard's string table (`window.LOCALES.en`, 1,733 strings) [site].
+Official API on a throwaway device and server [live 2026-12-15]: `PUT /devices/{id}/settings` and `PUT /devices/{id}`
+→ **200, empty body**; a re-read shows the change; name of 65 characters → 400 `FIELD_WRONG_VALUE` on `name`; **a
+blank name is accepted and stored as `""`** (the app's own check is the only guard); a missing server in
+`dns_server_id` → **404, empty body**; a missing device → 404 `{"message":"Not Found","status":"404"}` (GET) or 404
+empty (PUT, DELETE); `DELETE` → 200 then 404; `GET /devices/{id}/dedicated_addresses` → `{ipv4: [], ipv6: [two
+per-device addresses], ipv4_limit: {used, limit}}`; `GET /stats/devices?timespan=LAST_DAYS_90&dns_servers=<id>` →
+per device `queries`, `blocked`, `last_activity_time_millis`. The `ip_addresses` in a device's `dns_addresses` are the
+**shared** public resolvers (same for every device): they identify a device only after IP linking (private API), so
+the app doesn't list them as the device's addresses. The connection **protocol** is only in the private
+`devices_detailed` (D16: a later slice).
+
+**Scope (official API only, works for API-key and password sign-ins):**
+- Device page, the website's sections in its order: protection switch; **Use on this phone** (our Android touch,
+  right under the switch); device type, name and server (each changed by a tap: radio dialog, form dialog, radio
+  dialog; server only when there are two or more); **Connection information**: latest activity (official
+  `stats/devices`, 90 days); **Encrypted DNS server addresses**: DoT (marked as the Private DNS hostname), DoH, DoQ,
+  each copied by a tap; **Plain DNS server addresses**: dedicated IPv4 (or the website's "No dedicated IPv4 addresses
+  available") and dedicated IPv6, copied by a tap; **Actions**: Remove device (website's warning text, plus "Private
+  DNS on this phone will stop working" when it is this phone's device; the app doesn't change Private DNS then).
+- Devices list: a row opens its device; rows add the **last activity** (same 90-day read, one request per list load);
+  after "Add device" the new device's page opens (the website's "connect" step: "Use on this phone" is right there);
+  returning to the list reads it again quietly (the device page may have changed or removed a device).
+- Change Provider shows the AdGuard device as the current choice when "Use on this phone" selected it (left over from
+  Task 2).
+- **Left for later, on purpose:** DoH with authentication (switch, address, regenerate, deny other protocols: the
+  address holds a password, needs `SecretUrl`, AG-21), dedicated IPv4 *Assign* (Starter plan: 0), linked IP, clear
+  logs/statistics, connection protocol (all private API, Slice 8b), per-device requests/blocked and the time selector
+  (Stats, Slice 9), the "connect another device" guides.
+
+**Steps (each one commit, gate before each):**
+- **4a Data:** `AdGuardDeviceDetail` (device + DoT/DoH/DoQ addresses, no `*_with_auth_url`), `AdGuardDedicatedAddresses`;
+  `deviceDetail(id)`, `dedicatedAddresses(id)`, `deviceLastActivity(serverId)`, `setDeviceProtection(id, on)`,
+  `updateDevice(id, name|type|serverId)`, `removeDevice(id)`. MockWebServer tests: exact method/path/body, parsing,
+  401 empty, 404 both shapes, 400 field error, malformed, empty body, offline; mutation checks.
+- **4b ViewModel:** `AdGuardDeviceViewModel` (plain `ViewModel`, injected calls, phone setting and Private DNS writer):
+  loads detail + dedicated addresses + activity + servers at once, once per (account, device); protection switch
+  shows the new value at once, the re-read wins, a failure puts the old value back with a message; one write at a
+  time; name/type/server edits (name checked first, trimmed); Use on this phone once however often tapped, writes
+  `ADGUARD_ACCOUNT` + the DoT host; without the permission it offers the Activation page instead; remove → back to
+  the list; answers for another account or device are dropped.
+- **4c Screen:** `AdGuardDeviceScreen` (previews light/dark: this phone, other, no permission, edit dialog, remove
+  dialog, offline), page `ADGUARD_DEVICE` + router, strings (D15 wording from the string table, key in a comment).
+- **4d List and provider:** rows open the device and show last activity; add opens the new device; quiet re-read on
+  return; Change Provider's current AdGuard row.
+
 ### Task 5: Docs and verification (after the implementation, as the owner asked)
 
 - [ ] The gate (CLAUDE.md §6); compare the test count with handoff §1 (453 + new; Tasks 0–2 add 38 `@Test`, Task 3

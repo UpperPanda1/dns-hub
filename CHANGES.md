@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-15 — Docs: the AdGuard device page planned against the live website
+
+**What.** Plan `2026-12-13-adguard-devices-and-phone-use.md`, Task 4 revised: the device page follows the AdGuard
+website's *Device settings* page section by section (protection, type, name, server, connection information,
+encrypted and plain addresses, remove), with "Use on this phone" under the protection switch; the Devices list rows
+open their device and show the last activity; four steps (4a data, 4b ViewModel, 4c screen, 4d list and Change
+Provider). What is left for later is listed with the reason (DoH password needs secret handling; linked IP, clear
+logs/statistics and the connection protocol exist only in the private API). No code.
+**Why.** Owner, 2026-12-15: parity with the website "as close as possible", with a throwaway account and the website
+login allowed for checking.
+**Verified.** Gate on `8d59253`: 532 tests per flavor, lint no new issues [run]. OpenAPI v1.17.4 and changelog
+unchanged [live]. The website's Devices and Device settings pages read signed in (screenshots and text, the
+dashboard's string table) and the device calls tried on a throwaway device and server, both deleted again [live]:
+results in the plan. **Not verified:** no phone.
+**Size.** unchanged (docs only).
+
+---
+
 ## 2026-12-13 — AdGuard devices list and "Add device"
 
 **What.** Settings → AdGuard DNS server → **Devices** (the row shows once a server is chosen): the devices of the
