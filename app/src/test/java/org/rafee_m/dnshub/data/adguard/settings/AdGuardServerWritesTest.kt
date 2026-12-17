@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.settings
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
  * 2026-12-17 Task 1). A write and its re-read run together under the lock, so another screen's write to the same
  * server can't land between them and be shown as this one's result.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AdGuardServerWritesTest {
 
     private val alice = AccountId("alice")

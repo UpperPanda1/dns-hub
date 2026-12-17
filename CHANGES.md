@@ -19,6 +19,39 @@ Template:
 
 ---
 
+## 2026-12-17 — AdGuard: Settings → Security
+
+**What.** Slice 8.1 Task 3: the website's Security page in the app. Settings shows a **Security** row in the AdGuard
+server group, under Devices, once a server is chosen. The page (`ui/screens/adguard/AdGuardSecurityScreen.kt`,
+`Page.ADGUARD_SECURITY`) has "Server: <name>" under its title, the **Security** switch, and the four protections
+under it with AdGuard's descriptions: malicious, phishing and scam domains; newly registered domains; typosquatting;
+IDN homograph attacks. While Security is off the four stay visible with their values, greyed out, with the note "These
+protections work only while Security is on." Pull to refresh, the loading spinner, the error card with Retry or Sign
+in, and a note when the server no longer exists, as on the device pages. Titles and descriptions copy the dashboard's
+wording, read live 2026-12-17 (D15 comments in `strings.xml`); the off note and the error messages are ours.
+**Why.** First page on the new write path (AdGuard plan §0.9 Slice 8.1); until now an AdGuard user could change no
+filtering setting in the app.
+**Verified.** gate passed (612 tests per flavor, lint no new issues, both release APKs, instrumented tests compile).
+The page's logic is tested in the previous entry; the screen itself has no JVM test. Previews light and dark: loaded,
+Security off, saving, offline, server gone. No new compiler warnings: this commit also adds the coroutine opt-in that
+`AdGuardServerWritesTest` (two entries down) lacked. **not verified:** the page has **not been seen on a phone** or
+rendered here (previews are not rendered in this environment); TalkBack and the largest font are unchecked.
+**Size.** foss release APK 4,299,152 → 4,305,272 bytes (+6,120; clean builds; the previous two entries added nothing
+until this page used them).
+
+**What to test on your phone** (also docs/phone-test.md section K)
+1. Settings shows "Security" under Devices once a server is chosen; it opens with "Server: <name>".
+2. The five switches match the dashboard's Security page, with its descriptions.
+3. Change one of the four: it moves at once with a spinner; the dashboard shows the change after a reload.
+4. Security off: the four are greyed out with the note; on again: they can be changed, with their old values.
+5. Change a switch on the dashboard, pull down in the app: the app shows it.
+6. Airplane mode, change a switch: it goes back and the connection message shows.
+7. *Optional:* delete the chosen server on the dashboard, change a switch: "This server no longer exists. Pull down
+   to refresh."; pull down: the note to choose another server.
+8. Light, dark, largest font, TalkBack: rows read title, description and state; nothing is cut off.
+
+---
+
 ## 2026-12-17 — AdGuard settings page logic: the switch moves at once, the re-read decides
 
 **What.** Slice 8.1 Task 2: `viewmodel/adguard/AdGuardSettingsPageViewModel`, the logic for any AdGuard page made of

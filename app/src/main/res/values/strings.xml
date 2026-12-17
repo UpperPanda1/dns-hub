@@ -587,4 +587,19 @@
     <string name="adguard_device_error_permission">DNS Hub can\'t change Private DNS yet. Allow it in Settings → Activation.</string>
     <string name="provider_adguard_device_current">This phone uses an AdGuard DNS device. Change it on the device\'s page in Settings → Devices, or choose another provider below.</string>
     <string name="adguard_device_error_private_dns">Private DNS couldn\'t be changed. Try again.</string>
+    <!-- AdGuard Security page (plan 2026-12-17, Slice 8.1). D15: wording read on the AdGuard DNS dashboard's Security page on 2026-12-17 (keys not visible there); the title reuses "security". -->
+    <string name="adguard_security_description">Fine-tune your DNS security settings</string>
+    <string name="adguard_security_dangerous">Block malicious, phishing, and scam domains</string>
+    <string name="adguard_security_dangerous_description">Blocks domains found in the phishing and malware domain database</string>
+    <string name="adguard_security_nrd">Block newly registered domains</string>
+    <string name="adguard_security_nrd_description">Blocks domains registered less than 30 days ago as they are commonly used for phishing and malware</string>
+    <string name="adguard_security_typosquatting">Protection against typosquatting</string>
+    <string name="adguard_security_typosquatting_description">Prevents URL hijacking attacks by blocking domains that mimic popular websites through common misspellings</string>
+    <string name="adguard_security_homoglyph">Protect against IDN homograph attacks</string>
+    <string name="adguard_security_homoglyph_description">Stops internationalized domain name (IDN) homograph attacks, which use similar-looking Unicode characters to spoof legitimate domain names</string>
+    <!-- DNS Hub's own wording (the dashboard's text while Security is off was not seen). -->
+    <string name="adguard_security_off_hint">These protections work only while Security is on.</string>
+    <string name="adguard_settings_error_not_allowed">This account can\'t change this server\'s settings.</string>
+    <string name="adguard_settings_error_gone">This server no longer exists. Pull down to refresh.</string>
+    <string name="adguard_settings_server_gone">This server no longer exists. Choose another one in Settings → Server.</string>
 </resources>

@@ -175,6 +175,7 @@ fun MainSettingsScreen(
     val onAdGuardAccountClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCOUNT) } }
     val onAdGuardServersClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SERVERS) } }
     val onAdGuardDevicesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_DEVICES) } }
+    val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -287,6 +288,15 @@ fun MainSettingsScreen(
                                         description = stringResource(R.string.adguard_devices_entry_description),
                                         icon = Icons.Filled.Devices,
                                         onClick = onAdGuardDevicesClick,
+                                    ),
+                                )
+                                // The server's settings pages (Slice 8), in the website's order.
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.security),
+                                        description = stringResource(R.string.adguard_security_description),
+                                        icon = Icons.Filled.Security,
+                                        onClick = onAdGuardSecurityClick,
                                     ),
                                 )
                             }
