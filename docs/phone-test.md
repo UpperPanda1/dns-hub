@@ -1,0 +1,174 @@
+# Phone test: everything since 2026-11-28
+
+One ordered script for the phone run that AdGuard plan §0.9 G1 asks for before the branch is merged to `main`. It
+gathers the "What to test on your phone" lists in CHANGES.md from 2026-11-28 to 2026-12-17, without duplicates, drops
+the checks that later changes replaced (the ADNS migration, updating over an old signed-in install), and orders them so
+that each step leaves the phone ready for the next.
+
+**Build:** the foss APK from the CI run of the branch tip (Actions → the run → Artifacts → `apks-<commit>`). Write the
+commit here before you start: `________`.
+
+**How to report:** for each check that fails or surprises you, note its number (e.g. "F4"), what you did and what you
+saw; a screenshot helps. Checks that pass need no note. A check marked *optional* can be skipped.
+
+## What you need
+
+- An Android phone with Private DNS (Android 9 or newer) and Shizuku or ADB permission, as for ADNS.
+- Two NextDNS accounts; the first with two profiles (**A** and **B**) you may delete and recreate.
+- An AdGuard DNS account (Starter plan is fine) with two servers, and one spare device on it that may be removed.
+  Have the AdGuard dashboard open on a computer to compare.
+- Optional: a second phone (check J2), and the CI signing secrets (RELEASE.md §3b) for check A3.
+
+## A. Install
+
+1. Uninstall any earlier DNS Hub test build. Install the CI APK. *Expected:* it installs and opens without a crash.
+2. *Optional, if the `CI_*` secrets are not set:* the CI run shows the warning "CI_* secrets not set".
+3. *Optional, if the secrets are set:* the run's summary says "CI testing key". After section B, install the next
+   run's APK over this one. *Expected:* it installs and you are still signed in.
+
+## B. NextDNS: first sign-in and profiles
+
+1. Onboarding → NextDNS → sign in with the first account (password) → pick profile A → Finish. *Expected:* Android's
+   Private DNS (Settings → Network → Private DNS) shows A's hostname; Home shows A; Stats and Logs load.
+2. Settings → NextDNS settings. *Expected:* your e-mail and profile A; the settings pages load.
+3. Change the device name in NextDNS settings. *Expected:* the Private DNS hostname changes; the profile stays A.
+4. In NextDNS settings tap profile B. *Expected:* the pages show B, Private DNS is unchanged, and the card says
+   "This phone uses another profile." with **Use on this phone**. The device-name field is not shown.
+5. Tap **Use on this phone** twice quickly. *Expected:* Private DNS changes to B once; the card says "This phone uses
+   this profile."; the connection status turns green after its check; the device-name field appears.
+6. Change Provider → Cloudflare. *Expected:* Stats and Logs still show your NextDNS profile; Settings still has
+   "NextDNS settings" and "Change Account"; NextDNS settings offers **Use on this phone** again.
+7. Switch NextDNS → Cloudflare → NextDNS in Change Provider. *Expected:* the same profile and device name come back.
+
+## C. NextDNS: several accounts
+
+1. Settings. *Expected:* "Change Account" sits right below "Change Provider"; it opens "Accounts" with your account
+   selected and its profile name.
+2. **Add account** → sign in with the second NextDNS account (try the API key way) → pick a profile. *Expected:* back
+   on Accounts with the new account selected; Private DNS (Home, Android's settings) still uses the old profile.
+3. Switch between the two accounts. *Expected:* NextDNS settings, Stats and Logs show the selected account's profile;
+   Private DNS never changes; for the other account's profile the card says this phone isn't using it.
+4. Add the same account again. *Expected:* no duplicate row.
+5. Rotate the phone on Accounts and during Add account. *Expected:* nothing lost or duplicated.
+6. With the first account selected, revoke the second account's API key on the NextDNS website. *Expected:* after its
+   next request its row shows "Signed out · tap to sign in"; tapping it opens the sign-in with the e-mail filled in.
+7. Let the selected account's session expire (or revoke its key), open the app, tap "Sign in" in the dialog.
+   *Expected:* e-mail filled in; after signing in the screen closes by itself and Stats and Logs work.
+8. Change Account → Add account (NextDNS) → create a new profile there. *Expected:* it is created and listed.
+9. NextDNS settings → Log out on the second account. *Expected:* it disappears, the next one is selected, Private DNS
+   unchanged.
+
+## D. NextDNS: removing a profile
+
+Use the first account with profiles A and B (recreate one if needed).
+
+1. Phone on A. Change Provider → Cloudflare. Delete A in DNS Hub. *Expected:* the phone stays on Cloudflare. Then
+   choose NextDNS: the phone uses B.
+2. Phone on A (NextDNS). Delete A. *Expected:* the phone moves to B; Home shows B.
+3. Phone on A, account showing B. Delete B. *Expected:* Private DNS stays on A; the account now shows A.
+4. Delete the last profile while the phone uses it. *Expected:* the phone moves to the public AdGuard server.
+5. Sign out of every account. *Expected:* "NextDNS settings" disappears.
+6. Change Provider → NextDNS while signed out: sign in, pick a profile, Finish. *Expected:* Private DNS uses that
+   profile. (Change Account → Add account also signs in.)
+7. *Optional:* dashboard-only mode (no Shizuku/ADB) with a preset provider and an account. *Expected:* the app opens
+   normally, not on Activation; NextDNS settings shows no **Use on this phone** button and no "this phone" line, but
+   the live status still shows.
+
+## E. Toggles: shortcut, tile, notification
+
+1. Long-press the DNS Hub icon → "Disable blocker" (or "Enable blocker"). *Expected:* Private DNS switches once; the
+   app opens with the new state; no extra window in Recents.
+2. Tap the shortcut, then rotate the phone. *Expected:* Private DNS does not switch again.
+3. Tap the shortcut twice quickly. *Expected:* it switches twice (on → off → on).
+4. The notification's toggle button and the Quick Settings tile. *Expected:* they work as before.
+
+## F. AdGuard: sign-in, account page, server
+
+1. Change Account → Add account → AdGuard DNS → e-mail and password (and the 2FA code if enabled) → Server → Finish.
+   *Expected:* the account is listed and active; Android's Private DNS is unchanged.
+2. Rotate the phone on each sign-in page. *Expected:* what you typed stays.
+3. Sign in, then press Back on the Server page. *Expected:* back on the form; signing in again works. Close the
+   sign-in from the form: nothing is added.
+4. Settings. *Expected:* "AdGuard DNS Settings" (your e-mail), "Server" (its name) and "Devices".
+5. Open AdGuard DNS Settings. *Expected:* plan name and status, usage bars matching the dashboard. Go back and open it
+   again: it appears at once. Pull down: it reloads.
+6. Airplane mode, pull down on the account page. *Expected:* an error card with Retry; the old numbers stay.
+7. Settings → Server: pick the other server. *Expected:* "Server" shows its name; Android's Private DNS is unchanged.
+   Pick the first server again.
+8. Logout → confirm, then add the account again with "Log in with an API key instead…", pasting a key with a trailing
+   space. *Expected:* the account disappears and comes back; a wrong key says "invalid API key". *Delete the API key
+   on the AdGuard website after this check.*
+
+## G. AdGuard: devices list and adding
+
+1. With no server chosen (if you can get there), Settings shows no "Devices"; with one chosen it does.
+2. Open Devices. *Expected:* a spinner, then the server's devices in name order, matching the dashboard for that
+   server only. The top says "Server: <name>". A recently used device says e.g. "Android · 2 hours ago"; one unused for
+   90 days shows only its type. Pull down to refresh.
+3. Tap "Add device". *Expected:* the name is the phone's model, the type Android. Clear the name and tap Add: "Enter a
+   name." Type 65 characters: "Use 64 characters or fewer." Nothing is added either time.
+4. Airplane mode, then Add. *Expected:* the connection message; the name is kept. Connection on, Add again.
+5. Add a device with a real name. *Expected:* the new device's page opens and "<name> added" shows; Back returns to
+   the list, which has it; the usage count is one more; the dashboard shows it on the same server.
+6. With the plan's device limit reached (Settings → AdGuard DNS Settings → Usage), tap Add. *Expected:* the limit
+   message in the dialog, mentioning removing a device; nothing new on the dashboard.
+7. Settings → Server → the other server → Devices. *Expected:* that server's devices load. Switch back.
+8. *Optional, with a NextDNS account still added:* switch to it while Devices is open. *Expected:* the app goes back
+   to Settings.
+
+## H. AdGuard: device page and "Use on this phone"
+
+Use the device added in G5 (or the spare device).
+
+1. Tap a device row (each has an arrow). *Expected:* its page opens with the name as title and "Server: <name>" under
+   it.
+2. Turn **Protection** off. *Expected:* the switch moves at once, the title reads "Protection is disabled", the
+   dashboard shows it off. Turn it on. In airplane mode the switch goes back and a message says to check the
+   connection.
+3. **Device name**: clear it, Save. *Expected:* "Enter a name." Type a new name, Save: "Saved", the title changes, the
+   dashboard shows it. Same for **Device type**.
+4. Rename the device on the dashboard, open it in the app again. *Expected:* the new name after a moment.
+5. **Server**: choose the other server, Save. *Expected:* "Saved"; back on Devices the device is gone from this
+   server's list. Move it back.
+6. Tap an address. *Expected:* "Copied to clipboard."; pasting elsewhere gives the address.
+7. **Use on this phone**. *Expected:* "This phone now uses <name>."; the card says "This phone uses this device";
+   Android's Private DNS shows the device's hostname; Home shows protection on; on the Devices list the row says
+   "This phone".
+8. Settings → Change Provider. *Expected:* the top row "AdGuard DNS account" is selected with its explanation.
+   Choose Cloudflare: the phone switches; the "AdGuard DNS account" row is gone from the list. Choose NextDNS, a
+   public server and a custom hostname in turn: each works as before.
+9. *Optional:* on a fresh install that skipped activation, open a device page. *Expected:* the button reads "Allow
+   changing Private DNS" and opens Settings → Activation.
+10. **Remove device** on the spare device. *Expected:* the dialog shows the website's warning; Remove returns to the
+    list without it; the dashboard agrees. On the device this phone uses (after H7 again), the dialog also warns about
+    Private DNS; cancel it.
+
+## I. Look and accessibility
+
+Run once in light and once in dark theme, and once with the largest font size.
+
+1. Devices list, the add dialog (its type list scrolls on a small screen), device page, account page, Accounts.
+   *Expected:* they look like the other Settings pages; long addresses wrap; nothing is cut off; the last row of
+   Devices is not hidden under the add button; the **Use on this phone** text on NextDNS settings wraps at 200 %.
+2. TalkBack on Accounts, NextDNS settings' card and the device page. *Expected:* each account row reads its e-mail,
+   description and selection; the card reads its line and button; each address row reads with "Copy".
+
+## J. Optional
+
+1. Kill the app in the background during the AdGuard sign-in, reopen. *Expected:* no crash (typed text may be gone).
+2. Two phones: move the app with Android's "copy apps and data" setup. *Expected:* on the new phone DNS Hub opens
+   without a crash and asks you to sign in again.
+
+## Left out, and why
+
+- 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older
+  builds since 2026-12-01 (fresh installs only). A3 checks updating between two CI builds instead.
+- 2026-12-13 "Onboarding and Change Provider list the same providers as before (no 'AdGuard DNS account' row)":
+  replaced by H8, since 2026-12-15 the row shows while the phone uses an AdGuard device.
+- 2026-12-13 #5 and 2026-12-15 #4 (adding a device with the plan full) are one check, G6.
+- Entries whose list says "Nothing", "Nothing yet" or "Nothing new" add no check.
+
+## After the run
+
+Change the AdGuard password used for these checks, and delete any API key created on the AdGuard or NextDNS website.
+If everything passed: open a draft pull request from the branch to `main`, and merge it (plan §0.9 G1).

@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-17 — Docs: one phone-test script for everything since 2026-11-28
+
+**What.** New `docs/phone-test.md`: the "What to test on your phone" lists of every CHANGES entry from 2026-11-28 to
+2026-12-17 as one ordered script in ten sections (install, NextDNS first sign-in and profiles, several accounts,
+removing a profile, shortcut and tile, AdGuard sign-in and account page, devices list, device page and "Use on this
+phone", look and accessibility, optional). Each check says what to do and what should happen; duplicates are merged and
+superseded checks are listed at the end with the reason. Handoff §1 and §3 (its example task is now Slice 8.1) and
+AdGuard plan §0.9 point to it.
+**Why.** AdGuard plan §0.9 G1: the branch's 30 commits never ran on a phone, and the checks were spread over 40 entries.
+**Verified.** Docs only, no gate. Each list was extracted from CHANGES.md by a script and checked off by hand against the
+new file; the Change Provider check (H8) was compared with `currentUnlistedProvider` in `ProviderSelection.kt` (the AdGuard
+row shows only while it is the current provider).
+**Size.** unchanged (no code).
+
+**What to test on your phone**
+1. Run `docs/phone-test.md` on the tip's CI APK.
+
+---
+
 ## 2026-12-17 — Docs: D20 and D21 decided
 
 **What.** The owner said yes to **D20** (Slice 8, settings, before Slice 6, Home) and **D21** (milestone **M1** before

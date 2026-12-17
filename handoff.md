@@ -14,7 +14,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
 | AdGuard facts | `docs/API.md` §3 (live checks 2026-11-28, 2026-12-01, 2026-12-15; spec **v1.17.4**): the private `/api/v1/` refuses API keys (only e-mail/password tokens work); `user.email` is null with an API key (`accounts[].owner_email` has it); v2 `dns_servers.device_ids` is always empty; the settings PUT is partial, lists are replaced. Live checks are allowed (D18) only with credentials the owner gives in that session; tokens are revoked at the end |
-| Phone test | **none** of anything, after 30 commits. The ~90 "What to test" items in CHANGES since 2026-11-28 are not yet one script (AdGuard plan §0.9 G1) |
+| Phone test | **none** of anything, after 30 commits. The "What to test" items in CHANGES since 2026-11-28 are now one script, `docs/phone-test.md` (2026-12-17; AdGuard plan §0.9 G1) |
 | Sandbox | 2026-12-17: `api.adguard-dns.io`, `adguard-dns.io` and `dl.google.com` first refused by the session's network settings (proxy 403); after the owner allowed full access the same day, all three (and `services.gradle.org`, `maven.google.com`) answered. Whether a session can reach them depends on its network settings, so check before relying on them |
 
 ## 2. The documents
@@ -69,8 +69,8 @@ Everything built is tested on the JVM, has previews (not seen) and has **never r
    allow `api.adguard-dns.io` / `adguard-dns.io` for the session that builds Slice 8 (G5); settle D15's licence
    question before Slice 8's pages (G6); change the AdGuard password and delete the API key that were sent in chat
    (open since 2026-12-01); set the `CI_*` secrets (RELEASE.md §3b).
-2. **Phone gate (G1):** a session writes `docs/phone-test.md` (one ordered script from the CHANGES lists since
-   2026-11-28, superseded items dropped; docs only, one commit). The owner installs the tip's CI APK as a fresh install,
+2. **Phone gate (G1):** `docs/phone-test.md` is written (2026-12-17: one ordered script from the CHANGES lists since
+   2026-11-28, superseded items listed at its end). The owner installs the tip's CI APK as a fresh install,
    runs it, reports failures, and opens a draft pull request to `main` (merge after the run passes). Fixes for what
    fails come first.
 3. **Slice 8.1:** write its plan (`superpowers:writing-plans`): settings foundation + Security page; owner's yes; build
@@ -123,12 +123,13 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: one ordered phone-test script for everything built since 2026-11-28, so the owner can test the CI APK in one
-  sitting (AdGuard plan §0.9 G1, handoff §3 item 2).
-Acceptance: docs/phone-test.md exists; every "What to test" item of the CHANGES entries since 2026-11-28 is in it or
-  listed as superseded with the reason; grouped by flow (fresh install, NextDNS accounts, AdGuard sign-in, devices,
-  Use on this phone, Change Provider, shortcut); each check says what to do and what should happen; handoff §1 and
-  CHANGES updated; one commit.
-Out of scope: code, the gate, new features.
-Notes: docs only, so no gate. Commit and push when done.
+Goal: Slice 8.1 of the AdGuard plan: the server-settings write foundation and the Security page (AdGuard plan §0.9,
+  handoff §3 item 3).
+Acceptance: a plan in docs/superpowers/plans/ (superpowers:writing-plans); one read of dns_servers/{id}/settings for
+  every settings page; body builders that send only the changed field; one write at a time per (account, server)
+  across screens; the re-read wins; errors mapped as the device pages map them; the Security page (screens design
+  §7.6) on top; tests first with failure paths and mutation checks; previews light and dark; gate passes; CHANGES and
+  docs updated; one commit per part.
+Out of scope: other settings pages (8.2 on), Home, server create/rename/delete.
+Notes: AdGuard labels per D15 (dashboard wording, key in an XML comment). Commit and push when the owner asks.
 ```

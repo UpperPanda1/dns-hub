@@ -316,7 +316,7 @@ or run (owner: gate and build after the implementation). Where §0.8 and this se
 0. *Owner, in parallel:* G4's handoff rule; network for Slice 8 (G5); D15 licence (G6); credential hygiene
    from 2026-12-01 (change the AdGuard password, delete the API key that was sent in chat); `CI_*` secrets
    (RELEASE.md §3b).
-1. **Phone gate (G1):** session writes `docs/phone-test.md` (docs only, one commit); owner runs it on the tip's CI
+1. **Phone gate (G1):** `docs/phone-test.md` written 2026-12-17 (docs only, one commit); owner runs it on the tip's CI
    APK and opens a draft pull request to `main`; merge after the run passes.
 2. **Slice 8.1** (plan with `superpowers:writing-plans`, owner's yes, then test-first). Then **8.2 → 8.7**.
 3. **Slice 10** Logs (10b filters later).
