@@ -318,7 +318,10 @@ or run (owner: gate and build after the implementation). Where §0.8 and this se
    (RELEASE.md §3b).
 1. **Phone gate (G1):** `docs/phone-test.md` written 2026-12-17 (docs only, one commit); owner runs it on the tip's CI
    APK and opens a draft pull request to `main`; merge after the run passes.
-2. **Slice 8.1** (plan with `superpowers:writing-plans`, owner's yes, then test-first). Then **8.2 → 8.7**.
+2. **Slice 8.1** (plan with `superpowers:writing-plans`, owner's yes, then test-first). **Done 2026-12-17** (plan
+   `2026-12-17-adguard-settings-foundation-and-security.md`; two changes from the table above: `AdGuardServerWrites`
+   lives in `ApiClient` beside the other shared AdGuard state instead of the `Application`, and no shared row model
+   was extracted, because the page reuses `ToggleSettingRow` as it is). Then **8.2 → 8.7**.
 3. **Slice 10** Logs (10b filters later).
 4. **Slice 6** Home on 8.1's write path.
 5. **Slice 11** wording → **M1**: phone run, merge, test release.

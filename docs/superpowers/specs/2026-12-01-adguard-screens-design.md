@@ -273,6 +273,10 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   malicious, phishing and scam domains · Block newly registered domains · Protection against typosquatting · Protect
   against IDN homograph attacks (disabled while the master is off, with the web's banner text).
 - **Data:** O settings PUT `{"safebrowsing_settings":{…one field…}}`. Registry rows (CLAUDE.md §8).
+- **Built 2026-12-17 (Slice 8.1):** as above, except the hint: the dashboard was read live 2026-12-17 with Security
+  on and nothing changed, so its look and text while Security is off were not seen. The app keeps the four visible
+  and disabled with its own hint ("These protections work only while Security is on."); compare on the phone run
+  (docs/phone-test.md K4). "Respond to blocked domains" (Team/Enterprise) is left to §7.5.
 
 ### 7.7 Blocklists — web: Blocklists (+ Manage blocklists picker, Custom)
 - **Shows:** master switch; summary "196 K rules · 1 blocklist"; **Enabled** section: each enabled list

@@ -496,5 +496,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; **Tasks 4–5 done 2026-12-15** (device page,
         Use on this phone, list activity, Change Provider row; gate 581 per flavor); reviewed again 2026-12-17
         (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1; D20, D21 decided
-        2026-12-17; handoff §3).
+        2026-12-17; handoff §3); **Slice 8.1 done 2026-12-17** (settings write path + Security page, plan
+        `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`).
   - [ ] Phase 5 app lock.

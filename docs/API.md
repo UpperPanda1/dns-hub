@@ -403,7 +403,12 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   [verify]. Until verified, the app does **read → change one item → send the complete list** for every list, so both
   meanings give the same result. Two editors at once can still overwrite each other: re-read after each write.
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
-- A VIEWER (`AccessibleAccount.access_level`) sees settings read-only; no write request is sent.
+- **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
+  (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account
+  and server, shared by every screen; the page shows the re-read's value, and the status code only when the re-read
+  fails. Used by Settings → Security; later pages and Home reuse it.
+- A VIEWER (`AccessibleAccount.access_level`) sees settings read-only; no write request is sent. **Not built yet** (2026-12-17): the
+  app doesn't read the access level, so a VIEWER's write is sent and AdGuard's 403 undoes it with a message.
 
 ### 3.6 Icons and privacy
 

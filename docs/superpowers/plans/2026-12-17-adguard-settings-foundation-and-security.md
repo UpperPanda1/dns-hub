@@ -2,6 +2,8 @@
 
 > Plan for AdGuard plan §0.9 Slice 8.1 (D20, D21 decided 2026-12-17). Each task: tests first, then the code, then the
 > gate (CLAUDE.md §6), one commit with its CHANGES entry. UI is reported as not seen on a phone.
+>
+> **Status: done 2026-12-17** (Tasks 1–4; CHANGES.md entries of that date). Not seen on a phone yet.
 
 **Goal.** An AdGuard user can open *Settings → Security* for the chosen server and change the five Security switches,
 the way the dashboard's Security page does. Underneath, the app gets the write path every later settings page
@@ -47,7 +49,8 @@ are dropped. Expired → the page's "Sign in again" error (the authenticator alr
 
 `ui/screens/adguard/AdGuardSecurityScreen.kt` (new): `SettingsScreenScaffold` with title "Security", description
 "Server: <name>"; the master switch row, then a group of four switch rows with AdGuard's descriptions, disabled
-while the master is off with the dashboard's hint; spinner, `LoadingError`, pull to refresh, snackbar. New
+while the master is off, with a hint in our own words (the dashboard's look while off was not seen);
+spinner, `LoadingError`, pull to refresh, snackbar. New
 `Page.ADGUARD_SECURITY`, routed like `ADGUARD_DEVICES`; a "Security" row in the server group of Settings (shown once a
 server is chosen, like Devices).
 

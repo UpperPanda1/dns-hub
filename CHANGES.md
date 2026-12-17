@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-17 — Docs: Slice 8.1 done
+
+**What.** Slice 8.1 Task 4, docs only. PROJECT.md §5.4 (Security built), the file list (`data/adguard/settings/`, the
+page ViewModel and screen) and §10 (a VIEWER account isn't shown read-only yet: its writes go out and AdGuard's 403
+undoes them with a message); CLAUDE.md §15; AdGuard plan §0.9 (8.1 done, with its two changes from the split table:
+the write locks live in `ApiClient`, no shared row model was needed); screens design §7.6 (the off hint is our wording,
+the dashboard's look while Security is off was not seen); docs/API.md §3.5 (the app's write path); the 8.1 plan marked
+done; `docs/phone-test.md` section K (Security); handoff §1 (612 tests, 4,305,272 bytes, the gate's memory flags in
+this sandbox) and §3 (next: 8.2 Advanced).
+**Why.** The user asked for all relevant docs to be updated with the work (CLAUDE.md §5; plan §0.9 G4).
+**Verified.** read back against the code and the gate results of the three entries above. **not verified:** nothing
+on a phone.
+**Size.** no change (docs only).
+
+**What to test on your phone**
+docs/phone-test.md section K.
+
+---
+
 ## 2026-12-17 — AdGuard: Settings → Security
 
 **What.** Slice 8.1 Task 3: the website's Security page in the app. Settings shows a **Security** row in the AdGuard

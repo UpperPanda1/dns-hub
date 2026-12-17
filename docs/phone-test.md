@@ -159,6 +159,28 @@ Run once in light and once in dark theme, and once with the largest font size.
 2. Two phones: move the app with Android's "copy apps and data" setup. *Expected:* on the new phone DNS Hub opens
    without a crash and asks you to sign in again.
 
+## K. AdGuard: Security (added 2026-12-17, Slice 8.1)
+
+Use the server chosen in F; keep the dashboard's Security page open on the computer.
+
+1. Settings, server group. *Expected:* a **Security** row under Devices, only once a server is chosen. Tap it: the
+   page opens with "Security" as title and "Server: <name>" under it.
+2. *Expected:* the Security switch and the four switches under it (malicious domains, newly registered domains,
+   typosquatting, IDN homograph attacks) match the dashboard, with the dashboard's descriptions.
+3. Change one of the four. *Expected:* it moves at once, a small spinner shows on that row, no other switch can be
+   changed meanwhile; reload the dashboard: it shows the change. Change it back.
+4. Turn **Security** off. *Expected:* the four stay visible with their values but greyed out, and a note says they
+   work only while Security is on; the dashboard shows Security off. Turn it on: the four can be changed again,
+   with the same values as before.
+5. Change a switch on the dashboard, then pull down on the app's page. *Expected:* the app shows the change.
+6. Airplane mode, change a switch. *Expected:* it goes back and a message says to check the connection.
+7. *Optional, with a server you may delete:* choose it in Settings → Server, open Security, delete the server on the
+   dashboard, change a switch. *Expected:* it goes back with "This server no longer exists. Pull down to refresh.";
+   pulling down shows "This server no longer exists. Choose another one in Settings → Server."
+8. Light, dark, largest font, TalkBack. *Expected:* the page looks like the other Settings pages, descriptions wrap,
+   nothing is cut off; TalkBack reads each row's title, description and on/off state, and "disabled" for the four
+   while Security is off.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older
