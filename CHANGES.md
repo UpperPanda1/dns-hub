@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-17 — AdGuard settings: registry, one-field writes, one write per server
+
+**What.** Slice 8.1 Task 1 (plan `2026-12-17-adguard-settings-foundation-and-security.md`), data only, no screen yet.
+New package `data/adguard/settings/`: `AdGuardSettingRegistry` (the Security page's five switches as data: where
+each lives in AdGuard's settings and how to read it), `AdGuardBooleanSetting.body(value)` (a write body with only
+the one changed field), `AdGuardApi.serverSettings` / `setServerSetting` (the existing `GET`/`PUT
+/oapi/v1/dns_servers/{id}/settings`, now called), and `AdGuardServerWrites` (one coroutine lock per account and
+server, shared app-wide through `ApiClient.adGuardServerWrites`). The plan itself is added too.
+**Why.** Every AdGuard settings page (8.1–8.7) and Home's switches (Slice 6) write through this. AdGuard's `PUT` is
+partial also inside nested objects (docs/API.md §3.5), so a one-field body can't undo a change made on the website
+meanwhile; the lock keeps two screens from writing the same server between a write and its re-read.
+**Verified.** gate passed on this commit's files (594 tests per flavor, lint no new issues, both release APKs, instrumented tests
+compile). 13 new tests: exact bodies, a round trip from
+each row's body back through its reader, registry reads (missing section reads as unknown), unique ids,
+MockWebServer `GET`/`PUT` with 404, 401, 500, broken body, no connection and a refused field, and the lock (same
+server waits, another server or account doesn't, a failed write frees it). Mutation checks, each caught: an extra key
+in the body (3 tests fail), a row reading another field (2), one lock per account (1), no lock (1).
+**not verified:** nothing on a phone (no screen uses it yet).
+**Size.** foss release APK 4,299,152 → 4,299,152 bytes (±0; clean builds): R8 removes the new code while nothing
+calls it.
+
+**What to test on your phone**
+Nothing yet; the Security page (next entries) uses this.
+
+---
+
 ## 2026-12-17 — Docs: one phone-test script for everything since 2026-11-28
 
 **What.** New `docs/phone-test.md`: the "What to test on your phone" lists of every CHANGES entry from 2026-11-28 to

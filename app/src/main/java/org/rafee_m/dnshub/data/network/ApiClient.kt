@@ -9,6 +9,7 @@ import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthRepository
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCookieAuthApi
@@ -217,6 +218,12 @@ object ApiClient {
     /** Sign-in, refresh and sign-out against AdGuard; its client carries no account credential. */
     val adGuardAuthRepository: AdGuardAuthRepository
         get() = initialized { adGuardAuthRepositoryInternal }
+
+    /**
+     * The one set of AdGuard settings-write locks for the whole app: every screen that writes a server's settings
+     * takes its (account, server) lock from here, so two screens never write the same server at once.
+     */
+    val adGuardServerWrites: AdGuardServerWrites = AdGuardServerWrites()
 
     private fun <T> initialized(api: () -> T): T {
         if (!::nextDnsApiInternal.isInitialized) {
