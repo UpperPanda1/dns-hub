@@ -15,7 +15,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
 | AdGuard facts | `docs/API.md` §3 (live checks 2026-11-28, 2026-12-01, 2026-12-15; spec **v1.17.4**): the private `/api/v1/` refuses API keys (only e-mail/password tokens work); `user.email` is null with an API key (`accounts[].owner_email` has it); v2 `dns_servers.device_ids` is always empty; the settings PUT is partial, lists are replaced. Live checks are allowed (D18) only with credentials the owner gives in that session; tokens are revoked at the end |
 | Phone test | **none** of anything, after 30 commits. The ~90 "What to test" items in CHANGES since 2026-11-28 are not yet one script (AdGuard plan §0.9 G1) |
-| Sandbox | 2026-12-17: `api.adguard-dns.io` and `adguard-dns.io` refused by the session's network settings (proxy 403); not worked around. 2026-12-15 they were reachable, so this depends on the session's settings |
+| Sandbox | 2026-12-17: `api.adguard-dns.io`, `adguard-dns.io` and `dl.google.com` first refused by the session's network settings (proxy 403); after the owner allowed full access the same day, all three (and `services.gradle.org`, `maven.google.com`) answered. Whether a session can reach them depends on its network settings, so check before relying on them |
 
 ## 2. The documents
 
@@ -56,16 +56,16 @@ Everything built is tested on the JVM, has previews (not seen) and has **never r
 **Review 2026-12-17 (AdGuard plan §0.9; evidence there)**
 - **G1 phone gate:** 30 commits, never run on a phone, never merged; earlier "phone run before merge" conditions never
   applied because nothing is merged. Fix: one phone script, owner's phone run, draft pull request, merge after the run.
-- **G2 / D20 (owner):** Slice 8 before Slice 6. Home's server switches would be the first server-settings write, and
+- **G2 / D20 (decided yes, owner 2026-12-17):** Slice 8 before Slice 6. Home's server switches would be the first server-settings write, and
   its foundation (body builders, one writer per account and server, re-read wins) doesn't exist yet; an AdGuard user
   can't yet change any filtering setting.
 - **G3:** Slice 8 split into 8.1–8.9 (≤ ~400 code lines each, foundation + Security first).
 - **G4:** docs had drifted (this handoff, CLAUDE.md §6/§12, API.md §3.2/§3.9/§5, PROJECT.md §5.4/§8/§10): fixed.
 - **G5 network**, **G6 D15 licence** before Slice 8's pages, **G7** v1-list removal in January 2027: checked, no risk
-  (the app uses only v2 lists), **G8 / D21 (owner):** milestone M1, **G9** optional CI emulator job.
+  (the app uses only v2 lists), **G8 / D21 (decided yes, owner 2026-12-17):** milestone M1, **G9** optional CI emulator job.
 
-**Next tasks, in order** (items 3–6 assume the owner's yes to D20 and D21)
-1. **Owner, in parallel:** decide D20 and D21; allow each plan's closing docs task to update handoff §1 and §3 (G4);
+**Next tasks, in order** (D20 and D21 decided yes, 2026-12-17)
+1. **Owner, in parallel:** allow each plan's closing docs task to update handoff §1 and §3 (G4);
    allow `api.adguard-dns.io` / `adguard-dns.io` for the session that builds Slice 8 (G5); settle D15's licence
    question before Slice 8's pages (G6); change the AdGuard password and delete the API key that were sent in chat
    (open since 2026-12-01); set the `CI_*` secrets (RELEASE.md §3b).

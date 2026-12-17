@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-17 — Docs: D20 and D21 decided
+
+**What.** The owner said yes to **D20** (Slice 8, settings, before Slice 6, Home) and **D21** (milestone **M1** before
+full parity). Recorded as decided in CLAUDE.md §14 and §15, AdGuard plan §0.8's tail and §0.9 (G2, G8, order from
+here), screens design §9, PROJECT.md §5.4 and §8, handoff §3. Handoff §1 also notes that this session's network
+first refused `dl.google.com` and the AdGuard hosts (proxy 403) and reached them after the owner allowed full access.
+No code.
+**Why.** The decisions were open in every doc that names them; a new session would otherwise ask again.
+**Verified.** Docs only, no gate. `grep -n "D20\|D21"` over the five files shows no "open" left for either.
+**Size.** unchanged (no code).
+
+**What to test on your phone**
+Nothing new.
+
 ## 2026-12-17 — Docs: critical review of the plan, Slice 8 split, phone gate first
 
 **What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` **§0.9**: a critical review after the devices work

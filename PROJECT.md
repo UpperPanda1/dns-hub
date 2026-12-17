@@ -282,7 +282,8 @@ uses the official OAuth endpoint. Summary of the plan (details and reasons there
 - **UI:** Home "Connected" card, regrouped Settings, service shape badges (material3 `MaterialShapes`), usage bars
   for account limits (plan §2; the context chip and account sheet were dropped, §0.7 C4: accounts are switched in
   Settings → Change Account).
-- **Open:** D20, D21 (CLAUDE.md §14, plan §0.9); the "still open" list in `docs/API.md` §5.
+- **Decided 2026-12-17:** D20 (settings before Home), D21 (milestone M1) (CLAUDE.md §14, plan §0.9).
+- **Open:** the "still open" list in `docs/API.md` §5.
 
 ### 5.5 NextDNS settings registry [src]
 
@@ -413,7 +414,7 @@ texts); release workflow (signing retested, builds reproducible).
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15). **Order from here: plan
-   §0.9** (recommended, D20/D21 open): phone run and merge to `main` → Slice 8 split into 8.1–8.9 → 10 (Logs) →
+   §0.9** (D20, D21 decided 2026-12-17): phone run and merge to `main` → Slice 8 split into 8.1–8.9 → 10 (Logs) →
    6 (Home) → 11 = milestone M1; then 8.8, 8.9, 8b, 9, 10b, 12. Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 

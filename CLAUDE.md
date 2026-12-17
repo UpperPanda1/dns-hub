@@ -473,8 +473,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 | D19 | How "Use on this phone" stores an AdGuard device's hostname | **A′, own slot** (owner, 2026-12-13): unlisted enhanced provider `adguard_account`; each account provider keeps its own saved hostname (NextDNS `enhanced_url`, another provider `x` `enhanced_url.x`), so the NextDNS and custom hostnames are never overwritten. AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
-| D20 | Next slice after Slice 7 part 2 | **open** (AdGuard plan §0.9 G2): recommended **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)**, so the server-settings write path is built once and Home reuses it |
-| D21 | A first AdGuard milestone before full parity (D14) | **open** (AdGuard plan §0.9 G8): recommended **M1** = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release |
+| D20 | Next slice after Slice 7 part 2 | **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)** (owner, 2026-12-17; AdGuard plan §0.9 G2), so the server-settings write path is built once and Home reuses it |
+| D21 | A first AdGuard milestone before full parity (D14) | **M1** (owner, 2026-12-17; AdGuard plan §0.9 G8) = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release |
 
 ## 15. TODO
 
@@ -495,6 +495,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–3 committed and pushed
         2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; **Tasks 4–5 done 2026-12-15** (device page,
         Use on this phone, list activity, Change Provider row; gate 581 per flavor); reviewed again 2026-12-17
-        (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1 if the owner agrees to D20,
-        D21; handoff §3).
+        (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1; D20, D21 decided
+        2026-12-17; handoff §3).
   - [ ] Phase 5 app lock.

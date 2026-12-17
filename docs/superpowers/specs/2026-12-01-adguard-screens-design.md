@@ -413,7 +413,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 **Order: plan §0.9 (2026-12-17) wins over the rows below**: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
-M1 (D20, D21, open for the owner). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's
+M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's
 devices work, see §7.11's revision note); each slice = its own plan task list, tests first, gate, CHANGES, previews, "not seen on a
 phone". Shared models are extracted just in time (C6), private reads added with the screen that needs them (C7),
 `tools/adguard-api` drift check before each private read.
