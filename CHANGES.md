@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-17 — AdGuard settings page logic: the switch moves at once, the re-read decides
+
+**What.** Slice 8.1 Task 2: `viewmodel/adguard/AdGuardSettingsPageViewModel`, the logic for any AdGuard page made of
+on/off server settings (Security first; Advanced and the others reuse it). It loads the settings of the active AdGuard
+account's chosen server, and again quietly when the page is opened again. A change shows at once with a spinner on
+its row; the write and its re-read run under `AdGuardServerWrites` for that account and server, so another screen's
+write to the same server waits. What AdGuard reads back is shown, whatever the write's status said; only when the
+re-read fails too does the status decide. A failed change goes back with a message (offline, not allowed, server
+gone, too many requests, unknown); an expired sign-in shows "Sign in". One change at a time on a page; answers for an
+account or server no longer shown are dropped.
+**Why.** The write path every settings page and Home's switches share (AdGuard plan §0.9, D20). AdGuard once answered
+500 to a write it had applied (docs/API.md §3.5), so the status alone can't decide.
+**Verified.** gate passed on this commit's files (612 tests per flavor, lint no new issues, both release APKs, instrumented
+tests compile). 18 new tests with fakes and a test
+dispatcher: no account or no server (no call), load, quiet refresh, read errors, server gone, switching server, the
+order read → write → read, the re-read winning over a failed and over a successful status, a change made elsewhere
+arriving with the re-read, offline undo with message, 403/404/429 messages, expired → Sign in, one change at a time,
+no write for the same value, an unknown value or another page's row, waiting for another screen's lock, an answer
+dropped after the server changed. Mutation checks, each caught: trusting the status only (3 tests fail), no lock (1),
+no stale-answer check and no cancel on reset together (1). Either of those last two alone is not caught, because each
+covers the other.
+**not verified:** nothing on a phone (the page is the next entry).
+**Size.** foss release APK 4,299,152 → 4,299,152 bytes (±0): R8 removes it while no screen uses it.
+
+**What to test on your phone**
+See the next entry (docs/phone-test.md section K).
+
+---
+
 ## 2026-12-17 — AdGuard settings: registry, one-field writes, one write per server
 
 **What.** Slice 8.1 Task 1 (plan `2026-12-17-adguard-settings-foundation-and-security.md`), data only, no screen yet.
