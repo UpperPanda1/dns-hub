@@ -201,9 +201,9 @@ marked [verify] need a write test.
 - Google/Apple sign-in accounts have no password: they must use an API key. (The website sign-in at
   `auth.adguardaccount.com` also offers Facebook and a one-time e-mail code [site 2026-11-28]; none of these are
   OAuth grants the app can use.)
-- The same Bearer token works on the private `/api/v1/` (§3.9) [live 2026-11-28]. Whether an **API key** works there
-  is [verify] (the owner has no API key yet); until verified, private-API features need a password sign-in and show
-  "Sign in with your password to use this" for API-key accounts.
+- The same Bearer token works on the private `/api/v1/` (§3.9) [live 2026-11-28]. An **API key** does not: the
+  private API answers it with 401 [live 2026-12-01, screens design F-B], so private-API features need a password
+  sign-in and API-key accounts get the official features only (screens design §4.3).
 - Store `access_token`, `refresh_token`, `expiresAt = now + expires_in` (advisory). Send
   `Authorization: Bearer <token>` whatever case `token_type` has.
 - Refresh **before** a request when `expiresAt` is within 5 minutes, and **once** after a 401 (OkHttp
@@ -449,7 +449,8 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
   methods: `tools/adguard-api/private-api-paths.txt` (snapshot 2026-11-28); to see what AdGuard changed, run
   `tools/adguard-api/extract_private_paths.py` on a fresh copy of the public bundle and diff (no sign-in needed). The
   ones the plan uses are listed below. **[unverified]:** whether the private API **switches** to another account with `X-Account-Id` (it does **validate** it: a foreign id → 403 [live 2026-11-28]; plan R9),
-  whether an API key works on it, and every private **write** (only GETs were tried; plan R8).
+  and private writes beyond the per-item ones tried on a throwaway server on 2026-11-28 (§5: they work; one answered
+  500 yet applied; plan R8). An API key gets 401 here [live 2026-12-01].
 - **No version, no changelog, no promise.** AdGuard can change or remove any of it. Rules for the app (plan D16):
   official endpoint first when it gives the same data; private only where the official API lacks the data;
   every private call is in its own Retrofit interface (`AdGuardWebApi`) and DTO set; a private feature that fails
@@ -526,9 +527,9 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    lifetime (7 days); refresh keeps the refresh token and kills the old access token.
    **Answered by write tests on a throwaway server, 2026-11-28:** settings PUT is partial; `filter_list` and `rules`
    are replaced; private per-item writes work (one answers 500 yet applies); `revoke_token` (query form) works;
-   foreign `X-Account-Id` → 403. **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client);
-   whether an **API key** works on the private API (owner has no key); account switching via `X-Account-Id` and
-   VIEWER writes (need a team account); `requests` limit period.
+   foreign `X-Account-Id` → 403. **Answered 2026-12-01** [live]: an API key gets 401 on the private API.
+   **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client); account switching via
+   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period.
 2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
    (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).

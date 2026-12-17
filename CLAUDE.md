@@ -99,9 +99,9 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-01]:** the gate passes: **453 tests per flavor (224 from ADNS + 229 ours)**; lint clean in both
-flavors (34 imported issues + 1 hint in the baseline); both release APKs build; the instrumented tests compile. The
-current numbers always live in handoff §1; this line was 228 from 2026-11-23 until 2026-12-13. **Parity:** a build of the
+**Status [run 2026-12-15, on `31b0f57`]:** the gate passes: **581 tests per flavor** (224 of them from ADNS); lint no
+new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
+current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
 `version-control-info.textproto` differ).
 
@@ -383,7 +383,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   free accounts may use the API; 2FA → 401 `2fa_required`, then `mfa_token` → 200; tokens last **7 days**; refresh
   keeps the refresh token and **kills the old access token at once**; errors come in three body shapes; DoT hostname
   `<id>.d.adguard-dns.com`; `Accept-Language` localises filter names; the same Bearer token works on the web
-  dashboard's **private `/api/v1/`** (same host). Rate limits and settings-PUT semantics: still open. Deprecated v1
+  dashboard's **private `/api/v1/`** (same host); an **API key** gets 401 there [live 2026-12-01]. The settings PUT is
+  **partial** [live 2026-11-28, throwaway server]. Rate limits: still open. Deprecated v1
   lists are removed **January 2027**. Full catalog: `docs/API.md` §3; dashboard pages:
   `docs/adguard-dashboard-inventory.md`.
 - **Current NextDNS profile** [src, changed 2026-12-01]: ADNS parsed it from the saved Private DNS hostname
@@ -426,7 +427,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   `runTest` stub) and run JUnit 4 from the same folder. That is a check, not the gate: Android files don't compile there.
   **[run 2026-12-15]:** all three hosts were reachable again (SDK present, gate ran; spec and changelog read), and the
   web dashboard could be read signed in with headless Chromium (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`,
-  owner's permission, throwaway account): so the refusals depend on the session's settings.
+  owner's permission, throwaway account): so the refusals depend on the session's settings. **[run 2026-12-17]:**
+  `api.adguard-dns.io` and `adguard-dns.io` refused again (proxy 403); not worked around (AdGuard plan §0.9 G5).
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
@@ -471,6 +473,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 | D19 | How "Use on this phone" stores an AdGuard device's hostname | **A′, own slot** (owner, 2026-12-13): unlisted enhanced provider `adguard_account`; each account provider keeps its own saved hostname (NextDNS `enhanced_url`, another provider `x` `enhanced_url.x`), so the NextDNS and custom hostnames are never overwritten. AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
+| D20 | Next slice after Slice 7 part 2 | **open** (AdGuard plan §0.9 G2): recommended **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)**, so the server-settings write path is built once and Home reuses it |
+| D21 | A first AdGuard milestone before full parity (D14) | **open** (AdGuard plan §0.9 G8): recommended **M1** = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release |
 
 ## 15. TODO
 
@@ -490,6 +494,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         D19 decided (A′, 2026-12-13); Slice 7 part 2 as plan
         `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–3 committed and pushed
         2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; **Tasks 4–5 done 2026-12-15** (device page,
-        Use on this phone, list activity, Change Provider row; gate 581 per flavor); next Slice 6 reduced, then 8–10
-        with just-in-time shared models; handoff §3).
+        Use on this phone, list activity, Change Provider row; gate 581 per flavor); reviewed again 2026-12-17
+        (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1 if the owner agrees to D20,
+        D21; handoff §3).
   - [ ] Phase 5 app lock.

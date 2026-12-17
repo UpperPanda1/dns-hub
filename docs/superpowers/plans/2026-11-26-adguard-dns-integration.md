@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-17): revised again — read §0.9 first (critical review, order from here: phone gate, then Slice
+8 split into 8.1–8.9, milestone M1), then §0.8.**
 **Status (2026-12-13): revised again — read §0.8 first (critical review, order from here), then §0.7, then §0.**
 **Status (2026-12-01): revised again — read §0.7 first (critical review, order from here), then §0.**
 **Status (2026-11-28): revised — read §0 first.** Decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
@@ -270,7 +272,58 @@ Where §0.7 and this section disagree, **this section wins**. *Owner* marks item
 revised against the live website (device page with protection, Use on this phone, type/name/server, last activity,
 encrypted and dedicated addresses, remove; list activity; Change Provider's current AdGuard row). From Slice 8's
 §7.11 part, rename/type/move, dedicated addresses and last activity are therefore done too. E6 resolved for that
-session (both AdGuard hosts reachable; spec v1.17.4 unchanged). Next: item 2, Slice 6 reduced.
+session (both AdGuard hosts reachable; spec v1.17.4 unchanged). Next: item 2, Slice 6 reduced. **§0.9
+(2026-12-17) recommends Slice 8 first and Slice 6 later (D20, open: the owner decides).**
+
+### 0.9 Revision 2026-12-17: critical review after Slice 7 part 2, revised order
+
+**Why.** The owner asked for a critical look at the plan and the next steps before more is built. Checked against the
+branch `claude/magical-noether-4po977` at `2b612a3` (30 commits, 141 files, +11,577 / −835 lines on top of `main`
+`76217a2`; no open pull request, #1 and #2 were merged in November) and the docs, read 2026-12-17. Nothing was built
+or run (owner: gate and build after the implementation). Where §0.8 and this section disagree, **this section wins**.
+*Owner* marks items that need the owner.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| G1 | **The untested, unmerged stack keeps growing, and the phone-test conditions had no teeth.** C9 and E4 asked for a phone run "before Task 2 is merged", but nothing on this branch is ever merged, so the condition was never reached. The branch now writes the phone's Private DNS for AdGuard devices under a new stored key (D19), the riskiest path, never run. CI proves only the tip: runs for `a833673` … `31b0f57` were cancelled by the next push; the per-commit gate claims rest on local runs | `git rev-list --count 76217a2..HEAD` = 30; handoff §1 "Phone test: none"; ~90 numbered "What to test" items in the CHANGES entries since 2026-11-28, some superseded (the ADNS migration was removed); `gh api …/actions/runs` 2026-12-17: tip `2b612a3` green (run 49490652457), four earlier runs cancelled | Make the phone run a real gate. (a) Session, docs only: **one ordered phone script** `docs/phone-test.md` (deduplicated, superseded items dropped, grouped by flow, each check with its expected result). (b) *Owner:* install the tip's CI APK as a fresh install and run the script. (c) *Owner:* a **draft pull request** to `main` now (CI and one place to review); merge it after the phone run passes, so later slices build on a tested base. **No further slice is merged to `main` before that run**; session work may go on meanwhile on the branch |
+| G2 | **"Slice 6 reduced" next is the wrong order, and it has no single definition.** Its parts differ by document. Its server protection switches would be the app's first `PUT dns_servers/{id}/settings`, whose foundation doesn't exist yet. The usage strip repeats the account page. The Connected card (§2.3) changes ADNS's Home for every user (NextDNS and presets too, D4). Meanwhile an AdGuard user cannot change a single filtering setting, and the Stats and Logs tabs are hidden for AdGuard accounts | §0.8 item 2 (Connected card, usage strip, server switches) vs screens design §9 row 2 (settings groups, Home, account page — built 2026-12-01 —, badge) vs §7 Slice 6 (chip and sheet, dropped by C4). [src 2026-12-17]: `AdGuardApi.updateDnsServerSettings` has no caller; no body builders; device writes are one-at-a-time only inside one ViewModel (`AdGuardDeviceViewModel`, `working != null`), not per (account, server) across screens as CLAUDE.md §9 asks | **D20** (*owner*): **Slice 8 before Slice 6.** Slice 8.1 builds the settings write path once; Slice 6 later reuses it and keeps only what Home adds (Connected card, honest headline, server switches). The usage strip stays on the account page. Recommended: yes |
+| G3 | **Slice 8 is the largest slice and has no task split**: seven pages, server create/rename/delete, the rest of §7.11, a settings registry and the write path. Blocklists and Parental alone exceed CLAUDE.md §5's ~400 code lines | §7 Slice 8, §0.8 item 3, screens design §7.5–§7.11 | Split into **8.1–8.9** (order below), each a plan task of ≤ ~400 code lines, foundation first, one commit each |
+| G4 | **Docs disagree again** (E5 repeats). A new session reading handoff §3 would start on work that is already done | handoff §1/§3 at 2026-12-13 (device page "next", 453 / 532 tests) while CHANGES and CLAUDE.md §15 are at 2026-12-15 (581 per flavor); CLAUDE.md §6 "453 [run 2026-12-01]"; CLAUDE.md §12 "settings-PUT semantics: still open" vs `docs/API.md` §5 (answered 2026-11-28: partial); `docs/API.md` §3.2, §3.9, §5 "API key on the private API [verify]" vs screens design F-B ([live 2026-12-01]: 401); PROJECT.md §5.4 ("not yet: devices"), §8 ("order: plan §0.7"), §10 ("write semantics not checked") | Fixed in this revision. Cause: the same fact is copied into several files, and the handoff changes only when asked. *Owner:* allow each plan's closing docs task to update handoff §1 and §3 (CLAUDE.md §3 now says "when the owner asks"); test counts live only in handoff §1 |
+| G5 | **Network refused again.** `api.adguard-dns.io` and `adguard-dns.io` answered the session's proxy with HTTP 403 (E6 recurs; on 2026-12-15 both were reachable). The start-of-task changelog re-read (CLAUDE.md §9) and the D15 label check need them | [run 2026-12-17] `curl` of `swagger/openapi.json` and `api/CHANGELOG.md`: "CONNECT tunnel failed, response 403"; not worked around. Last read: spec v1.17.4 [live 2026-12-15] | *Owner:* allow both hosts for the session that builds Slice 8 (it adds the most labels), or accept [live 2026-12-15] facts with `<!-- D15: not re-checked -->` on new strings |
+| G6 | **The D15 licence risk grows with every page.** All AdGuard labels copy the dashboard's wording; the licence is to be checked "before release". If it fails then, every label of Slices 7–10 is rewritten | CLAUDE.md §14 D15; Slice 8 adds most of the labels | *Owner:* settle D15 (ask AdGuard, or choose our own wording) **before Slice 8's pages** (8.2 on). 8.1 adds almost no strings, so it isn't blocked |
+| G7 | **Deadline checked: no risk.** AdGuard removes the deprecated v1 lists in January 2027 | [src 2026-12-17] `AdGuardApi.kt` lists only through `oapi/v2/dns_servers`, `oapi/v2/devices`, `oapi/v2/filter_lists`; `AdGuardApiDeprecationTest` guards it | none |
+| G8 | **No milestone before full parity.** D14 leaves 8, 8b, 9, 9b, 10, 10b, 11 and 12 before AdGuard support can be released or handed to testers, which keeps G1's stack growing | §0.4, §0.8 order | **D21** (*owner*): a first milestone **M1 "AdGuard everyday use"** = 8.1–8.7, 10 (Logs, with Allow/Block through 8.5's user rules), 6 (Home), 11 (tile and notification wording); then phone run, merge, test release (roadmap Phase 1). Logs before Stats: "why is this site blocked? allow it" is the everyday task and builds on 8.5; Stats has nothing to act on. D14 stays the end goal. Recommended: yes |
+| G9 | **No UI is ever seen here**, and the instrumented tests only compile | CLAUDE.md §6, §10 | Optional, *owner*: a CI job that runs the instrumented tests on an emulator (a new GitHub Action, so the owner's yes first). Not needed for M1 |
+
+**Slice 8, split (G3).** Each part: plan task, tests first, gate, CHANGES, previews light/dark, "not seen on a phone".
+
+| Part | What | Notes |
+|---|---|---|
+| 8.1 | **Settings foundation + Security page.** `data/adguard/settings/`: one read of `dns_servers/{id}/settings` feeding every page; pure body builders that send only the changed nested field; **one writer per (account, server)** shared by every screen (a registry of coroutine `Mutex`es keyed by account and server, holding no account data, shaped like `AdGuardRefreshLocks`; created once in the `Application`); re-read wins over the status code; errors from `AdGuardProblem` as the device pages map them. The shared setting-row model is extracted just in time (C6, refactor-only commit first). Security (§7.6) as its first user: plain switches | the foundation that Home's switches (Slice 6) and every later page reuse; MockWebServer tests for each failure shape; mutation: send the whole settings object; two writes to one server at once |
+| 8.2 | Advanced (§7.5: blocking answer, TTL, toggles; Actions → website links) | radio dialog, TTL validation |
+| 8.3 | Settings main page server group (§7.0): summaries and master switches | ask the owner before a new shared row component (§7.0 note) |
+| 8.4 | Access (§7.10) | `AccessClientValidation` |
+| 8.5 | User rules (§7.8) | complete-list write (CLAUDE.md §9) |
+| 8.6 | Blocklists, built-in (§7.7) | complete-list write |
+| 8.7 | Parental control (§7.9): switches, pause schedule, services | `AdGuardScheduleValidation`; "pause", never "block" (AG-26) |
+| 8.8 | Servers: create, rename, delete (§7.4) | after M1 |
+| 8.9 | Device extras (§7.11 rest): DoH password (`SecretUrl`, AG-21), dedicated IPv4 *Assign*, linked IP | after M1 |
+
+**Order from here** (replaces §0.8's list for what is left; items 2–6 assume the owner says yes to D20 and D21. With
+no to D20, Slice 6 comes before 8.2 but still starts with 8.1's write path):
+
+0. *Owner, in parallel:* D20, D21; G4's handoff rule; network for Slice 8 (G5); D15 licence (G6); credential hygiene
+   from 2026-12-01 (change the AdGuard password, delete the API key that was sent in chat); `CI_*` secrets
+   (RELEASE.md §3b).
+1. **Phone gate (G1):** session writes `docs/phone-test.md` (docs only, one commit); owner runs it on the tip's CI
+   APK and opens a draft pull request to `main`; merge after the run passes.
+2. **Slice 8.1** (plan with `superpowers:writing-plans`, owner's yes, then test-first). Then **8.2 → 8.7**.
+3. **Slice 10** Logs (10b filters later).
+4. **Slice 6** Home on 8.1's write path.
+5. **Slice 11** wording → **M1**: phone run, merge, test release.
+6. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
 
 ---
 

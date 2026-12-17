@@ -19,6 +19,33 @@ Template:
 
 ---
 
+## 2026-12-17 — Docs: critical review of the plan, Slice 8 split, phone gate first
+
+**What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` **§0.9**: a critical review after the devices work
+(findings G1–G9) and the order from here. In short: run the phone test before more is stacked (one script, then a draft
+pull request and a merge); build **Slice 8 (settings) before Slice 6 (Home)**, split into **8.1–8.9**, starting with
+the settings write foundation and the Security page; a first milestone **M1** (8.1–8.7, Logs, Home, wording) before
+the rest of parity. Two new open decisions for the owner: **D20** (Slice 8 before 6) and **D21** (M1), CLAUDE.md §14.
+Docs that had drifted were corrected: handoff §1–§4 (was at 2026-12-13), CLAUDE.md §6 (test count), §12 (settings PUT
+is partial; API keys get 401 on the private API; today's network refusal), §15; `docs/API.md` §3.2, §3.9, §5 (API-key
+answer of 2026-12-01; private per-item writes of 2026-11-28); PROJECT.md §5.4, §8, §10; screens design §9 (order
+note). No code.
+**Why.** The owner asked for a critical look at the plan before more is built. The branch holds 30 commits that never
+ran on a phone, and the planned next slice (Home's server switches) would have been the first server-settings write
+without the foundation that every settings page needs.
+**Verified.** Read only, no gate (owner: gate after the implementation). Evidence for each finding is in §0.9:
+`git rev-list --count 76217a2..HEAD` = 30 and `git diff --shortstat` (141 files, +11,577 / −835); `gh api` workflow
+runs (tip `2b612a3` green, run 49490652457; four earlier runs cancelled); `grep` of the app code
+(`updateDnsServerSettings` has no caller; only v2 list paths in `AdGuardApi.kt`); a count of the "What to test" items
+since 2026-11-28 (~90). `curl` of the AdGuard spec and changelog was refused by the session's network settings (proxy
+403), so the spec version is the one read on 2026-12-15 (v1.17.4). **Not verified:** no phone; no build.
+**Size.** unchanged (no code).
+
+**What to test on your phone**
+1. Nothing new. The next step is one phone-test script for everything since 2026-11-28 (handoff §3 item 2).
+
+---
+
 ## 2026-12-15 — Docs and verification: AdGuard devices plan complete
 
 **What.** Plan `2026-12-13-adguard-devices-and-phone-use.md` Task 5: every box ticked with its result; "Deferred to

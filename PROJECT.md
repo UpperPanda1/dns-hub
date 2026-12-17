@@ -242,14 +242,16 @@ account A's expiry while B is active only marks A "Signed out" (no dialog, B unt
 **Built 2026-12-01 (first screens):** Settings → Change Account → Add account → "NextDNS or AdGuard DNS" → AdGuard
 sign-in (e-mail + password + 2FA, or API key) → choose the server to configure; Settings shows "AdGuard DNS
 Settings" (account page: e-mail, sign-in method, plan, usage bars, website link, Logout that revokes a password
-sign-in's token) and "Server" (choose the server; never writes Private DNS). Not yet: Home, devices and "Use on
-this phone", settings pages, Stats, Logs (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` §9).
+sign-in's token) and "Server" (choose the server; never writes Private DNS). **Built 2026-12-13 / 12-15:** Settings →
+Devices (list with last activity, Add device) and each device's page (protection, "Use on this phone", type, name,
+server, addresses, remove). Not yet: the server settings pages, Home, Stats, Logs (design
+`docs/superpowers/specs/2026-12-01-adguard-screens-design.md` §9; order: plan §0.9).
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
 (`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
 `AccountAdGuardCredentialSource` (Slice 3 storage part, 2026-11-28, §5.3); per-account clients in `ApiClient`
-(Slice 3e, 2026-12-01, with the private-path refresh rule C2). No screen calls them yet. Not built yet: the private-API layer (added per screen, plan §0.7
-C7), all screens. **Goal now:** parity with
+(Slice 3e, 2026-12-01, with the private-path refresh rule C2); the screens above use them. Not built yet: the private-API layer (added per screen, plan §0.7
+C7). **Goal now:** parity with
 AdGuard's web dashboard (`docs/adguard-dashboard-inventory.md`, plan §0.3), using the official API first and the
 dashboard's private API (`docs/API.md` §3.9) only for data the official API lacks (D16). No website scraping; sign-in
 uses the official OAuth endpoint. Summary of the plan (details and reasons there):
@@ -272,13 +274,15 @@ uses the official OAuth endpoint. Summary of the plan (details and reasons there
   `<id>.d.adguard-dns.com`). **Built 2026-12-15:** the device page's "Use on this phone" selects `adguard_account` with
   that host in its own slot (`enhanced_url.adguard_account`, D19); Change Provider shows it as the selected top row
   while it is the phone's choice (`currentUnlistedProvider`), and it is never offered in the lists.
-- **Writes:** `PUT …/dns_servers/{id}/settings` with only the changed nested field; lists sent complete
-  (read-modify-write) until replace-vs-merge is verified; re-read after each write (200 has no body).
+- **Writes:** `PUT …/dns_servers/{id}/settings` with only the changed nested field (the PUT is partial [live
+  2026-11-28]); lists are **replaced** by what is sent [live 2026-11-28], so they are always sent complete
+  (read-modify-write); re-read after each write (200 has no body), and the re-read wins.
 - **Privacy:** AdGuard screens load no remote icons (never `favicons.nextdns.io`); client network/ASN hidden by
   default; nothing from the query log is logged.
-- **UI:** context chip (service · account · profile), account sheet, Home "Connected" card, regrouped Settings,
-  service shape badges (material3 `MaterialShapes`), usage bars for account limits (plan §2).
-- **Open:** D10–D14 (CLAUDE.md §14); the [verify] list in `docs/API.md` §5 (needs the owner's test API key).
+- **UI:** Home "Connected" card, regrouped Settings, service shape badges (material3 `MaterialShapes`), usage bars
+  for account limits (plan §2; the context chip and account sheet were dropped, §0.7 C4: accounts are switched in
+  Settings → Change Account).
+- **Open:** D20, D21 (CLAUDE.md §14, plan §0.9); the "still open" list in `docs/API.md` §5.
 
 ### 5.5 NextDNS settings registry [src]
 
@@ -408,8 +412,9 @@ texts); release workflow (signing retested, builds reproducible).
 3. **Several accounts** (§5.3): **built for NextDNS 2026-11-28** (plan
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
-   2, 3 (NextDNS part), 3e (2026-12-01). **Order from here: plan §0.7**: 5 service-aware app →
-   7 AdGuard sign-in → 6 (reduced) → 8–10, shared models extracted just in time → 11, 12.
+   2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15). **Order from here: plan
+   §0.9** (recommended, D20/D21 open): phone run and merge to `main` → Slice 8 split into 8.1–8.9 → 10 (Logs) →
+   6 (Home) → 11 = milestone M1; then 8.8, 8.9, 8b, 9, 10b, 12. Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a
@@ -435,8 +440,8 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 
 - Built, tested, linted and checked for reproducibility here (2026-11-23), but **never run on a phone**.
 - NextDNS API is beta; password login and several endpoints are **undocumented** (`docs/API.md` §2.3).
-- AdGuard API availability for free accounts, rate limits, the device DoT hostname format, settings write semantics:
-  **not stated** / not checked (`docs/API.md` §5).
+- AdGuard: rate limits are **not stated** anywhere; free accounts, the device DoT hostname and the settings write
+  semantics were checked live (`docs/API.md` §5).
 - NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
 - Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
   (§8 step 2); the exact Tink failure mode is unverified.
