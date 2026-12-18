@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard settings pages share one page class (Slice 8.5 Task 1, refactor)
+
+**What.** The logic of the Security page's ViewModel (which account and server it shows, loading and quiet refresh,
+one write at a time, dropping answers for a server no longer shown) moved unchanged into a plain class
+`AdGuardServerSettingsPage` (`viewmodel/adguard/AdGuardServerSettingsPage.kt`), which the ViewModel runs in its
+`viewModelScope`. Its read now returns the whole settings snapshot (`AdGuardServerSettingsCalls.read`), kept in the
+page state as `settings`; the switches' `values` are derived from it as before. The Security screen's loading/error
+items, notice card and failure text moved to `ui/screens/adguard/AdGuardSettingsPageParts.kt` so the next pages show
+them the same way. No behaviour change.
+**Why.** User rules, Blocklists, Parental and Access each need the same page logic plus a list; without this each
+would copy about 150 lines (AdGuard plan §0.11 I4).
+**Verified.** gate passed (636 tests per flavor, unchanged; lint no new issues; both release APKs; instrumented tests
+compile). `AdGuardSettingsPageViewModelTest`: only its fake changed (it returns a snapshot built from its values);
+no assertion changed. **not verified:** nothing on a phone (no visible change).
+**Size.** not measured for this refactor (no new code paths); the clean-build size is recorded with the screen
+(Task 5).
+
+**What to test on your phone**
+Nothing new; Settings → Security behaves as in section K of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-18 — Docs: third plan review, live User rules check, Slice 8.5 plan drafted
 
 **What.** AdGuard plan **§0.11** (findings I1–I9, order from here); a new plan
