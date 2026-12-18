@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ApiClient
@@ -68,4 +71,12 @@ internal fun productionSettingsCalls(): AdGuardServerSettingsCalls = object : Ad
 
     override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean) =
         ApiClient.adGuardApiFor(account).setServerSetting(serverId, setting, value)
+
+    override suspend fun <E> editList(
+        account: AccountId,
+        serverId: String,
+        list: AdGuardListSetting<E>,
+        edit: (List<E>) -> List<E>?,
+    ): AdGuardListEdit<E> =
+        ApiClient.adGuardApiFor(account).editServerList(ApiClient.adGuardServerWrites, account, serverId, list, edit)
 }

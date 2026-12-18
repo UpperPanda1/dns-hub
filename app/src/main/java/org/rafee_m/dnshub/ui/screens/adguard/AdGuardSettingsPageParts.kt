@@ -88,6 +88,9 @@ internal fun adGuardSettingsNoticeText(notice: AdGuardSettingsNotice): String = 
             AdGuardSettingWriteError.NotAllowed -> R.string.adguard_settings_error_not_allowed
             AdGuardSettingWriteError.Gone -> R.string.adguard_settings_error_gone
             AdGuardSettingWriteError.TooManyRequests -> R.string.adguard_add_device_too_many_requests
+            AdGuardSettingWriteError.LimitReached -> R.string.adguard_settings_error_limit
+            AdGuardSettingWriteError.Invalid -> R.string.adguard_settings_error_invalid
+            AdGuardSettingWriteError.ChangedElsewhere -> R.string.adguard_settings_error_changed_elsewhere
             AdGuardSettingWriteError.Unknown -> R.string.unknown_error
         },
     )

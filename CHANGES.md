@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard settings pages: list edits (Slice 8.5 Task 2)
+
+**What.** `AdGuardServerSettingsPage.editList(list, edit, onDone)`: a settings page changes one list through
+`editServerList` (fresh read, complete list, re-read; CLAUDE.md §9). While it runs the page shows the list's id as
+`saving` and refuses other changes; then it shows **the re-read**. Each outcome has its message: refused because the
+entry changed on the website meanwhile → "This changed on the website or another device meanwhile…" and a quiet
+re-read; the plan's limit (`FIELD_REACHED_LIMIT`) → AdGuard's "Rule limit exceeded…" (D15 key
+`access_settings_limit`); a value AdGuard refused (`FIELD_WRONG_VALUE`) → "AdGuard didn't accept this…"; a list the
+app can't read whole → "unknown error"; offline and signed out as for switches. `onDone` runs once the answer is
+shown (the User rules page re-reads the account's rule counter there). Three new `AdGuardSettingWriteError` cases
+(`LimitReached`, `Invalid`, `ChangedElsewhere`); a switch write's limit/invalid answers now get these messages too
+instead of "unknown error". Deviation from the 8.5 plan: `editList` returns `Boolean` (started or refused) plus
+`onDone`, no result enum: the dialog closes when the change starts and failures show in the snackbar, so nothing
+needs the result.
+**Why.** Every list page (User rules now; Blocklists, Parental, Access next) needs this once (AdGuard plan §0.11 I4).
+**Verified.** gate passed (646 tests per flavor, +10 in `AdGuardServerSettingsPageListTest`; lint no new issues).
+Mutation checks: a refused edit without the re-read → "a refused edit says it changed elsewhere and reads again"
+failed; the limit mapped to "unknown" → "a limit answer says so…" failed. **not verified:** nothing on a phone (no
+page uses it yet).
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
 ## 2026-12-18 — AdGuard settings pages share one page class (Slice 8.5 Task 1, refactor)
 
 **What.** The logic of the Security page's ViewModel (which account and server it shows, loading and quiet refresh,

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
@@ -28,10 +30,22 @@ interface AdGuardServerSettingsCalls {
     /** One read of all of the server's settings. */
     suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot>
     suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit>
+
+    /** Changes one list of the server's settings, safely (production: `editServerList`, CLAUDE.md §9). */
+    suspend fun <E> editList(
+        account: AccountId,
+        serverId: String,
+        list: AdGuardListSetting<E>,
+        edit: (List<E>) -> List<E>?,
+    ): AdGuardListEdit<E>
 }
 
-/** Why a switch went back; each has its own message (screens design §4.2). */
-enum class AdGuardSettingWriteError { Offline, NotAllowed, Gone, TooManyRequests, Unknown }
+/**
+ * Why a change didn't happen; each has its own message (screens design §4.2). [LimitReached]: the plan's limit (e.g.
+ * user rules, counted over the whole account); [Invalid]: AdGuard refused a value (e.g. a rule over 1024 characters);
+ * [ChangedElsewhere]: what the change was about was changed on the website or another phone meanwhile.
+ */
+enum class AdGuardSettingWriteError { Offline, NotAllowed, Gone, TooManyRequests, LimitReached, Invalid, ChangedElsewhere, Unknown }
 
 /** A one-off message for the snackbar, cleared by `consumeNotice()`. */
 sealed interface AdGuardSettingsNotice {
@@ -159,6 +173,44 @@ class AdGuardServerSettingsPage(
         }
     }
 
+    /**
+     * Changes [list] with [edit] (a pure function of the **fresh** list, `null` to refuse; see `editServerList`).
+     * Returns `false`, doing nothing, while the page hasn't loaded or another change runs. Otherwise the page shows
+     * [AdGuardSettingsPageUiState.saving] = the list's id until AdGuard answers, then **the re-read**; a change that
+     * didn't happen leaves a notice. [onDone] runs once the answer is shown (e.g. to read the account's limits
+     * again), never for an answer dropped because another server or account is shown meanwhile.
+     */
+    fun <E> editList(list: AdGuardListSetting<E>, edit: (List<E>) -> List<E>?, onDone: () -> Unit = {}): Boolean {
+        val key = loadedFor ?: return false
+        val shown = _state.value
+        if (shown.saving != null || shown.loading || !shown.loaded) return false
+        loadJob?.cancel()
+        _state.update { it.copy(saving = list.id, refreshing = false) }
+        writeJob = scope.launch {
+            val outcome = calls.editList(key.account, key.serverId, list, edit)
+            if (loadedFor != key) return@launch
+            _state.update { it.copy(saving = null) }
+            when (outcome) {
+                is AdGuardListEdit.ReadFailed -> fail(outcome.result)
+                AdGuardListEdit.ListUnknown -> notify(AdGuardSettingWriteError.Unknown)
+                is AdGuardListEdit.Refused -> {
+                    notify(AdGuardSettingWriteError.ChangedElsewhere)
+                    refresh()
+                }
+                is AdGuardListEdit.Unchanged -> refresh()
+                is AdGuardListEdit.Written -> {
+                    val fresh = (outcome.reread as? ApiResult.Success)?.value
+                    if (fresh != null) {
+                        _state.update { it.copy(settings = fresh, values = rowValues(fresh)) }
+                    }
+                    if (!outcome.applied) fail(outcome.write)
+                }
+            }
+            onDone()
+        }
+        return true
+    }
+
     /** After the page showed [AdGuardSettingsPageUiState.notice]. */
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
@@ -199,8 +251,11 @@ class AdGuardServerSettingsPage(
         if (result.adGuardProblem() == AdGuardProblem.Expired) {
             return _state.update { it.copy(error = AdGuardLoadError.SignedOut) }
         }
-        _state.update { it.copy(notice = AdGuardSettingsNotice.Failed(result.writeError())) }
+        notify(result.writeError())
     }
+
+    private fun notify(error: AdGuardSettingWriteError) =
+        _state.update { it.copy(notice = AdGuardSettingsNotice.Failed(error)) }
 
     private fun ApiResult<*>.writeError(): AdGuardSettingWriteError = when (adGuardProblem()) {
         AdGuardProblem.Offline -> AdGuardSettingWriteError.Offline
@@ -208,8 +263,9 @@ class AdGuardServerSettingsPage(
             AdGuardSettingWriteError.NotAllowed
         AdGuardProblem.NotFound -> AdGuardSettingWriteError.Gone
         AdGuardProblem.TooManyRequests -> AdGuardSettingWriteError.TooManyRequests
-        is AdGuardProblem.Invalid, is AdGuardProblem.LimitReached, AdGuardProblem.Unknown, null ->
-            AdGuardSettingWriteError.Unknown
+        is AdGuardProblem.LimitReached -> AdGuardSettingWriteError.LimitReached
+        is AdGuardProblem.Invalid -> AdGuardSettingWriteError.Invalid
+        AdGuardProblem.Unknown, null -> AdGuardSettingWriteError.Unknown
     }
 
     private fun loadError(result: ApiResult<*>): AdGuardLoadError? = when (result.adGuardProblem()) {

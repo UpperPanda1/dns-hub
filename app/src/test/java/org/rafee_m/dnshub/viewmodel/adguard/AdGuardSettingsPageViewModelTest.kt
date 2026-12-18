@@ -23,6 +23,8 @@ import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
@@ -87,6 +89,13 @@ class AdGuardSettingsPageViewModelTest {
             if (applies ?: (writeResult is ApiResult.Success)) servers[serverId]?.set(setting.id, value)
             return writeResult
         }
+
+        override suspend fun <E> editList(
+            account: AccountId,
+            serverId: String,
+            list: AdGuardListSetting<E>,
+            edit: (List<E>) -> List<E>?,
+        ): AdGuardListEdit<E> = error("the Security page edits no list")
     }
 
     /** What a settings read returns for the Security values this fake keeps (plan 2026-12-18, Task 1). */
