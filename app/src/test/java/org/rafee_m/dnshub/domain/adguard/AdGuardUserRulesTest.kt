@@ -207,4 +207,20 @@ class AdGuardUserRulesTest {
             assertFalse(bad, isDomainOrIp(bad))
         }
     }
+
+    // --- added after the independent review (2026-12-18) ---
+
+    @Test
+    fun `a rule or comment with a line break is refused`() {
+        for (type in listOf(AdGuardRuleType.Custom, AdGuardRuleType.Comment)) {
+            for (typed in listOf("||a^\n||b^", "a\r\nb", "a\rb")) {
+                assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.LineBreak), buildAdGuardRule(type, typed, emptyList()))
+            }
+        }
+    }
+
+    @Test
+    fun `digits of other scripts are no IPv4 address`() {
+        assertFalse(isDomainOrIp("\u0661.\u0662.\u0663.\u0664"))
+    }
 }

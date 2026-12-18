@@ -50,12 +50,14 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
  * killed either, and nothing here is worth more than retyping.
  *
  * @param editing `null` to add; otherwise the type and text the edited rule opens with.
+ * @param busy another change of this page is running: the confirm button waits (Cancel still works).
  * @param onSubmit saves; the dialog closes on [AdGuardRuleSubmit.Sent] and shows the error on
  *   [AdGuardRuleSubmit.Invalid]. [AdGuardRuleSubmit.Busy] leaves it open (another change is running).
  */
 @Composable
 fun AdGuardUserRuleDialog(
     editing: Pair<AdGuardRuleType, String>?,
+    busy: Boolean,
     check: (AdGuardRuleType, String) -> AdGuardRuleInput,
     onSubmit: (AdGuardRuleType, String) -> AdGuardRuleSubmit,
     onDismiss: () -> Unit,
@@ -76,7 +78,8 @@ fun AdGuardUserRuleDialog(
             },
         ),
         confirmLabel = stringResource(if (editing == null) R.string.add else R.string.save),
-        confirmEnabled = input is AdGuardRuleInput.Valid,
+        // Not `submitting`: that would also lock Cancel while a change the user didn't start here runs.
+        confirmEnabled = input is AdGuardRuleInput.Valid && !busy,
         onConfirm = {
             when (val result = onSubmit(type, text)) {
                 AdGuardRuleSubmit.Sent -> onDismiss()
@@ -127,7 +130,8 @@ fun AdGuardUserRuleDialog(
                 },
                 label = { Text(stringResource(type.fieldLabel())) },
                 isError = error != null,
-                singleLine = type != AdGuardRuleType.Comment,
+                // One rule per entry: a line break is refused (AdGuardRuleInputError.LineBreak).
+                singleLine = true,
                 textStyle = if (type == AdGuardRuleType.Custom) {
                     MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
                 } else {
@@ -174,6 +178,7 @@ private fun AdGuardRuleInputError.message(): Int = when (this) {
     AdGuardRuleInputError.NotDomainOrIp -> R.string.adguard_user_rules_error_domain
     AdGuardRuleInputError.TooLong -> R.string.adguard_user_rules_error_too_long
     AdGuardRuleInputError.Duplicate -> R.string.adguard_user_rules_error_duplicate
+    AdGuardRuleInputError.LineBreak -> R.string.adguard_user_rules_error_line_break
 }
 
 // --- Previews (not seen on a phone; plan Task 5) ---
@@ -185,7 +190,7 @@ private val previewCheck: (AdGuardRuleType, String) -> AdGuardRuleInput =
 @Preview(name = "Add user rule · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AddRulePreview() = AdnsTheme {
-    AdGuardUserRuleDialog(editing = null, check = previewCheck, onSubmit = { _, _ -> AdGuardRuleSubmit.Sent }, onDismiss = {})
+    AdGuardUserRuleDialog(editing = null, busy = false, check = previewCheck, onSubmit = { _, _ -> AdGuardRuleSubmit.Sent }, onDismiss = {})
 }
 
 @Preview(name = "Edit rule, duplicate · light", showBackground = true)
@@ -194,17 +199,19 @@ private fun AddRulePreview() = AdnsTheme {
 private fun EditDuplicatePreview() = AdnsTheme {
     AdGuardUserRuleDialog(
         editing = AdGuardRuleType.BlockDomain to "ads.example ",
+        busy = false,
         check = { type, text -> buildAdGuardRule(type, text, listOf("||ads.example^", "||x^")) },
         onSubmit = { _, _ -> AdGuardRuleSubmit.Sent },
         onDismiss = {},
     )
 }
 
-@Preview(name = "Edit comment · 200 % font", showBackground = true, fontScale = 2f)
+@Preview(name = "Edit comment, another change running · 200 % font", showBackground = true, fontScale = 2f)
 @Composable
 private fun EditCommentLargeFontPreview() = AdnsTheme {
     AdGuardUserRuleDialog(
         editing = AdGuardRuleType.Comment to "my note",
+        busy = true,
         check = previewCheck,
         onSubmit = { _, _ -> AdGuardRuleSubmit.Sent },
         onDismiss = {},

@@ -30,8 +30,11 @@ data class AdGuardUserRuleRow(val stored: String, val kind: AdGuardRuleKind, val
 /** The four choices of the website's "Add user rule" dialog, in its order. */
 enum class AdGuardRuleType { BlockDomain, UnblockDomain, Custom, Comment }
 
-/** Why the dialog can't save what was typed. */
-enum class AdGuardRuleInputError { Empty, NotDomainOrIp, TooLong, Duplicate }
+/**
+ * Why the dialog can't save what was typed. [LineBreak]: AdGuard stores one rule per list entry, so text with a line
+ * break (e.g. pasted) would be one entry holding two lines, which the website shows and edits as two.
+ */
+enum class AdGuardRuleInputError { Empty, NotDomainOrIp, TooLong, Duplicate, LineBreak }
 
 /** What the dialog would store: [Valid.rule] is the exact text to write, or why it can't. */
 sealed interface AdGuardRuleInput {
@@ -96,6 +99,7 @@ fun buildAdGuardRule(
 ): AdGuardRuleInput {
     val text = typed.trim()
     if (text.isEmpty()) return AdGuardRuleInput.Invalid(AdGuardRuleInputError.Empty)
+    if ('\n' in text || '\r' in text) return AdGuardRuleInput.Invalid(AdGuardRuleInputError.LineBreak)
     val rule = when (type) {
         AdGuardRuleType.BlockDomain, AdGuardRuleType.UnblockDomain -> {
             if (!isDomainOrIp(text)) return AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp)
@@ -165,7 +169,8 @@ fun isDomainOrIp(text: String): Boolean = isIpv4(text) || isIpv6(text) || isDoma
 private fun isIpv4(text: String): Boolean {
     val parts = text.split('.')
     return parts.size == 4 && parts.all { part ->
-        part.length in 1..3 && part.all(Char::isDigit) && part.toInt() <= 255
+        // ASCII digits only: Char.isDigit also accepts other scripts' digits, which toInt() would read.
+        part.length in 1..3 && part.all { it in '0'..'9' } && part.toInt() <= 255
     }
 }
 

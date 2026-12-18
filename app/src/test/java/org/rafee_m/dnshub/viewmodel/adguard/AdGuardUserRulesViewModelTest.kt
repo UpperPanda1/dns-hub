@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +30,7 @@ import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInputError
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleKind
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleType
@@ -91,9 +93,11 @@ class AdGuardUserRulesViewModelTest {
         var servers: Long? = 1
         var reads = 0
         var fails = false
+        var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun usage(account: AccountId): ApiResult<AdGuardUserRulesUsage> {
             reads++
+            gate?.await()
             if (fails) return ApiResult.ServerFailure(500, emptyList())
             return ApiResult.Success(AdGuardUserRulesUsage(AdGuardUsage(used, 100), servers), 200)
         }
@@ -282,5 +286,65 @@ class AdGuardUserRulesViewModelTest {
         assertEquals(listOf(AdGuardSettingRegistry.userRulesEnabled to false), calls.switchWrites)
         assertEquals(false, vm.state.value.page.values[AdGuardSettingRegistry.userRulesEnabled.id])
         assertTrue(calls.sent.isEmpty())
+    }
+
+    // --- added after the independent review (2026-12-18) ---
+
+    @Test
+    fun `deleting removes exactly that rule`() = runTest(dispatcher) {
+        val vm = opened()
+
+        assertTrue(vm.delete("! my note"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("||ads.example^", "!rule@@||ok.example^"), calls.sent.single())
+        assertEquals(listOf("||ads.example^", "!rule@@||ok.example^"), vm.stored())
+    }
+
+    @Test
+    fun `the dialog's check uses the rules the page shows`() = runTest(dispatcher) {
+        val vm = opened()
+
+        assertEquals(
+            AdGuardRuleInput.Invalid(AdGuardRuleInputError.Duplicate),
+            vm.check(AdGuardRuleType.BlockDomain, "ads.example"),
+        )
+        assertTrue(vm.check(AdGuardRuleType.BlockDomain, "ads.example", replacing = "||ads.example^") is
+            AdGuardRuleInput.Valid)
+    }
+
+    @Test
+    fun `an off rule edited into another type stays off`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.edit("!rule@@||ok.example^", AdGuardRuleType.BlockDomain, "ok.example")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("!rule||ok.example^", vm.stored()?.last())
+    }
+
+    @Test
+    fun `another account's counter is never shown, even before its own arrives`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = AdGuardUserRulesViewModel(accounts, calls, usage, AdGuardServerWrites())
+        vm.open()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2L, vm.state.value.usage?.rules?.used)
+
+        accounts.saveSignIn(
+            DnsService.ADGUARD,
+            "other@example.com",
+            AccountCredential.AdGuard(AdGuardCredential.ApiKey("key-2")),
+            activate = true,
+            target = null,
+        )
+        usage.gate = CompletableDeferred()
+        vm.open()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.state.value.usage)
+        usage.gate?.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2L, vm.state.value.usage?.rules?.used)
     }
 }

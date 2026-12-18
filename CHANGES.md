@@ -19,6 +19,33 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard User rules: fixes from the independent review
+
+**What.** An independent review of Slice 8.5 (a Sonnet subagent, owner's request) found no blocker: no path sends a
+list that isn't derived from AdGuard's fresh read. Fixed from its findings: (1) a custom rule or comment with a line
+break (e.g. pasted) is refused ("One rule per line: remove the line breaks."; new `AdGuardRuleInputError.LineBreak`),
+since it would be one entry holding two lines, which the website shows as two; the comment field is single-line
+now; (2) TalkBack: a rule's switch no longer replaces its own on/off announcement with the rule's kind; (3) while
+another change runs, the dialogs' Add / Save / Delete buttons wait (disabled) instead of doing nothing silently;
+Cancel always works (`submitting` was not used because it would lock Cancel); "Add new rule" always opens the
+dialog; (4) an IPv4 address must use ASCII digits (`Char.isDigit` also accepts other scripts' digits); (5) missing
+tests added: deleting removes exactly that rule; the dialog's check uses the page's rules; an off rule edited into
+another type stays off; another account's counter is never shown, also while its own is still loading. Kept as they
+are, with reasons: switching off a rule of 1020–1024 characters makes it 1025+, which AdGuard refuses with the
+message "AdGuard didn't accept this…" (rare, true); the dialog's live check can be stale while the list changes
+(Save checks again); list keys include the position (rules may repeat); dialogs close on rotation, as on the other
+AdGuard pages.
+**Why.** Owner's request: a second critical, independent review after finishing.
+**Verified.** gate passed (700 tests per flavor, +6). Mutation checks: showing the counter without checking its
+account → "another account's counter is never shown…" failed; IPv4 with `isDigit` → "digits of other scripts are no
+IPv4 address" failed. **not verified:** UI not seen; nothing on a phone.
+**Size.** not measured (a few lines; the Slice 8.5 size is in the Task 5 entry).
+
+**What to test on your phone**
+In section L of `docs/phone-test.md`: while a rule is being saved, open "Add new rule": Add waits until the save ends.
+
+---
+
 ## 2026-12-18 — AdGuard: Settings → User rules (Slice 8.5 Task 5)
 
 **What.** A new page in the AdGuard server group, under Security: **User rules** (`AdGuardUserRulesScreen.kt`,

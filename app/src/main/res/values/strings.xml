@@ -645,5 +645,6 @@
     <string name="adguard_user_rules_error_domain">Enter a domain name (example.org) or an IP address.</string>
     <string name="adguard_user_rules_error_too_long">A rule can be at most 1024 characters long.</string>
     <string name="adguard_user_rules_error_duplicate">This rule is already in the list.</string>
+    <string name="adguard_user_rules_error_line_break">One rule per line: remove the line breaks.</string>
     <string name="adguard_settings_server_gone">This server no longer exists. Choose another one in Settings → Server.</string>
 </resources>

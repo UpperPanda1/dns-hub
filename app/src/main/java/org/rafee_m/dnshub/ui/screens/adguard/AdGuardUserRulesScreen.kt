@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -113,9 +112,11 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
         snackbarHostState = snackbarHostState,
     )
 
+    val busy = state.page.saving != null
     if (adding) {
         AdGuardUserRuleDialog(
             editing = null,
+            busy = busy,
             check = { type, text -> viewModel.check(type, text) },
             onSubmit = viewModel::add,
             onDismiss = { adding = false },
@@ -124,6 +125,7 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
     editing?.let { row ->
         AdGuardUserRuleDialog(
             editing = row.editType() to row.editText(),
+            busy = busy,
             check = { type, text -> viewModel.check(type, text, replacing = row.stored) },
             onSubmit = { type, text -> viewModel.edit(row.stored, type, text) },
             onDismiss = { editing = null },
@@ -134,6 +136,7 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
             title = stringResource(R.string.adguard_user_rules_delete_title),
             body = row.stored,
             confirmLabel = stringResource(R.string.adguard_user_rules_delete),
+            confirmEnabled = !busy,
             onConfirm = { if (viewModel.delete(row.stored)) deleting = null },
             onDismiss = { deleting = null },
         )
@@ -168,7 +171,8 @@ fun AdGuardUserRulesContent(
                 ExtendedFloatingActionButton(
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.adguard_user_rules_add)) },
-                    onClick = { if (canChange) onAdd() },
+                    // Always opens: while a change runs, the dialog shows it and waits with its Add button.
+                    onClick = onAdd,
                 )
             }
         },
@@ -283,10 +287,8 @@ private fun UserRuleRow(
                         checked = row.on,
                         enabled = enabled,
                         onCheckedChange = onOnChange,
-                        modifier = Modifier.semantics {
-                            contentDescription = "$toggleLabel $title"
-                            stateDescription = status
-                        },
+                        // The switch announces on/off itself; the kind is in the row's description.
+                        modifier = Modifier.semantics { contentDescription = "$toggleLabel $title" },
                     )
                 }
                 IconButton(onClick = onDelete, enabled = enabled) {

@@ -209,7 +209,9 @@ whose rules you may change (a throwaway server is best).
 11. Airplane mode, add a rule. *Expected:* the dialog closes, a message says to check the connection, nothing is
     added. Light, dark, largest font, TalkBack: rows wrap, TalkBack reads each rule, its status, "Toggle rule …" and
     "Remove rule".
-12. Clean up: delete the test rules (or the throwaway server).
+12. Paste two lines as a custom rule. *Expected:* "One rule per line: remove the line breaks." While a rule is
+    being saved, open "Add new rule". *Expected:* Add waits until the save ends; Cancel works.
+13. Clean up: delete the test rules (or the throwaway server).
 
 ## Left out, and why
 
