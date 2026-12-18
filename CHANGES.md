@@ -19,6 +19,33 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard user rules: what a rule is, what the dialog builds (Slice 8.5 Task 3)
+
+**What.** `domain/adguard/AdGuardUserRules.kt` (new, pure Kotlin): reading a stored rule the way the website does
+(`||x^` → *Blocked* x, `@@||x^` → *Unblocked* x, `!`/`#` line → comment, anything else → *Custom*; a rule switched
+off on the website, `!rule<rule>` or `#rule<rule>`, is that rule, off); what the "Add user rule" dialog stores for
+each of the website's four types (Block domain `||x^`, Unblock domain `@@||x^`, custom rule as typed, comment
+`!text`), trimmed, with the errors Empty / not a domain or IP / over 1024 characters / already there (on or off);
+and the four list edits handed to `editServerList` (`addUserRule` puts a rule first, `replaceUserRule`,
+`removeUserRule`, `setUserRuleOn`), each finding its rule by text and refusing when it is gone or already there.
+`isDomainOrIp` is plain string checks (no `android.util.Patterns`, a stub in JVM tests; no `InetAddress.getByName`,
+which looks a name up on the network). Two cases found while writing the tests: a comment typed as "rule of thumb"
+would be stored as `!rule of thumb`, which the website reads as an off rule, so it is stored as `! rule of thumb`;
+editing an off rule keeps it off and counts the 5-character mark in the 1024 limit.
+**Why.** AdGuard stores any text up to 1024 characters as a rule and checks nothing else (AdGuard plan §0.11 I2), so
+the phone must check what it can and read the list exactly as the website writes it (I1).
+**Verified.** gate passed (675 tests per flavor, +29 in `AdGuardUserRulesTest`; lint no new issues). Mutation checks:
+off rules only as `^!rule` → "the website's hash form…" and "switching off writes…" failed; `addUserRule` without the
+already-there check → "adding refuses a rule that arrived meanwhile…" failed; the comment without the `!rule` guard →
+"a comment starting with rule gets a space…" failed. **not verified:** nothing on a phone (no page uses it yet); the
+classification can differ from the website's full rule parser only in what it calls Custom.
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
 ## 2026-12-18 — AdGuard settings pages: list edits (Slice 8.5 Task 2)
 
 **What.** `AdGuardServerSettingsPage.editList(list, edit, onDone)`: a settings page changes one list through

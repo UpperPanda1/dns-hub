@@ -1,0 +1,210 @@
+package org.rafee_m.dnshub.domain.adguard
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * What a user rule is and what the "Add user rule" dialog builds (plan 2026-12-18-adguard-user-rules, Task 3). The
+ * expected forms are the website's, read live on 2026-12-18 (docs/API.md §3.5): `||x^`, `@@||x^`, `!comment`, and
+ * `!rule<rule>` for a rule switched off.
+ */
+class AdGuardUserRulesTest {
+
+    private fun row(stored: String) = adGuardUserRuleRow(stored)
+
+    // --- reading a stored rule ---
+
+    @Test
+    fun `classifies a block rule and shows its domain`() {
+        assertEquals(AdGuardUserRuleRow("||ads.example^", AdGuardRuleKind.Blocked, "ads.example", on = true), row("||ads.example^"))
+    }
+
+    @Test
+    fun `classifies an unblock rule and shows its domain`() {
+        assertEquals(AdGuardRuleKind.Unblocked, row("@@||good.example^").kind)
+        assertEquals("good.example", row("@@||good.example^").shown)
+    }
+
+    @Test
+    fun `a block rule for an IP address is a block rule`() {
+        assertEquals(AdGuardRuleKind.Blocked, row("||192.168.1.7^").kind)
+    }
+
+    @Test
+    fun `a rule switched off on the website is shown as that rule, off`() {
+        assertEquals(AdGuardUserRuleRow("!rule||ads.example^", AdGuardRuleKind.Blocked, "ads.example", on = false), row("!rule||ads.example^"))
+    }
+
+    @Test
+    fun `the website's hash form of an off rule is off too`() {
+        val off = row("#rule@@||x.example^")
+        assertEquals(AdGuardRuleKind.Unblocked, off.kind)
+        assertFalse(off.on)
+    }
+
+    @Test
+    fun `a comment shows its text without the mark`() {
+        assertEquals(AdGuardUserRuleRow("! my note", AdGuardRuleKind.Comment, "my note", on = true), row("! my note"))
+        assertEquals(AdGuardRuleKind.Comment, row("# hash note").kind)
+    }
+
+    @Test
+    fun `anything else is a custom rule shown whole`() {
+        assertEquals(AdGuardRuleKind.Custom, row("||x.example^\$important").kind)
+        assertEquals("not a rule at all !!", row("not a rule at all !!").shown)
+        assertEquals(AdGuardRuleKind.Custom, row("||not a domain^").kind)
+    }
+
+    @Test
+    fun `an off rule whose rest is a comment or empty is an off custom rule with that text`() {
+        assertEquals(AdGuardUserRuleRow("!rule! x", AdGuardRuleKind.Custom, "! x", on = false), row("!rule! x"))
+        assertEquals(AdGuardUserRuleRow("!rule", AdGuardRuleKind.Custom, "", on = false), row("!rule"))
+    }
+
+    // --- what the dialog builds ---
+
+    @Test
+    fun `Block domain builds a block rule, keeping case and trimming`() {
+        assertEquals(AdGuardRuleInput.Valid("||Ads.Example^"), buildAdGuardRule(AdGuardRuleType.BlockDomain, "  Ads.Example ", emptyList()))
+    }
+
+    @Test
+    fun `Unblock domain builds an unblock rule`() {
+        assertEquals(AdGuardRuleInput.Valid("@@||good.example^"), buildAdGuardRule(AdGuardRuleType.UnblockDomain, "good.example", emptyList()))
+    }
+
+    @Test
+    fun `Block domain accepts IPv4 and IPv6 addresses`() {
+        assertEquals(AdGuardRuleInput.Valid("||192.168.1.7^"), buildAdGuardRule(AdGuardRuleType.BlockDomain, "192.168.1.7", emptyList()))
+        assertEquals(AdGuardRuleInput.Valid("||2001:db8::1^"), buildAdGuardRule(AdGuardRuleType.BlockDomain, "2001:db8::1", emptyList()))
+    }
+
+    @Test
+    fun `Block domain refuses what is no domain or address`() {
+        for (typed in listOf("not a domain!!", "https://example.org/", "||example.org^", "example..org", "-x.example", "example.org.", "1.2.3.256")) {
+            assertEquals(typed, AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp), buildAdGuardRule(AdGuardRuleType.BlockDomain, typed, emptyList()))
+        }
+    }
+
+    @Test
+    fun `a custom rule is trimmed and otherwise kept`() {
+        assertEquals(AdGuardRuleInput.Valid("||x^\$important"), buildAdGuardRule(AdGuardRuleType.Custom, "  ||x^\$important  ", emptyList()))
+    }
+
+    @Test
+    fun `a comment gets the comment mark`() {
+        assertEquals(AdGuardRuleInput.Valid("!hello note"), buildAdGuardRule(AdGuardRuleType.Comment, "hello note", emptyList()))
+    }
+
+    @Test
+    fun `a comment starting with rule gets a space so it isn't read as an off rule`() {
+        val built = buildAdGuardRule(AdGuardRuleType.Comment, "rule of thumb", emptyList())
+        assertEquals(AdGuardRuleInput.Valid("! rule of thumb"), built)
+        assertEquals(AdGuardRuleKind.Comment, row((built as AdGuardRuleInput.Valid).rule).kind)
+    }
+
+    @Test
+    fun `blank input is Empty for every type`() {
+        for (type in AdGuardRuleType.entries) {
+            assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.Empty), buildAdGuardRule(type, "   ", emptyList()))
+        }
+    }
+
+    @Test
+    fun `a rule over 1024 characters is TooLong, 1024 is fine`() {
+        assertTrue(buildAdGuardRule(AdGuardRuleType.Custom, "x".repeat(1024), emptyList()) is AdGuardRuleInput.Valid)
+        assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.TooLong), buildAdGuardRule(AdGuardRuleType.Custom, "x".repeat(1025), emptyList()))
+    }
+
+    @Test
+    fun `an off rule's edit counts the off mark in the length`() {
+        val edited = buildAdGuardRule(AdGuardRuleType.Custom, "x".repeat(1020), listOf("!rule||a^"), replacing = "!rule||a^")
+        assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.TooLong), edited)
+    }
+
+    @Test
+    fun `a rule already there is a Duplicate, also when it is switched off`() {
+        val existing = listOf("||a.example^", "!rule||b.example^")
+        assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.Duplicate), buildAdGuardRule(AdGuardRuleType.BlockDomain, "a.example", existing))
+        assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.Duplicate), buildAdGuardRule(AdGuardRuleType.BlockDomain, "b.example", existing))
+    }
+
+    @Test
+    fun `editing a rule into itself is not a Duplicate, and an off rule stays off`() {
+        val existing = listOf("!rule||a.example^")
+        assertEquals(
+            AdGuardRuleInput.Valid("!rule||A.example^"),
+            buildAdGuardRule(AdGuardRuleType.BlockDomain, "A.example", existing, replacing = "!rule||a.example^"),
+        )
+        assertEquals(
+            AdGuardRuleInput.Valid("!rule||a.example^"),
+            buildAdGuardRule(AdGuardRuleType.BlockDomain, "a.example", existing, replacing = "!rule||a.example^"),
+        )
+    }
+
+    @Test
+    fun `the edit dialog opens with the row's type and text`() {
+        assertEquals(AdGuardRuleType.BlockDomain to "ads.example", row("!rule||ads.example^").let { it.editType() to it.editText() })
+        assertEquals(AdGuardRuleType.UnblockDomain to "x.example", row("@@||x.example^").let { it.editType() to it.editText() })
+        assertEquals(AdGuardRuleType.Custom to "/re/", row("/re/").let { it.editType() to it.editText() })
+        assertEquals(AdGuardRuleType.Comment to "note", row("! note").let { it.editType() to it.editText() })
+    }
+
+    // --- list edits (each gets the fresh list; null = refuse) ---
+
+    @Test
+    fun `adding puts the rule first`() {
+        assertEquals(listOf("||new^", "||a^", "||b^"), addUserRule("||new^")(listOf("||a^", "||b^")))
+    }
+
+    @Test
+    fun `adding refuses a rule that arrived meanwhile, on or off`() {
+        assertNull(addUserRule("||a^")(listOf("||a^")))
+        assertNull(addUserRule("||a^")(listOf("!rule||a^")))
+    }
+
+    @Test
+    fun `replacing changes that rule in place`() {
+        assertEquals(listOf("||a^", "||c^", "||d^"), replaceUserRule("||b^", "||c^")(listOf("||a^", "||b^", "||d^")))
+    }
+
+    @Test
+    fun `replacing refuses when the rule is gone or the new one is already there`() {
+        assertNull(replaceUserRule("||b^", "||c^")(listOf("||a^")))
+        assertNull(replaceUserRule("||b^", "||a^")(listOf("||a^", "||b^")))
+    }
+
+    @Test
+    fun `removing takes one of two equal rules and refuses a rule that is gone`() {
+        assertEquals(listOf("||a^", "||b^"), removeUserRule("||a^")(listOf("||a^", "||a^", "||b^")))
+        assertNull(removeUserRule("||z^")(listOf("||a^")))
+    }
+
+    @Test
+    fun `switching off writes the website's mark, switching on strips exactly it`() {
+        assertEquals(listOf("||a^", "!rule||b^"), setUserRuleOn("||b^", on = false)(listOf("||a^", "||b^")))
+        assertEquals(listOf("||b^"), setUserRuleOn("!rule||b^", on = true)(listOf("!rule||b^")))
+        assertEquals(listOf("! x"), setUserRuleOn("!rule! x", on = true)(listOf("!rule! x")))
+        assertEquals(listOf(""), setUserRuleOn("#rule", on = true)(listOf("#rule")))
+    }
+
+    @Test
+    fun `switching refuses a rule that is gone`() {
+        assertNull(setUserRuleOn("||b^", on = false)(listOf("||a^")))
+    }
+
+    // --- domain or address ---
+
+    @Test
+    fun `domains and addresses`() {
+        for (ok in listOf("example.org", "a-b.example", "com", "ünïcode.example", "_dmarc.example.org", "1.2.3.4", "::1", "fe80::1")) {
+            assertTrue(ok, isDomainOrIp(ok))
+        }
+        for (bad in listOf("", "a b", "1.2.3", "1.2.3.4.5", "example.org.", ".example", "a..b", "-a.b", "a-.b", "2001:db8::1::2", "12345::1", "x".repeat(64) + ".org")) {
+            assertFalse(bad, isDomainOrIp(bad))
+        }
+    }
+}
