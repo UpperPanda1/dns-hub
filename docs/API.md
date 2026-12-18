@@ -373,6 +373,10 @@ domain rules), `dedicated_ipv4`, `requests`, each `{used, limit}`. Starter [live
 shows "829 of 300K"; the private API adds `daily_average_requests_count`; period: monthly per AdGuard's plans page
 [unverified]), devices 2/5, dns_servers 1/2, access_rules 0/100, user_rules 0/100, dedicated_ipv4 0/0. Going over → 400
 `FIELD_REACHED_LIMIT` (rules) or 429 (devices, servers, IPs).
+**`user_rules` is account-wide [live 2026-12-18, throwaway servers]:** `used` is the sum of every server's
+`rules_count` (1 + 2 rules on two servers → `used` 3; the website's "Rules added: 3 of 100" shows the same sum).
+Going over: 400 `BAD_REQUEST`, `fields[{field:"user_rules_settings.rules", error_code:"FIELD_REACHED_LIMIT"}]`,
+nothing applied.
 
 ### 3.5 How the app changes a setting (write semantics)
 
@@ -405,7 +409,7 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   sends nothing when the fresh read lacks the list (a missing list must never go out as an empty one; AdGuard plan
   §0.10 H3, Slice 8.1b). Two editors at once can still overwrite each other: re-read after each write.
 - **More list facts [live 2026-12-18, throwaway server, deleted afterwards]:** `rules` come back in the order sent and
-  **verbatim** (no trimming; duplicates and `""` kept; `rules_count` skips `""` and `!` comments), and `rules: []`
+  **verbatim** (no trimming; duplicates and `""` kept; `rules_count` skips **only** lines starting with `!`; corrected 2026-12-18, see below), and `rules: []`
   clears every rule. `filter_list`: an entry left out is gone, one sent with `enabled:false` stays switched off, and
   an unknown `filter_id` → 400 `FIELD_WRONG_VALUE` on `filter_lists_settings.filter_list[i].filter_id` with
   **nothing** applied. `blocked_services`: the read always lists the whole catalog with `enabled`; a write with one
@@ -413,6 +417,19 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   `access_settings` is partial inside: writing `blocked_clients`, then `blocked_domain_rules`, kept both lists and
   `enabled`/`block_known_scanners`. Spec v1.17.4: list entries are `{filter_id|id, enabled}` with no other field, and
   a rule is at most 1024 characters.
+- **Rules facts [live 2026-12-18, throwaway server, deleted afterwards; website and bundle read signed in]:**
+  - **No syntax check:** any text up to 1024 characters is stored (`not a rule at all !!`, `/(unclosed/` → 200).
+    1025 → 400 `FIELD_WRONG_VALUE` on `user_rules_settings.rules[<index>]`, nothing applied. The app checks what it
+    can (the Block/Unblock helpers' domain or IP) before it sends.
+  - **`rules_count` and the limit** skip only `!` lines: `""`, blank and `#` lines count (`[""]` → 1, `["#x"]` → 1,
+    `["! a","! b"]` → 0). (Earlier text said `""` was skipped: wrong.)
+  - **Off rules:** the website stores a rule switched off as `!rule<rule>` (`!rule||ads.example^`) and strips the
+    prefix to switch it on; its bundle tests `/^[!#]rule/` (off) and `/^[!#]/` (comment). Off rules don't count.
+  - **Website helpers:** Block domain → `||<input>^`, Unblock domain → `@@||<input>^` (input = domain or IP, case
+    kept, checked on the page), custom rule as typed (not trimmed), comment → `!<text>`; new rules go first;
+    duplicates allowed. It writes the whole `user_rules_settings` through the private
+    `PUT /api/v1/dns_servers/{id}/settings`; the app keeps the official PUT.
+  - `{"user_rules_settings":{"enabled":false}}` alone switches the rules off and keeps them (partial).
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account

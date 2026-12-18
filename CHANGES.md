@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-18 — Docs: third plan review, live User rules check, Slice 8.5 plan drafted
+
+**What.** AdGuard plan **§0.11** (findings I1–I9, order from here); a new plan
+`docs/superpowers/plans/2026-12-18-adguard-user-rules.md` for Slice 8.5 (five tasks; the owner said yes to
+decisions R1–R6 the same day); screens design §7.8 rewritten; `docs/API.md` §3.4/§3.5, `docs/adguard-dashboard-inventory.md` §3.10,
+CLAUDE.md §9/§12/§15 and handoff.md §1–§4 brought in line; the AdGuard plan's §4.6 corrected.
+Live facts, checked on the owner's throwaway account (a throwaway server created and deleted; the other server's
+rules restored to empty; the token revoked, 401 afterwards) and on the signed-in website with headless Chromium:
+- the website has an **on/off switch per rule** and stores an off rule as **`!rule<rule>`** (bundle: `/^[!#]rule/`);
+- the official API **does not check rule syntax**: any text up to 1024 characters is stored; 1025 → 400
+  `FIELD_WRONG_VALUE` on `user_rules_settings.rules[<index>]`;
+- the rule limit is **account-wide** (`account/limits.user_rules.used` = the sum over servers; the website's "Rules
+  added" too); `rules_count` skips **only** `!` lines (`""` counts: the earlier note in API.md was wrong); over the
+  limit → 400 `FIELD_REACHED_LIMIT` on `user_rules_settings.rules`, nothing applied;
+- the website's four rule types (`||x^`, `@@||x^`, custom as typed, `!comment`), new rules first, duplicates allowed.
+**Why.** The owner asked for a critical review before 8.5. Built as designed, 8.5 would have shown switched-off
+rules as odd comments, trusted AdGuard to reject bad rules (it doesn't), shown a per-server counter for an
+account-wide limit, and copied the Security page's ViewModel into every list page.
+**Verified.** Every fact above from the live API, the website's own requests or its public bundle on 2026-12-18
+(commands in the session; spec v1.17.4, changelog unchanged since 2026-10-30); CI green on `84d3fb1` (run
+50226494796). Named files, classes and sections checked against the tree. **not verified:** nothing built or run
+(owner: gate after the implementation); nothing on a phone (docs only).
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-18 — Docs: Slice 8.1b done
 
 **What.** Slice 8.1b marked done in its plan (status line, the 18 tests and the mutations as run), the AdGuard plan

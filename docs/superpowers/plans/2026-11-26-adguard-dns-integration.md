@@ -372,6 +372,43 @@ is `editServerList` with list rows in `AdGuardSettingRegistry.lists`. Live check
 5. **Slice 11** wording → **M1**: phone run, merge, test release.
 6. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
 
+### 0.11 Revision 2026-12-18 (evening): third critical review, before Slice 8.5
+
+**Why.** The owner asked again for a critical look at the plan and the next step before 8.5 is built, and allowed
+live checks on a throwaway account. Checked against the branch at `84d3fb1` (42 commits on top of `main` `76217a2`;
+CI green on the tip, run 50226494796 [run 2026-12-18, `gh api …/actions/runs`]), the 8.1/8.1b code, the live API
+(spec v1.17.4, changelog unchanged since 2026-10-30) and, for the first time for this page, the **signed-in website's
+User rules page and its JavaScript bundle**. Probes ran on a throwaway server that was deleted afterwards; the other
+server's rules were restored to what they were (empty); the token was revoked (401 afterwards). Nothing was built or
+run (owner: gate and build after the implementation). Where §0.10 and this section disagree, **this section wins**.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| I1 | **Our User rules design misses the website's per-rule on/off.** The website shows a checkbox on every rule and writes a switched-off rule as **`!rule<rule>`**; checking it again strips the prefix. Built as designed (§7.8), the app would show `!rule\|\|ads.example^` as a comment reading "rule\|\|ads.example^", and could not switch it back on | [live] the checkbox sent `…"!rule\|\|ads.example^"…`, then `"\|\|ads.example^"`; bundle `uU=/^[!#]rule/`, `` `!rule${t}` `` | 8.5 shows off rules as rules with a switch and writes the same prefix (8.5 plan R1). Screens design §7.8 revised |
+| I2 | **"The server is the judge" (§4.6) is wrong: the official API stores any text up to 1024 characters as a rule**, garbage included; only the length and the limit are refused. A typo'd rule is stored and silently does nothing | [live] `not a rule at all !!`, `/(unclosed/`, `\|\|exa mple^$$$foo=` → 200, stored; 1025 characters → 400 `FIELD_WRONG_VALUE` on `user_rules_settings.rules[1]`; the website validates the Block/Unblock input (domain or IP) on the page and takes custom rules unchecked | 8.5 checks the Block/Unblock input itself (pure `isDomainOrIp`, no `android.util.Patterns`, which is a stub in JVM tests, and no `InetAddress.getByName`, which looks the name up on the network) and labels anything it can't read as **Custom**, as the website does. No rule parser (AdGuard's own is a JS library; no new library). §4.6 corrected |
+| I3 | **The rule limit is account-wide, and `rules_count` was documented wrong.** `account/limits.user_rules.used` is the sum over all servers, and the website's "Rules added: N of 100" shows that sum; `rules_count` skips only `!` lines, so `""`, blanks and `#` lines count and off rules are free | [live] 1 + 2 rules on two servers → used 3, page "Rules added: 3 of 100"; `["! c1","! c2"]` → 0, `["#"]` → 1, `[""]` → 1; 100 + `""` → 400 `FIELD_REACHED_LIMIT` on `user_rules_settings.rules`, 100 + `! c` → 200 | Counter from `account/limits` (one GET on open and after each write); a blank rule is refused; `docs/API.md` §3.4/§3.5 fixed (they said `""` was skipped) |
+| I4 | **Every list page would copy the Security page's ViewModel.** `AdGuardSettingsPageViewModel` holds load, quiet refresh, one-write-at-a-time and the (account, server) checks (≈150 lines), but only for on/off rows; Rules, Blocklists, Parental and Access each need the same plus a list. Four copies is the duplication H2 removed one layer down | [src 2026-12-18] `viewmodel/adguard/AdGuardSettingsPageViewModel.kt`; its `calls.read` still returns `Map<…, Boolean?>` | 8.5 Task 1 (refactor only): the logic moves into a plain class `AdGuardServerSettingsPage` that keeps the snapshot; Security's ViewModel delegates to it, its tests unchanged. Task 2 adds list edits there once |
+| I5 | **8.5 as designed was too big and half of it needs other slices.** "Check a domain" is a private, password-only call (8b); Import/Export need a file picker, the share sheet and a merge-or-replace dialog with limit maths; the website also has a whole-list text editor, which sends a list the user typed (outside `editServerList`'s "only the change" rule) | screens design §7.8; [live] website: Add new rule · Open editor · Import · Export · Check a domain | 8.5 = list, switch, per-rule on/off, add (four types), edit, delete, counter. Import/Export/editor → **8.5b after M1**; Check a domain → 8b (8.5 plan R2) |
+| I6 | **Small website behaviours the design didn't state.** Four rule types: Block domain `\|\|x^`, Unblock domain `@@\|\|x^`, Add custom rule (as typed), Add comment `!x`; new rules go **first**; duplicates allowed; case kept | [live] request bodies captured from the website | Adopted in 8.5's plan (R3, R4: we refuse exact duplicates, which only use up the limit) |
+| I7 | **Logs' Allow/Block (10.2) must know about off rules.** "Block x" while `!rule\|\|x^` exists should switch it on, not add a second rule; the website's log dialog also offers "Select domain level" | I1; bundle strings `query_log_rule_modal_checkbox_label` "Select domain level" | Noted for 10.2's plan; 8.5's pure edits (`setRuleOn`, `addRule`) are what 10.2 calls |
+| I8 | **Doc drift (G4 again):** handoff §1 says CI for the 8.1b push hadn't run (it is green); `docs/API.md` said `rules_count` skips `""`; §4.6 said the server judges rule syntax; the inventory's §3.10 lacked the per-rule switch and the rule types | the files at `84d3fb1`; I1–I3 | Fixed in this revision |
+| I9 | **The phone run (G1, H1) still hasn't happened; the stack is 42 commits.** From 8.5 on, every slice writes lists that AdGuard replaces whole; 8.6 (Blocklists) is the first where one write can switch off many entries. JVM tests and the live probes cover the API side; nothing covers the app on a device | handoff §1 "Phone test: none"; tip CI APK `apks-84d3fb1` | *Owner:* recommended to make the phone run **blocking before 8.6** (8.5 may be built meanwhile; its checks go into `docs/phone-test.md`). Yes or no |
+
+**Order from here** (replaces §0.10's list for what is left; M1's content, D21, unchanged):
+
+0. *Owner:* 8.5 plan's R1–R6: **yes (2026-12-18)**; H4 (page order) and H5 (D15 option), still open; I9 (phone run blocking
+   before 8.6); still open from §0.9/§0.10: phone run + draft pull request, G4's handoff rule, credential hygiene
+   (change the throwaway account's password after this session too), `CI_*` secrets.
+1. **8.5 User rules** as plan `2026-12-18-adguard-user-rules.md` (Tasks 1–5). **Next.**
+2. *(phone run, if I9 is yes)* → **8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced**
+   (each reuses Task 1–2's page class).
+3. **Slice 10** as 10.1 → 10.2 (I7) → 10.3.
+4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
+5. **Slice 11** wording → **M1**: phone run, merge, test release.
+6. After M1: 8.5b (Import/Export/editor), 8.8, 8.9, 8b (with Check a domain), 9 / 9b, 10b, 12.
+
 ---
 
 ## 1. The app today
@@ -729,8 +766,10 @@ editor as §4.8). Body example: `{"safebrowsing_settings":{"block_nrd":true}}`.
 - Write: the full `rules` list (`{"user_rules_settings":{"rules":[…]}}`), then re-read. Optimistic UI with
   rollback. `FIELD_REACHED_LIMIT` → "Rule limit reached (N)".
 - From Logs: "Block/Allow this domain" uses the same helpers.
-- Validation is light by design: AdGuard's rule syntax is large; the server is the judge (400 → "This rule isn't
-  valid" with the field index if given).
+- Validation is light by design: AdGuard's rule syntax is large. ~~The server is the judge~~ **Corrected
+  2026-12-18 (§0.11 I2):** the official API stores any text up to 1024 characters; it refuses only the length
+  (`FIELD_WRONG_VALUE` on `rules[i]`) and the limit. The app checks the Block/Unblock helpers' domain or IP and labels
+  what it can't read as Custom. Off rules are stored as `!rule<rule>` (I1).
 
 ### 4.7 Access (`access_settings`)
 

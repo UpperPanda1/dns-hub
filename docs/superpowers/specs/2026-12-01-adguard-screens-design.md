@@ -289,14 +289,26 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   password logins; API key → §4.3 note).
 
 ### 7.8 User rules — web: User rules
-- **Shows:** master switch; "Rules added: 12 of 100" (limits); search; rule list in monospace (`ResourceSettingRow`
-  with an "allow"/"block" icon derived from the rule); empty state with AdGuard's hint; FAB "Add rule" → FormDialog
-  with helpers **Block domain** / **Allow domain** (`||example.org^` / `@@||example.org^`) or free rule (≤ 1024,
-  trimmed, duplicates refused); tap = edit; swipe or overflow = delete; Import (text file, one rule per line) and
-  Export (share) on the overflow menu. **Check a domain** card (password logins): device picker + domain → result
-  "Blocked by <list/rule>" / "Not blocked" (P `devices/{id}/filtering_info?domain`, read-only).
-- **Data:** O settings PUT with the full `rules` list, re-read; `FIELD_REACHED_LIMIT` → "Rule limit reached (100)".
-- **Notes:** Logs' "Block/Allow domain" use the same helpers.
+*Revised 2026-12-18 after reading the signed-in website and its bundle (AdGuard plan §0.11 I1–I6; build plan
+`docs/superpowers/plans/2026-12-18-adguard-user-rules.md`).*
+- **Shows:** master switch; "Rules added: 12 of 100" (**account-wide**: `account/limits.user_rules`, the sum over all
+  servers; with more than one server a note says so); description; "Add new rule"; the rules in stored order, each
+  a `ResourceSettingRow` in monospace with a status word: **Blocked** (`||x^`, shows `x`), **Unblocked** (`@@||x^`,
+  shows `x`), **Custom** (anything else, shown whole), or a **comment** (`!`/`#` line, shown without the mark, no
+  switch). Every rule (not comments) has its own **on/off switch**: off is stored as `!rule<rule>`, as the website
+  does. Tap = edit; delete through `DestructiveConfirmationDialog` ("Delete user rule"). Empty state with AdGuard's
+  hint.
+- **Add / edit dialog** (`FormDialog`): type **Block domain** / **Unblock domain** (field "Domain name or IP address",
+  checked on the phone; builds `||x^` / `@@||x^`, case kept), **Add custom rule** (trimmed, ≤ 1024), **Add comment**
+  (`!text`). New rules go first. Blank and exact duplicates refused. The API stores any text ≤ 1024 characters, so the
+  phone's check is the only one (§0.11 I2).
+- **Data:** O settings read; every change through `editServerList` (complete `rules` list from a fresh read), re-read;
+  the switch writes only `user_rules_settings.enabled`. `FIELD_REACHED_LIMIT` (on `user_rules_settings.rules`) →
+  "Rule limit reached", counter re-read.
+- **Later:** Import / Export / the text editor → 8.5b (after M1); **Check a domain** (P
+  `devices/{id}/filtering_info?domain`, password logins) → 8b.
+- **Notes:** Logs' "Block/Allow domain" use the same helpers and switch an off rule on instead of adding a second
+  one (§0.11 I7).
 
 ### 7.9 Parental control — web: Parental control (+ schedule, services, categories)
 - **Shows:** master switch; banner while it's off ("These settings apply when Parental control is on" + Turn on);
@@ -415,7 +427,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 ## 9. Build order
 
-**Order: plan §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
+**Order: plan §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
 (settings snapshot and list-edit path) and builds the pages as 8.5, 8.6, 8.7, 8.4, 8.3, 8.2. §0.9: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
 M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's

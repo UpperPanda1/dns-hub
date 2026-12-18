@@ -280,8 +280,10 @@ it, in its own commit.
   AdGuard plan §0.10 H3). That is `editServerList` (`data/adguard/settings/AdGuardServerListEdit.kt`, Slice 8.1b):
   every list change goes through it, with the list's `AdGuardSettingRegistry` row and the change as a function (which
   returns `null` to refuse when the fresh list no longer fits it); a page never builds a list body itself. AdGuard
-  stores rules verbatim (no trimming, duplicates kept) [live 2026-12-18], so a page cleans what the user typed before
-  it calls. Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
+  stores rules verbatim (no trimming, duplicates kept) and checks only their length (≤ 1024), not their syntax
+  [live 2026-12-18], so a page cleans and checks what the user typed before it calls. A rule switched off on the
+  website is stored as `!rule<rule>`: show it as an off rule, never as a comment, and switch it with the same prefix
+  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
   answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
@@ -435,7 +437,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   web dashboard could be read signed in with headless Chromium (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`,
   owner's permission, throwaway account): so the refusals depend on the session's settings. **[run 2026-12-17]:**
   `api.adguard-dns.io` and `adguard-dns.io` refused again (proxy 403); not worked around (AdGuard plan §0.9 G5).
-  **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15).
+  **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15). Later the same day both answered
+  again, and the signed-in web dashboard (User rules page, owner's throwaway account) and its public bundle
+  (`st2.adguardcdn.com`) could be read with headless Chromium (AdGuard plan §0.11).
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
@@ -508,5 +512,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         §0.10: phone run still first; next Slice 8.1b, settings snapshot and list-edit path; pages reordered by risk
         and value; Logs split; H4 and H5 wait on the owner); **Slice 8.1b done 2026-12-18** (settings snapshot and
         `editServerList`, plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md`;
-        next 8.5 User rules).
+        next 8.5 User rules); third review 2026-12-18 (plan §0.11: live website check, off rules `!rule…`, no
+        syntax check by the API, account-wide limit, shared settings-page class; 8.5 plan
+        `docs/superpowers/plans/2026-12-18-adguard-user-rules.md` approved by the owner, R1–R6 yes).
   - [ ] Phase 5 app lock.
