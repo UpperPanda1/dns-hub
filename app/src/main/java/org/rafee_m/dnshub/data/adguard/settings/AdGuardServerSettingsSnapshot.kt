@@ -11,7 +11,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
 
 /**
  * The settings of one AdGuard DNS server as one read returned them, nested like `/oapi/v1/dns_servers/{id}/settings`.
- * A section AdGuard didn't send is `null`, and so is every value inside a section that it didn't send.
+ * A section AdGuard didn't send is `null`, and so is every value AdGuard left out of a section it did send.
  */
 data class AdGuardServerSettingsSnapshot(
     val protectionEnabled: Boolean? = null,

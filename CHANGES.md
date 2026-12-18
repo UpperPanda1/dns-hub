@@ -19,6 +19,41 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard list edits: fresh read, complete list, re-read (Slice 8.1b Task 2)
+
+**What.** `AdGuardServerListEdit.kt` (new): `editServerList(writes, account, serverId, list, edit)` is the one way to
+change a server's list (user rules, blocklists, blocked services, the three access lists). Under the server's write
+lock it reads the settings fresh, stops when that read lacks the list (`ListUnknown`; a missing list is never taken
+as empty), applies the edit once to the fresh list, sends nothing when the edit refuses (`Refused`, the edit returns
+`null`) or changes nothing (`Unchanged`), sends the **complete** edited list, then re-reads. `applied` says whether
+the change is in the re-read (entries added present, entries removed absent, so a grown service catalog or AdGuard's
+order isn't a failure; a reorder or a duplicate change must read back exactly); when the re-read fails or lacks the
+list, the write's status decides. `AdGuardSettingRegistry` gains the six list rows (`lists`), each knowing its
+section, field and how one entry is written. No page uses it yet (8.5 is first); no strings, no screen change.
+**Why.** AdGuard replaces a whole list with what is sent, so a write from a page's old copy, or from a list read
+short, would delete the user's entries (AdGuard plan §0.10 H3). One path, built and tested once, keeps every page
+from getting this wrong.
+**Verified.** gate passed (636 tests per flavor, +18; lint no new issues). 18 new tests in `AdGuardServerListEditTest`
+(15 against MockWebServer; the two-edits-at-once test runs the internal core with fake calls under `runTest`, the first
+edit's write and re-read each held open by a `CompletableDeferred`, no real clock; two check the registry rows).
+Mutation checks, each caught: a missing list read as empty → 2 tests failed; sending only the added entries → 4; the
+fresh read outside the lock → 1 (the two-edits test); the re-read outside the lock → the same test failed; `applied`
+from the write's status alone → 3; a refusing edit taken as "no change" → 1; `applied` always true when the re-read
+lacks the list → 2. An independent code review (subagent) found no blockers; its points fixed here: the two-edits test
+used real threads and `Thread.sleep` (now deterministic), two branches were untested (re-read without the list; write
+answer lost but re-read shows the change), and the edit couldn't refuse (now `Refused`). A second look at the fixes
+found the two-edits test couldn't tell the first edit's re-read from the second edit's read; it now holds that re-read
+open too and tags each call. Deferred: comparing `rules_count` with the re-read. Note for tests: MockWebServer's
+`DISCONNECT_AT_START` on a reused connection came back as an empty 200, so the dropped-connection cases use
+`DISCONNECT_AFTER_REQUEST` and a client without connection retry. **not verified:** nothing on a phone (no visible
+change); no page calls this yet.
+**Size.** foss release APK 4,305,272 → 4,305,272 bytes (±0; clean builds; no caller yet).
+
+**What to test on your phone**
+Nothing new; Settings → Security behaves as in section K of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-18 — AdGuard settings read keeps every value (Slice 8.1b Task 1)
 
 **What.** New plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md` (Slice 8.1b,

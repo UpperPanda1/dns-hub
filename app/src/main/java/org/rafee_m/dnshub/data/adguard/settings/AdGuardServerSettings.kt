@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.settings
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 
 // The AdGuard server settings the app reads and writes, as data (CLAUDE.md §8 "Data-driven settings"): one registry
 // row per switch, saying where the value lives in AdGuard's settings object and how to read it. Pages and Home take
@@ -43,6 +44,7 @@ class AdGuardBooleanSetting(
 object AdGuardSettingRegistry {
 
     private const val SAFEBROWSING = "safebrowsing_settings"
+    private const val ACCESS = "access_settings"
 
     // Security page (website: Server settings → Security; read live 2026-12-17).
     val securityEnabled = AdGuardBooleanSetting(AdGuardSettingId("safebrowsing.enabled"), SAFEBROWSING, "enabled") {
@@ -74,6 +76,60 @@ object AdGuardSettingRegistry {
         listOf(securityEnabled, blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)
 
     val all: List<AdGuardBooleanSetting> = security
+
+    // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
+    // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.
+
+    val userRules = stringList(AdGuardSettingId("user_rules.rules"), "user_rules_settings", "rules") {
+        it.userRules?.rules
+    }
+    val filterLists = entryList(
+        AdGuardSettingId("filter_lists.filter_list"),
+        "filter_lists_settings",
+        "filter_list",
+        key = "filter_id",
+    ) { it.filterLists?.lists }
+    val blockedServices = entryList(
+        AdGuardSettingId("parental_control.blocked_services"),
+        "parental_control_settings",
+        "blocked_services",
+        key = "id",
+    ) { it.parental?.blockedServices }
+    val allowedClients = stringList(AdGuardSettingId("access.allowed_clients"), ACCESS, "allowed_clients") {
+        it.access?.allowedClients
+    }
+    val blockedClients = stringList(AdGuardSettingId("access.blocked_clients"), ACCESS, "blocked_clients") {
+        it.access?.blockedClients
+    }
+    val blockedDomainRules = stringList(
+        AdGuardSettingId("access.blocked_domain_rules"),
+        ACCESS,
+        "blocked_domain_rules",
+    ) { it.access?.blockedDomainRules }
+
+    val lists: List<AdGuardListSetting<*>> =
+        listOf(userRules, filterLists, blockedServices, allowedClients, blockedClients, blockedDomainRules)
+
+    private fun stringList(
+        id: AdGuardSettingId,
+        section: String,
+        field: String,
+        reader: (AdGuardServerSettingsSnapshot) -> List<String>?,
+    ) = AdGuardListSetting(id, section, field, reader) { JsonPrimitive(it) }
+
+    /** A list of switchable entries, each written as `{"<key>":id,"enabled":…}`. */
+    private fun entryList(
+        id: AdGuardSettingId,
+        section: String,
+        field: String,
+        key: String,
+        reader: (AdGuardServerSettingsSnapshot) -> List<AdGuardListEntry>?,
+    ) = AdGuardListSetting(id, section, field, reader) { entry ->
+        JsonObject().apply {
+            addProperty(key, entry.id)
+            addProperty("enabled", entry.enabled)
+        }
+    }
 
     /** The value of every known setting in one settings read; `null` where the app doesn't know it. */
     fun read(settings: AdGuardServerSettingsSnapshot): Map<AdGuardSettingId, Boolean?> =
