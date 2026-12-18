@@ -4,7 +4,7 @@
 > code, then the gate (CLAUDE.md §6), one commit with its CHANGES entry. No strings, no screen change, so nothing to
 > see on a phone.
 >
-> **Status: Task 1 done 2026-12-18** (CHANGES.md entry of that date).
+> **Status: done 2026-12-18** (Tasks 1–3; CHANGES.md entries of that date).
 
 **Goal.** Two things every later settings page needs, built once before any of them:
 1. The server's settings read keeps **every** value, not only the on/off ones (H2). Today `serverSettings` maps the
@@ -51,21 +51,26 @@ the server group's summaries (8.3).
 | `AdGuardListSetting<E>(id, section, field, reader, encode)` (Task 2) | one list row: where the list lives and how one entry is written. `body(list)` = `{"<section>":{"<field>":[…complete list…]}}` and nothing else |
 | `AdGuardSettingRegistry.lists` | `userRules`, `filterLists`, `blockedServices`, `allowedClients`, `blockedClients`, `blockedDomainRules`; ids unique across booleans and lists |
 | `AdGuardApi.editServerList(writes, account, serverId, list, edit)` | the one list write, below |
-| `AdGuardListEdit<E>` | sealed outcome: `ReadFailed(result)` · `ListUnknown` · `Unchanged(list)` · `Written(write, reread, applied)` |
+| `AdGuardListEdit<E>` | sealed outcome: `ReadFailed(result)` · `ListUnknown` · `Refused(list)` · `Unchanged(list)` · `Written(write, reread, applied)` |
 
 **`editServerList`, step by step**, all inside `writes.run(account, serverId)` so no other write to that server,
 from any screen, lands between the read and the write:
 1. **Read fresh** (`serverSettings`). A failure → `ReadFailed`, nothing sent.
 2. Take the list from that read. `null` (missing, or an entry that couldn't be read) → `ListUnknown`, nothing sent.
-3. Apply `edit` (a pure function of the fresh list) once. Same list → `Unchanged`, nothing sent.
+3. Apply `edit` (a pure function of the fresh list) once. `null` (the edit can't apply to this list, e.g. the rule
+   it would change is gone) → `Refused(fresh)`, nothing sent. Same list → `Unchanged`, nothing sent.
 4. **Send the complete edited list** with `list.body(...)`.
 5. **Re-read**, whatever the write answered.
 6. `applied`: when the re-read worked and holds the list, true when it contains every entry the edit added and none
    it removed (set comparison, so a catalog that grew between the reads, or AdGuard's own order, doesn't count as a
-   failure); when the re-read failed or lacks the list, the write's status decides. The caller shows the re-read.
+   failure); an edit that only reorders or changes duplicates has no such entries, so there the re-read must equal
+   what was sent. When the re-read failed or lacks the list, the write's status decides. The caller shows the
+   re-read.
 
 The caller never passes a list it holds, only the edit, so "edit the page's old copy" can't be written. `edit` must
-not call `editServerList` or `writes.run` for the same server (the lock is not reentrant).
+not call `editServerList` or `writes.run` for the same server (the lock is not reentrant). The steps live in an
+internal `editList` that takes the read and the write as functions, so a test can hold a write open without a real
+clock; `editServerList` passes `serverSettings` and the settings PUT (`updateDnsServerSettings`).
 
 ## Tasks
 
@@ -88,28 +93,38 @@ unknown) → tests 4–5 must fail.
 
 ### Task 2: the list-edit path (data only)
 
-Tests first, in `AdGuardServerListEditTest` against MockWebServer:
+Tests first, in `AdGuardServerListEditTest` (18; 1–12 and 16–18 against MockWebServer):
 1. Rules: read `[a,b,c]`, edit "add d" → exactly GET, PUT, GET; the PUT body is exactly
-   `{"user_rules_settings":{"rules":["a","b","c","d"]}}`; `Written(applied = true)`.
-2. The edit receives the **fresh** list, not a list the caller expected (the caller can't pass one; the test checks
-   the edit's input equals the server's answer).
-3. A read without the list (section missing, or `rules` missing) → `ListUnknown`, one request only.
-4. A read with a bad entry (`"rules":["a",null]`, a `filter_list` entry without `filter_id`) → `ListUnknown`, no PUT.
-5. An edit that changes nothing → `Unchanged`, no PUT.
-6. Read failures (401, 404, network, bad JSON) → `ReadFailed` carrying that result, no PUT.
-7. Entry lists: `filter_list` body uses `filter_id`, `blocked_services` uses `id`; entries the edit didn't touch go
+   `{"user_rules_settings":{"rules":["a","b","c","d"]}}`; the edit received the server's list (`[a,b,c]`), not one
+   the caller held (it can't pass one); `Written(applied = true)`.
+2. A read without the list (section missing, or `rules` missing) → `ListUnknown`, one request, edit never called.
+3. A read with a bad entry (`"rules":["a",null]`, a `filter_list` entry without `filter_id`) → `ListUnknown`, no PUT.
+4. An edit that changes nothing → `Unchanged`, no PUT.
+5. Read failures (401, 404, bad JSON, dropped connection) → `ReadFailed` carrying that result, no PUT.
+6. Entry lists: `filter_list` body uses `filter_id`, `blocked_services` uses `id`; entries the edit didn't touch go
    back exactly as read, `enabled:false` ones and custom list ids included.
-8. Access lists: the body carries only `access_settings.<that list>`, no sibling list, no `enabled`.
-9. The write fails (400) and the re-read shows the old list → `applied = false`, re-read kept.
-10. The write fails (500) but the re-read shows the change → `applied = true` (the re-read wins).
-11. The re-read fails → `applied` follows the write's status; the failed re-read is kept.
-12. `blocked_services`: the re-read's catalog has one more service than the read → still `applied = true`.
-13. Two edits on the same server at once (rules "add x", "add y", real threads): the second reads only after the
-    first's re-read; the server ends with both.
-14. Registry: every list row's body, parsed as the DTO and mapped, reads back the same list; ids unique.
+7. Access lists: the body carries only `access_settings.<that list>`, no sibling list, no `enabled`.
+8. The write fails (400) and the re-read shows the old list → `applied = false`, re-read kept.
+9. The write fails (500) but the re-read shows the change → `applied = true` (the re-read wins).
+10. The re-read fails → `applied` follows the write's status; the failed re-read is kept. Also when the re-read
+    lacks the list: write 200 → applied (test 7), write 400 → not applied (16).
+11. `blocked_services`: the re-read's catalog has one more service than the read → still `applied = true`.
+12. An edit that only reorders, or drops one of two equal rules, counts as applied only when the re-read equals
+    what was sent (a set comparison can't see either change).
+13. Two edits on the same server at once (rules "add x", "add y"), against `editList` with fake calls and
+    `runTest`, the first edit's write and then its re-read each held open by a `CompletableDeferred`: the second
+    edit doesn't read until the first's re-read is done; the stored list ends `[x, y]`.
+14. Registry: every list row's body has only its section and field and, parsed as the DTO and mapped, reads back
+    the same list; the six rows are exactly `lists`.
+15. Ids unique across on/off settings and lists.
+16. The write fails (400) and the re-read lacks the list → `applied = false`.
+17. The write's answer is lost (dropped connection) but the re-read shows the change → `applied = true`.
+18. An edit that returns `null` → `Refused` with the fresh list, no PUT.
 
-Mutations (recorded in CHANGES): a missing list read as empty (sends `[]`) → test 3; send only the added entries →
-tests 1, 7; read outside the lock → test 13.
+Mutations (recorded in CHANGES): a missing list read as empty (sends `[]`) → tests 2–3; send only the added entries →
+tests 1, 6, 7, 13; fresh read, or the first edit's re-read, outside the lock → test 13; `applied` from the write's
+status alone → tests 9, 12, 17; a refusing edit taken as "no change" → test 18; `applied` always true when the re-read
+lacks the list → tests 10, 16.
 
 ### Task 3: docs
 

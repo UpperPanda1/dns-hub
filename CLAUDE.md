@@ -277,8 +277,12 @@ it, in its own commit.
 - Official list writes (`filter_list`, `rules`, `blocked_services`, clients) send the **complete** list: AdGuard
   replaces the list with what is sent [live 2026-11-28]. The list comes from a **fresh read inside the write lock**,
   never from a page's copy, and nothing is sent when that read lacks the list (a missing list is not an empty one;
-  AdGuard plan §0.10 H3). Every write is followed by a re-read, and the re-read wins
-  over the write's status code (a private write answered 500 yet applied).
+  AdGuard plan §0.10 H3). That is `editServerList` (`data/adguard/settings/AdGuardServerListEdit.kt`, Slice 8.1b):
+  every list change goes through it, with the list's `AdGuardSettingRegistry` row and the change as a function (which
+  returns `null` to refuse when the fresh list no longer fits it); a page never builds a list body itself. AdGuard
+  stores rules verbatim (no trimming, duplicates kept) [live 2026-12-18], so a page cleans what the user typed before
+  it calls. Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
+  answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
 - Counters (`queries`, `blocked`, `used`) are `Long`.
@@ -502,5 +506,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         2026-12-17; handoff §3); **Slice 8.1 done 2026-12-17** (settings write path + Security page, plan
         `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`); reviewed again 2026-12-18 (plan
         §0.10: phone run still first; next Slice 8.1b, settings snapshot and list-edit path; pages reordered by risk
-        and value; Logs split; H4 and H5 wait on the owner).
+        and value; Logs split; H4 and H5 wait on the owner); **Slice 8.1b done 2026-12-18** (settings snapshot and
+        `editServerList`, plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md`;
+        next 8.5 User rules).
   - [ ] Phase 5 app lock.

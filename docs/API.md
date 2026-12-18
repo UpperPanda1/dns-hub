@@ -404,11 +404,24 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   **read fresh → change one item → send the complete list** for every list, which is right under both meanings, and
   sends nothing when the fresh read lacks the list (a missing list must never go out as an empty one; AdGuard plan
   §0.10 H3, Slice 8.1b). Two editors at once can still overwrite each other: re-read after each write.
+- **More list facts [live 2026-12-18, throwaway server, deleted afterwards]:** `rules` come back in the order sent and
+  **verbatim** (no trimming; duplicates and `""` kept; `rules_count` skips `""` and `!` comments), and `rules: []`
+  clears every rule. `filter_list`: an entry left out is gone, one sent with `enabled:false` stays switched off, and
+  an unknown `filter_id` → 400 `FIELD_WRONG_VALUE` on `filter_lists_settings.filter_list[i].filter_id` with
+  **nothing** applied. `blocked_services`: the read always lists the whole catalog with `enabled`; a write with one
+  entry left only that one on and switched the others off (**replace**, settling 2026-11-28's open point).
+  `access_settings` is partial inside: writing `blocked_clients`, then `blocked_domain_rules`, kept both lists and
+  `enabled`/`block_known_scanners`. Spec v1.17.4: list entries are `{filter_id|id, enabled}` with no other field, and
+  a rule is at most 1024 characters.
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account
   and server, shared by every screen; the page shows the re-read's value, and the status code only when the re-read
   fails. Used by Settings → Security; later pages and Home reuse it.
+- **In the app (2026-12-18, Slice 8.1b):** one read becomes an `AdGuardServerSettingsSnapshot` (every value; a list
+  with any entry the app can't read is unknown, never shorter). Lists change only through `editServerList`: under the
+  same lock, read fresh → stop on an unknown list → apply the change once (it may refuse) → send the complete list
+  (`AdGuardListSetting.body`) → re-read; the outcome says whether the change is in the re-read.
 - A VIEWER (`AccessibleAccount.access_level`) sees settings read-only; no write request is sent. **Not needed in this
   version** [src 2026-12-18]: the app never sends `X-Account-Id` (D17), so it always works on the login's own
   account, where the user is the owner. Built with team accounts; until then a 403 would undo the change with a

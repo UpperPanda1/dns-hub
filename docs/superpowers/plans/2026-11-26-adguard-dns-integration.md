@@ -6,7 +6,8 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
-finishes the settings foundation (snapshot, list writes); pages reordered by risk and value), then §0.9.**
+finishes the settings foundation (snapshot, list writes); pages reordered by risk and value), then §0.9. Slice 8.1b
+done the same day; next 8.5 User rules.**
 **Status (2026-12-17): revised again — read §0.9 first (critical review, order from here: phone gate, then Slice
 8 split into 8.1–8.9, milestone M1), then §0.8.**
 **Status (2026-12-13): revised again — read §0.8 first (critical review, order from here), then §0.7, then §0.**
@@ -353,14 +354,19 @@ section wins**. *Owner* marks items that need the owner.
 
 **Slice 8.1b — settings foundation, part 2** (one plan, two tasks, one commit each, ≤ ~400 code lines together, no
 strings, no screen change): Task 1 the snapshot (H2, refactor only); Task 2 the list-edit path (H3, data only, used
-first by 8.5). Then each list page is UI plus its own validation.
+first by 8.5). Then each list page is UI plus its own validation. **Done 2026-12-18** (plan
+`2026-12-18-adguard-settings-snapshot-and-list-writes.md`). Names differ from H2: the snapshot is
+`AdGuardServerSettingsSnapshot` (one read at one moment; `AdGuardServerSettings.kt` keeps the registry), the list path
+is `editServerList` with list rows in `AdGuardSettingRegistry.lists`. Live checks that day settled what H3 left open:
+`blocked_services` is replaced too, `rules` are stored verbatim (a page cleans its input), and an unknown
+`filter_id` makes the whole write fail (docs/API.md §3.5).
 
 **Order from here** (replaces §0.9's list for what is left):
 
 0. *Owner, in parallel:* phone run + draft pull request (H1, G1); D15 option (H5); the reorder (H4); still open
    from §0.9: G4's handoff rule, credential hygiene from 2026-12-01, `CI_*` secrets.
-1. **Slice 8.1b** (plan with `superpowers:writing-plans`, owner's yes, then test-first). **Next.**
-2. **8.5 User rules → 8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced.**
+1. **Slice 8.1b** (plan with `superpowers:writing-plans`, owner's yes, then test-first). **Done 2026-12-18.**
+2. **8.5 User rules → 8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced.** **Next: 8.5.**
 3. **Slice 10** as 10.1 → 10.2 → 10.3.
 4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
 5. **Slice 11** wording → **M1**: phone run, merge, test release.

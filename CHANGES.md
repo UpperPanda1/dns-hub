@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-18 — Docs: Slice 8.1b done
+
+**What.** Slice 8.1b marked done in its plan (status line, the 18 tests and the mutations as run), the AdGuard plan
+(§0.10 order item 1 done, a "Done 2026-12-18" note under Slice 8.1b; next is 8.5 User rules), PROJECT.md (§5.4, the
+roadmap line and the `data/adguard/settings/` row), CLAUDE.md (§9: list writes go through `editServerList`, whose
+edit may refuse; rules are stored verbatim; §15 next step), `docs/API.md` §3.5 (the live list facts below and what
+the app now does) and handoff.md (§1 to §4; the example task is now Slice 8.5).
+Live facts, checked 2026-12-18 on a throwaway server of a throwaway account (deleted afterwards): rules keep the order
+sent and are stored verbatim (no trimming; duplicates and empty rules kept; `rules_count` skips empty rules and `!`
+comments); `rules: []` clears all rules; `access_settings` is partial inside, so sibling lists survive; a
+`blocked_services` write replaces the list (one entry sent leaves only that one on), and a read always lists the whole
+catalog (141 services); `filter_list` is replaced, an entry sent with `enabled:false` stays, and an unknown
+`filter_id` is refused with 400 `FIELD_WRONG_VALUE` with nothing applied.
+**Why.** The docs must say what the code does and what was checked live before 8.5 builds on it.
+**Verified.** Every named file, class and plan section checked against the tree; no line over 120 characters added.
+**not verified:** nothing on a phone (docs only).
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-18 — AdGuard list edits: fresh read, complete list, re-read (Slice 8.1b Task 2)
 
 **What.** `AdGuardServerListEdit.kt` (new): `editServerList(writes, account, serverId, list, edit)` is the one way to
