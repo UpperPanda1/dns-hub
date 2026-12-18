@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-18 — Docs: Slice 8.5 done
+
+**What.** Slice 8.5 marked done in its plan (status, and the deviations from the plan, each also in its CHANGES
+entry), the AdGuard plan (§0.11 order: 8.5 done, next the phone run if I9, then 8.6 Blocklists), the screens design
+(§7.8: line breaks refused, editing keeps the rule's type), CLAUDE.md §15 and handoff.md §1–§4 (state: 50 commits,
+gate 700 per flavor, APK 4,355,032 bytes; User rules built; the example task is now Slice 8.6 Blocklists). PROJECT.md
+was updated with the page (Task 5 commit).
+**Why.** The docs must say what the code does before the next slice builds on it.
+**Verified.** Every named file, class, number and commit checked against the tree (`git rev-list --count 76217a2..HEAD`
+= 50 with this commit); docs only. **not verified:** nothing on a phone.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new (section L of `docs/phone-test.md` lists the User rules checks).
+
+---
+
 ## 2026-12-18 — AdGuard User rules: fixes from the independent review
 
 **What.** An independent review of Slice 8.5 (a Sonnet subagent, owner's request) found no blocker: no path sends a

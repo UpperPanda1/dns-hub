@@ -3,7 +3,13 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the
 > owner asks). Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Status: approved 2026-12-18** (owner: yes to R1–R6 as recommended; AdGuard plan §0.11).
+> **Status: approved 2026-12-18** (owner: yes to R1–R6 as recommended; AdGuard plan §0.11). **Done 2026-12-18**
+> (Tasks 1–5 and the independent review's fixes; CHANGES.md entries of that date; gate 700 tests per flavor). Deviations, each said in its CHANGES entry:
+> `editList` returns `Boolean` (started or refused) plus an `onDone` callback instead of a result enum (the dialog
+> closes when a change starts; failures show in the snackbar); the pure edits are named `addUserRule`,
+> `replaceUserRule`, `removeUserRule`, `setUserRuleOn`; editing keeps the rule's type (no type picker), so a comment
+> can't silently become a rule; a comment starting with "rule" is stored as `! rule…` so it isn't read as an off
+> rule; delete is a visible button (TalkBack), not swipe-only.
 > Each task: tests first, then the code, then the gate (CLAUDE.md §6), one commit with its CHANGES entry.
 
 **Goal:** Settings → User rules for the chosen AdGuard server: the rules as the website shows them (Blocked / Unblocked

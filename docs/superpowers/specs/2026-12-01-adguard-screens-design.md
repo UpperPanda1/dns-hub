@@ -300,7 +300,8 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   hint.
 - **Add / edit dialog** (`FormDialog`): type **Block domain** / **Unblock domain** (field "Domain name or IP address",
   checked on the phone; builds `||x^` / `@@||x^`, case kept), **Add custom rule** (trimmed, ≤ 1024), **Add comment**
-  (`!text`). New rules go first. Blank and exact duplicates refused. The API stores any text ≤ 1024 characters, so the
+  (`!text`). New rules go first. Blank input, exact duplicates (on or off) and line breaks refused; editing keeps the
+  rule's type (built 2026-12-18: no type picker when editing). The API stores any text ≤ 1024 characters, so the
   phone's check is the only one (§0.11 I2).
 - **Data:** O settings read; every change through `editServerList` (complete `rules` list from a fresh read), re-read;
   the switch writes only `user_rules_settings.enabled`. `FIELD_REACHED_LIMIT` (on `user_rules_settings.rules`) →

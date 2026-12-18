@@ -401,8 +401,8 @@ run (owner: gate and build after the implementation). Where §0.10 and this sect
 0. *Owner:* 8.5 plan's R1–R6: **yes (2026-12-18)**; H4 (page order) and H5 (D15 option), still open; I9 (phone run blocking
    before 8.6); still open from §0.9/§0.10: phone run + draft pull request, G4's handoff rule, credential hygiene
    (change the throwaway account's password after this session too), `CI_*` secrets.
-1. **8.5 User rules** as plan `2026-12-18-adguard-user-rules.md` (Tasks 1–5). **Next.**
-2. *(phone run, if I9 is yes)* → **8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced**
+1. **8.5 User rules** as plan `2026-12-18-adguard-user-rules.md` (Tasks 1–5). **Done 2026-12-18.**
+2. **Next:** *(phone run, if I9 is yes)* → **8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced**
    (each reuses Task 1–2's page class).
 3. **Slice 10** as 10.1 → 10.2 (I7) → 10.3.
 4. **Slice 6** Home on 8.1's write path (D4 question in its plan).

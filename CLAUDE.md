@@ -514,5 +514,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         `editServerList`, plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md`;
         next 8.5 User rules); third review 2026-12-18 (plan §0.11: live website check, off rules `!rule…`, no
         syntax check by the API, account-wide limit, shared settings-page class; 8.5 plan
-        `docs/superpowers/plans/2026-12-18-adguard-user-rules.md` approved by the owner, R1–R6 yes).
+        `docs/superpowers/plans/2026-12-18-adguard-user-rules.md` approved by the owner, R1–R6 yes); **Slice 8.5 done
+        2026-12-18** (Settings → User rules, reviewed independently, fixes made; gate 700 per flavor; next: phone run if I9, then 8.6 Blocklists).
   - [ ] Phase 5 app lock.

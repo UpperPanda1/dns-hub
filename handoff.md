@@ -6,15 +6,15 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several accounts (up to 20, both services); dashboards follow the active account. **AdGuard DNS built so far:** Add account → "NextDNS or AdGuard DNS" → sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout), "Server" (choose the server to configure), **"Devices"** (list with last activity, Add device) and **each device's page** (protection, **Use on this phone**, type, name, server, addresses, remove; 2026-12-15); Change Provider shows the AdGuard device as the phone's current choice; **"Security"** (the Security switch and its four protections, on the settings write path later pages reuse; 2026-12-17, Slice 8.1); underneath, the settings read keeps every value and lists change through one safe path (2026-12-18, Slice 8.1b, no UI). **Not yet for AdGuard:** the other server settings pages, Home, Stats, Logs (tabs hidden). Kotlin/Compose, GPL-3.0 |
-| Branch | `claude/magical-noether-4po977`: **30 code and docs commits** up to `2b612a3` on top of `main` `76217a2` (141 files, +11,577 / −835), then on 2026-12-17 the plan review `36d622c`, D20/D21 and the phone script (docs), and **Slice 8.1** (three code commits + docs): **38 commits** up to `7501ce5`, 152 files, +13,523 / −851 on top of `main`; pushed; **no pull request** (#1 and #2 were merged in November) [run 2026-12-18]. 2026-12-18: the second plan review (docs) and **Slice 8.1b** (two code commits + docs): **42 commits** up to `84d3fb1`; then the third plan review (docs, not committed when this was written) |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several accounts (up to 20, both services); dashboards follow the active account. **AdGuard DNS built so far:** Add account → "NextDNS or AdGuard DNS" → sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout), "Server" (choose the server to configure), **"Devices"** (list with last activity, Add device) and **each device's page** (protection, **Use on this phone**, type, name, server, addresses, remove; 2026-12-15); Change Provider shows the AdGuard device as the phone's current choice; **"Security"** (the Security switch and its four protections, on the settings write path later pages reuse; 2026-12-17, Slice 8.1); underneath, the settings read keeps every value and lists change through one safe path (2026-12-18, Slice 8.1b, no UI); **"User rules"** (2026-12-18, Slice 8.5: page switch, account-wide counter, the rules as the website labels them, add with the website's four types, edit, delete, a switch per rule written as the website does, `!rule<rule>`). **Not yet for AdGuard:** the other server settings pages, Home, Stats, Logs (tabs hidden). Kotlin/Compose, GPL-3.0 |
+| Branch | `claude/magical-noether-4po977`: **30 code and docs commits** up to `2b612a3` on top of `main` `76217a2` (141 files, +11,577 / −835), then on 2026-12-17 the plan review `36d622c`, D20/D21 and the phone script (docs), and **Slice 8.1** (three code commits + docs): **38 commits** up to `7501ce5`, 152 files, +13,523 / −851 on top of `main`; pushed; **no pull request** (#1 and #2 were merged in November) [run 2026-12-18]. 2026-12-18: the second plan review (docs) and **Slice 8.1b** (two code commits + docs): **42 commits** up to `84d3fb1`; then the third plan review `1b5af73` (docs) and **Slice 8.5** (six code commits + docs): **50 commits** [run 2026-12-18]; pushed 2026-12-18 |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
-| Gate | last local run: **green, 636 tests per flavor**, lint no new issues, both release APKs, instrumented tests compile [run 2026-12-18 on the Slice 8.1b code; Task 1 gated on its own at 618]. In this sandbox the gate needs `--max-workers=2 -Pkotlin.daemon.jvmargs=-Xmx4g` on the command line: with the defaults, four Kotlin compiles share one 2 GB compiler and run out of memory (2026-12-17; `gradle.properties` unchanged). **CI green on the tip `7501ce5`** (run 50179814534, 2026-12-17) and on `2b612a3` (run 49490652457); the runs in between were cancelled by the next push, so CI checks only each push's tip [run 2026-12-18, `gh api …/actions/runs`]. **CI green on `84d3fb1`** (run 50226494796, the 8.1b push) [run 2026-12-18] |
-| Release APKs | foss **4,305,272** bytes (clean build 2026-12-18; unchanged since 2026-12-17: the list-edit code has no caller yet). R8 `mapping.txt` keeps all 54 AdGuard DTO classes and their field names [run 2026-12-15] |
+| Gate | last local run: **green, 700 tests per flavor**, lint no new issues, both release APKs, instrumented tests compile [run 2026-12-18 on the Slice 8.5 review fixes; each 8.5 commit gated on its own: 636, 646, 675, 694, 694, 700]. In this sandbox the gate needs `--max-workers=2 -Pkotlin.daemon.jvmargs=-Xmx4g` on the command line: with the defaults, four Kotlin compiles share one 2 GB compiler and run out of memory (2026-12-17; `gradle.properties` unchanged). **CI green on the tip `7501ce5`** (run 50179814534, 2026-12-17) and on `2b612a3` (run 49490652457); the runs in between were cancelled by the next push, so CI checks only each push's tip [run 2026-12-18, `gh api …/actions/runs`]. **CI green on `84d3fb1`** (run 50226494796, the 8.1b push) [run 2026-12-18]; CI for the 8.5 push: check the branch's Actions runs |
+| Release APKs | foss **4,355,032** bytes (clean build 2026-12-18 after Slice 8.5 Task 5; +49,760 for the User rules page). R8 `mapping.txt` keeps all 54 AdGuard DTO classes and their field names [run 2026-12-15] |
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
 | AdGuard facts | `docs/API.md` §3 (live checks 2026-11-28, 2026-12-01, 2026-12-15; spec **v1.17.4**): the private `/api/v1/` refuses API keys (only e-mail/password tokens work); `user.email` is null with an API key (`accounts[].owner_email` has it); v2 `dns_servers.device_ids` is always empty; the settings PUT is partial, lists are replaced (all four kinds; rules stored verbatim, an unknown blocklist id fails the whole write, 2026-12-18). Live checks are allowed (D18) only with credentials the owner gives in that session; tokens are revoked at the end |
-| Phone test | **none** of anything, after 42 code and docs commits (still the biggest open risk, AdGuard plan §0.10 H1). The "What to test" items in CHANGES since 2026-11-28 are now one script, `docs/phone-test.md` (2026-12-17; AdGuard plan §0.9 G1) |
+| Phone test | **none** of anything, after 50 code and docs commits (still the biggest open risk, AdGuard plan §0.10 H1). The "What to test" items in CHANGES since 2026-11-28 are now one script, `docs/phone-test.md` (2026-12-17; AdGuard plan §0.9 G1) |
 | Sandbox | 2026-12-17: `api.adguard-dns.io`, `adguard-dns.io` and `dl.google.com` first refused by the session's network settings (proxy 403); after the owner allowed full access the same day, all three (and `services.gradle.org`, `maven.google.com`) answered. Whether a session can reach them depends on its network settings, so check before relying on them. `repo.gradle.org` is refused (proxy 403) but the gate doesn't need it. **2026-12-18:** `api.adguard-dns.io` and `adguard-dns.io` answered (spec v1.17.4, changelog unchanged since v1.17.4 of 2026-10-30); the SDK came from the repo's session-start hook; `repo.gradle.org` still refused, harmless |
 
 ## 2. The documents
@@ -28,7 +28,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
 | `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | **the AdGuard screens design (approved): every screen, its data, API-key limits, UI checklist, build order** | a screen is built or the design changes |
-| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.11 first** (third review 2026-12-18: live website check of User rules, findings I1–I9), then §0.10 (second review 2026-12-18: H1–H9, Slice 8.1b, pages reordered, Logs split), then §0.9 (2026-12-17), §0.8 (2026-12-13), §0.7 (2026-12-01), §0 (2026-11-28); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md`, `2026-12-01-service-aware-dashboards.md`, `2026-12-01-adguard-sign-in-and-account.md`, `2026-12-13-adguard-devices-and-phone-use.md` (Tasks 0–5, 2026-12-15), `2026-12-17-adguard-settings-foundation-and-security.md` (Slice 8.1, 2026-12-17), `2026-12-18-adguard-settings-snapshot-and-list-writes.md` (Slice 8.1b, 2026-12-18). **Next: `2026-12-18-adguard-user-rules.md`** (Slice 8.5, approved 2026-12-18: R1–R6 yes; §0.11) | while a plan runs |
+| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.11 first** (third review 2026-12-18: live website check of User rules, findings I1–I9), then §0.10 (second review 2026-12-18: H1–H9, Slice 8.1b, pages reordered, Logs split), then §0.9 (2026-12-17), §0.8 (2026-12-13), §0.7 (2026-12-01), §0 (2026-11-28); `2026-11-23-roadmap-after-bootstrap.md` (phases); done: `2026-11-23-bootstrap-from-adns.md`, `2026-11-28-several-accounts.md`, `2026-12-01-service-aware-dashboards.md`, `2026-12-01-adguard-sign-in-and-account.md`, `2026-12-13-adguard-devices-and-phone-use.md` (Tasks 0–5, 2026-12-15), `2026-12-17-adguard-settings-foundation-and-security.md` (Slice 8.1, 2026-12-17), `2026-12-18-adguard-settings-snapshot-and-list-writes.md` (Slice 8.1b, 2026-12-18), `2026-12-18-adguard-user-rules.md` (Slice 8.5, 2026-12-18). **Next plan to write: Slice 8.6 Blocklists** (§0.11 order) | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
@@ -47,7 +47,8 @@ data, the API-key limits (§4.3), the UI checklist (§5). Order: AdGuard plan
 | 7.11 | Devices list (with last activity), add, device page (protection, Use on this phone, type, name, server, addresses, remove) | **built** 2026-12-13 / 12-15; DoH password, IPv4 *Assign*, linked IP open (Slice 8.9) |
 | 7.0 | Settings server group | **partly**: "Server" and "Devices"; summaries and master switches with Slice 8.3 |
 | 7.6 | Security | **built** 2026-12-17 (Slice 8.1, with the settings write path) |
-| 7.5, 7.7–7.10 | Advanced, Blocklists, Rules, Parental, Access | open; **Rules (8.5): plan drafted 2026-12-18, §7.8 revised after the live website check** (after Slice 8.1b: Rules 8.5, Blocklists 8.6, Parental 8.7, Access 8.4, Advanced 8.2; custom blocklists, categories, groups: 8b) |
+| 7.8 | User rules | **built** 2026-12-18 (Slice 8.5; Import/Export/editor → 8.5b after M1, Check a domain → 8b) |
+| 7.5, 7.7, 7.9, 7.10 | Advanced, Blocklists, Parental, Access | open (after Slice 8.1b: Rules 8.5 done, Blocklists 8.6, Parental 8.7, Access 8.4, Advanced 8.2; custom blocklists, categories, groups: 8b) |
 | 7.13 | Logs (tab hidden for AdGuard accounts) | open (Slice 10 as 10.1–10.3, in M1) |
 | 7.3 | Home (Connected card, honest headline, server switches) | open (Slice 6, in M1, after 8.1) |
 | 7.12 | Stats (tab hidden for AdGuard accounts) | open (Slice 9, after M1) |
@@ -103,8 +104,8 @@ server deleted, token revoked)**
    change the AdGuard password and delete the API key that were sent in chat (open since 2026-12-01); set the
    `CI_*` secrets (RELEASE.md §3b).
 2. ~~Slice 8.1b~~ **done 2026-12-18**: settings snapshot and `editServerList` (CHANGES.md of that date).
-3. **Next for the session: 8.5 User rules** as its plan (Tasks 1–5: shared settings-page class, list edits, rule
-   model, ViewModel + counter, screen), the first page on `editServerList`; then (phone run first, if I9) **8.6 Blocklists → 8.7
+3. ~~8.5 User rules~~ **done 2026-12-18** (plan `2026-12-18-adguard-user-rules.md`, Tasks 1–5 + review fixes; phone
+   checks in section L of `docs/phone-test.md`). **Next for the session:** (phone run first, if I9) **8.6 Blocklists → 8.7
    Parental → 8.4 Access → 8.3 server group → 8.2 Advanced** (each: plan, tests first, D15 wording per the owner's
    H5 choice). 8.2 checks the blocking-answer write first (H9).
 4. **Slice 10** as 10.1 → 10.2 → 10.3, then **Slice 6** Home on 8.1's write path (D4 question in its plan), then
@@ -154,15 +155,16 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: Slice 8.5 of the AdGuard plan: Settings → User rules for the chosen server, as plan
-  docs/superpowers/plans/2026-12-18-adguard-user-rules.md (AdGuard plan §0.11; screens design §7.8 revised 2026-12-18).
-Acceptance: the plan's Tasks 1–5 done in order, one commit each: (1) the settings-page logic shared in
-  AdGuardServerSettingsPage, Security's tests unchanged; (2) list edits on it; (3) the pure rule model (Blocked /
-  Unblocked / Custom / comment, off rules as `!rule<rule>`, the four add types, domain-or-IP check without
-  android.util.Patterns); (4) the ViewModel with the account-wide counter; (5) the screen with previews light and
-  dark and docs/phone-test.md checks. Every list change through editServerList. Tests first, mutation checks
-  recorded; gate passes; CHANGES and docs updated.
-Out of scope: Import/Export/editor (8.5b), Check a domain (8b), the other list pages, Logs' Allow / Block (10.2), Home.
-Notes: decisions R1–R6 as the owner answered them; D15 wording per the owner's H5 answer (recommended (a)). No new
-  library, no new host. Commit and push when the owner asks.
+Goal: Slice 8.6 of the AdGuard plan: Settings → Blocklists (built-in) for the chosen server (AdGuard plan §0.11
+  order; screens design §7.7; handoff §3 item 3). If the owner answered yes to I9, only after the phone run.
+Acceptance: first a live check on a throwaway server (D18; owner's credentials in that session): the blocklists page
+  on the website (what it shows, its wording keys, what it sends), the catalog `GET /oapi/v2/filter_lists`; then a plan
+  in docs/superpowers/plans/ (superpowers:writing-plans), approved before code. The page reuses
+  AdGuardServerSettingsPage (its switch: a new `filter_lists_settings.enabled` row) and changes the list only through
+  its editList with AdGuardSettingRegistry.filterLists (an entry switched off stays in the list with enabled:false;
+  an unknown filter_id fails the whole write, docs/API.md §3.5). Tests first, mutation checks recorded; previews
+  light and dark; gate passes; CHANGES, docs/phone-test.md and docs updated.
+Out of scope: custom blocklists (8b, private API), the other pages, Logs, Home.
+Notes: D15 wording per the owner's H5 answer (recommended (a)). No new library, no new host. Commit and push when the
+  owner asks.
 ```
