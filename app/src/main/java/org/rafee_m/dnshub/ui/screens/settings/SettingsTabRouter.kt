@@ -41,6 +41,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardUserRulesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
@@ -82,7 +83,8 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
         page == SettingsViewModel.Page.ADGUARD_DEVICE ||
-        page == SettingsViewModel.Page.ADGUARD_SECURITY
+        page == SettingsViewModel.Page.ADGUARD_SECURITY ||
+        page == SettingsViewModel.Page.ADGUARD_USER_RULES
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
@@ -382,6 +384,13 @@ fun SettingsTabRouter(
             SettingsViewModel.Page.ADGUARD_SECURITY -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardSecurityScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_USER_RULES -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardUserRulesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )

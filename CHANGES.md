@@ -19,6 +19,38 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard: Settings → User rules (Slice 8.5 Task 5)
+
+**What.** A new page in the AdGuard server group, under Security: **User rules** (`AdGuardUserRulesScreen.kt`,
+`AdGuardUserRuleDialog.kt`, Settings page `ADGUARD_USER_RULES`). It shows the page switch with the dashboard's
+description, a note while the rules are off, the account's counter "Rules added: N of M" (with "Counts the rules of
+all your servers." when there are several), then the rules in AdGuard's order: each in monospace with an icon and a
+status word (*Blocked*, *Unblocked*, *Custom*, *Comment*; "· Off" for a rule switched off), a switch (not on
+comments) and a bin button. Tap a rule to edit it; the bin asks "Delete user rule" with the rule's text. "Add new
+rule" opens the dialog with the website's four types (Block domain, Unblock domain, Add custom rule, Add comment) as
+radio rows, one field labelled per type, the website's hint under custom rules and comments, and the input error
+under the field once something is typed (Add stays off until the input is valid). Editing keeps the rule's type and
+uses the website's titles (Edit user rule / Edit custom rule / Edit comment). While a change runs every control
+waits; the dialog closes when the change starts, and a change that didn't happen leaves a snackbar message. An
+unreadable list says so instead of "no rules". Wording: the dashboard's string table, each key in a comment
+(`strings.xml`, D15); our own texts have none. Choices made here: the bin is a visible button rather than
+swipe-only (as on the NextDNS lists) so TalkBack users can reach it; a rule's switch reads "Toggle rule <rule>" with
+its status. `docs/phone-test.md` gains section L.
+**Why.** Slice 8.5, the first page on the list-write path (AdGuard plan §0.11; screens design §7.8 revised).
+**Verified.** gate passed (694 tests per flavor, no new tests: the page logic is tested in Tasks 2–4; lint no new
+issues, so every new string is used; both release APKs; instrumented tests compile); no Kotlin warnings in the
+changed files. Previews (light and dark: list with every kind, off + empty, unknown list, saving, offline; 200 %
+font for the page and the comment dialog) compile. **not verified:** the page and dialog are **not seen** (previews
+are only compiled here) and nothing ran on a phone.
+**Size.** foss release APK 4,305,272 → 4,355,032 bytes (+49,760, clean builds; all of Slice 8.5, Tasks 1–5).
+
+**What to test on your phone**
+Section L of `docs/phone-test.md` (12 checks: each rule type, switching a rule off and seeing `!rule…`'s checkbox
+unchecked on the dashboard, edit, delete, a rule changed on the dashboard meanwhile, the page switch, the counter
+across servers, offline, light/dark/large font/TalkBack).
+
+---
+
 ## 2026-12-18 — AdGuard user rules: ViewModel and the rule counter (Slice 8.5 Task 4)
 
 **What.** `AdGuardUserRulesViewModel` (new): the User rules page's state = the shared settings page
