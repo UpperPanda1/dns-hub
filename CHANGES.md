@@ -19,6 +19,34 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard user rules: ViewModel and the rule counter (Slice 8.5 Task 4)
+
+**What.** `AdGuardUserRulesViewModel` (new): the User rules page's state = the shared settings page
+(`AdGuardServerSettingsPage`) + the server's rules read as the website shows them (`rows`, `null` while unknown, never
+"no rules") + the account's rule counter. Actions: `add` (rule first), `edit` (in place; an off rule stays off; an
+edit that changes nothing the page shows sends nothing), `delete`, `setOn` (switch one rule), `setEnabled` (the page
+switch, writing only `user_rules_settings.enabled`), and `check` (the dialog's live input check, no request). What
+was typed is checked first (`AdGuardRuleSubmit.Invalid`); a change while another runs, or while the rules are unknown,
+is `Busy`. Every list change goes through the page's `editList`, so it is made on the list as AdGuard stores it now.
+The counter: `AdGuardApi.userRulesUsage()` (new) reads `GET /oapi/v1/account/limits` once for `user_rules` and the
+server count (`dns_servers.used`); read on open, on refresh and after every change; a failure hides the counter and
+never blocks the page; a count read for another account is never shown. `AdGuardSettingRegistry.userRulesEnabled`
+(new row, in `all`).
+**Why.** The User rules page (screens design §7.8 revised; AdGuard plan §0.11): the limit is account-wide, so the
+counter must be re-read after a change and must not be built from one server's list.
+**Verified.** gate passed (694 tests per flavor, +19: 14 in `AdGuardUserRulesViewModelTest`, 4 MockWebServer tests
+for `userRulesUsage` in `AdGuardAccountReadsTest` — path, success from the real limits fixture, missing
+`user_rules`, missing server count, 401 / malformed JSON / network failure — and 1 registry test). Mutation checks:
+the add edit built from the page's copy instead of the fresh list → "a rule added on the website meanwhile survives an
+add" failed; no counter re-read after a change → "the counter is read on open and again after each change" and "the
+limit answer says so…" failed. **not verified:** nothing on a phone (no screen yet).
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
 ## 2026-12-18 — AdGuard user rules: what a rule is, what the dialog builds (Slice 8.5 Task 3)
 
 **What.** `domain/adguard/AdGuardUserRules.kt` (new, pure Kotlin): reading a stored rule the way the website does

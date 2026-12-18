@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerPageDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
@@ -76,6 +77,14 @@ class AdGuardServerSettingsTest {
                 assertEquals(setting.id.value, value, setting.read(echoed))
             }
         }
+    }
+
+    @Test
+    fun `the User rules switch writes only user_rules_settings enabled and is a known row`() {
+        val row = AdGuardSettingRegistry.userRulesEnabled
+
+        assertEquals(JsonParser.parseString("""{"user_rules_settings":{"enabled":false}}"""), row.body(false))
+        assertTrue(row in AdGuardSettingRegistry.all)
     }
 
     @Test

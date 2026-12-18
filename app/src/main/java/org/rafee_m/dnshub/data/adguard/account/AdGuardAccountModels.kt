@@ -24,6 +24,13 @@ data class AdGuardServer(
 data class AdGuardUsage(val used: Long, val limit: Long)
 
 /**
+ * The User rules page's counter: the account's rules over **all** servers against the plan's limit (the limit is
+ * account-wide, live 2026-12-18), and how many servers there are (`null` when AdGuard didn't say), so the page can say
+ * that the count covers them all.
+ */
+data class AdGuardUserRulesUsage(val rules: AdGuardUsage, val servers: Long?)
+
+/**
  * The plan, as AdGuard names it. Both are AdGuard's own constants (`STARTER`, `PERSONAL`, …; `VALID`, `EXPIRED`,
  * `BLOCKED`), kept as strings so a new value can't break the app; `null` when the licence couldn't be read.
  */
