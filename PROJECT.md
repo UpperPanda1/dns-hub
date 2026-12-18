@@ -249,7 +249,8 @@ server, addresses, remove). **Built 2026-12-17 (Slice 8.1):** Settings → Secur
 protections) on the settings write path every later page reuses (`data/adguard/settings/`: registry rows, one-field
 bodies, one write at a time per account and server across screens, the re-read wins; plan
 `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`). Not yet: the other server settings
-pages, Home, Stats, Logs (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` §9; order: plan §0.9).
+pages, Home, Stats, Logs (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` §9; order: plan §0.10,
+then §0.9).
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
 (`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
@@ -417,9 +418,10 @@ texts); release workflow (signing retested, builds reproducible).
 3. **Several accounts** (§5.3): **built for NextDNS 2026-11-28** (plan
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
-   2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15). **Order from here: plan
-   §0.9** (D20, D21 decided 2026-12-17): phone run and merge to `main` → Slice 8 split into 8.1–8.9 → 10 (Logs) →
-   6 (Home) → 11 = milestone M1; then 8.8, 8.9, 8b, 9, 10b, 12. Shared models extracted just in time.
+   2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17). **Order from
+   here: plan §0.10** (2026-12-18; D20, D21 decided 2026-12-17): phone run and merge to `main` → 8.1b (settings
+   snapshot, list-edit path) → 8.5, 8.6, 8.7, 8.4, 8.3, 8.2 → 10 (Logs, as 10.1–10.3) → 6 (Home) → 11 = milestone M1;
+   then 8.8, 8.9, 8b, 9, 10b, 12. Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a
@@ -447,9 +449,9 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - NextDNS API is beta; password login and several endpoints are **undocumented** (`docs/API.md` §2.3).
 - AdGuard: rate limits are **not stated** anywhere; free accounts, the device DoT hostname and the settings write
   semantics were checked live (`docs/API.md` §5).
-- AdGuard VIEWER access (read-only shared accounts): the app doesn't read the access level yet, so a VIEWER can try
-  to change a setting or a device; AdGuard refuses it (403) and the change goes back with a message, instead of the
-  page being shown read-only (`docs/API.md` §3.5). Not checked live (no VIEWER account).
+- AdGuard VIEWER access (read-only shared accounts): can't happen in this version. The app never sends
+  `X-Account-Id` (D17), so it works on the login's own account, where the user is the owner; read-only pages come
+  with team accounts (`docs/API.md` §3.5, AdGuard plan §0.10 H6). Not checked live (no VIEWER account).
 - NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
 - Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
   (§8 step 2); the exact Tink failure mode is unverified.

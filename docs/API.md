@@ -399,16 +399,25 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. Under D16
   (official first) the app uses only the groups endpoint (no official field); the others are fallbacks.
 - **Lists inside settings** (`filter_list`, `blocked_services`, `blocked_filtering_categories`, `rules`,
-  `allowed_clients`…): whether an update **replaces** the whole list or **merges** items by id is **not stated**
-  [verify]. Until verified, the app does **read → change one item → send the complete list** for every list, so both
-  meanings give the same result. Two editors at once can still overwrite each other: re-read after each write.
+  `allowed_clients`…): the spec doesn't say whether an update replaces or merges; the live tests above showed
+  **replace** for `filter_list` and `rules`, and were inconclusive for `blocked_services` (2026-11-28). So the app does
+  **read fresh → change one item → send the complete list** for every list, which is right under both meanings, and
+  sends nothing when the fresh read lacks the list (a missing list must never go out as an empty one; AdGuard plan
+  §0.10 H3, Slice 8.1b). Two editors at once can still overwrite each other: re-read after each write.
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account
   and server, shared by every screen; the page shows the re-read's value, and the status code only when the re-read
   fails. Used by Settings → Security; later pages and Home reuse it.
-- A VIEWER (`AccessibleAccount.access_level`) sees settings read-only; no write request is sent. **Not built yet** (2026-12-17): the
-  app doesn't read the access level, so a VIEWER's write is sent and AdGuard's 403 undoes it with a message.
+- A VIEWER (`AccessibleAccount.access_level`) sees settings read-only; no write request is sent. **Not needed in this
+  version** [src 2026-12-18]: the app never sends `X-Account-Id` (D17), so it always works on the login's own
+  account, where the user is the owner. Built with team accounts; until then a 403 would undo the change with a
+  message.
+- **Blocking answer** [live 2026-12-18, spec v1.17.4]: `BlockingModeSettingsUpdate` requires `blocking_mode`, so
+  `blocking_mode_settings` is written as a whole object (`{"blocking_mode":"CUSTOM_IP","ipv4_blocking_address":…,
+  "ipv6_blocking_address":…}`), not one field. Whether leaving `CUSTOM_IP` keeps the stored addresses is not stated
+  [verify, Slice 8.2]. `safebrowsing_settings` has its own `blocking_mode_settings` (the website's "Respond to blocked
+  domains" on Security, paid plans).
 
 ### 3.6 Icons and privacy
 

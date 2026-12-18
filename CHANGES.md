@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-18 — Docs: second plan review, Slice 8.1b next, pages reordered
+
+**What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` **§0.10**: a second critical review after Slice 8.1
+(findings H1–H9) and the order from here. In short: the phone run is still the step that lowers risk most; before
+more pages, **Slice 8.1b** finishes the settings foundation (a snapshot of all of a server's settings, because 8.1's
+data layer keeps only on/off values; and one safe list-edit path, because AdGuard replaces a whole list with what is
+sent, so a mistake would delete a user's rules or blocklists); the pages then follow risk and value (User rules,
+Blocklists, Parental, Access, server group, Advanced); Logs is split into three parts. Docs corrected to match:
+handoff §1–§4 (CI green on the tip, next plan 8.1b, example task), CLAUDE.md §9 (a list write starts from a fresh
+read and never sends a missing list), §12 (network today), §15; `docs/API.md` §3.5 (a stale "[verify]" on lists; the
+VIEWER case can't happen while no `X-Account-Id` is sent; the blocking answer is written as a whole object);
+PROJECT.md §5.4, §8, §10; screens design §9 (order note). No code.
+**Why.** The owner asked for a critical look at the plan and the next step before 8.2 is built.
+**Verified.** Docs only, no gate (owner: gate after the implementation). Claims checked against the code at
+`7501ce5` (`AdGuardServerSettingsCalls.kt`, `AdGuardServerSettings.kt`, `AccountRepository.kt:137`,
+`AdGuardCredentialInterceptor.kt:91`), `gh api …/pulls` and `…/actions/runs` (no pull request; tip CI run
+50179814534 green), and the live AdGuard spec and changelog (v1.17.4, read 2026-12-18). **not verified:** nothing on
+a phone.
+**Size.** unchanged (no code).
+
+**What to test on your phone**
+1. Nothing new; `docs/phone-test.md` is still waiting to be run (H1).
+
+---
+
 ## 2026-12-17 — Docs: Slice 8.1 done
 
 **What.** Slice 8.1 Task 4, docs only. PROJECT.md §5.4 (Security built), the file list (`data/adguard/settings/`, the

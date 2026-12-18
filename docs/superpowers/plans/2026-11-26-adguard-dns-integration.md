@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
+finishes the settings foundation (snapshot, list writes); pages reordered by risk and value), then §0.9.**
 **Status (2026-12-17): revised again — read §0.9 first (critical review, order from here: phone gate, then Slice
 8 split into 8.1–8.9, milestone M1), then §0.8.**
 **Status (2026-12-13): revised again — read §0.8 first (critical review, order from here), then §0.7, then §0.**
@@ -324,6 +326,43 @@ or run (owner: gate and build after the implementation). Where §0.8 and this se
    was extracted, because the page reuses `ToggleSettingRow` as it is). Then **8.2 → 8.7**.
 3. **Slice 10** Logs (10b filters later).
 4. **Slice 6** Home on 8.1's write path.
+5. **Slice 11** wording → **M1**: phone run, merge, test release.
+6. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
+
+### 0.10 Revision 2026-12-18: second critical review after Slice 8.1, revised order
+
+**Why.** The owner asked for a critical look at the plan and the next steps before 8.2 is built. Checked against the
+branch at `7501ce5` (38 commits, 152 files, +13,523 / −851 on top of `main` `76217a2`; no pull request; CI green on
+the tip, run 50179814534 [run 2026-12-18, `gh api …/actions/runs`]), the 8.1 code and the live AdGuard spec. Nothing
+was built or run (owner: gate and build after the implementation). Where §0.9 and this section disagree, **this
+section wins**. *Owner* marks items that need the owner.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| H1 | **The phone gate (G1) still hasn't happened, and M1 puts the next phone run nine slices away (8.2–8.7, 10, 6, 11).** The stack grew from 30 to 38 commits since G1 was written; it now also writes AdGuard server settings. The script exists | handoff §1 "Phone test: none"; `docs/phone-test.md` (2026-12-17); no pull request [run 2026-12-18]; tip CI APK built (run 50179814534) | Unchanged from G1, made explicit: *owner* runs `docs/phone-test.md` on the tip's CI APK and opens the draft pull request. It is the single step that lowers risk most. Session work goes on meanwhile, but each slice adds its checks to the script, so the run gets longer the longer it waits |
+| H2 | **The 8.1 "foundation" carries only on/off values.** Its plan scoped the page ViewModel as "generic for a page of boolean rows"; `serverSettings` maps the answer to `Map<AdGuardSettingId, Boolean?>`, so TTL, the blocking answer, rule counts and every list are dropped at the data layer. Each later page needs one of those: 8.2 a number and an object, 8.3 counts for its summaries, 8.4–8.7 lists. Handoff §3's "8.2 reuses the ViewModel for its switches and adds the dialog and TTL" would grow a second read and write path beside the first | [src 2026-12-18] `data/adguard/settings/AdGuardServerSettingsCalls.kt`, `AdGuardServerSettings.kt`; 8.1 plan line 43 | **Slice 8.1b, Task 1 (refactor only, own commit):** one plain snapshot `AdGuardServerSettings` (all 13 fields, lists included, nulls kept as "unknown"), mapped once from the DTO in `data/adguard/settings/`; registry rows read from it (the existing file `AdGuardServerSettings.kt` holds the registry, so the plan picks the names). Security behaves exactly as before: existing tests change only where a type changes, none in what they expect; new mapper tests |
+| H3 | **List writes are the riskiest operation left, and none is built.** AdGuard *replaces* a list with what is sent. One mistake (a list taken from a read that lacked the field, read as empty; or the page's older copy instead of a fresh read) deletes a user's rules, blocklists or blocked services on their real account, with no undo. Four pages (8.4–8.7) and Logs' Allow/Block (Slice 10) need it; if each page writes its own, the mistake can be made four times | `docs/API.md` §3.5 [live 2026-11-28]: `filter_list` and `rules` replaced; DTO lists are nullable (`AdGuardServerDtos.kt`), and Gson leaves a missing field null (CLAUDE.md §9) | **Slice 8.1b, Task 2:** one list-edit path in `data/adguard/settings/`, callable from any ViewModel (the Rules page and the Logs tab alike): under the (account, server) lock, **read fresh → refuse when the list is missing → apply one edit to that fresh list → send the complete list → re-read** (the re-read wins). Tests first: exact bodies, a missing list sends nothing, entries the edit doesn't touch go back unchanged (custom filter lists included), every failure shape. Mutation checks: edit the page's copy instead of the fresh read; send when the list is missing; drop an untouched entry |
+| H4 | **The page order 8.2 → 8.7 follows the numbering, not risk or value.** Advanced (8.2) is the page an everyday user needs least and the only one that needs a live semantics check first (H9). User rules (8.5) is the simplest list (strings), the first user of H3's path, and Logs' Allow/Block depends on it. The server group page (8.3) shows a summary of every other page and waits on the owner's answer about a new row component (screens design §7.0), so it fits after them | screens design §7.0, §7.5, §7.8; §0.9 G8 (Logs builds on 8.5) | New order inside M1 (**M1's content, D21, is unchanged**): **8.1b → 8.5 User rules → 8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced**. *Owner:* yes or no |
+| H5 | **D15 is still open, and §0.9 G6 makes it block every page from here.** Waiting costs more than the risk it guards: every AdGuard label is already an `R.string`, so a rewrite at release changes `strings.xml` only (no code, no tests); today that is 126 `adguard_*` strings, some of them already in our own words | CLAUDE.md §14 D15; [src 2026-12-18] `grep -c 'name="adguard' app/src/main/res/values/strings.xml` = 126, under four D15 comments | *Owner*, one of: **(a)** keep the dashboard wording now and ask AdGuard in parallel, rewrite only if they say no (recommended: users recognise the website's words, and nothing waits); (b) our own wording from 8.5 on; (c) wait for AdGuard's answer before any page. 8.1b adds no strings, so it doesn't wait either way |
+| H6 | **The "VIEWER isn't shown read-only" item can't happen in this version.** The app never sends `X-Account-Id` (it stores `null` for every account, D17), and without it AdGuard works on the login's own account, where the user is the owner | [src 2026-12-18] `AccountRepository.kt:137` (`adGuardAccountId = null`), `AdGuardCredentialInterceptor.kt:91`; `docs/API.md` §3.1 | Moved from "open from 8.1" to team accounts (D17, later). PROJECT.md §10 and `docs/API.md` §3.5 corrected |
+| H7 | **Slices 10 and 6 are unsplit, as 8 was (G3 repeats).** Logs has paging, a reason table (12 sources × 7 statuses), filters, a detail sheet, actions and a whole-account clear. Home's Connected card changes ADNS's Home for every user (D4), still unsettled | §7 Slice 10; screens design §7.3, §7.13; §0.9 G2 | Split Logs before it is built: **10.1** list + detail (read only), **10.2** Allow / Block through H3's path, **10.3** filters and Clear log. Slice 6 settles the D4 question in its own plan, with the owner |
+| H8 | **Small doc drift (G4 again).** Handoff §1 says CI checked only `2b612a3` (the tip is green too); handoff §2 "Next plan to write: Slice 8.1" and §4's example task are for work already done; `docs/API.md` §3.5 calls list replace-or-merge "[verify]" one bullet below the bullet that verified it | the files at `7501ce5` | Fixed in this revision |
+| H9 | **Network and spec today.** Both AdGuard hosts answered; spec **v1.17.4**, newest changelog entry v1.17.4 (2026-10-30): no API change since 2026-12-15. The spec requires `blocking_mode` in `BlockingModeSettingsUpdate`, so the blocking answer is written as the whole `blocking_mode_settings` object, not one field; whether leaving `CUSTOM_IP` keeps the stored addresses is not stated | [live 2026-12-18] `swagger/openapi.json`, `api/CHANGELOG.md` | 8.2's plan either checks it live on a throwaway server (D18, owner's credentials in that session) or sends the addresses only with `CUSTOM_IP` and re-reads |
+
+**Slice 8.1b — settings foundation, part 2** (one plan, two tasks, one commit each, ≤ ~400 code lines together, no
+strings, no screen change): Task 1 the snapshot (H2, refactor only); Task 2 the list-edit path (H3, data only, used
+first by 8.5). Then each list page is UI plus its own validation.
+
+**Order from here** (replaces §0.9's list for what is left):
+
+0. *Owner, in parallel:* phone run + draft pull request (H1, G1); D15 option (H5); the reorder (H4); still open
+   from §0.9: G4's handoff rule, credential hygiene from 2026-12-01, `CI_*` secrets.
+1. **Slice 8.1b** (plan with `superpowers:writing-plans`, owner's yes, then test-first). **Next.**
+2. **8.5 User rules → 8.6 Blocklists → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced.**
+3. **Slice 10** as 10.1 → 10.2 → 10.3.
+4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
 5. **Slice 11** wording → **M1**: phone run, merge, test release.
 6. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
 

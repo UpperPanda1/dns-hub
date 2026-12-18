@@ -275,7 +275,9 @@ it, in its own commit.
 - AdGuard labels are `R.string` entries holding **AdGuard's own dashboard wording** (D15; AdGuard key in a comment),
   never `Locales.getString` (NextDNS's catalog, D6).
 - Official list writes (`filter_list`, `rules`, `blocked_services`, clients) send the **complete** list: AdGuard
-  replaces the list with what is sent [live 2026-11-28]. Every write is followed by a re-read, and the re-read wins
+  replaces the list with what is sent [live 2026-11-28]. The list comes from a **fresh read inside the write lock**,
+  never from a page's copy, and nothing is sent when that read lacks the list (a missing list is not an empty one;
+  AdGuard plan §0.10 H3). Every write is followed by a re-read, and the re-read wins
   over the write's status code (a private write answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
@@ -429,6 +431,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   web dashboard could be read signed in with headless Chromium (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`,
   owner's permission, throwaway account): so the refusals depend on the session's settings. **[run 2026-12-17]:**
   `api.adguard-dns.io` and `adguard-dns.io` refused again (proxy 403); not worked around (AdGuard plan §0.9 G5).
+  **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15).
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
@@ -497,5 +500,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         Use on this phone, list activity, Change Provider row; gate 581 per flavor); reviewed again 2026-12-17
         (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1; D20, D21 decided
         2026-12-17; handoff §3); **Slice 8.1 done 2026-12-17** (settings write path + Security page, plan
-        `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`).
+        `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`); reviewed again 2026-12-18 (plan
+        §0.10: phone run still first; next Slice 8.1b, settings snapshot and list-edit path; pages reordered by risk
+        and value; Logs split; H4 and H5 wait on the owner).
   - [ ] Phase 5 app lock.
