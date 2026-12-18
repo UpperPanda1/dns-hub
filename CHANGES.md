@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-18 — AdGuard settings read keeps every value (Slice 8.1b Task 1)
+
+**What.** New plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md` (Slice 8.1b,
+AdGuard plan §0.10 H2 and H3). Task 1, a refactor: `AdGuardServerSettingsSnapshot` (new) holds all 13 values of one
+settings read (lists, the blocking answer, TTL and the top-level switches), with `null` meaning "unknown"; the DTO is
+mapped once (`toSnapshot()`), and a list with a `null` element or an entry without its id or `enabled` becomes unknown
+instead of shorter. `serverSettings` returns the snapshot; the registry's on/off rows read from it; the Security
+page's ViewModel factory keeps the registry's values, so the page behaves exactly as before. The parental schedule is
+not read yet (8.7).
+**Why.** 8.1's read kept only on/off values, so every later page would have needed a second read path (H2); and a
+list read short would be sent back short by the list writes of Task 2, deleting entries on the user's account.
+**Verified.** gate passed (618 tests per flavor, +6; lint clean). The 6 new tests in
+`AdGuardServerSettingsSnapshotTest`; existing tests changed only where a type changed (two lines map to the snapshot
+first), none in what they expect. Mutation checks: reading string lists with `filterNotNull` → 1 test failed;
+skipping entries without id or `enabled` (`mapNotNull`) → 2 tests failed. **not verified:** nothing on a phone (no
+visible change).
+**Size.** foss release APK 4,305,272 → 4,305,272 bytes (±0; clean builds).
+
+**What to test on your phone**
+1. Settings → Security still shows and changes the five switches as in section K of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-18 — Docs: second plan review, Slice 8.1b next, pages reordered
 
 **What.** AdGuard plan `2026-11-26-adguard-dns-integration.md` **§0.10**: a second critical review after Slice 8.1

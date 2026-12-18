@@ -1,7 +1,6 @@
 package org.rafee_m.dnshub.data.adguard.settings
 
 import com.google.gson.JsonObject
-import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
 
 // The AdGuard server settings the app reads and writes, as data (CLAUDE.md §8 "Data-driven settings"): one registry
 // row per switch, saying where the value lives in AdGuard's settings object and how to read it. Pages and Home take
@@ -17,15 +16,15 @@ value class AdGuardSettingId(val value: String)
  * @param section the nested object in `/oapi/v1/dns_servers/{id}/settings` that holds it, e.g.
  *   `safebrowsing_settings`, or `null` when the field is at the top level.
  * @param field the field's JSON name inside [section].
- * @param reader reads the value from AdGuard's answer; `null` when AdGuard sent nothing for it.
+ * @param reader reads the value from one settings read; `null` when the app doesn't know it.
  */
 class AdGuardBooleanSetting(
     val id: AdGuardSettingId,
     val section: String?,
     val field: String,
-    private val reader: (AdGuardDnsServerSettingsDto) -> Boolean?,
+    private val reader: (AdGuardServerSettingsSnapshot) -> Boolean?,
 ) {
-    fun read(settings: AdGuardDnsServerSettingsDto): Boolean? = reader(settings)
+    fun read(settings: AdGuardServerSettingsSnapshot): Boolean? = reader(settings)
 
     /**
      * The write body: `{"<section>":{"<field>":value}}`, or `{"<field>":value}` at the top level, and nothing else.
@@ -76,7 +75,7 @@ object AdGuardSettingRegistry {
 
     val all: List<AdGuardBooleanSetting> = security
 
-    /** The value of every known setting in one settings answer; `null` where AdGuard sent nothing. */
-    fun read(settings: AdGuardDnsServerSettingsDto): Map<AdGuardSettingId, Boolean?> =
+    /** The value of every known setting in one settings read; `null` where the app doesn't know it. */
+    fun read(settings: AdGuardServerSettingsSnapshot): Map<AdGuardSettingId, Boolean?> =
         all.associate { it.id to it.read(settings) }
 }

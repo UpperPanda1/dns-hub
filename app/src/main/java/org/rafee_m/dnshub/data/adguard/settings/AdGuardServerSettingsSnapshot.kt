@@ -1,0 +1,145 @@
+package org.rafee_m.dnshub.data.adguard.settings
+
+import org.rafee_m.dnshub.data.adguard.api.AdGuardBlockingModeDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
+
+// One read of an AdGuard server's settings, every value kept (plan 2026-12-18-adguard-settings-snapshot-and-list-
+// writes, Task 1). The DTO is read here and nowhere else in the settings code; pages, the registry and the list
+// writes read this snapshot. `null` always means "the app doesn't know": AdGuard sent nothing, or sent something the
+// app can't use whole. The parental schedule is not read yet (Slice 8.7).
+
+/**
+ * The settings of one AdGuard DNS server as one read returned them, nested like `/oapi/v1/dns_servers/{id}/settings`.
+ * A section AdGuard didn't send is `null`, and so is every value inside a section that it didn't send.
+ */
+data class AdGuardServerSettingsSnapshot(
+    val protectionEnabled: Boolean? = null,
+    val safebrowsing: Safebrowsing? = null,
+    val filterLists: FilterLists? = null,
+    val userRules: UserRules? = null,
+    val parental: Parental? = null,
+    val access: Access? = null,
+    val blockingMode: AdGuardBlockingMode? = null,
+    val blockTtlSeconds: Int? = null,
+    val blockChromePrefetch: Boolean? = null,
+    val blockFirefoxCanary: Boolean? = null,
+    val blockPrivateRelay: Boolean? = null,
+    val ipLogEnabled: Boolean? = null,
+    val autoConnectDevicesEnabled: Boolean? = null,
+) {
+    data class Safebrowsing(
+        val enabled: Boolean? = null,
+        val blockDangerousDomains: Boolean? = null,
+        val blockNewlyRegisteredDomains: Boolean? = null,
+        val typosquatting: Boolean? = null,
+        val homoglyph: Boolean? = null,
+        val blockingMode: AdGuardBlockingMode? = null,
+    )
+
+    /** The server's blocklists: `lists` in AdGuard's order, built-in and the account's own lists alike. */
+    data class FilterLists(val enabled: Boolean? = null, val lists: List<AdGuardListEntry>? = null)
+
+    /** The user's own rules, exactly as stored (AdGuard keeps order, blanks and duplicates; live 2026-12-18). */
+    data class UserRules(val enabled: Boolean? = null, val rules: List<String>? = null, val rulesCount: Int? = null)
+
+    /** Parental control. `blockedServices` is AdGuard's whole service catalog, each with its own on/off. */
+    data class Parental(
+        val enabled: Boolean? = null,
+        val blockAdultWebsites: Boolean? = null,
+        val safeSearch: Boolean? = null,
+        val youtubeRestricted: Boolean? = null,
+        val blockedServices: List<AdGuardListEntry>? = null,
+    )
+
+    /** Access: clients (IP, CIDR or ASN) allowed or blocked, and domains the server refuses to answer. */
+    data class Access(
+        val enabled: Boolean? = null,
+        val allowedClients: List<String>? = null,
+        val blockedClients: List<String>? = null,
+        val blockedDomainRules: List<String>? = null,
+        val blockKnownScanners: Boolean? = null,
+    )
+}
+
+/** How blocked domains are answered. `mode` is kept as AdGuard's text, so a mode the app doesn't know survives. */
+data class AdGuardBlockingMode(val mode: String? = null, val ipv4: String? = null, val ipv6: String? = null)
+
+/**
+ * One entry of a list whose entries are switched on and off: a blocklist (`filter_id`) or a blocked service (`id`).
+ * The spec gives these entries no other field (v1.17.4), so an entry read here can be sent back whole.
+ */
+data class AdGuardListEntry(val id: String, val enabled: Boolean)
+
+internal fun AdGuardDnsServerSettingsDto.toSnapshot(): AdGuardServerSettingsSnapshot = AdGuardServerSettingsSnapshot(
+    protectionEnabled = protectionEnabled,
+    safebrowsing = safebrowsing?.let {
+        AdGuardServerSettingsSnapshot.Safebrowsing(
+            enabled = it.enabled,
+            blockDangerousDomains = it.blockDangerousDomains,
+            blockNewlyRegisteredDomains = it.blockNewlyRegisteredDomains,
+            typosquatting = it.typosquatting,
+            homoglyph = it.homoglyph,
+            blockingMode = it.blockingMode?.toBlockingMode(),
+        )
+    },
+    filterLists = filterLists?.let {
+        AdGuardServerSettingsSnapshot.FilterLists(
+            enabled = it.enabled,
+            lists = it.filterList.wholeEntries { e -> e.filterId },
+        )
+    },
+    userRules = userRules?.let {
+        AdGuardServerSettingsSnapshot.UserRules(
+            enabled = it.enabled,
+            rules = it.rules.wholeStrings(),
+            rulesCount = it.rulesCount,
+        )
+    },
+    parental = parental?.let {
+        AdGuardServerSettingsSnapshot.Parental(
+            enabled = it.enabled,
+            blockAdultWebsites = it.blockAdultWebsites,
+            safeSearch = it.safeSearch,
+            youtubeRestricted = it.youtubeRestricted,
+            blockedServices = it.blockedServices.wholeEntries { e -> e.id },
+        )
+    },
+    access = access?.let {
+        AdGuardServerSettingsSnapshot.Access(
+            enabled = it.enabled,
+            allowedClients = it.allowedClients.wholeStrings(),
+            blockedClients = it.blockedClients.wholeStrings(),
+            blockedDomainRules = it.blockedDomainRules.wholeStrings(),
+            blockKnownScanners = it.blockKnownScanners,
+        )
+    },
+    blockingMode = blockingMode?.toBlockingMode(),
+    blockTtlSeconds = blockTtlSeconds,
+    blockChromePrefetch = blockChromePrefetch,
+    blockFirefoxCanary = blockFirefoxCanary,
+    blockPrivateRelay = blockPrivateRelay,
+    ipLogEnabled = ipLogEnabled,
+    autoConnectDevicesEnabled = autoConnectDevicesEnabled,
+)
+
+private fun AdGuardBlockingModeDto.toBlockingMode() = AdGuardBlockingMode(mode = mode, ipv4 = ipv4, ipv6 = ipv6)
+
+// Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9), so these take the nullable view. A
+// list with any entry the app can't read is unknown (null), never the shorter list: the list writes send what was read
+// back to AdGuard, which replaces the stored list with it, so a dropped entry would be deleted from the account.
+
+private fun List<String?>?.wholeStrings(): List<String>? =
+    this?.takeIf { list -> list.none { it == null } }?.filterNotNull()
+
+private inline fun List<AdGuardEnabledIdDto?>?.wholeEntries(
+    id: (AdGuardEnabledIdDto) -> String?,
+): List<AdGuardListEntry>? {
+    if (this == null) return null
+    return map { dto ->
+        val entryId = dto?.let(id)
+        val enabled = dto?.enabled
+        if (entryId == null || enabled == null) return null
+        AdGuardListEntry(entryId, enabled)
+    }
+}

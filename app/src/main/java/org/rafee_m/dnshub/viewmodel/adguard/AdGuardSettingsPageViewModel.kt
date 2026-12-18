@@ -16,6 +16,7 @@ import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ApiClient
@@ -220,8 +221,18 @@ class AdGuardSettingsPageViewModel(
                     rows = rows,
                     accounts = AccountRepositories.getInstance(application),
                     calls = object : AdGuardServerSettingsCalls {
-                        override suspend fun read(account: AccountId, serverId: String) =
-                            ApiClient.adGuardApiFor(account).serverSettings(serverId)
+                        // The page shows on/off rows, so it keeps the registry's values of the full snapshot.
+                        override suspend fun read(
+                            account: AccountId,
+                            serverId: String,
+                        ): ApiResult<Map<AdGuardSettingId, Boolean?>> =
+                            when (val result = ApiClient.adGuardApiFor(account).serverSettings(serverId)) {
+                                is ApiResult.Success ->
+                                    ApiResult.Success(AdGuardSettingRegistry.read(result.value), result.status)
+                                is ApiResult.ServerFailure -> result
+                                is ApiResult.NetworkFailure -> result
+                                is ApiResult.SerializationFailure -> result
+                            }
 
                         override suspend fun write(
                             account: AccountId,

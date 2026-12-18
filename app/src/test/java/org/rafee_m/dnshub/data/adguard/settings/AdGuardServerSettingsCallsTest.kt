@@ -55,7 +55,7 @@ class AdGuardServerSettingsCallsTest {
                "block_nrd":true,"typosquatting_protection_enabled":false,"homoglyph_protection_enabled":true}}""",
         )
 
-        val values = (api.serverSettings("s1") as ApiResult.Success).value
+        val values = AdGuardSettingRegistry.read((api.serverSettings("s1") as ApiResult.Success).value)
 
         val request = taken()
         assertEquals("GET", request.method)

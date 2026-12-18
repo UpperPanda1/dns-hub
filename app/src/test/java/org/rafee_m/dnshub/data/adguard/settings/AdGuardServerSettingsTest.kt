@@ -17,9 +17,9 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
  */
 class AdGuardServerSettingsTest {
 
-    private fun fixtureSettings(): AdGuardDnsServerSettingsDto {
+    private fun fixtureSettings(): AdGuardServerSettingsSnapshot {
         val page = Gson().fromJson(adGuardFixture("official/dns_servers_v2.json"), AdGuardDnsServerPageDto::class.java)
-        return requireNotNull(page.items?.first()?.settings)
+        return requireNotNull(page.items?.first()?.settings).toSnapshot()
     }
 
     @Test
@@ -61,7 +61,7 @@ class AdGuardServerSettingsTest {
 
     @Test
     fun `a section AdGuard didn't send reads as unknown, not as off`() {
-        val values = AdGuardSettingRegistry.read(AdGuardDnsServerSettingsDto(protectionEnabled = true))
+        val values = AdGuardSettingRegistry.read(AdGuardDnsServerSettingsDto(protectionEnabled = true).toSnapshot())
 
         AdGuardSettingRegistry.security.forEach { assertNull(it.id.value, values[it.id]) }
     }
@@ -72,7 +72,7 @@ class AdGuardServerSettingsTest {
         // would show a value that never changes.
         AdGuardSettingRegistry.all.forEach { setting ->
             listOf(true, false).forEach { value ->
-                val echoed = Gson().fromJson(setting.body(value), AdGuardDnsServerSettingsDto::class.java)
+                val echoed = Gson().fromJson(setting.body(value), AdGuardDnsServerSettingsDto::class.java).toSnapshot()
                 assertEquals(setting.id.value, value, setting.read(echoed))
             }
         }
