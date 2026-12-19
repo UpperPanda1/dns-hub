@@ -51,6 +51,18 @@ class AdGuardParentalFlowTest {
     }
 
     @Test
+    fun `a repeated id shows once, so the list never has two rows with one key`() {
+        // Review finding 2: Compose refuses two lazy-list items with the same key.
+        val rows = parentalServiceRows(
+            catalog + AdGuardWebService("youtube", "YouTube again"),
+            entries + AdGuardListEntry("retired", true) + AdGuardListEntry("retired", true),
+        )
+
+        assertEquals(rows.map { it.id }.distinct(), rows.map { it.id })
+        assertEquals("YouTube", rows.single { it.id == "youtube" }.name)
+    }
+
+    @Test
     fun `search matches names and ids, ignoring case and spaces around`() {
         val rows = parentalServiceRows(catalog, entries)
 

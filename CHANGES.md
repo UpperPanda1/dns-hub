@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-12-19 — Fix Slice 8.7 review findings
+
+**What.** An independent review (a separate reviewer agent, at the owner's request; no critical finding) found five
+small things, fixed here. (1) The pause schedule is read with each day's pauses sorted by start and days Monday first,
+the order the app sends; a write's re-read is then compared in the same order (AdGuard kept the order sent in today's
+live checks, but nothing promises it). (2) A service id the catalog or the server repeats shows once: two list rows
+with one key would crash the Services page. (3) The pause dialog re-runs its check when the schedule shown changes
+(a quiet refresh). (6) The + and bin icons' TalkBack labels are whole strings ("Add pause, %1$s", "Remove pause,
+%1$s, %2$s"), so translations can order the words. (7) The letter badge picks its colour with the absolute value of
+the remainder, never negative, and the same colour as before for every name.
+**Left as they are (with reasons):** All day replacing a day's pauses already shows the website's warning under the
+box; a stale "saving" service id is never shown; a second change can hide a first one whose re-read failed until the
+next read, and every write is built from AdGuard's fresh list anyway.
+**Verified.** Tests first: "pauses read in another order come out sorted…" and "a repeated id shows once…" failed
+before the fix and pass after. Foss unit tests 826 pass, lint no new issues [run 2026-12-19]. **Not verified:**
+nothing on a phone; TalkBack labels set, not heard.
+**Size.** no visible change except the TalkBack labels.
+
+**What to test on your phone**
+`docs/phone-test.md` section N, item 17 (the labels now read "Add pause, Monday" and "Remove pause, Monday, 09:00 –
+12:00").
+
+---
+
 ## 2026-12-19 — AdGuard: Parental control → Pause schedule (Slice 8.7 Task 5)
 
 **What.** A **Pause schedule** row right under the Parental control switch (website order) opens the schedule: Monday

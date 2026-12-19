@@ -93,6 +93,24 @@ class AdGuardParentalSettingsTest {
     }
 
     @Test
+    fun `pauses read in another order come out sorted by start, days Monday first`() {
+        // Review finding 1: what is sent is sorted, so the re-read must be too, or "applied" would compare orders.
+        val schedule = scheduleOf(
+            """[{"day_of_week":"SUNDAY","periods":[{"start":{"hours":9,"minutes":0},"end":{"hours":10,"minutes":0}}]},
+                {"day_of_week":"MONDAY","periods":[{"start":{"hours":18,"minutes":0},"end":{"hours":19,"minutes":0}},
+                                                   {"start":{"hours":8,"minutes":0},"end":{"hours":9,"minutes":0}}]}]""",
+        )
+
+        assertEquals(
+            listOf(
+                AdGuardScheduleDay(AdGuardWeekday.MONDAY, listOf(AdGuardPause(t(8, 0), t(9, 0)), AdGuardPause(t(18, 0), t(19, 0)))),
+                AdGuardScheduleDay(AdGuardWeekday.SUNDAY, listOf(AdGuardPause(t(9, 0), t(10, 0)))),
+            ),
+            schedule,
+        )
+    }
+
+    @Test
     fun `a schedule the app can't send back whole is unknown`() {
         val pause = """{"start":{"hours":9,"minutes":0},"end":{"hours":10,"minutes":0}}"""
         val unknown = mapOf(

@@ -18,16 +18,20 @@ data class AdGuardServiceRow(val id: String, val name: String?, val blocked: Boo
 /**
  * The page's rows: every catalog service in name order (as the website lists them), blocked as the server says (a
  * service the server doesn't list is not blocked); then any **blocked** service the catalog doesn't know, by id, so
- * it can still be unblocked. Unknown services that aren't blocked are left out (nothing to do with them).
+ * it can still be unblocked. Unknown services that aren't blocked are left out (nothing to do with them). Each id
+ * shows once (the first), so the list never has two rows with one key (Compose refuses that).
  */
 fun parentalServiceRows(catalog: List<AdGuardWebService>, entries: List<AdGuardListEntry>): List<AdGuardServiceRow> {
+    // `associate` keeps the last entry for an id; AdGuard sends each id once, so which one wins doesn't matter there.
     val blocked = entries.associate { it.id to it.enabled }
     val known = catalog.map { it.id }.toSet()
     val rows = catalog
+        .distinctBy { it.id }
         .sortedBy { it.name.lowercase(Locale.ROOT) }
         .map { AdGuardServiceRow(it.id, it.name, blocked[it.id] == true) }
     val unknown = entries
         .filter { it.enabled && it.id !in known }
+        .distinctBy { it.id }
         .sortedBy { it.id }
         .map { AdGuardServiceRow(it.id, null, true) }
     return rows + unknown

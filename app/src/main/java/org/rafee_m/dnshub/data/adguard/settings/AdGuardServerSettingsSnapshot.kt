@@ -141,6 +141,8 @@ internal fun AdGuardDnsServerSettingsDto.toSnapshot(): AdGuardServerSettingsSnap
  * deleted or changed on the account. Unknown: no `daily_schedule`; a null day; an unknown or missing `day_of_week`; a
  * day sent twice; a day without `periods`; a day an old client switched off (`enabled: false`, its periods hidden);
  * any period with a missing or out-of-range time. A day with no periods is left out (AdGuard drops it anyway).
+ * Days come Monday first and each day's pauses by start time, the order the app sends them in: the order carries no
+ * meaning, and a write's re-read is compared with what was sent (Slice 8.7 review, finding 1).
  */
 internal fun AdGuardScheduleDto.toSchedule(): List<AdGuardScheduleDay>? {
     // Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9): read through the nullable view.
@@ -153,9 +155,9 @@ internal fun AdGuardScheduleDto.toSchedule(): List<AdGuardScheduleDay>? {
         if (!seen.add(day)) return null
         val periods: List<AdGuardSchedulePeriodDto?> = dto.periods ?: return null
         val pauses = periods.map { it?.toPause() ?: return null }
-        if (pauses.isNotEmpty()) schedule += AdGuardScheduleDay(day, pauses)
+        if (pauses.isNotEmpty()) schedule += AdGuardScheduleDay(day, pauses.sortedBy { it.start })
     }
-    return schedule
+    return schedule.sortedBy { it.day }
 }
 
 private fun AdGuardSchedulePeriodDto.toPause(): AdGuardPause? {

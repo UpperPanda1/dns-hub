@@ -38,7 +38,9 @@ fun LetterBadge(name: String, modifier: Modifier = Modifier) {
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer,
         MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
     )
-    val index = remember(name) { abs(name.hashCode()) % colors.size }
+    // abs of the remainder, not remainder of abs: the same colour as ADNS for every name, and never negative (abs of
+    // Int.MIN_VALUE is still negative; Slice 8.7 review, finding 7).
+    val index = remember(name) { abs(name.hashCode() % colors.size) }
     val (backgroundColor, textColor) = colors[index]
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val size = minOf(maxWidth, maxHeight)

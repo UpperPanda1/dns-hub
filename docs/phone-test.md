@@ -280,7 +280,7 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
 16. Delete a pause on the dashboard, then edit it in the app without pulling down. *Expected:* nothing is sent; the
     app shows the current schedule and says it changed on another device.
 17. Back on Pause schedule returns to Parental control. Rotate with the time picker open: no crash. TalkBack reads
-    "Add pause, Monday" and "Remove pause? Monday, 09:00 – 12:00" on the icons.
+    "Add pause, Monday" and "Remove pause, Monday, 09:00 – 12:00" on the icons.
 
 ## Left out, and why
 

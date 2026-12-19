@@ -704,6 +704,8 @@
     <string name="adguard_parental_schedule_description">Set when to pause Parental control</string> <!-- parental_pause_schedule_description -->
     <string name="adguard_pause_add">Add pause</string> <!-- parental_pause_add_period -->
     <string name="adguard_pause_edit">Edit pause</string> <!-- parental_pause_edit_period -->
+    <string name="adguard_pause_add_for_day">Add pause, %1$s</string> <!-- our wording: the + icon's label for TalkBack, with the day -->
+    <string name="adguard_pause_remove_for">Remove pause, %1$s, %2$s</string> <!-- our wording: the bin icon's label for TalkBack, with day and time -->
     <string name="adguard_pause_none">No pauses</string> <!-- parental_pause_empty -->
     <string name="adguard_pause_all_day">All day</string> <!-- parental_control_schedule_modal_all_day -->
     <string name="adguard_pause_all_day_description">This will remove all existing pauses for this day</string> <!-- parental_pause_all_day_desc -->

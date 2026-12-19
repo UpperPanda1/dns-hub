@@ -112,6 +112,7 @@ fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onSignInAgain: (AccountId) ->
                 day = open.day,
                 editing = editing,
                 busy = busy,
+                schedule = state.week,
                 check = { start, end, allDay -> viewModel.checkPause(open.day, start, end, allDay, replacing = editing) },
                 onSubmit = { start, end, allDay ->
                     if (editing == null) {
@@ -204,8 +205,6 @@ private fun DayGroup(
     val name = dayName(day.day)
     val size = 1 + day.pauses.size
     val canAdd = canAddPause(day)
-    val addLabel = stringResource(R.string.adguard_pause_add)
-    val removeLabel = stringResource(R.string.adguard_pause_remove_title)
     Column(Modifier.padding(bottom = 12.dp)) {
         ResourceSettingRow(
             title = name,
@@ -220,7 +219,7 @@ private fun DayGroup(
             trailing = {
                 if (day.pauses.none { it.isAllDay }) {
                     IconButton(onClick = { onAdd(day.day) }, enabled = enabled && canAdd) {
-                        Icon(Icons.Filled.Add, contentDescription = "$addLabel, $name")
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.adguard_pause_add_for_day, name))
                     }
                 }
             },
@@ -235,7 +234,10 @@ private fun DayGroup(
                 enabled = enabled,
                 trailing = {
                     IconButton(onClick = { onRemove(day.day, pause) }, enabled = enabled) {
-                        Icon(Icons.Filled.Delete, contentDescription = "$removeLabel $name, $text")
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.adguard_pause_remove_for, name, text),
+                        )
                     }
                 },
                 alignment = Alignment.CenterVertically,
@@ -255,6 +257,7 @@ private fun PauseDialog(
     day: AdGuardWeekday,
     editing: AdGuardPause?,
     busy: Boolean,
+    schedule: List<AdGuardScheduleDay>?,
     check: (AdGuardTimeOfDay, AdGuardTimeOfDay, Boolean) -> AdGuardPauseCheck?,
     onSubmit: (AdGuardTimeOfDay, AdGuardTimeOfDay, Boolean) -> AdGuardPauseSubmit,
     onDismiss: () -> Unit,
@@ -267,7 +270,8 @@ private fun PauseDialog(
 
     val shownStart = if (allDay) AdGuardTimeOfDay.MIDNIGHT else start
     val shownEnd = if (allDay) AdGuardTimeOfDay.LAST_MINUTE else end
-    val result = remember(shownStart, shownEnd, allDay) {
+    // [schedule] is a key too: a quiet refresh that changes the schedule must re-run the check (review, finding 3).
+    val result = remember(shownStart, shownEnd, allDay, schedule) {
         if (shownStart != null && shownEnd != null) check(shownStart, shownEnd, allDay) else null
     }
     val message = (submitted ?: result)?.let { pauseCheckMessage(day, it) }
@@ -471,7 +475,15 @@ private fun AdGuardPauseScheduleLargeFontPreview() = PreviewSchedule(previewSche
 
 @Composable
 private fun PreviewDialog(editing: AdGuardPause?, check: AdGuardPauseCheck?) = AdnsTheme {
-    PauseDialog(AdGuardWeekday.MONDAY, editing, busy = false, check = { _, _, _ -> check }, onSubmit = { _, _, _ -> AdGuardPauseSubmit.Sent }, onDismiss = {})
+    PauseDialog(
+        AdGuardWeekday.MONDAY,
+        editing,
+        busy = false,
+        schedule = emptyList(),
+        check = { _, _, _ -> check },
+        onSubmit = { _, _, _ -> AdGuardPauseSubmit.Sent },
+        onDismiss = {},
+    )
 }
 
 @Preview(name = "AdGuard pause dialog · light", showBackground = true)
