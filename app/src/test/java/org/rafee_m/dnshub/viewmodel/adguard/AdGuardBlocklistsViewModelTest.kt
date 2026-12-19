@@ -1,0 +1,353 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import com.google.gson.JsonObject
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountCredential
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistCategory
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.editList
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+
+/**
+ * The Blocklists pages' ViewModel (plan 2026-12-18-adguard-blocklists, Task 4), on a real account store with fake
+ * storage and a fake AdGuard that keeps each server's lists. List changes run through the real `editList` steps (fresh
+ * read → edit → complete list → re-read) against that fake, so what is tested is the whole path the app takes.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AdGuardBlocklistsViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val dns = AdGuardBlocklist("dns", "AdGuard DNS filter", rulesCount = 207_344, category = AdGuardBlocklistCategory.General)
+    private val popup = AdGuardBlocklist("popup", "Popup Hosts", rulesCount = 1_000, category = AdGuardBlocklistCategory.General)
+    private val catalog = listOf(dns, popup)
+
+    private class Server(var master: Boolean? = true, var lists: List<AdGuardListEntry>? = listOf(AdGuardListEntry("dns", true)))
+
+    private inner class FakeCalls : AdGuardBlocklistCalls {
+        val servers = mutableMapOf("s1" to Server(), "s2" to Server(lists = emptyList()))
+        var settingsResult: (() -> ApiResult<AdGuardServerSettingsSnapshot>)? = null
+        var catalogResult: ApiResult<List<AdGuardBlocklist>> = ApiResult.Success(catalog, 200)
+        var writeResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
+
+        /** Whether AdGuard applies a write, whatever [writeResult] says (docs/API.md §3.5: a 500 that applied). */
+        var applies: Boolean? = null
+        var writeGate: CompletableDeferred<Unit>? = null
+        val calls = mutableListOf<String>()
+
+        override suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
+            calls += "settings:$serverId"
+            settingsResult?.let { return it() }
+            val server = servers[serverId] ?: return ApiResult.ServerFailure(404, emptyList())
+            return ApiResult.Success(
+                AdGuardServerSettingsSnapshot(
+                    filterLists = AdGuardServerSettingsSnapshot.FilterLists(server.master, server.lists),
+                ),
+                200,
+            )
+        }
+
+        override suspend fun catalog(account: AccountId): ApiResult<List<AdGuardBlocklist>> {
+            calls += "catalog"
+            return catalogResult
+        }
+
+        override suspend fun setMaster(account: AccountId, serverId: String, value: Boolean): ApiResult<Unit> {
+            calls += "master:$serverId:$value"
+            writeGate?.await()
+            if (applies ?: (writeResult is ApiResult.Success)) servers.getValue(serverId).master = value
+            return writeResult
+        }
+
+        override suspend fun editList(
+            account: AccountId,
+            serverId: String,
+            edit: (List<AdGuardListEntry>) -> List<AdGuardListEntry>?,
+        ): AdGuardListEdit<AdGuardListEntry> = editList(
+            writes = writes,
+            account = account,
+            serverId = serverId,
+            list = AdGuardSettingRegistry.filterLists,
+            edit = edit,
+            read = { settings(account, serverId) },
+            write = { body ->
+                calls += "write:$serverId:${body.sent()}"
+                writeGate?.await()
+                if (applies ?: (writeResult is ApiResult.Success)) servers.getValue(serverId).lists = body.sentEntries()
+                writeResult
+            },
+        )
+    }
+
+    private fun JsonObject.sentEntries(): List<AdGuardListEntry> =
+        getAsJsonObject("filter_lists_settings").getAsJsonArray("filter_list").map {
+            val entry = it.asJsonObject
+            AdGuardListEntry(entry["filter_id"].asString, entry["enabled"].asBoolean)
+        }
+
+    private fun JsonObject.sent(): String = sentEntries().joinToString(",") { "${it.id}=${it.enabled}" }
+
+    private val calls = FakeCalls()
+    private val writes = AdGuardServerWrites()
+
+    private suspend fun accounts(server: String? = "s1"): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+        saveSignIn(
+            DnsService.ADGUARD,
+            "me@example.com",
+            AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")),
+            activate = true,
+            target = null,
+        )
+        setProfile(AccountId("id-1"), server, server?.let { "Default" })
+    }
+
+    private suspend fun opened(accounts: AccountRepository? = null): AdGuardBlocklistsViewModel =
+        AdGuardBlocklistsViewModel(accounts ?: accounts(), calls, writes).also {
+            it.open()
+            dispatcher.scheduler.advanceUntilIdle()
+        }
+
+    private fun writeCalls() = calls.calls.filter { it.startsWith("write") || it.startsWith("master") }
+
+    // --- opening ---
+
+    @Test
+    fun `without a chosen server nothing is asked`() = runTest(dispatcher) {
+        val vm = opened(accounts(server = null))
+
+        assertTrue(calls.calls.isEmpty())
+        assertFalse(vm.state.value.loaded)
+    }
+
+    @Test
+    fun `opening reads the settings and the catalog once, and writes nothing`() = runTest(dispatcher) {
+        val vm = opened()
+
+        assertEquals(listOf("catalog", "settings:s1"), calls.calls.sorted())
+        assertTrue(vm.state.value.loaded)
+        assertEquals(true, vm.state.value.masterEnabled)
+        assertEquals(listOf(AddedBlocklist("dns", dns, true)), vm.state.value.added)
+        assertEquals(AdGuardBlocklistsSummary(1, 207_344), vm.state.value.summary)
+        assertTrue(writeCalls().isEmpty())
+    }
+
+    @Test
+    fun `a failed catalog read shows an error, not a page without names`() = runTest(dispatcher) {
+        calls.catalogResult = ApiResult.NetworkFailure(IOException("offline"))
+
+        val vm = opened()
+
+        assertFalse(vm.state.value.loaded)
+        assertEquals(AdGuardLoadError.Offline, vm.state.value.error)
+    }
+
+    @Test
+    fun `settings without the list show an error, never an empty list`() = runTest(dispatcher) {
+        calls.servers.getValue("s1").lists = null
+
+        val vm = opened()
+
+        assertFalse(vm.state.value.loaded)
+        assertEquals(AdGuardLoadError.Unknown, vm.state.value.error)
+    }
+
+    @Test
+    fun `a server deleted elsewhere shows as gone`() = runTest(dispatcher) {
+        calls.servers.remove("s1")
+
+        val vm = opened()
+
+        assertTrue(vm.state.value.gone)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a refused account shows sign in`() = runTest(dispatcher) {
+        calls.settingsResult = { ApiResult.ServerFailure(401, emptyList()) }
+
+        val vm = opened()
+
+        assertEquals(AdGuardLoadError.SignedOut, vm.state.value.error)
+    }
+
+    // --- list changes ---
+
+    @Test
+    fun `switching a list off sends the complete list and shows the re-read`() = runTest(dispatcher) {
+        val vm = opened()
+        // Added on the website after the page was shown: the write keeps it, and the re-read shows it.
+        calls.servers.getValue("s1").lists = listOf(AdGuardListEntry("dns", true), AdGuardListEntry("popup", true))
+
+        vm.setEnabled("dns", false)
+        assertEquals(false, vm.state.value.added.single().enabled)
+        assertEquals(AdGuardBlocklistWork.Entry("dns"), vm.state.value.saving)
+        advanceUntilIdle()
+
+        assertEquals(listOf("write:s1:dns=false,popup=true"), writeCalls())
+        assertEquals(listOf(AddedBlocklist("dns", dns, false), AddedBlocklist("popup", popup, true)), vm.state.value.added)
+        assertNull(vm.state.value.saving)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `adding appends the list switched on`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.add("popup")
+        advanceUntilIdle()
+
+        assertEquals(listOf("write:s1:dns=true,popup=true"), writeCalls())
+        assertEquals(listOf("dns", "popup"), vm.state.value.added.map { it.id })
+    }
+
+    @Test
+    fun `removing leaves the list out`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.remove("dns")
+        advanceUntilIdle()
+
+        assertEquals(listOf("write:s1:"), writeCalls())
+        assertTrue(vm.state.value.added.isEmpty())
+    }
+
+    @Test
+    fun `a list removed elsewhere meanwhile is not sent back, and the page says so`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.servers.getValue("s1").lists = emptyList()
+
+        vm.setEnabled("dns", false)
+        advanceUntilIdle()
+
+        assertTrue(writeCalls().isEmpty())
+        assertTrue(vm.state.value.added.isEmpty())
+        assertEquals(AdGuardBlocklistsNotice.ChangedElsewhere, vm.state.value.notice)
+    }
+
+    @Test
+    fun `a write AdGuard didn't apply goes back with a message`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(500, emptyList())
+
+        vm.setEnabled("dns", false)
+        advanceUntilIdle()
+
+        assertEquals(true, vm.state.value.added.single().enabled)
+        assertEquals(AdGuardBlocklistsNotice.Failed(AdGuardSettingWriteError.Unknown), vm.state.value.notice)
+    }
+
+    @Test
+    fun `a write answered 500 that AdGuard applied shows as applied`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(500, emptyList())
+        calls.applies = true
+
+        vm.setEnabled("dns", false)
+        advanceUntilIdle()
+
+        assertEquals(false, vm.state.value.added.single().enabled)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `offline before the write goes back and says offline`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.settingsResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        vm.add("popup")
+        advanceUntilIdle()
+
+        assertTrue(writeCalls().isEmpty())
+        assertEquals(listOf("dns"), vm.state.value.added.map { it.id })
+        assertEquals(AdGuardBlocklistsNotice.Failed(AdGuardSettingWriteError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `a second change while one is saving is ignored`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeGate = CompletableDeferred()
+
+        vm.setEnabled("dns", false)
+        runCurrent()
+        vm.add("popup")
+        vm.setMaster(false)
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("write:s1:dns=false"), writeCalls())
+    }
+
+    // --- the Blocklists switch ---
+
+    @Test
+    fun `the Blocklists switch writes and shows the re-read`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.setMaster(false)
+        assertEquals(false, vm.state.value.masterEnabled)
+        advanceUntilIdle()
+
+        assertEquals(listOf("master:s1:false"), writeCalls())
+        assertEquals(false, vm.state.value.masterEnabled)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `a Blocklists switch AdGuard refused goes back`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.NetworkFailure(IOException("offline"))
+
+        vm.setMaster(false)
+        advanceUntilIdle()
+
+        assertEquals(true, vm.state.value.masterEnabled)
+        assertEquals(AdGuardBlocklistsNotice.Failed(AdGuardSettingWriteError.Offline), vm.state.value.notice)
+    }
+
+    // --- account and server changes ---
+
+    @Test
+    fun `an answer for a server no longer shown is dropped`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = AdGuardBlocklistsViewModel(accounts, calls, writes)
+        vm.open()
+        accounts.setProfile(AccountId("id-1"), "s2", "Other")
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals("Other", vm.state.value.serverName)
+        assertTrue(vm.state.value.added.isEmpty())
+    }
+}

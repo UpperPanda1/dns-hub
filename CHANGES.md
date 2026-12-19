@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard Blocklists: page model and ViewModel (Slice 8.6, Tasks 3–4)
+
+**What.** `AdGuardBlocklistsFlow.kt` (pure: the lists the server has in AdGuard's order with their catalog entry, an
+id the catalog doesn't know kept as "unknown", custom lists left out, the summary of lists that are on, the catalog in
+groups with search, unknown ids for Manage) and `AdGuardBlocklistsViewModel` (settings and catalog read together; the
+page loads only when both worked **and** the settings hold the list, so a missing list is never shown as "nothing
+added"; the switch and each list change one at a time; the control moves at once, then the re-read wins; a list
+removed elsewhere meanwhile → nothing sent, the fresh list shown with a message; answers for another account or server
+dropped).
+**Why.** The rules are tested on the JVM, so the screens only draw them (CLAUDE.md §8).
+**Verified.** 9 flow tests and 17 ViewModel tests; the ViewModel tests run the real `editList` steps against a fake
+AdGuard. Mutation checks [run 2026-12-19]: showing the page's own list instead of the re-read failed `switching a list
+off sends the complete list and shows the re-read`; treating a missing list as empty failed `settings without the list
+show an error, never an empty list` (and two more). **not verified:** nothing on a phone.
+
+**What to test on your phone**
+Nothing on its own (used by the pages above).
+
+---
+
 ## 2026-12-19 — AdGuard Blocklists: catalog read, switch row, edits (Slice 8.6, Task 2)
 
 **What.** `data/adguard/settings/AdGuardBlocklists.kt`: `blocklistCatalog()` reads `GET /oapi/v2/filter_lists` into
