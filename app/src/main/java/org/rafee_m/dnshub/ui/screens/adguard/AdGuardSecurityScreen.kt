@@ -120,7 +120,7 @@ fun AdGuardSecurityContent(
     ) {
         loadStateItems(state, onRetry = onRefresh, onSignInAgain = onSignInAgain)
         if (state.gone) {
-            item { Notice(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
+            item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
         if (state.loaded) securityItems(state, onChange)
     }
@@ -144,7 +144,7 @@ private fun LazyListScope.securityItems(state: AdGuardSettingsPageUiState, onCha
         }
     }
     if (masterValue == false) {
-        item(key = "off-hint") { Notice(stringResource(R.string.adguard_security_off_hint), Icons.Filled.Info) }
+        item(key = "off-hint") { AdGuardNoticeCard(stringResource(R.string.adguard_security_off_hint), Icons.Filled.Info) }
     }
     item(key = "protections") {
         Column(Modifier.padding(bottom = 20.dp)) {
@@ -165,24 +165,34 @@ private fun LazyListScope.securityItems(state: AdGuardSettingsPageUiState, onCha
     }
 }
 
-/** The first load's spinner, and the error card (with "Sign in" when AdGuard refused the account); as on Devices. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.loadStateItems(
     state: AdGuardSettingsPageUiState,
     onRetry: () -> Unit,
     onSignInAgain: () -> Unit,
+) = adGuardLoadStateItems(state.loading, state.error, onRetry, onSignInAgain)
+
+/**
+ * The first load's spinner, and the error card (with "Sign in" when AdGuard refused the account); as on Devices.
+ * Shared by the AdGuard server settings pages (Security, Blocklists).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun LazyListScope.adGuardLoadStateItems(
+    loading: Boolean,
+    error: AdGuardLoadError?,
+    onRetry: () -> Unit,
+    onSignInAgain: () -> Unit,
 ) {
-    if (state.loading) {
+    if (loading) {
         item {
             Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
                 CircularWavyProgressIndicator(modifier = Modifier.size(64.dp))
             }
         }
     }
-    state.error?.let { error ->
+    error?.let { shown ->
         item {
             Column(Modifier.padding(bottom = 16.dp)) {
-                when (error) {
+                when (shown) {
                     AdGuardLoadError.SignedOut -> LoadingError(
                         message = stringResource(R.string.adguard_error_signed_out),
                         onAction = onSignInAgain,
@@ -203,7 +213,7 @@ private fun LazyListScope.loadStateItems(
 }
 
 @Composable
-private fun Notice(text: String, icon: ImageVector) {
+internal fun AdGuardNoticeCard(text: String, icon: ImageVector) {
     Column(Modifier.padding(bottom = 16.dp)) {
         ExpressiveCard {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-19 — Share the AdGuard settings pages' error mapping and load items (refactor)
+
+**What.** `settingsWriteError()` / `settingsLoadError()` moved unchanged from `AdGuardSettingsPageViewModel` to
+`viewmodel/adguard/AdGuardSettingsErrors.kt`; the Security screen's spinner/error items and hint card became
+`adGuardLoadStateItems(…)` and `AdGuardNoticeCard(…)` (internal) for the other server pages.
+**Why.** Blocklists needs the same; one copy keeps every page saying the same thing (AdGuard plan §0.11 J8).
+**Verified.** Behaviour unchanged: `AdGuardSettingsPageViewModelTest` (18) passes unchanged; gate green at the tip.
+**not verified:** nothing on a phone.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-18 — Docs: Slice 8.1b done
 
 **What.** Slice 8.1b marked done in its plan (status line, the 18 tests and the mutations as run), the AdGuard plan

@@ -171,7 +171,7 @@ class AdGuardSettingsPageViewModel(
                     values = fresh ?: state.values.takeUnless { gone }.orEmpty(),
                     loaded = (state.loaded || fresh != null) && !gone,
                     gone = gone,
-                    error = loadError(result),
+                    error = result.settingsLoadError(),
                 )
             }
         }
@@ -190,24 +190,7 @@ class AdGuardSettingsPageViewModel(
         if (result.adGuardProblem() == AdGuardProblem.Expired) {
             return _state.update { it.copy(error = AdGuardLoadError.SignedOut) }
         }
-        _state.update { it.copy(notice = AdGuardSettingsNotice.Failed(result.writeError())) }
-    }
-
-    private fun ApiResult<*>.writeError(): AdGuardSettingWriteError = when (adGuardProblem()) {
-        AdGuardProblem.Offline -> AdGuardSettingWriteError.Offline
-        AdGuardProblem.Expired, AdGuardProblem.Forbidden, AdGuardProblem.PlanRequired ->
-            AdGuardSettingWriteError.NotAllowed
-        AdGuardProblem.NotFound -> AdGuardSettingWriteError.Gone
-        AdGuardProblem.TooManyRequests -> AdGuardSettingWriteError.TooManyRequests
-        is AdGuardProblem.Invalid, is AdGuardProblem.LimitReached, AdGuardProblem.Unknown, null ->
-            AdGuardSettingWriteError.Unknown
-    }
-
-    private fun loadError(result: ApiResult<*>): AdGuardLoadError? = when (result.adGuardProblem()) {
-        null, AdGuardProblem.NotFound -> null
-        AdGuardProblem.Offline -> AdGuardLoadError.Offline
-        AdGuardProblem.Expired, AdGuardProblem.Forbidden -> AdGuardLoadError.SignedOut
-        else -> AdGuardLoadError.Unknown
+        _state.update { it.copy(notice = AdGuardSettingsNotice.Failed(result.settingsWriteError())) }
     }
 
     companion object {
