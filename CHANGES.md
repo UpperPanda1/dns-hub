@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard: Settings → Blocklists and Manage blocklists (Slice 8.6, Task 5)
+
+**What.** Two new Settings pages for the AdGuard server being configured. **Blocklists**: the Blocklists switch (with
+"Blocklists are disabled" while off), "Rules: … · Blocklists: …" (lists that are on), "Manage blocklists", every list
+the server has with an on/off switch and "207,344 rules · Updated 2 hours ago", and a "Custom blocklists" row that
+opens the server's page on the AdGuard DNS website. **Manage blocklists**: search, AdGuard's catalog under General,
+Security, Regional and Other (each with the dashboard's description), a checkbox per list (ticked = added; tick adds
+it switched on at the end, untick removes it), a confirmation before adding a list AdGuard tags problematic, lists the
+server has that the catalog doesn't know (removable), "Nothing found". Both pages share one ViewModel. A row "Blocklists"
+sits between Devices and Security; pages `ADGUARD_BLOCKLISTS` and `ADGUARD_BLOCKLIST_CATALOG` (back from Manage goes to
+Blocklists) are also in the router's guard that leaves AdGuard pages when the account changes. Strings use the
+dashboard's wording with its key in a comment (D15), except six in our own words (marked).
+**Why.** Blocklists are the main ad-blocking control; until now an AdGuard user couldn't change them in the app.
+**How (for a beginner).** A `Switch` means "on/off" and a `Checkbox` means "in my list", as elsewhere in the app; the
+composables only draw state and call the ViewModel (state hoisting), and the catalog grouping is `remember`ed so it is
+not rebuilt on every recomposition.
+**Verified.** Gate green (680 tests per flavor, lint no new issues, both release APKs, instrumented tests compile)
+[run 2026-12-19]. Previews (page, off, saving, empty, offline; Manage, nothing found; light and dark) compile.
+**not verified:** the pages were **not seen** (no phone, previews not rendered here); TalkBack, 200 % font scale.
+**Size.** foss release APK **4,349,344** bytes from a clean build (+44,072 since 2026-12-18) [run 2026-12-19].
+
+**What to test on your phone**
+`docs/phone-test.md` section L.
+
+---
+
 ## 2026-12-19 — AdGuard Blocklists: page model and ViewModel (Slice 8.6, Tasks 3–4)
 
 **What.** `AdGuardBlocklistsFlow.kt` (pure: the lists the server has in AdGuard's order with their catalog entry, an

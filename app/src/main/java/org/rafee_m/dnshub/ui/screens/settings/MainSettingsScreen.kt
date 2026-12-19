@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
@@ -176,6 +177,7 @@ fun MainSettingsScreen(
     val onAdGuardServersClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SERVERS) } }
     val onAdGuardDevicesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_DEVICES) } }
     val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
+    val onAdGuardBlocklistsClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_BLOCKLISTS) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -291,6 +293,14 @@ fun MainSettingsScreen(
                                     ),
                                 )
                                 // The server's settings pages (Slice 8), in the website's order.
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.adguard_blocklists_title),
+                                        description = stringResource(R.string.adguard_blocklists_description),
+                                        icon = Icons.Filled.FilterList,
+                                        onClick = onAdGuardBlocklistsClick,
+                                    ),
+                                )
                                 add(
                                     SettingsNavigationEntry(
                                         title = stringResource(R.string.security),

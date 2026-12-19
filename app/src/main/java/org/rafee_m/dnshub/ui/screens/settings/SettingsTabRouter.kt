@@ -40,6 +40,8 @@ import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistCatalogScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
@@ -82,7 +84,9 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
         page == SettingsViewModel.Page.ADGUARD_DEVICE ||
-        page == SettingsViewModel.Page.ADGUARD_SECURITY
+        page == SettingsViewModel.Page.ADGUARD_SECURITY ||
+        page == SettingsViewModel.Page.ADGUARD_BLOCKLISTS ||
+        page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
@@ -383,6 +387,22 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardSecurityScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_BLOCKLISTS -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardBlocklistsScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onManage = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG -> {
+                // Manage blocklists is a sub-page of Blocklists: back returns there, not to Settings.
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_BLOCKLISTS) }
+                AdGuardBlocklistCatalogScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_BLOCKLISTS) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }

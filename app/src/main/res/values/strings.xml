@@ -602,4 +602,35 @@
     <string name="adguard_settings_error_not_allowed">This account can\'t change this server\'s settings.</string>
     <string name="adguard_settings_error_gone">This server no longer exists. Pull down to refresh.</string>
     <string name="adguard_settings_server_gone">This server no longer exists. Choose another one in Settings → Server.</string>
+    <!-- AdGuard Blocklists pages (plan 2026-12-18-adguard-blocklists, Slice 8.6). D15: AdGuard's dashboard wording, read from window.LOCALES.en on 2026-12-18; the key is in each comment. -->
+    <string name="adguard_blocklists_title">Blocklists</string> <!-- block_list -->
+    <string name="adguard_blocklists_description">Blocklists used to filter traffic on this server</string> <!-- dashboard_blocklists_label -->
+    <string name="adguard_blocklists_off_hint">Blocklists are disabled</string> <!-- server_settings_blocklists_desc_disabled -->
+    <string name="adguard_blocklists_rules">Rules: %1$s</string> <!-- blocklist_rules_count -->
+    <string name="adguard_blocklists_count">Blocklists: %1$s</string> <!-- blocklist_count -->
+    <string name="adguard_blocklists_manage">Manage blocklists</string> <!-- manage_blocklists -->
+    <plurals name="adguard_blocklist_rules"> <!-- "207K rules": the dashboard's own form, with the full number here -->
+        <item quantity="one">%1$s rule</item>
+        <item quantity="other">%1$s rules</item>
+    </plurals>
+    <string name="adguard_blocklist_updated">Updated %1$s</string> <!-- updated_hour and its siblings, with the phone's "2 hours ago" -->
+    <string name="adguard_blocklists_category_general">General</string> <!-- filter_list_category_general -->
+    <string name="adguard_blocklists_category_security">Security</string> <!-- filter_list_category_security -->
+    <string name="adguard_blocklists_category_regional">Regional</string> <!-- filter_list_category_regional -->
+    <string name="adguard_blocklists_category_other">Other</string> <!-- filter_list_category_other -->
+    <string name="adguard_blocklists_general_description">These lists block general ads and trackers</string> <!-- ads_trackers_lists -->
+    <string name="adguard_blocklists_security_description">These lists protect you from online threats, such as malware, phishing, and DNS rebinding attacks</string> <!-- filter_list_security_description -->
+    <string name="adguard_blocklists_regional_description">These lists block ads, trackers, and malicious content common to websites in specific regions, countries, or languages</string> <!-- filter_list_regional_description -->
+    <string name="adguard_blocklists_other_description">These lists help with specific situations, such as protecting gaming consoles, unblocking affiliate links, removing push notifications, and blocking device-specific broadband trackers</string> <!-- filter_list_other_description -->
+    <string name="adguard_blocklists_nothing_found">Nothing found</string> <!-- not_found -->
+    <string name="adguard_blocklists_problematic_title">This blocklist may cause issues</string> <!-- manage_blocklists.issues_modal.title -->
+    <string name="adguard_blocklists_problematic_body">If you enable it, it may interfere with the functionality of some websites</string> <!-- manage_blocklists.issues_modal.description -->
+    <string name="adguard_blocklists_problematic_confirm">Add anyway</string> <!-- manage_blocklists.issues_modal.add_anyway -->
+    <!-- DNS Hub's own wording (no dashboard text for these). -->
+    <string name="adguard_blocklists_none">No blocklists added yet. Add one in Manage blocklists.</string>
+    <string name="adguard_blocklists_unknown">Unknown blocklist</string>
+    <string name="adguard_blocklists_unknown_section">Not in AdGuard\'s catalog</string>
+    <string name="adguard_blocklists_custom">Custom blocklists</string>
+    <string name="adguard_blocklists_custom_description">Add and update your own blocklists on the AdGuard DNS website</string>
+    <string name="adguard_blocklists_changed_elsewhere">The blocklists were changed on another device. This is the current list.</string>
 </resources>
