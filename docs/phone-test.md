@@ -265,6 +265,22 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
 9. Back on Services returns to Parental control; on Parental control to Settings. Rotate on Services with a search
    typed: the search stays.
 10. Light, dark, largest font, TalkBack: long descriptions wrap; TalkBack reads each service's name and switch state.
+11. **Pause schedule** (row right under the switch). *Expected:* Monday … Sunday, each "No pauses" or its pauses as on
+    the dashboard, a + per day.
+12. Monday +: Start 09:00, End 12:00, Save. *Expected:* "09:00 – 12:00" under Monday at once; the dashboard shows it.
+    Add 12:00–13:00 on Monday: Save stays off and the dialog says "This pause overlaps with: Monday (09:00 – 12:00)".
+13. Sunday +: Start 22:00, End 07:00. *Expected:* the dialog says "This pause goes into the next day. It will be saved
+    as: Sunday 22:00 – 23:59 and Monday 00:00 – 07:00"; after Save both days show their part, and so does the
+    dashboard. An End of 00:00 shows "A pause can't end at 00:00…".
+14. Tap a pause: Edit pause with its times; change it and save. Tick **All day** on a day with pauses. *Expected:* the
+    day shows only "All day" and has no + any more.
+15. Remove a pause (bin icon). *Expected:* "Remove pause?" with the day and time; after Remove it is gone in the app
+    and on the dashboard. Add five pauses to one day: the + turns off and "You've reached the limit of 5 periods per
+    day…" shows.
+16. Delete a pause on the dashboard, then edit it in the app without pulling down. *Expected:* nothing is sent; the
+    app shows the current schedule and says it changed on another device.
+17. Back on Pause schedule returns to Parental control. Rotate with the time picker open: no crash. TalkBack reads
+    "Add pause, Monday" and "Remove pause? Monday, 09:00 – 12:00" on the icons.
 
 ## Left out, and why
 

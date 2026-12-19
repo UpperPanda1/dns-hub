@@ -44,6 +44,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistCatalogScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalServicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardUserRulesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
@@ -92,7 +93,8 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
         page == SettingsViewModel.Page.ADGUARD_USER_RULES ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
-        page == SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES
+        page == SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES ||
+        page == SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
@@ -423,6 +425,7 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardParentalScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSchedule = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE) },
                     onServices = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
@@ -431,6 +434,13 @@ fun SettingsTabRouter(
                 // A sub-page of Parental control: back returns there, not to Settings.
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
                 AdGuardParentalServicesScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                AdGuardPauseScheduleScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )

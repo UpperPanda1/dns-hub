@@ -19,6 +19,34 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard: Parental control → Pause schedule (Slice 8.7 Task 5)
+
+**What.** A **Pause schedule** row right under the Parental control switch (website order) opens the schedule: Monday
+… Sunday, each "No pauses" or its pauses ("09:00 – 12:00", "All day"); a + per day (hidden on an all-day day, off at 5
+pauses with the website's limit text); tap a pause to edit it, the bin to remove it ("Remove pause?"). The dialog has
+Start and End (ADNS's 24-hour time picker, Task 2) and **All day**; it says what will be saved for a pause into the
+next day ("This pause goes into the next day. It will be saved as: Sunday 22:00 – 23:59 and Monday 00:00 – 07:00") and
+why a pause can't be saved (overlap with the days and times named, a full day, End 00:00); Save waits while another
+change runs. When AdGuard sends a schedule the app can't send back whole, the page says so and opens the website
+instead. While Parental control is off, the page says so with **Enable**. The ViewModel's new actions (`checkPause`,
+`addPause`, `editPause`, `removePause`) run Task 3's rules on the schedule shown, then again on AdGuard's fresh copy
+inside the write.
+**Why.** AdGuard plan §0.13 K1–K4, screens design §7.9.
+**How (for a beginner).** A pause across midnight is two pauses on two days in AdGuard's data; the app sends both in
+**one** write (the website sends two, so one could fail alone).
+**Verified.** `AdGuardParentalViewModelTest` +7 (week Monday first; unknown schedule; a pause across midnight sends both
+days in one write with periods only; an overlap is refused before anything is sent; edit and remove by value; a pause
+removed on the website meanwhile isn't brought back and the page says so; nothing added while another change runs or
+the schedule is unknown). Foss unit tests 824 pass, lint no new issues [run 2026-12-19]. Previews (week, off, unknown,
+200 % font; dialog, next day, overlap; light and dark) compile. **Not verified:** **not seen** (no phone); TalkBack
+reads the icons' labels (set, not heard); the time picker on a phone.
+**Size.** see the final gate entry.
+
+**What to test on your phone**
+`docs/phone-test.md` section N, items 11–17.
+
+---
+
 ## 2026-12-19 — AdGuard: Settings → Parental control and its Services page (Slice 8.7 Task 4b)
 
 **What.** A **Parental control** row in Settings (server group, between Security and User rules, as on the website).

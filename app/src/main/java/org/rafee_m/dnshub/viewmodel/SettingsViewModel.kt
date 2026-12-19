@@ -103,6 +103,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_USER_RULES,
         ADGUARD_PARENTAL,
         ADGUARD_PARENTAL_SERVICES,
+        ADGUARD_PARENTAL_SCHEDULE,
     }
 
     private val repository = DnsRepository(application)
@@ -424,6 +425,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_USER_RULES,
         Page.ADGUARD_PARENTAL,
         Page.ADGUARD_PARENTAL_SERVICES,
+        Page.ADGUARD_PARENTAL_SCHEDULE,
         -> true
     }
 

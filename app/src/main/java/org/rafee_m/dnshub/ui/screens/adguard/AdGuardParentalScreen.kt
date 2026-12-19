@@ -76,7 +76,12 @@ internal fun ParentalNoticeEffect(state: AdGuardParentalUiState, viewModel: AdGu
 }
 
 @Composable
-fun AdGuardParentalScreen(onBack: () -> Unit, onServices: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardParentalScreen(
+    onBack: () -> Unit,
+    onSchedule: () -> Unit,
+    onServices: () -> Unit,
+    onSignInAgain: (AccountId) -> Unit,
+) {
     val viewModel = parentalViewModel()
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -90,6 +95,7 @@ fun AdGuardParentalScreen(onBack: () -> Unit, onServices: () -> Unit, onSignInAg
         onRefresh = viewModel::refresh,
         onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
         onChange = viewModel::set,
+        onSchedule = onSchedule,
         onServices = onServices,
         onCategories = {
             state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", it)) }
@@ -105,6 +111,7 @@ fun AdGuardParentalContent(
     onRefresh: () -> Unit,
     onSignInAgain: () -> Unit,
     onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
+    onSchedule: () -> Unit,
     onServices: () -> Unit,
     onCategories: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
@@ -122,7 +129,7 @@ fun AdGuardParentalContent(
         if (page.gone) {
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
-        if (page.loaded) parentalItems(state, onChange, onServices, onCategories)
+        if (page.loaded) parentalItems(state, onChange, onSchedule, onServices, onCategories)
     }
 }
 
@@ -136,6 +143,7 @@ private val protections = listOf(
 private fun LazyListScope.parentalItems(
     state: AdGuardParentalUiState,
     onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
+    onSchedule: () -> Unit,
     onServices: () -> Unit,
     onCategories: () -> Unit,
 ) {
@@ -158,6 +166,17 @@ private fun LazyListScope.parentalItems(
     }
     if (masterValue == false) {
         item(key = "off-hint") { AdGuardNoticeCard(stringResource(R.string.adguard_parental_off_hint), Icons.Filled.Info) }
+    }
+    // Right under the switch, as on the website (Slice 8.7 Task 5).
+    item(key = "schedule") {
+        Column(Modifier.padding(bottom = 20.dp)) {
+            NavigationSettingRow(
+                title = stringResource(R.string.adguard_parental_schedule),
+                description = stringResource(R.string.adguard_parental_schedule_description),
+                trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                onClick = onSchedule,
+            )
+        }
     }
     item(key = "protections") {
         Column(Modifier.padding(bottom = 20.dp)) {
@@ -347,7 +366,7 @@ private fun previewParental(enabled: Boolean = true) = AdGuardParentalUiState(
 
 @Composable
 private fun PreviewMain(state: AdGuardParentalUiState) = AdnsTheme {
-    AdGuardParentalContent(state, {}, {}, {}, { _, _ -> }, {}, {})
+    AdGuardParentalContent(state, {}, {}, {}, { _, _ -> }, {}, {}, {})
 }
 
 @Composable

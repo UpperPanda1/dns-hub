@@ -700,4 +700,27 @@
     <string name="adguard_parental_services_unknown">Unknown service</string> <!-- our wording: a blocked service AdGuard's catalog no longer lists -->
     <string name="adguard_parental_categories">Block websites by category</string> <!-- parental_block_by_category -->
     <string name="adguard_parental_categories_description">Restrict access to selected website categories. Opens the AdGuard DNS website.</string> <!-- parental_block_by_category_description; the second sentence is our wording -->
+    <string name="adguard_parental_schedule">Pause schedule</string> <!-- parental_pause_schedule_title -->
+    <string name="adguard_parental_schedule_description">Set when to pause Parental control</string> <!-- parental_pause_schedule_description -->
+    <string name="adguard_pause_add">Add pause</string> <!-- parental_pause_add_period -->
+    <string name="adguard_pause_edit">Edit pause</string> <!-- parental_pause_edit_period -->
+    <string name="adguard_pause_none">No pauses</string> <!-- parental_pause_empty -->
+    <string name="adguard_pause_all_day">All day</string> <!-- parental_control_schedule_modal_all_day -->
+    <string name="adguard_pause_all_day_description">This will remove all existing pauses for this day</string> <!-- parental_pause_all_day_desc -->
+    <string name="adguard_pause_start">Start time</string> <!-- parental_pause_start_time -->
+    <string name="adguard_pause_end">End time</string> <!-- parental_pause_end_time -->
+    <string name="adguard_pause_range">%1$s – %2$s</string> <!-- the website's "09:00 – 12:00" -->
+    <string name="adguard_pause_limit">You’ve reached the limit of 5 periods per day — edit or delete an existing period</string> <!-- parental_pause_limit_reached -->
+    <string name="adguard_pause_next_day_warning">This pause goes into the next day. It will be saved as:</string> <!-- parental_pause_next_day_warning -->
+    <string name="adguard_pause_next_day_format">%1$s %2$s – 23:59 and %3$s 00:00 – %4$s</string> <!-- parental_pause_next_day_format -->
+    <string name="adguard_pause_overlap">This pause overlaps with: %1$s</string> <!-- parental_pause_overlap_warning -->
+    <string name="adguard_pause_overlap_day">%1$s (%2$s)</string> <!-- parental_pause_overlap_day_format -->
+    <string name="adguard_pause_day_full">%1$s already has 5 pauses. Edit or delete one first.</string> <!-- our wording: the next day is full (the website doesn't check it) -->
+    <string name="adguard_pause_ends_midnight">A pause can’t end at 00:00. To pause until midnight, end it at 23:59.</string> <!-- our wording (the website doesn't offer 00:00) -->
+    <string name="adguard_pause_remove_title">Remove pause?</string> <!-- parental_pause_remove_title -->
+    <string name="adguard_pause_remove_text">This will remove the pause on %1$s (%2$s)</string> <!-- parental_pause_remove_text -->
+    <string name="adguard_pause_remove">Remove</string> <!-- remove -->
+    <string name="adguard_pause_unknown">This schedule has entries the app can’t change safely. Change it on the AdGuard DNS website.</string> <!-- our wording (AdGuard plan §0.13 K1) -->
+    <string name="adguard_pause_open_website">Open website</string> <!-- our wording -->
+    <string name="adguard_cancel">Cancel</string> <!-- cancel -->
 </resources>

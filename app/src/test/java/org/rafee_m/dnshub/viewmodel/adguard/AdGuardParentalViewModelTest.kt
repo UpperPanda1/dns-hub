@@ -37,7 +37,11 @@ import org.rafee_m.dnshub.data.adguard.settings.toSnapshot
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardPause
+import org.rafee_m.dnshub.domain.adguard.AdGuardPauseCheck
 import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardWeekday
 
 /**
  * The Parental pages' ViewModel (plan 2026-12-19-adguard-parental, Tasks 4–5) on a real account store, the real
@@ -257,5 +261,110 @@ class AdGuardParentalViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, writes().size)
+    }
+
+    // --- the pause schedule (Task 5) ---
+
+    private fun t(h: Int, m: Int) = AdGuardTimeOfDay(h, m)
+    private val monday9to12 = AdGuardScheduleDay(AdGuardWeekday.MONDAY, listOf(AdGuardPause(t(9, 0), t(12, 0))))
+
+    @Test
+    fun `the schedule shows all seven days, Monday first`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+
+        val vm = opened()
+
+        val week = requireNotNull(vm.state.value.week)
+        assertEquals(AdGuardWeekday.entries, week.map { it.day })
+        assertEquals(monday9to12.pauses, week.first().pauses)
+    }
+
+    @Test
+    fun `a schedule the app can't send back whole is shown as unknown`() = runTest(dispatcher) {
+        fake.schedule = null
+
+        val vm = opened()
+
+        assertNull(vm.state.value.week)
+        assertTrue(vm.state.value.scheduleUnknown)
+    }
+
+    @Test
+    fun `adding a pause across midnight sends both days in one write, periods only`() = runTest(dispatcher) {
+        val vm = opened()
+
+        val result = vm.addPause(AdGuardWeekday.SUNDAY, t(22, 0), t(7, 0), allDay = false)
+        advanceUntilIdle()
+
+        assertEquals(AdGuardPauseSubmit.Sent, result)
+        assertEquals(
+            listOf(
+                "list:" + """{"parental_control_settings":{"screen_time_schedule":{"daily_schedule":[""" +
+                    """{"day_of_week":"MONDAY","periods":[{"start":{"hours":0,"minutes":0},"end":{"hours":7,"minutes":0}}]},""" +
+                    """{"day_of_week":"SUNDAY","periods":[{"start":{"hours":22,"minutes":0},"end":{"hours":23,"minutes":59}}]}]}}}""",
+            ),
+            writes(),
+        )
+        assertEquals(listOf(AdGuardPause(t(0, 0), t(7, 0))), vm.state.value.week?.first()?.pauses)
+    }
+
+    @Test
+    fun `a pause that overlaps is refused before anything is sent`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+        val vm = opened()
+
+        val result = vm.addPause(AdGuardWeekday.MONDAY, t(12, 0), t(13, 0), allDay = false)
+        advanceUntilIdle()
+
+        assertEquals(
+            AdGuardPauseSubmit.Invalid(AdGuardPauseCheck.Overlaps(listOf(AdGuardWeekday.MONDAY to AdGuardPause(t(9, 0), t(12, 0))))),
+            result,
+        )
+        assertTrue(writes().isEmpty())
+    }
+
+    @Test
+    fun `editing and removing work on the pause found by value`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+        val vm = opened()
+
+        assertEquals(AdGuardPauseSubmit.Sent, vm.editPause(AdGuardWeekday.MONDAY, AdGuardPause(t(9, 0), t(12, 0)), t(8, 0), t(11, 0), false))
+        advanceUntilIdle()
+        assertEquals(listOf(AdGuardPause(t(8, 0), t(11, 0))), vm.state.value.week?.first()?.pauses)
+
+        assertTrue(vm.removePause(AdGuardWeekday.MONDAY, AdGuardPause(t(8, 0), t(11, 0))))
+        advanceUntilIdle()
+        assertEquals(emptyList<AdGuardScheduleDay>(), fake.schedule)
+    }
+
+    @Test
+    fun `a pause removed on the website meanwhile is not brought back, and the page says so`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+        val vm = opened()
+        fake.schedule = emptyList()
+
+        vm.editPause(AdGuardWeekday.MONDAY, AdGuardPause(t(9, 0), t(12, 0)), t(8, 0), t(11, 0), false)
+        advanceUntilIdle()
+
+        assertTrue(writes().isEmpty())
+        assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.ChangedElsewhere), vm.state.value.page.notice)
+        assertEquals(emptyList<AdGuardPause>(), vm.state.value.week?.first()?.pauses)
+    }
+
+    @Test
+    fun `nothing can be added while another change runs or the schedule is unknown`() = runTest(dispatcher) {
+        val vm = opened()
+        fake.writeGate = CompletableDeferred()
+        vm.setServiceBlocked("chatgpt", true)
+        runCurrent()
+
+        assertEquals(AdGuardPauseSubmit.Busy, vm.addPause(AdGuardWeekday.MONDAY, t(9, 0), t(10, 0), false))
+        fake.writeGate?.complete(Unit)
+        advanceUntilIdle()
+
+        fake.schedule = null
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPauseSubmit.Busy, vm.addPause(AdGuardWeekday.MONDAY, t(9, 0), t(10, 0), false))
     }
 }
