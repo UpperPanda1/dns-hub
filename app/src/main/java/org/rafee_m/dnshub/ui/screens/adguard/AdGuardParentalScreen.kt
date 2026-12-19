@@ -1,0 +1,399 @@
+package org.rafee_m.dnshub.ui.screens.adguard
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.ui.components.LetterBadge
+import org.rafee_m.dnshub.ui.components.NavigationSettingRow
+import org.rafee_m.dnshub.ui.components.ToggleSettingRow
+import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalUiState
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServiceRow
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
+import org.rafee_m.dnshub.viewmodel.adguard.filterServiceRows
+
+// Settings → Parental control and its Services page (screens design §7.9 as corrected 2026-12-19; plan
+// 2026-12-19-adguard-parental, Task 4). Built like the Blocklists pages (the reference): the shared scaffold, load and
+// error items, a master switch with a hint while it is off, segmented switch rows, navigation rows. As on the website,
+// the protections stay changeable while Parental control is off (AdGuard plan §0.13 K7); the sub-pages say why nothing
+// applies and offer "Enable".
+
+/** One ViewModel for every Parental page (same key), so a sub-page's change is on the main page on the way back. */
+@Composable
+internal fun parentalViewModel(): AdGuardParentalViewModel =
+    viewModel(key = AdGuardParentalViewModel.KEY, factory = AdGuardParentalViewModel.factory)
+
+/** Shows the ViewModel's one-off message in the snackbar, then clears it. */
+@Composable
+internal fun ParentalNoticeEffect(state: AdGuardParentalUiState, viewModel: AdGuardParentalViewModel, host: SnackbarHostState) {
+    val text = state.page.notice?.let { adGuardSettingsNoticeText(it) }
+    LaunchedEffect(text) {
+        if (text == null) return@LaunchedEffect
+        try {
+            host.showSnackbar(text)
+        } finally {
+            viewModel.consumeNotice()
+        }
+    }
+}
+
+@Composable
+fun AdGuardParentalScreen(onBack: () -> Unit, onServices: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+    val viewModel = parentalViewModel()
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(viewModel) { viewModel.open() }
+    ParentalNoticeEffect(state, viewModel, snackbarHostState)
+
+    AdGuardParentalContent(
+        state = state,
+        onBack = onBack,
+        onRefresh = viewModel::refresh,
+        onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
+        onChange = viewModel::set,
+        onServices = onServices,
+        onCategories = {
+            state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", it)) }
+        },
+        snackbarHostState = snackbarHostState,
+    )
+}
+
+@Composable
+fun AdGuardParentalContent(
+    state: AdGuardParentalUiState,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onSignInAgain: () -> Unit,
+    onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
+    onServices: () -> Unit,
+    onCategories: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
+) {
+    val page = state.page
+    SettingsScreenScaffold(
+        onBack = onBack,
+        title = stringResource(R.string.adguard_parental_title),
+        description = parentalServerLine(page),
+        refreshing = page.refreshing,
+        onRefresh = onRefresh,
+        snackbarHostState = snackbarHostState,
+    ) {
+        adGuardLoadStateItems(page, onRetry = onRefresh, onSignInAgain = onSignInAgain)
+        if (page.gone) {
+            item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
+        }
+        if (page.loaded) parentalItems(state, onChange, onServices, onCategories)
+    }
+}
+
+/** The three protections in the website's order, with their dashboard labels (D15). */
+private val protections = listOf(
+    Triple(AdGuardSettingRegistry.blockAdultWebsites, R.string.adguard_parental_adult, R.string.adguard_parental_adult_description),
+    Triple(AdGuardSettingRegistry.safeSearch, R.string.adguard_parental_safe_search, R.string.adguard_parental_safe_search_description),
+    Triple(AdGuardSettingRegistry.youtubeRestricted, R.string.adguard_parental_youtube, R.string.adguard_parental_youtube_description),
+)
+
+private fun LazyListScope.parentalItems(
+    state: AdGuardParentalUiState,
+    onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
+    onServices: () -> Unit,
+    onCategories: () -> Unit,
+) {
+    val page = state.page
+    val idle = page.saving == null
+    val master = AdGuardSettingRegistry.parentalEnabled
+    val masterValue = state.enabled
+    item(key = "master") {
+        Column(Modifier.padding(bottom = 12.dp)) {
+            ToggleSettingRow(
+                title = stringResource(R.string.adguard_parental_title),
+                description = stringResource(R.string.adguard_parental_description),
+                checked = masterValue == true,
+                enabled = idle && masterValue != null,
+                saving = page.saving == master.id,
+                toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
+                onCheckedChange = { onChange(master, it) },
+            )
+        }
+    }
+    if (masterValue == false) {
+        item(key = "off-hint") { AdGuardNoticeCard(stringResource(R.string.adguard_parental_off_hint), Icons.Filled.Info) }
+    }
+    item(key = "protections") {
+        Column(Modifier.padding(bottom = 20.dp)) {
+            protections.forEachIndexed { index, (setting, title, description) ->
+                val value = page.values[setting.id]
+                ToggleSettingRow(
+                    title = stringResource(title),
+                    description = stringResource(description),
+                    checked = value == true,
+                    position = segmentPosition(index, protections.size),
+                    // Changeable while Parental control is off, as on the website (K7): it applies once it is on.
+                    enabled = idle && value != null,
+                    saving = page.saving == setting.id,
+                    toggle = { checked, change -> Switch(checked = checked, onCheckedChange = change) },
+                    onCheckedChange = { onChange(setting, it) },
+                )
+            }
+        }
+    }
+    item(key = "more") {
+        Column(Modifier.padding(bottom = 24.dp)) {
+            NavigationSettingRow(
+                title = stringResource(R.string.adguard_parental_services),
+                description = state.blockedCount?.let {
+                    pluralStringResource(R.plurals.adguard_parental_services_blocked, it, it)
+                } ?: stringResource(R.string.adguard_parental_services_description),
+                position = segmentPosition(0, 2),
+                trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                onClick = onServices,
+            )
+            Spacer(Modifier.height(4.dp))
+            // Categories can't be read with the official API (AdGuard plan §0.13 K6): the website until Slice 8b.
+            NavigationSettingRow(
+                title = stringResource(R.string.adguard_parental_categories),
+                description = stringResource(R.string.adguard_parental_categories_description),
+                position = segmentPosition(1, 2),
+                trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
+                onClick = onCategories,
+            )
+        }
+    }
+}
+
+@Composable
+fun AdGuardParentalServicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+    val viewModel = parentalViewModel()
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    // The search text is no secret, so it may survive rotation and process death (CLAUDE.md §9).
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(viewModel) { viewModel.open() }
+    ParentalNoticeEffect(state, viewModel, snackbarHostState)
+
+    AdGuardParentalServicesContent(
+        state = state,
+        query = query,
+        onQueryChange = { query = it },
+        onBack = onBack,
+        onRefresh = viewModel::refresh,
+        onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
+        onEnable = viewModel::enable,
+        onServiceChange = viewModel::setServiceBlocked,
+        snackbarHostState = snackbarHostState,
+    )
+}
+
+@Composable
+fun AdGuardParentalServicesContent(
+    state: AdGuardParentalUiState,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onSignInAgain: () -> Unit,
+    onEnable: () -> Unit,
+    onServiceChange: (String, Boolean) -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
+) {
+    val page = state.page
+    // Derived once per change of the inputs, not on every recomposition (no work in composition, CLAUDE.md §9).
+    val rows = remember(state.services, query) { state.services?.let { filterServiceRows(it, query) } }
+    SettingsScreenScaffold(
+        onBack = onBack,
+        title = stringResource(R.string.adguard_parental_services),
+        description = parentalServerLine(page),
+        refreshing = page.refreshing,
+        onRefresh = onRefresh,
+        snackbarHostState = snackbarHostState,
+    ) {
+        // Read fine but without the list: an error, never an empty list (AdGuard plan §0.10 H3).
+        val error = page.error ?: AdGuardLoadError.Unknown.takeIf { state.servicesUnknown }
+        adGuardLoadStateItems(page.loading, error, onRetry = onRefresh, onSignInAgain = onSignInAgain)
+        if (page.gone) {
+            item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
+        }
+        if (!page.loaded || rows == null) return@SettingsScreenScaffold
+        parentalOffNotice(state, onEnable)
+        val idle = page.saving == null
+        item(key = "search") { AdGuardSearchField(query, onQueryChange) }
+        itemsIndexed(rows, key = { _, row -> "service-${row.id}" }) { index, row ->
+            ServiceRow(
+                row = row,
+                position = segmentPosition(index, rows.size),
+                last = index == rows.lastIndex,
+                enabled = idle,
+                saving = state.savingService == row.id,
+                onChange = { onServiceChange(row.id, it) },
+            )
+        }
+        if (rows.isEmpty()) {
+            item(key = "nothing") {
+                AdGuardNoticeCard(stringResource(R.string.adguard_blocklists_nothing_found), Icons.Filled.SearchOff)
+            }
+        }
+        item(key = "bottom") { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+/** On a sub-page while Parental control is off: why nothing applies, and "Enable" (as the website, K7). */
+internal fun LazyListScope.parentalOffNotice(state: AdGuardParentalUiState, onEnable: () -> Unit) {
+    if (state.enabled != false) return
+    item(key = "off-notice") {
+        AdGuardNoticeCard(
+            text = stringResource(R.string.adguard_parental_disabled_warning),
+            icon = Icons.Filled.Info,
+            actionLabel = stringResource(R.string.adguard_parental_enable),
+            actionEnabled = state.page.saving == null,
+            onAction = onEnable,
+        )
+    }
+}
+
+@Composable
+private fun ServiceRow(
+    row: AdGuardServiceRow,
+    position: org.rafee_m.dnshub.ui.components.SegmentPosition,
+    last: Boolean,
+    enabled: Boolean,
+    saving: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val name = row.name ?: stringResource(R.string.adguard_parental_services_unknown)
+    Column(Modifier.padding(bottom = if (last) 0.dp else 4.dp)) {
+        ToggleSettingRow(
+            title = name,
+            description = row.id.takeIf { row.name == null },
+            checked = row.blocked,
+            position = position,
+            enabled = enabled,
+            saving = saving,
+            leading = { LetterBadge(row.name ?: row.id, Modifier.size(40.dp)) },
+            toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
+            onCheckedChange = onChange,
+        )
+    }
+}
+
+@Composable
+internal fun parentalServerLine(page: AdGuardSettingsPageUiState): String =
+    page.serverName?.let { stringResource(R.string.adguard_devices_server, it) } ?: stringResource(R.string.adguard_no_server)
+
+// --- Previews (not seen on a phone; plan Task 4) ---
+
+internal val previewParentalAccount =
+    Account(AccountId("a"), DnsService.ADGUARD, "me@example.com", "s1", "Default", signedIn = true)
+
+private fun previewParental(enabled: Boolean = true) = AdGuardParentalUiState(
+    page = AdGuardSettingsPageUiState(
+        account = previewParentalAccount,
+        values = mapOf(
+            AdGuardSettingRegistry.parentalEnabled.id to enabled,
+            AdGuardSettingRegistry.blockAdultWebsites.id to true,
+            AdGuardSettingRegistry.safeSearch.id to true,
+            AdGuardSettingRegistry.youtubeRestricted.id to false,
+        ),
+        loaded = true,
+    ),
+    services = listOf(
+        AdGuardServiceRow("4chan", "4chan", false),
+        AdGuardServiceRow("chatgpt", "ChatGPT", true),
+        AdGuardServiceRow("discord", "Discord", false),
+        AdGuardServiceRow("tiktok", "TikTok", true),
+        AdGuardServiceRow("retired_service", null, true),
+    ),
+    blockedCount = 3,
+)
+
+@Composable
+private fun PreviewMain(state: AdGuardParentalUiState) = AdnsTheme {
+    AdGuardParentalContent(state, {}, {}, {}, { _, _ -> }, {}, {})
+}
+
+@Composable
+private fun PreviewServices(state: AdGuardParentalUiState, query: String = "") = AdnsTheme {
+    AdGuardParentalServicesContent(state, query, {}, {}, {}, {}, {}, { _, _ -> })
+}
+
+@Preview(name = "AdGuard parental · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalPreview() = PreviewMain(previewParental())
+
+@Preview(name = "AdGuard parental · off · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental · off · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalOffPreview() = PreviewMain(previewParental(enabled = false))
+
+@Preview(name = "AdGuard parental · saving · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental · saving · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalSavingPreview() = PreviewMain(
+    previewParental().let { it.copy(page = it.page.copy(saving = AdGuardSettingRegistry.safeSearch.id)) },
+)
+
+@Preview(name = "AdGuard parental · offline · light", showBackground = true)
+@Preview(name = "AdGuard parental · offline · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalOfflinePreview() = PreviewMain(
+    AdGuardParentalUiState(page = AdGuardSettingsPageUiState(account = previewParentalAccount, error = AdGuardLoadError.Offline)),
+)
+
+@Preview(name = "AdGuard parental · 200% font", showBackground = true, heightDp = 1400, fontScale = 2f)
+@Composable
+private fun AdGuardParentalLargeFontPreview() = PreviewMain(previewParental())
+
+@Preview(name = "AdGuard parental services · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental services · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalServicesPreview() = PreviewServices(previewParental())
+
+@Preview(name = "AdGuard parental services · off · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental services · off · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalServicesOffPreview() = PreviewServices(previewParental(enabled = false))
+
+@Preview(name = "AdGuard parental services · nothing found · light", showBackground = true)
+@Preview(name = "AdGuard parental services · nothing found · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalServicesNothingFoundPreview() = PreviewServices(previewParental(), query = "zzz")

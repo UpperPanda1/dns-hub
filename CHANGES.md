@@ -19,6 +19,40 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard: Settings → Parental control and its Services page (Slice 8.7 Task 4b)
+
+**What.** A **Parental control** row in Settings (server group, between Security and User rules, as on the website).
+Its page: the Parental control switch, Block adult websites, Safe search, YouTube restricted mode (the dashboard's
+words and descriptions), "Block popular services and websites" with "N services blocked", and "Block websites by
+category", which opens the server's categories page on the AdGuard DNS website (the official API can't read
+categories; their own page comes with Slice 8b). While Parental control is off, a note says so and the switches stay
+changeable, as on the website. The **Services** page: search, every service AdGuard offers in name order with a
+coloured letter (no remote icons) and a switch; while Parental control is off it says "This setting isn't applied
+because Parental control is disabled" with **Enable**. Under the hood: `AdGuardParentalViewModel` on the shared page
+class (services catalog as its second read, service switches as list edits on AdGuard's fresh list),
+`AdGuardParentalFlow.kt` (rows, search, count); it uses the shared pieces of Task 4a (letter badge, search field,
+website link, the notice card's button).
+**Why.** AdGuard plan §0.13, screens design §7.9: an AdGuard user could not change any Parental control setting.
+**How (for a beginner).** Both pages share one ViewModel through the same `viewModel(key = …)`, so a change on
+Services is already on the main page when you go back. The service list (141 entries) is sorted once in the
+ViewModel and filtered in a `remember`, never on every recomposition.
+**UI decisions** (ui-consistency, reference: the Blocklists pages): holder, load/error items, master switch, off note,
+segmented switch rows and navigation rows as on Blocklists and Security; dialogs' state in plain `remember` like the
+other AdGuard pages (the plan had said `rememberSaveable`). Strings: the dashboard's wording with its key (D15); four
+are ours (marked).
+**Verified.** `AdGuardParentalFlowTest` (5), `AdGuardParentalViewModelTest` (8: one read each on open, no write; catalog
+failure; list missing = unknown, never empty; a switch writes its own field; Enable; a service switch sends the
+complete list with one entry changed and shows the re-read; a refused write goes back with a message; one change at
+a time). Foss unit tests 817 pass, lint no new issues [run 2026-12-19]. Previews (page, off, saving, offline, 200 %
+font; services, off, nothing found; light and dark) compile. **Not verified:** the pages were **not seen** (no phone,
+previews not rendered here); TalkBack, 200 % font on a device.
+**Size.** see the final gate entry.
+
+**What to test on your phone**
+`docs/phone-test.md` section N, items 1–10.
+
+---
+
 ## 2026-12-19 — Shared pieces for the Parental pages (refactor, Slice 8.7 Task 4a)
 
 **What.** No visible change. ADNS's letter badge (the favicon fallback inside `ListIconView`) moved to

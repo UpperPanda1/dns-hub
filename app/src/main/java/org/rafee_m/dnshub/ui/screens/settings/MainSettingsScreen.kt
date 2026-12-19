@@ -180,6 +180,7 @@ fun MainSettingsScreen(
     val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
     val onAdGuardBlocklistsClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_BLOCKLISTS) } }
     val onAdGuardUserRulesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_USER_RULES) } }
+    val onAdGuardParentalClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_PARENTAL) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -309,6 +310,14 @@ fun MainSettingsScreen(
                                         description = stringResource(R.string.adguard_security_description),
                                         icon = Icons.Filled.Security,
                                         onClick = onAdGuardSecurityClick,
+                                    ),
+                                )
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.adguard_parental_title),
+                                        description = stringResource(R.string.adguard_parental_entry_description),
+                                        icon = Icons.Filled.FamilyRestroom,
+                                        onClick = onAdGuardParentalClick,
                                     ),
                                 )
                                 add(

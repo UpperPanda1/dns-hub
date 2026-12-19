@@ -101,6 +101,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_BLOCKLISTS,
         ADGUARD_BLOCKLIST_CATALOG,
         ADGUARD_USER_RULES,
+        ADGUARD_PARENTAL,
+        ADGUARD_PARENTAL_SERVICES,
     }
 
     private val repository = DnsRepository(application)
@@ -420,6 +422,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_BLOCKLISTS,
         Page.ADGUARD_BLOCKLIST_CATALOG,
         Page.ADGUARD_USER_RULES,
+        Page.ADGUARD_PARENTAL,
+        Page.ADGUARD_PARENTAL_SERVICES,
         -> true
     }
 

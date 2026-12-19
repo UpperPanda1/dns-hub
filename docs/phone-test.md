@@ -240,6 +240,32 @@ Use the server chosen in F; keep the dashboard's Blocklists page open on the com
 11. Light, dark, largest font, TalkBack: long list names and descriptions wrap; TalkBack reads each list's name,
     rules, update time and its switch or checkbox state.
 
+## N. AdGuard: Parental control (added 2026-12-19, Slice 8.7)
+
+Use the server chosen in F; keep the dashboard's Parental control page open on the computer.
+
+1. Settings, server group. *Expected:* a **Parental control** row between Security and User rules. Tap it: title
+   "Parental control", "Server: <name>", the Parental control switch with the dashboard's description, then Block adult
+   websites, Safe search and YouTube restricted mode (each with its description), then "Block popular services and
+   websites" with "N services blocked" and "Block websites by category".
+2. With Parental control **off**: a note "Parental control is off…"; the three switches can still be changed. Change
+   Safe search. *Expected:* it moves at once with a small spinner; the dashboard (reloaded) shows the change. Change it
+   back.
+3. Turn the **Parental control** switch on. *Expected:* the note goes away; the dashboard shows it on.
+4. Tap **Block popular services and websites**. *Expected:* about 141 services in name order, each with a coloured
+   letter and a switch; the ones the dashboard blocks are on. Type "chat": only matching services; "zzz": "Nothing
+   found".
+5. Switch **ChatGPT** on. *Expected:* it moves at once; back on Parental control the count went up by one; the
+   dashboard shows ChatGPT blocked. Switch it off again.
+6. Turn Parental control off on the dashboard, pull down on the Services page. *Expected:* "This setting isn't applied
+   because Parental control is disabled" with **Enable**; tapping Enable turns it on (dashboard too) and the note goes.
+7. **Block websites by category**. *Expected:* the browser opens the server's categories page on the AdGuard DNS
+   website.
+8. Airplane mode, switch a service. *Expected:* it goes back and a message says to check the connection.
+9. Back on Services returns to Parental control; on Parental control to Settings. Rotate on Services with a search
+   typed: the search stays.
+10. Light, dark, largest font, TalkBack: long descriptions wrap; TalkBack reads each service's name and switch state.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older
