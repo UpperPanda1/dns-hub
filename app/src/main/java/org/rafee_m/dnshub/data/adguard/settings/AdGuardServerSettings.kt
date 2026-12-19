@@ -86,7 +86,14 @@ object AdGuardSettingRegistry {
     /** The Blocklists page's switches: only its master switch. */
     val blocklists: List<AdGuardBooleanSetting> = listOf(filterListsEnabled)
 
-    val all: List<AdGuardBooleanSetting> = security + blocklists
+
+    // User rules page (website: Server settings → User rules): its switch for all rules (plan 2026-12-18, Task 4).
+    val userRulesEnabled = AdGuardBooleanSetting(AdGuardSettingId("user_rules.enabled"), "user_rules_settings", "enabled") {
+        it.userRules?.enabled
+    }
+
+
+    val all: List<AdGuardBooleanSetting> = security + blocklists + userRulesEnabled
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.

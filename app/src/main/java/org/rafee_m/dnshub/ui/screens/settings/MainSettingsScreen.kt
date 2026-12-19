@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.BroadcastOnPersonal
@@ -178,6 +179,7 @@ fun MainSettingsScreen(
     val onAdGuardDevicesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_DEVICES) } }
     val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
     val onAdGuardBlocklistsClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_BLOCKLISTS) } }
+    val onAdGuardUserRulesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_USER_RULES) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -307,6 +309,14 @@ fun MainSettingsScreen(
                                         description = stringResource(R.string.adguard_security_description),
                                         icon = Icons.Filled.Security,
                                         onClick = onAdGuardSecurityClick,
+                                    ),
+                                )
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.adguard_user_rules_title),
+                                        description = stringResource(R.string.adguard_user_rules_entry_description),
+                                        icon = Icons.AutoMirrored.Filled.Rule,
+                                        onClick = onAdGuardUserRulesClick,
                                     ),
                                 )
                             }

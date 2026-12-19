@@ -104,6 +104,21 @@ suspend fun AdGuardApi.accountOverview(): ApiResult<AdGuardAccountOverview> = co
     }
 }
 
+/**
+ * The User rules counter, from the same `GET /oapi/v1/account/limits` the account page reads (one request: the
+ * server count comes from `dns_servers.used`). A limits answer without `user_rules` is unreadable
+ * ([ApiResult.SerializationFailure]), so the page hides the counter instead of showing "0 of 0".
+ */
+suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardUserRulesUsage> =
+    when (val limits = adGuardApiCall { getAccountLimits().toAdGuardResult() }) {
+        is ApiResult.Success -> limits.value.userRules.toUsage()
+            ?.let { ApiResult.Success(AdGuardUserRulesUsage(it, limits.value.dnsServers?.used?.coerceAtLeast(0)), limits.status) }
+            ?: ApiResult.SerializationFailure(IllegalStateException("account/limits without user_rules"))
+        is ApiResult.ServerFailure -> limits
+        is ApiResult.NetworkFailure -> limits
+        is ApiResult.SerializationFailure -> limits
+    }
+
 private const val OWNER = "OWNER"
 
 private fun String?.cleanEmail(): String? = this?.trim()?.takeIf { '@' in it }

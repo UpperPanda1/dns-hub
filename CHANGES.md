@@ -19,13 +19,36 @@ Template:
 
 ---
 
-## 2026-12-19 — Docs: Slice 8.6 done; third plan review (8.6 before 8.5)
+## 2026-12-19 — Merge: Slice 8.5 (User rules) and Slice 8.6 (Blocklists), built in parallel
 
-**What.** The AdGuard plan's third review (§0.11, findings J1–J9: blocklists have three states, problematic lists warn,
+**What.** Two sessions worked on the branch from `84d3fb1` at the same time: one built Slice 8.5 (User rules, with a
+shared page class `AdGuardServerSettingsPage` and shared page parts), the other Slice 8.6 (Blocklists, with a shared
+error mapping). This merge keeps both. Code: both pages' page enums, router cases and Settings rows (website order:
+Devices, Blocklists, Security, User rules); both registry rows (`all = security + blocklists + userRulesEnabled`); one
+error mapping, `AdGuardSettingsErrors.kt`, now also used by `AdGuardServerSettingsPage` and given its `LimitReached`
+and `Invalid` cases (the page class's private copy removed); one set of page parts, `AdGuardSettingsPageParts.kt`
+(Blocklists uses it; a `(loading, error)` form of `adGuardLoadStateItems` added, the state form delegates to it); the
+Blocklists "changed elsewhere" message now uses the shared string (its own string removed). Docs: the AdGuard plan
+keeps 8.5's review as §0.11 and the Blocklists review as §0.12 (merge note: next 8.7, first moving
+`AdGuardBlocklistsViewModel` onto `AdGuardServerSettingsPage`); `docs/phone-test.md` User rules = L, Blocklists = M;
+handoff, PROJECT.md, CLAUDE.md, `docs/API.md` carry both.
+**Why.** A push of 8.6 was refused because the remote branch had 8.5; merged rather than force-pushed.
+**Verified.** Gate on the merged tree: 744 tests per flavor (700 + 44), lint no new issues, both release APKs,
+instrumented tests compile; foss release APK **4,382,692** bytes from a clean build [run 2026-12-19]. **not verified:** nothing on
+a phone; neither page has been seen.
+
+**What to test on your phone**
+Sections L and M of `docs/phone-test.md`.
+
+---
+
+## 2026-12-19 — Docs: Slice 8.6 done; Blocklists review
+
+**What.** The Blocklists review (AdGuard plan §0.12, findings J1–J9: blocklists have three states, problematic lists warn,
 lists stay changeable while the switch is off, custom lists stay on the website, unknown ids are kept; the owner chose
 8.6 before 8.5), the Slice 8.6 plan `docs/superpowers/plans/2026-12-18-adguard-blocklists.md` (marked done), screens
 design §7.7 corrected, `docs/API.md` §3.5 (the website's blocklist writes), PROJECT.md (file map, §5.4, roadmap),
-CLAUDE.md §15, `docs/phone-test.md` section L, handoff §1–§3.
+CLAUDE.md §15, `docs/phone-test.md` section M, handoff §1–§3.
 **Why.** The docs must say what the code does and what was checked live before 8.5 builds on the same pages.
 **Live facts (2026-12-18, the owner's throwaway account, D18; every change undone and read back; token revoked):**
 the dashboard's Blocklists page shows the lists the server has with a checkbox; its "Manage blocklists" dialog has
@@ -38,7 +61,7 @@ shows. The v2 catalog has 66 built-in lists (General 15, Security 17, Regional 1
 **Size.** no code change.
 
 **What to test on your phone**
-`docs/phone-test.md` section L (below).
+`docs/phone-test.md` section M (below).
 
 ---
 
@@ -64,7 +87,7 @@ not rebuilt on every recomposition.
 **Size.** foss release APK **4,349,344** bytes from a clean build (+44,072 since 2026-12-18) [run 2026-12-19].
 
 **What to test on your phone**
-`docs/phone-test.md` section L.
+`docs/phone-test.md` section M.
 
 ---
 
@@ -112,9 +135,211 @@ Nothing on its own.
 **What.** `settingsWriteError()` / `settingsLoadError()` moved unchanged from `AdGuardSettingsPageViewModel` to
 `viewmodel/adguard/AdGuardSettingsErrors.kt`; the Security screen's spinner/error items and hint card became
 `adGuardLoadStateItems(…)` and `AdGuardNoticeCard(…)` (internal) for the other server pages.
-**Why.** Blocklists needs the same; one copy keeps every page saying the same thing (AdGuard plan §0.11 J8).
+**Why.** Blocklists needs the same; one copy keeps every page saying the same thing (AdGuard plan §0.12 J8).
 **Verified.** Behaviour unchanged: `AdGuardSettingsPageViewModelTest` (18) passes unchanged; gate green at the tip.
 **not verified:** nothing on a phone.
+## 2026-12-18 — Docs: Slice 8.5 done
+
+**What.** Slice 8.5 marked done in its plan (status, and the deviations from the plan, each also in its CHANGES
+entry), the AdGuard plan (§0.11 order: 8.5 done, next the phone run if I9, then 8.6 Blocklists), the screens design
+(§7.8: line breaks refused, editing keeps the rule's type), CLAUDE.md §15 and handoff.md §1–§4 (state: 50 commits,
+gate 700 per flavor, APK 4,355,032 bytes; User rules built; the example task is now Slice 8.6 Blocklists). PROJECT.md
+was updated with the page (Task 5 commit).
+**Why.** The docs must say what the code does before the next slice builds on it.
+**Verified.** Every named file, class, number and commit checked against the tree (`git rev-list --count 76217a2..HEAD`
+= 50 with this commit); docs only. **not verified:** nothing on a phone.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new (section L of `docs/phone-test.md` lists the User rules checks).
+
+---
+
+## 2026-12-18 — AdGuard User rules: fixes from the independent review
+
+**What.** An independent review of Slice 8.5 (a Sonnet subagent, owner's request) found no blocker: no path sends a
+list that isn't derived from AdGuard's fresh read. Fixed from its findings: (1) a custom rule or comment with a line
+break (e.g. pasted) is refused ("One rule per line: remove the line breaks."; new `AdGuardRuleInputError.LineBreak`),
+since it would be one entry holding two lines, which the website shows as two; the comment field is single-line
+now; (2) TalkBack: a rule's switch no longer replaces its own on/off announcement with the rule's kind; (3) while
+another change runs, the dialogs' Add / Save / Delete buttons wait (disabled) instead of doing nothing silently;
+Cancel always works (`submitting` was not used because it would lock Cancel); "Add new rule" always opens the
+dialog; (4) an IPv4 address must use ASCII digits (`Char.isDigit` also accepts other scripts' digits); (5) missing
+tests added: deleting removes exactly that rule; the dialog's check uses the page's rules; an off rule edited into
+another type stays off; another account's counter is never shown, also while its own is still loading. Kept as they
+are, with reasons: switching off a rule of 1020–1024 characters makes it 1025+, which AdGuard refuses with the
+message "AdGuard didn't accept this…" (rare, true); the dialog's live check can be stale while the list changes
+(Save checks again); list keys include the position (rules may repeat); dialogs close on rotation, as on the other
+AdGuard pages.
+**Why.** Owner's request: a second critical, independent review after finishing.
+**Verified.** gate passed (700 tests per flavor, +6). Mutation checks: showing the counter without checking its
+account → "another account's counter is never shown…" failed; IPv4 with `isDigit` → "digits of other scripts are no
+IPv4 address" failed. **not verified:** UI not seen; nothing on a phone.
+**Size.** not measured (a few lines; the Slice 8.5 size is in the Task 5 entry).
+
+**What to test on your phone**
+In section L of `docs/phone-test.md`: while a rule is being saved, open "Add new rule": Add waits until the save ends.
+
+---
+
+## 2026-12-18 — AdGuard: Settings → User rules (Slice 8.5 Task 5)
+
+**What.** A new page in the AdGuard server group, under Security: **User rules** (`AdGuardUserRulesScreen.kt`,
+`AdGuardUserRuleDialog.kt`, Settings page `ADGUARD_USER_RULES`). It shows the page switch with the dashboard's
+description, a note while the rules are off, the account's counter "Rules added: N of M" (with "Counts the rules of
+all your servers." when there are several), then the rules in AdGuard's order: each in monospace with an icon and a
+status word (*Blocked*, *Unblocked*, *Custom*, *Comment*; "· Off" for a rule switched off), a switch (not on
+comments) and a bin button. Tap a rule to edit it; the bin asks "Delete user rule" with the rule's text. "Add new
+rule" opens the dialog with the website's four types (Block domain, Unblock domain, Add custom rule, Add comment) as
+radio rows, one field labelled per type, the website's hint under custom rules and comments, and the input error
+under the field once something is typed (Add stays off until the input is valid). Editing keeps the rule's type and
+uses the website's titles (Edit user rule / Edit custom rule / Edit comment). While a change runs every control
+waits; the dialog closes when the change starts, and a change that didn't happen leaves a snackbar message. An
+unreadable list says so instead of "no rules". Wording: the dashboard's string table, each key in a comment
+(`strings.xml`, D15); our own texts have none. Choices made here: the bin is a visible button rather than
+swipe-only (as on the NextDNS lists) so TalkBack users can reach it; a rule's switch reads "Toggle rule <rule>" with
+its status. `docs/phone-test.md` gains section L.
+**Why.** Slice 8.5, the first page on the list-write path (AdGuard plan §0.11; screens design §7.8 revised).
+**Verified.** gate passed (694 tests per flavor, no new tests: the page logic is tested in Tasks 2–4; lint no new
+issues, so every new string is used; both release APKs; instrumented tests compile); no Kotlin warnings in the
+changed files. Previews (light and dark: list with every kind, off + empty, unknown list, saving, offline; 200 %
+font for the page and the comment dialog) compile. **not verified:** the page and dialog are **not seen** (previews
+are only compiled here) and nothing ran on a phone.
+**Size.** foss release APK 4,305,272 → 4,355,032 bytes (+49,760, clean builds; all of Slice 8.5, Tasks 1–5).
+
+**What to test on your phone**
+Section L of `docs/phone-test.md` (12 checks: each rule type, switching a rule off and seeing `!rule…`'s checkbox
+unchecked on the dashboard, edit, delete, a rule changed on the dashboard meanwhile, the page switch, the counter
+across servers, offline, light/dark/large font/TalkBack).
+
+---
+
+## 2026-12-18 — AdGuard user rules: ViewModel and the rule counter (Slice 8.5 Task 4)
+
+**What.** `AdGuardUserRulesViewModel` (new): the User rules page's state = the shared settings page
+(`AdGuardServerSettingsPage`) + the server's rules read as the website shows them (`rows`, `null` while unknown, never
+"no rules") + the account's rule counter. Actions: `add` (rule first), `edit` (in place; an off rule stays off; an
+edit that changes nothing the page shows sends nothing), `delete`, `setOn` (switch one rule), `setEnabled` (the page
+switch, writing only `user_rules_settings.enabled`), and `check` (the dialog's live input check, no request). What
+was typed is checked first (`AdGuardRuleSubmit.Invalid`); a change while another runs, or while the rules are unknown,
+is `Busy`. Every list change goes through the page's `editList`, so it is made on the list as AdGuard stores it now.
+The counter: `AdGuardApi.userRulesUsage()` (new) reads `GET /oapi/v1/account/limits` once for `user_rules` and the
+server count (`dns_servers.used`); read on open, on refresh and after every change; a failure hides the counter and
+never blocks the page; a count read for another account is never shown. `AdGuardSettingRegistry.userRulesEnabled`
+(new row, in `all`).
+**Why.** The User rules page (screens design §7.8 revised; AdGuard plan §0.11): the limit is account-wide, so the
+counter must be re-read after a change and must not be built from one server's list.
+**Verified.** gate passed (694 tests per flavor, +19: 14 in `AdGuardUserRulesViewModelTest`, 4 MockWebServer tests
+for `userRulesUsage` in `AdGuardAccountReadsTest` — path, success from the real limits fixture, missing
+`user_rules`, missing server count, 401 / malformed JSON / network failure — and 1 registry test). Mutation checks:
+the add edit built from the page's copy instead of the fresh list → "a rule added on the website meanwhile survives an
+add" failed; no counter re-read after a change → "the counter is read on open and again after each change" and "the
+limit answer says so…" failed. **not verified:** nothing on a phone (no screen yet).
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
+## 2026-12-18 — AdGuard user rules: what a rule is, what the dialog builds (Slice 8.5 Task 3)
+
+**What.** `domain/adguard/AdGuardUserRules.kt` (new, pure Kotlin): reading a stored rule the way the website does
+(`||x^` → *Blocked* x, `@@||x^` → *Unblocked* x, `!`/`#` line → comment, anything else → *Custom*; a rule switched
+off on the website, `!rule<rule>` or `#rule<rule>`, is that rule, off); what the "Add user rule" dialog stores for
+each of the website's four types (Block domain `||x^`, Unblock domain `@@||x^`, custom rule as typed, comment
+`!text`), trimmed, with the errors Empty / not a domain or IP / over 1024 characters / already there (on or off);
+and the four list edits handed to `editServerList` (`addUserRule` puts a rule first, `replaceUserRule`,
+`removeUserRule`, `setUserRuleOn`), each finding its rule by text and refusing when it is gone or already there.
+`isDomainOrIp` is plain string checks (no `android.util.Patterns`, a stub in JVM tests; no `InetAddress.getByName`,
+which looks a name up on the network). Two cases found while writing the tests: a comment typed as "rule of thumb"
+would be stored as `!rule of thumb`, which the website reads as an off rule, so it is stored as `! rule of thumb`;
+editing an off rule keeps it off and counts the 5-character mark in the 1024 limit.
+**Why.** AdGuard stores any text up to 1024 characters as a rule and checks nothing else (AdGuard plan §0.11 I2), so
+the phone must check what it can and read the list exactly as the website writes it (I1).
+**Verified.** gate passed (675 tests per flavor, +29 in `AdGuardUserRulesTest`; lint no new issues). Mutation checks:
+off rules only as `^!rule` → "the website's hash form…" and "switching off writes…" failed; `addUserRule` without the
+already-there check → "adding refuses a rule that arrived meanwhile…" failed; the comment without the `!rule` guard →
+"a comment starting with rule gets a space…" failed. **not verified:** nothing on a phone (no page uses it yet); the
+classification can differ from the website's full rule parser only in what it calls Custom.
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
+## 2026-12-18 — AdGuard settings pages: list edits (Slice 8.5 Task 2)
+
+**What.** `AdGuardServerSettingsPage.editList(list, edit, onDone)`: a settings page changes one list through
+`editServerList` (fresh read, complete list, re-read; CLAUDE.md §9). While it runs the page shows the list's id as
+`saving` and refuses other changes; then it shows **the re-read**. Each outcome has its message: refused because the
+entry changed on the website meanwhile → "This changed on the website or another device meanwhile…" and a quiet
+re-read; the plan's limit (`FIELD_REACHED_LIMIT`) → AdGuard's "Rule limit exceeded…" (D15 key
+`access_settings_limit`); a value AdGuard refused (`FIELD_WRONG_VALUE`) → "AdGuard didn't accept this…"; a list the
+app can't read whole → "unknown error"; offline and signed out as for switches. `onDone` runs once the answer is
+shown (the User rules page re-reads the account's rule counter there). Three new `AdGuardSettingWriteError` cases
+(`LimitReached`, `Invalid`, `ChangedElsewhere`); a switch write's limit/invalid answers now get these messages too
+instead of "unknown error". Deviation from the 8.5 plan: `editList` returns `Boolean` (started or refused) plus
+`onDone`, no result enum: the dialog closes when the change starts and failures show in the snackbar, so nothing
+needs the result.
+**Why.** Every list page (User rules now; Blocklists, Parental, Access next) needs this once (AdGuard plan §0.11 I4).
+**Verified.** gate passed (646 tests per flavor, +10 in `AdGuardServerSettingsPageListTest`; lint no new issues).
+Mutation checks: a refused edit without the re-read → "a refused edit says it changed elsewhere and reads again"
+failed; the limit mapped to "unknown" → "a limit answer says so…" failed. **not verified:** nothing on a phone (no
+page uses it yet).
+**Size.** not measured (recorded with the screen, Task 5).
+
+**What to test on your phone**
+Nothing new yet.
+
+---
+
+## 2026-12-18 — AdGuard settings pages share one page class (Slice 8.5 Task 1, refactor)
+
+**What.** The logic of the Security page's ViewModel (which account and server it shows, loading and quiet refresh,
+one write at a time, dropping answers for a server no longer shown) moved unchanged into a plain class
+`AdGuardServerSettingsPage` (`viewmodel/adguard/AdGuardServerSettingsPage.kt`), which the ViewModel runs in its
+`viewModelScope`. Its read now returns the whole settings snapshot (`AdGuardServerSettingsCalls.read`), kept in the
+page state as `settings`; the switches' `values` are derived from it as before. The Security screen's loading/error
+items, notice card and failure text moved to `ui/screens/adguard/AdGuardSettingsPageParts.kt` so the next pages show
+them the same way. No behaviour change.
+**Why.** User rules, Blocklists, Parental and Access each need the same page logic plus a list; without this each
+would copy about 150 lines (AdGuard plan §0.11 I4).
+**Verified.** gate passed (636 tests per flavor, unchanged; lint no new issues; both release APKs; instrumented tests
+compile). `AdGuardSettingsPageViewModelTest`: only its fake changed (it returns a snapshot built from its values);
+no assertion changed. **not verified:** nothing on a phone (no visible change).
+**Size.** not measured for this refactor (no new code paths); the clean-build size is recorded with the screen
+(Task 5).
+
+**What to test on your phone**
+Nothing new; Settings → Security behaves as in section K of `docs/phone-test.md`.
+
+---
+
+## 2026-12-18 — Docs: third plan review, live User rules check, Slice 8.5 plan drafted
+
+**What.** AdGuard plan **§0.11** (findings I1–I9, order from here); a new plan
+`docs/superpowers/plans/2026-12-18-adguard-user-rules.md` for Slice 8.5 (five tasks; the owner said yes to
+decisions R1–R6 the same day); screens design §7.8 rewritten; `docs/API.md` §3.4/§3.5, `docs/adguard-dashboard-inventory.md` §3.10,
+CLAUDE.md §9/§12/§15 and handoff.md §1–§4 brought in line; the AdGuard plan's §4.6 corrected.
+Live facts, checked on the owner's throwaway account (a throwaway server created and deleted; the other server's
+rules restored to empty; the token revoked, 401 afterwards) and on the signed-in website with headless Chromium:
+- the website has an **on/off switch per rule** and stores an off rule as **`!rule<rule>`** (bundle: `/^[!#]rule/`);
+- the official API **does not check rule syntax**: any text up to 1024 characters is stored; 1025 → 400
+  `FIELD_WRONG_VALUE` on `user_rules_settings.rules[<index>]`;
+- the rule limit is **account-wide** (`account/limits.user_rules.used` = the sum over servers; the website's "Rules
+  added" too); `rules_count` skips **only** `!` lines (`""` counts: the earlier note in API.md was wrong); over the
+  limit → 400 `FIELD_REACHED_LIMIT` on `user_rules_settings.rules`, nothing applied;
+- the website's four rule types (`||x^`, `@@||x^`, custom as typed, `!comment`), new rules first, duplicates allowed.
+**Why.** The owner asked for a critical review before 8.5. Built as designed, 8.5 would have shown switched-off
+rules as odd comments, trusted AdGuard to reject bad rules (it doesn't), shown a per-server counter for an
+account-wide limit, and copied the Security page's ViewModel into every list page.
+**Verified.** Every fact above from the live API, the website's own requests or its public bundle on 2026-12-18
+(commands in the session; spec v1.17.4, changelog unchanged since 2026-10-30); CI green on `84d3fb1` (run
+50226494796). Named files, classes and sections checked against the tree. **not verified:** nothing built or run
+(owner: gate after the implementation); nothing on a phone (docs only).
+**Size.** no code change.
 
 **What to test on your phone**
 Nothing new.

@@ -601,6 +601,51 @@
     <string name="adguard_security_off_hint">These protections work only while Security is on.</string>
     <string name="adguard_settings_error_not_allowed">This account can\'t change this server\'s settings.</string>
     <string name="adguard_settings_error_gone">This server no longer exists. Pull down to refresh.</string>
+    <!-- D15: access_settings_limit (dashboard string table, read 2026-12-18). -->
+    <string name="adguard_settings_error_limit">Rule limit exceeded. Delete unnecessary rules or upgrade your plan</string>
+    <string name="adguard_settings_error_invalid">AdGuard didn\'t accept this. Check it and try again.</string>
+    <string name="adguard_settings_error_changed_elsewhere">This changed on the website or another device meanwhile. The page now shows the latest.</string>
+
+    <!-- AdGuard User rules page (plan 2026-12-18-adguard-user-rules, Slice 8.5). D15: wording from the AdGuard DNS
+         dashboard's string table (window.LOCALES.en, read 2026-12-18); the key is in each comment. Strings without a
+         key are our own. -->
+    <string name="adguard_user_rules_title">User rules</string><!-- user_rules_title -->
+    <string name="adguard_user_rules_description">Add your user rules for DNS filtering. With user rules, you can block, unblock, or redirect domains.</string><!-- user_rules_description, without its link -->
+    <string name="adguard_user_rules_entry_description">Block, unblock, or redirect domains</string>
+    <string name="adguard_user_rules_add">Add new rule</string><!-- user_rules_add_button -->
+    <string name="adguard_user_rules_empty">You have no user rules yet. Add a rule to block unwanted domains.</string><!-- no_rules -->
+    <string name="adguard_user_rules_count">Rules added: %1$d of %2$d</string><!-- rules_added_count_of_max -->
+    <string name="adguard_user_rules_count_all_servers">Counts the rules of all your servers.</string>
+    <string name="adguard_user_rules_off_hint">User rules are off. Turn them on to apply the rules below.</string>
+    <string name="adguard_user_rules_unknown">The rules couldn\'t be read. Pull down to try again.</string>
+    <string name="adguard_user_rules_blocked">Blocked</string><!-- blocked -->
+    <string name="adguard_user_rules_unblocked">Unblocked</string><!-- unblocked -->
+    <string name="adguard_user_rules_custom">Custom</string><!-- custom (the dashboard's own string starts with a Cyrillic С) -->
+    <string name="adguard_user_rules_comment">Comment</string>
+    <string name="adguard_user_rules_off">Off</string>
+    <string name="adguard_user_rules_toggle">Toggle rule</string><!-- aria_toggle_user_rule -->
+    <string name="adguard_user_rules_remove">Remove rule</string><!-- aria_remove_user_rule -->
+    <string name="adguard_user_rules_add_title">Add user rule</string><!-- user_rules_modal_add -->
+    <string name="adguard_user_rules_edit_title">Edit user rule</string><!-- user_rules_modal_edit -->
+    <string name="adguard_user_rules_edit_comment_title">Edit comment</string><!-- user_rules_modal_edit_comment -->
+    <string name="adguard_user_rules_edit_custom_title">Edit custom rule</string><!-- user_rules_modal_edit_custom -->
+    <string name="adguard_user_rules_delete_title">Delete user rule</string><!-- user_rules_modal_delete -->
+    <string name="adguard_user_rules_delete">Delete</string><!-- delete -->
+    <string name="adguard_user_rules_type">Select rule type</string><!-- aria_user_rule_type -->
+    <string name="adguard_user_rules_type_block">Block domain</string><!-- block_domain -->
+    <string name="adguard_user_rules_type_unblock">Unblock domain</string><!-- unblock_domain -->
+    <string name="adguard_user_rules_type_custom">Add custom rule</string><!-- add_custom_rule -->
+    <string name="adguard_user_rules_type_comment">Add comment</string><!-- add_comment -->
+    <string name="adguard_user_rules_domain_label">Domain name or IP address</string><!-- user_rules_modal_rule_input_label -->
+    <string name="adguard_user_rules_rule_label">Enter your rule</string><!-- enter_rule -->
+    <string name="adguard_user_rules_rule_hint">To create custom rules, use regular expressions supplemented with a special AdGuard DNS syntax</string><!-- enter_rule_desc, without its link -->
+    <string name="adguard_user_rules_comment_label">Enter your comment</string><!-- enter_comment -->
+    <string name="adguard_user_rules_comment_hint">You can leave comments on rules. Note that any syntax in the comment is ignored</string><!-- enter_comment_desc -->
+    <string name="adguard_user_rules_error_empty">Enter something first.</string>
+    <string name="adguard_user_rules_error_domain">Enter a domain name (example.org) or an IP address.</string>
+    <string name="adguard_user_rules_error_too_long">A rule can be at most 1024 characters long.</string>
+    <string name="adguard_user_rules_error_duplicate">This rule is already in the list.</string>
+    <string name="adguard_user_rules_error_line_break">One rule per line: remove the line breaks.</string>
     <string name="adguard_settings_server_gone">This server no longer exists. Choose another one in Settings → Server.</string>
     <!-- AdGuard Blocklists pages (plan 2026-12-18-adguard-blocklists, Slice 8.6). D15: AdGuard's dashboard wording, read from window.LOCALES.en on 2026-12-18; the key is in each comment. -->
     <string name="adguard_blocklists_title">Blocklists</string> <!-- block_list -->
@@ -632,5 +677,4 @@
     <string name="adguard_blocklists_unknown_section">Not in AdGuard\'s catalog</string>
     <string name="adguard_blocklists_custom">Custom blocklists</string>
     <string name="adguard_blocklists_custom_description">Add and update your own blocklists on the AdGuard DNS website</string>
-    <string name="adguard_blocklists_changed_elsewhere">The blocklists were changed on another device. This is the current list.</string>
 </resources>

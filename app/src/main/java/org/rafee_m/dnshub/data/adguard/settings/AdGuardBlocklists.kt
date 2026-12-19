@@ -9,7 +9,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.domain.ApiResult
 
-// The blocklists of an AdGuard server (plan 2026-12-18-adguard-blocklists, Task 2; AdGuard plan §0.11 J1–J7).
+// The blocklists of an AdGuard server (plan 2026-12-18-adguard-blocklists, Task 2; AdGuard plan §0.12 J1–J7).
 //
 // Two reads make the page: the **catalog** (`GET /oapi/v2/filter_lists`, every list AdGuard offers) and the server's
 // `filter_lists_settings.filter_list` (which lists the server has, each on or off). A catalog list is in one of three

@@ -181,7 +181,39 @@ Use the server chosen in F; keep the dashboard's Security page open on the compu
    nothing is cut off; TalkBack reads each row's title, description and on/off state, and "disabled" for the four
    while Security is off.
 
-## L. AdGuard: Blocklists (added 2026-12-19, Slice 8.6)
+## L. AdGuard: User rules (added 2026-12-18, Slice 8.5)
+
+Use the server chosen in F; keep the dashboard's User rules page of that server open on the computer. Use a server
+whose rules you may change (a throwaway server is best).
+
+1. Settings, server group. *Expected:* a **User rules** row under Security. Tap it: "User rules", "Server: <name>",
+   the page switch, "Rules added: N of M" (the dashboard shows the same N), then the rules in the dashboard's order,
+   each with *Blocked*, *Unblocked*, *Custom* or *Comment*.
+2. **Add new rule** → Block domain → `test-block.example` → Add. *Expected:* the dialog closes, the rule appears
+   first as "test-block.example · Blocked", the counter goes up by one; the dashboard shows it first too.
+3. Add one of each other type: Unblock domain `test-ok.example`, custom rule `||x.example^$important`, comment
+   `hello`. *Expected:* *Unblocked*, *Custom* (in monospace) and a comment without a switch; the counter doesn't count
+   the comment.
+4. In the dialog type `not a domain` as Block domain. *Expected:* "Enter a domain name (example.org) or an IP
+   address." and Add stays off. Type `test-block.example` again. *Expected:* "This rule is already in the list."
+5. Switch `test-block.example` off. *Expected:* it shows "Blocked · Off"; on the dashboard its checkbox is
+   unchecked. Check it on the dashboard, pull down in the app: it is on again.
+6. Tap a rule, change it, Save. *Expected:* it changes in place, same position, on the dashboard too.
+7. The bin on a rule → Delete. *Expected:* a confirmation naming the rule; after Delete it is gone on both sides.
+8. Delete a rule on the dashboard, then (without pulling down) switch or delete it in the app. *Expected:* "This
+   changed on the website or another device meanwhile. The page now shows the latest." and the list is up to date.
+9. Turn the page switch off. *Expected:* a note says the rules are off; the dashboard's switch is off; the rules stay.
+   Turn it on again.
+10. *Optional, with a second server:* add a rule there on the dashboard. *Expected:* this page's counter counts it
+    too and says it counts the rules of all servers.
+11. Airplane mode, add a rule. *Expected:* the dialog closes, a message says to check the connection, nothing is
+    added. Light, dark, largest font, TalkBack: rows wrap, TalkBack reads each rule, its status, "Toggle rule …" and
+    "Remove rule".
+12. Paste two lines as a custom rule. *Expected:* "One rule per line: remove the line breaks." While a rule is
+    being saved, open "Add new rule". *Expected:* Add waits until the save ends; Cancel works.
+13. Clean up: delete the test rules (or the throwaway server).
+
+## M. AdGuard: Blocklists (added 2026-12-19, Slice 8.6)
 
 Use the server chosen in F; keep the dashboard's Blocklists page open on the computer.
 

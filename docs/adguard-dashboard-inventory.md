@@ -162,7 +162,15 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   empty state "You have no user rules yet. Add a rule to block unwanted domains."; "Rules added: 0 of 100" +
   Upgrade; **Check a domain**: device picker + domain field + Check.
 - **Requests:** settings, `stats/devices_filter/selector?dns_server_ids`; check = `devices/{id}/filtering_info?domain`.
-- **Native:** Rules screen (plan §4.6) + a **"Check a domain"** card (P `filtering_info`, read-only).
+- **[site 2026-12-18]:** each rule row: checkbox (on/off; off is stored as `!rule<rule>`), text, status
+  *Blocked* / *Unblocked* / *Custom*; comments (`!`/`#`) with a speech-bubble icon and no checkbox. "Add user rule"
+  dialog: type picker *Block domain · Unblock domain · Add custom rule · Add comment*; field "Domain name or IP
+  address" (placeholder `example.org, 192.168.1.0`), invalid input greys out the button; new rules go first.
+  "Open editor" = "User rules editor", a line-numbered text area with Save, Import, Export and "You can create N
+  rules". "Rules added: N of 100" counts the whole account. Writes: private `PUT /api/v1/dns_servers/{id}/settings`
+  with `{"user_rules_settings":{"enabled":…,"rules":[…]}}`.
+- **Native:** Rules screen (screens design §7.8, revised 2026-12-18; plan `2026-12-18-adguard-user-rules.md`);
+  Import/Export/editor after M1 (8.5b); "Check a domain" (P `filtering_info`, read-only) in 8b.
 
 ### 3.11 Parental control (`/settings/parental`, `/schedule`, `/services`, `/categories`)
 - **Shows:** master switch; **Pause schedule** "Set when to pause Parental control" ›; **Settings:** Block adult

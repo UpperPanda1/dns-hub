@@ -195,4 +195,42 @@ class AdGuardAccountReadsTest {
 
         assertTrue(api.accountOverview() is ApiResult.ServerFailure)
     }
+
+    // --- the user rules counter (plan 2026-12-18-adguard-user-rules, Task 4) ---
+
+    @Test
+    fun `the rule counter reads the account's limits`() = runTest {
+        enqueueFixture("account_limits.json")
+
+        val usage = api.userRulesUsage().value()
+
+        assertEquals("/oapi/v1/account/limits", path())
+        assertEquals(AdGuardUserRulesUsage(rules = AdGuardUsage(used = 0, limit = 100), servers = 1), usage)
+    }
+
+    @Test
+    fun `the rule counter without user rules in the answer is unreadable`() = runTest {
+        enqueue("""{"dns_servers":{"used":2,"limit":2}}""")
+
+        assertTrue(api.userRulesUsage() is ApiResult.SerializationFailure)
+    }
+
+    @Test
+    fun `the rule counter keeps the rules when the server count is missing`() = runTest {
+        enqueue("""{"user_rules":{"used":3,"limit":100}}""")
+
+        assertEquals(AdGuardUserRulesUsage(AdGuardUsage(3, 100), servers = null), api.userRulesUsage().value())
+    }
+
+    @Test
+    fun `the rule counter passes failures on`() = runTest {
+        enqueue("", code = 401)
+        assertEquals(401, (api.userRulesUsage() as ApiResult.ServerFailure).status)
+
+        enqueue("not json")
+        assertTrue(api.userRulesUsage() is ApiResult.SerializationFailure)
+
+        server.shutdown()
+        assertTrue(api.userRulesUsage() is ApiResult.NetworkFailure)
+    }
 }

@@ -23,6 +23,9 @@ import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
@@ -60,7 +63,7 @@ class AdGuardSettingsPageViewModelTest {
     private inner class FakeCalls : AdGuardServerSettingsCalls {
         /** What AdGuard holds per server; a write that "applies" changes it, so a re-read shows it. */
         val servers = mutableMapOf("s1" to stored(), "s2" to stored())
-        var readResult: (() -> ApiResult<Map<AdGuardSettingId, Boolean?>>)? = null
+        var readResult: (() -> ApiResult<AdGuardServerSettingsSnapshot>)? = null
         var writeResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
 
         /** Whether AdGuard applies the write, whatever [writeResult] says (docs/API.md §3.5: a 500 that applied). */
@@ -68,10 +71,11 @@ class AdGuardSettingsPageViewModelTest {
         var writeGate: CompletableDeferred<Unit>? = null
         val calls = mutableListOf<String>()
 
-        override suspend fun read(account: AccountId, serverId: String): ApiResult<Map<AdGuardSettingId, Boolean?>> {
+        override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
             calls += "read:${account.value}:$serverId"
             readResult?.let { return it() }
-            return servers[serverId]?.let { ApiResult.Success(it.toMap(), 200) } ?: ApiResult.ServerFailure(404, emptyList())
+            return servers[serverId]?.let { ApiResult.Success(it.toSnapshot(), 200) }
+                ?: ApiResult.ServerFailure(404, emptyList())
         }
 
         override suspend fun write(
@@ -85,7 +89,25 @@ class AdGuardSettingsPageViewModelTest {
             if (applies ?: (writeResult is ApiResult.Success)) servers[serverId]?.set(setting.id, value)
             return writeResult
         }
+
+        override suspend fun <E> editList(
+            account: AccountId,
+            serverId: String,
+            list: AdGuardListSetting<E>,
+            edit: (List<E>) -> List<E>?,
+        ): AdGuardListEdit<E> = error("the Security page edits no list")
     }
+
+    /** What a settings read returns for the Security values this fake keeps (plan 2026-12-18, Task 1). */
+    private fun Map<AdGuardSettingId, Boolean?>.toSnapshot() = AdGuardServerSettingsSnapshot(
+        safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(
+            enabled = this[AdGuardSettingRegistry.securityEnabled.id],
+            blockDangerousDomains = this[AdGuardSettingRegistry.blockDangerousDomains.id],
+            blockNewlyRegisteredDomains = this[AdGuardSettingRegistry.blockNewlyRegisteredDomains.id],
+            typosquatting = this[AdGuardSettingRegistry.typosquatting.id],
+            homoglyph = this[AdGuardSettingRegistry.homoglyph.id],
+        ),
+    )
 
     private val calls = FakeCalls()
     private val writes = AdGuardServerWrites()

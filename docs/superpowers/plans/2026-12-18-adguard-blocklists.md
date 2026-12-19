@@ -4,13 +4,13 @@
 > Steps use checkbox (`- [ ]`) syntax. Each task: tests first, then the code, then (owner, 2026-12-18) the gate once
 > after the implementation; one commit per task with its CHANGES entry when the owner asks.
 >
-> **Status: written 2026-12-18; the owner named 8.6 as next ("if 8.6 is sound … proceed"), AdGuard plan §0.11.**
+> **Status: written 2026-12-18; the owner named 8.6 as next ("if 8.6 is sound … proceed"), AdGuard plan §0.12.**
 >
 > **Status: done 2026-12-19** (Tasks 1–6; CHANGES.md entries of that date). Gate green at the tip: 680 tests per
 > flavor, lint no new issues [run 2026-12-19]. Mutation checks: four, each caught (CHANGES). Changes from the plan:
 > none in behaviour; the Security screen's spinner/error items and hint card were shared as `adGuardLoadStateItems`
 > and `AdGuardNoticeCard` (Task 1), and the router's "leave AdGuard pages when the account changes" guard lists the two
-> new pages. Left for later: the list details sheet (homepage, source), custom lists (8b). Pages not seen on a phone.
+> new pages. **Merged 2026-12-19** with Slice 8.5, built in parallel (AdGuard plan §0.12 merge note). Left for later: the list details sheet (homepage, source), custom lists (8b). Pages not seen on a phone.
 
 **Goal:** Settings → Blocklists for the AdGuard server being configured: the master switch, the added lists with an
 on/off switch each, and "Manage blocklists" (the catalog by category, add/remove, search), on the 8.1b write path.
@@ -24,7 +24,7 @@ MockWebServer, coroutines-test. No new library, no new network host (`api.adguar
 opens in the browser).
 
 **Spec:** screens design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` §7.7 (corrected 2026-12-18),
-AdGuard plan §0.11 J1–J7, `docs/API.md` §3.5.
+AdGuard plan §0.12 J1–J7, `docs/API.md` §3.5.
 
 ## Global constraints
 

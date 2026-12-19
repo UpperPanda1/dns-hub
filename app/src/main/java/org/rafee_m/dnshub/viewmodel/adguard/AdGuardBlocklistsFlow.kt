@@ -6,7 +6,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 
 // What the two Blocklists pages show (plan 2026-12-18-adguard-blocklists, Task 3), as plain functions of the catalog
 // and the server's `filter_list`, so the rules are tested on the JVM and the composables only draw them (CLAUDE.md §8).
-// Custom lists (`custom`) are left out everywhere here: the official API can't manage them (AdGuard plan §0.11 J5).
+// Custom lists (`custom`) are left out everywhere here: the official API can't manage them (AdGuard plan §0.12 J5).
 
 /**
  * A list the server has, on or off. [list] is `null` when the catalog doesn't know [id] (a list AdGuard retired):

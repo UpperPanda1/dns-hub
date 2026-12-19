@@ -86,7 +86,7 @@ data class AdGuardBlocklistsUiState(
 }
 
 /**
- * Settings → Blocklists and its Manage page (plan 2026-12-18-adguard-blocklists, Task 4; AdGuard plan §0.11).
+ * Settings → Blocklists and its Manage page (plan 2026-12-18-adguard-blocklists, Task 4; AdGuard plan §0.12).
  * One instance serves both pages, so a change made on Manage is already on the page when the user goes back.
  *
  * Same rules as the Security page ([AdGuardSettingsPageViewModel]): opening reads only (AG-24); one write at a time;

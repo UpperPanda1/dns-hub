@@ -62,7 +62,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsNotice
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
-import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingWriteError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsNotice
 import org.rafee_m.dnshub.viewmodel.adguard.catalogSections
 import org.rafee_m.dnshub.viewmodel.adguard.unknownAdded
 
@@ -71,7 +71,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.unknownAdded
 // Manage shows AdGuard's catalog, each list with a checkbox (added). The controls follow the app's own conventions:
 // a Switch is an on/off setting (as on Security), a Checkbox is "in my list" (as ADNS's NextDNS blocklists).
 
-/** The server's page on the website, for what only the website can do (custom blocklists, AdGuard plan §0.11 J5). */
+/** The server's page on the website, for what only the website can do (custom blocklists, AdGuard plan §0.12 J5). */
 private fun websiteBlocklistsUrl(serverId: String) =
     "https://adguard-dns.io/en/dashboard/settings/blocklist?server_id=${Uri.encode(serverId)}"
 
@@ -435,19 +435,12 @@ private fun blocklistDetails(list: AdGuardBlocklist): String? {
 private fun serverLine(state: AdGuardBlocklistsUiState): String =
     state.serverName?.let { stringResource(R.string.adguard_devices_server, it) } ?: stringResource(R.string.adguard_no_server)
 
+/** Failures read as on every other server page; "changed elsewhere" uses the shared message. */
 @Composable
-private fun noticeText(notice: AdGuardBlocklistsNotice): String = stringResource(
-    when (notice) {
-        AdGuardBlocklistsNotice.ChangedElsewhere -> R.string.adguard_blocklists_changed_elsewhere
-        is AdGuardBlocklistsNotice.Failed -> when (notice.error) {
-            AdGuardSettingWriteError.Offline -> R.string.network_error_please_try_again
-            AdGuardSettingWriteError.NotAllowed -> R.string.adguard_settings_error_not_allowed
-            AdGuardSettingWriteError.Gone -> R.string.adguard_settings_error_gone
-            AdGuardSettingWriteError.TooManyRequests -> R.string.adguard_add_device_too_many_requests
-            AdGuardSettingWriteError.Unknown -> R.string.unknown_error
-        }
-    },
-)
+private fun noticeText(notice: AdGuardBlocklistsNotice): String = when (notice) {
+    AdGuardBlocklistsNotice.ChangedElsewhere -> stringResource(R.string.adguard_settings_error_changed_elsewhere)
+    is AdGuardBlocklistsNotice.Failed -> adGuardSettingsNoticeText(AdGuardSettingsNotice.Failed(notice.error))
+}
 
 // --- Previews (not seen on a phone; plan Task 5) ---
 
