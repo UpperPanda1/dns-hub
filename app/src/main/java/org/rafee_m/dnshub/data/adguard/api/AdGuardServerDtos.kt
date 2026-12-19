@@ -100,10 +100,16 @@ data class AdGuardScheduleDto(
     @SerializedName("daily_schedule") val days: List<AdGuardScheduleDayDto>? = null,
 )
 
-/** Only `periods` is read; the deprecated `enabled`/`from_time`/`to_time` are not declared (AG-5). */
+/**
+ * `periods` is what the app uses. The deprecated `from_time`/`to_time` are not declared (AG-5). The deprecated
+ * `enabled` is declared **only to be read**: a day an old client switched off comes back with no periods while its
+ * periods stay stored, and the whole schedule is replaced on every write, so such a schedule must not be written
+ * (plan 2026-12-19-adguard-parental, P5; AdGuard plan §0.13 K1). The app never sends it.
+ */
 data class AdGuardScheduleDayDto(
     @SerializedName("day_of_week") val dayOfWeek: String? = null,
     @SerializedName("periods") val periods: List<AdGuardSchedulePeriodDto>? = null,
+    @SerializedName("enabled") val legacyEnabled: Boolean? = null,
 )
 
 data class AdGuardSchedulePeriodDto(

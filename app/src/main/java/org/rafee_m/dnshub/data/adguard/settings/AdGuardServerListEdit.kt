@@ -17,28 +17,40 @@ import org.rafee_m.dnshub.domain.account.AccountId
 /**
  * One list of an AdGuard server's settings, changed by sending the whole list back.
  *
- * @param section the nested object that holds it, e.g. `user_rules_settings` (every list lives in one).
- * @param field the list's JSON name inside [section].
+ * @param path where the list sits in the settings object: the section that holds it (e.g. `user_rules_settings`;
+ *   every list lives in one), any objects in between, and last the list's JSON name. Most lists are two deep; the
+ *   pause schedule is three (`parental_control_settings` → `screen_time_schedule` → `daily_schedule`, Slice 8.7).
  * @param reader reads the list from one settings read; `null` when the app doesn't know it whole.
  * @param encode writes one entry as AdGuard expects it.
  */
 class AdGuardListSetting<E>(
     val id: AdGuardSettingId,
-    val section: String,
-    val field: String,
+    val path: List<String>,
     private val reader: (AdGuardServerSettingsSnapshot) -> List<E>?,
     private val encode: (E) -> JsonElement,
 ) {
+    init {
+        require(path.size >= 2) { "A settings list sits inside a section: $path" }
+    }
+
+    /** The section that holds the list, e.g. `user_rules_settings`. */
+    val section: String get() = path.first()
+
+    /** The list's own JSON name, e.g. `rules`. */
+    val field: String get() = path.last()
+
     fun read(settings: AdGuardServerSettingsSnapshot): List<E>? = reader(settings)
 
     /**
-     * The write body: `{"<section>":{"<field>":[…]}}` with the **complete** list and nothing else. The settings `PUT`
-     * is partial inside a section too (docs/API.md §3.5), so the section's other values and lists stay as they are.
+     * The write body: `{"<section>":{…{"<field>":[…]}}}` along [path], with the **complete** list and nothing else.
+     * The settings `PUT` is partial inside a section too (docs/API.md §3.5; for the schedule: a write of only
+     * `parental_control_settings.enabled` kept it, live 2026-12-19), so the other values and lists stay as they are.
      * Only [editServerList] (and tests) may call this: a body built from any other list can delete entries.
      */
     internal fun body(list: List<E>): JsonObject {
-        val entries = JsonArray().apply { list.forEach { add(encode(it)) } }
-        return JsonObject().apply { add(section, JsonObject().apply { add(field, entries) }) }
+        var node: JsonElement = JsonArray().apply { list.forEach { add(encode(it)) } }
+        path.asReversed().forEach { name -> node = JsonObject().apply { add(name, node) } }
+        return node as JsonObject
     }
 
     override fun toString(): String = "AdGuardListSetting(${id.value})"

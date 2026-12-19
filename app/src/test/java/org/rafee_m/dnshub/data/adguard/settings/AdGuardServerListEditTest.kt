@@ -385,7 +385,8 @@ class AdGuardServerListEditTest {
         val strings =
             listOf(registry.userRules, registry.allowedClients, registry.blockedClients, registry.blockedDomainRules)
         val entries = listOf(registry.filterLists, registry.blockedServices)
-        assertEquals((strings + entries).toSet(), registry.lists.toSet())
+        // The pause schedule (Slice 8.7) sits three levels deep; AdGuardParentalSettingsTest checks its body and round trip.
+        assertEquals((strings + entries + registry.pauseSchedule).toSet(), registry.lists.toSet())
 
         val someStrings = listOf("b", "a")
         val someEntries = listOf(AdGuardListEntry("b", enabled = true), AdGuardListEntry("a", enabled = false))

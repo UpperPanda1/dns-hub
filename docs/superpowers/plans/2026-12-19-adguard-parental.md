@@ -58,7 +58,7 @@ ADNS already uses it), Retrofit + Gson, JUnit 4, MockWebServer, coroutines-test.
   `enabled: true` to each day; days without pauses are absent.
 - Website: per-day writes through the private `PUT …/parental/schedule/{DAY} {periods}` (not used here); End ≤ Start
   → two periods on two days; End 00:00 not selectable; inclusive overlap over the day, the next day and the previous
-  day's spill-over; 0–23 hours, 0–59 minutes; All day = 00:00–23:59 and replaces the day; + hidden on an all-day day,
+  day's spill-over (in practice only stored start = end pauses spill; Task 3 checks the day and the next day); 0–23 hours, 0–59 minutes; All day = 00:00–23:59 and replaces the day; + hidden on an all-day day,
   disabled at 5. Services: alphabetical by name, search, chips filter only. Off state: main page unchanged, sub-pages
   show the "isn't applied" notice with Enable.
 
@@ -69,8 +69,8 @@ ADNS already uses it), Retrofit + Gson, JUnit 4, MockWebServer, coroutines-test.
    brings back what was removed. → Task 3, Task 5.
 2. **A day the app can't send back whole** (repeated day, broken period, deprecated `enabled:false`): schedule shown
    read-only with the website link; no write possible. → Task 3.
-3. **Across midnight**: Sunday 22:00–07:00 continues into Monday; the overlap check looks at Monday's pauses and at
-   Saturday's spill into Sunday; the Monday part counts against Monday's limit of 5. → Task 3.
+3. **Across midnight**: Sunday 22:00–07:00 continues into Monday; the overlap check looks at Monday's pauses and
+   the Monday part counts against Monday's limit of 5. → Task 3.
 4. **Stored oddities the app wouldn't create** (05:00–05:00, an all-day pause next to others written by an old
    client): shown as they are, removable, never rewritten unasked. → Task 3, Task 5.
 5. **Services catalog read fails but settings work** (or the reverse): error with retry, never a half page. A service
@@ -121,7 +121,7 @@ Files: `data/adguard/settings/AdGuardServerSettingsSnapshot.kt` (schedule), `AdG
   without periods are left out. Tests for each case.
 - [ ] **`AdGuardSchedule` (pure):** time of day as minutes; `isAllDay`; `split(day, start, end)` → one or two
   (day, period) pieces (End ≤ Start → next day; End 00:00 refused); `overlaps(fresh, day, pieces, editing)` inclusive
-  over day, next day and the previous day's spill (returns what it overlaps, for the message); limit 5 per day (the
+  over the day and the next day (returns what it overlaps, for the message); limit 5 per day (the
   next-day piece counts there); edits `add(day, start, end)`, `edit(day, old, start, end)`, `remove(day, period)`,
   `setAllDay(day)` as `(List<AdGuardScheduleDay>) -> List<AdGuardScheduleDay>?` (null = refused: target gone, over
   the limit, overlap); output sorted Monday → Sunday, each day's periods by start, no empty or repeated day.

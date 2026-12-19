@@ -19,6 +19,40 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard Parental: switches, pause schedule rules, services catalog (Slice 8.7 Task 3, data only)
+
+**What.** The data side of Parental control, no screen yet. Registry rows for the Parental switch, Block adult
+websites, Safe search and YouTube restricted mode (each writes only its own field). The pause schedule is read into
+the settings snapshot and written as a list row (`pauseSchedule`, three levels deep, so `AdGuardListSetting` now
+takes a path); it is **unknown** (no edit possible) when AdGuard sends a day the app couldn't send back exactly: a
+repeated day, a broken period, or a day an old client switched off with the deprecated `enabled:false` (read only for
+this, never sent). The schedule's rules live in `domain/adguard/AdGuardSchedule.kt`: End ≤ Start goes into the next
+day as two pauses (as the website saves it), End 00:00 refused, touching pauses overlap, at most 5 a day (the
+next-day piece counts on the next day, which the website doesn't check), All day replaces the day; the edits add,
+change and remove pauses on AdGuard's **fresh** schedule and never produce an empty or repeated day. The official
+services catalog (`web_services`) is read as id + name (icons never kept); a service switch changes only its entry.
+**Why.** AdGuard plan §0.13 K1–K5: the schedule is a list AdGuard replaces whole, so it needs the same safe path as
+the other lists, and the website's rules (midnight, overlaps) had to be pinned in tests before a screen uses them.
+**How (for a beginner).** The rules are plain functions in `domain/` with no Android imports, so JVM tests run them
+directly. Each edit is a function from the fresh list to the new list (`null` = refuse), which `editServerList` calls
+inside its lock.
+**Verified.** New tests: `AdGuardScheduleTest` (28), `AdGuardParentalSettingsTest` (10, with AdGuard's live answer of
+2026-12-19), `AdGuardWebServicesTest` (10, MockWebServer: method, path, parse, bad entries, 401, malformed JSON, empty
+body, no connection); the snapshot fixture test gained `schedule = emptyList()`, the list-rows test the new row.
+Settings and schedule tests: 104 pass [run 2026-12-19]. **Mutation checks** (each caught, then restored): overlap
+exclusive at the boundary → "a pause that touches another is an overlap…"; next-day piece not counted →
+"the next-day piece counts against the next day's limit"; an empty day sent → 7 tests; `enabled:false` ignored →
+"a schedule the app can't send back whole is unknown"; service edit not in place → "blocking a service changes only
+that entry, in place". Docs: the overlap check looks at the day and the next day (corrected from "and the previous
+day's spill-over" in today's earlier docs: stored pauses never cross midnight). **Not verified:** nothing on a phone;
+no live write of a schedule from the app (end-to-end check pending, Task 6).
+**Size.** no visible change.
+
+**What to test on your phone**
+Nothing yet (Tasks 4–5 add the screens).
+
+---
+
 ## 2026-12-19 — Time picker dialog shared (refactor, Slice 8.7 Task 2)
 
 **What.** ADNS's `TimePickerDialog` and `TimeSelectionButton` moved from the NextDNS Recreation time screen

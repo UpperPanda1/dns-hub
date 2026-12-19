@@ -46,6 +46,7 @@ class AdGuardServerSettingsSnapshotTest {
                     AdGuardListEntry("500px", enabled = false),
                     AdGuardListEntry("9gag", enabled = false),
                 ),
+                schedule = emptyList(),
             ),
             access = AdGuardServerSettingsSnapshot.Access(
                 enabled = true,

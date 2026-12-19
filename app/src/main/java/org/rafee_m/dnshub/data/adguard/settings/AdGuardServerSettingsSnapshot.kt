@@ -3,11 +3,18 @@ package org.rafee_m.dnshub.data.adguard.settings
 import org.rafee_m.dnshub.data.adguard.api.AdGuardBlockingModeDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDayDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardSchedulePeriodDto
+import org.rafee_m.dnshub.domain.adguard.AdGuardPause
+import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardWeekday
 
 // One read of an AdGuard server's settings, every value kept (plan 2026-12-18-adguard-settings-snapshot-and-list-
 // writes, Task 1). The DTO is read here and nowhere else in the settings code; pages, the registry and the list
 // writes read this snapshot. `null` always means "the app doesn't know": AdGuard sent nothing, or sent something the
-// app can't use whole. The parental schedule is not read yet (Slice 8.7).
+// app can't use whole. The parental pause schedule is read since Slice 8.7 (plan 2026-12-19-adguard-parental, Task 3).
 
 /**
  * The settings of one AdGuard DNS server as one read returned them, nested like `/oapi/v1/dns_servers/{id}/settings`.
@@ -43,13 +50,17 @@ data class AdGuardServerSettingsSnapshot(
     /** The user's own rules, exactly as stored (AdGuard keeps order, blanks and duplicates; live 2026-12-18). */
     data class UserRules(val enabled: Boolean? = null, val rules: List<String>? = null, val rulesCount: Int? = null)
 
-    /** Parental control. `blockedServices` is AdGuard's whole service catalog, each with its own on/off. */
+    /**
+     * Parental control. `blockedServices` is AdGuard's whole service catalog, each with its own on/off. `schedule` is
+     * the pause schedule (only days with pauses, each once); `null` when the app can't send it back whole.
+     */
     data class Parental(
         val enabled: Boolean? = null,
         val blockAdultWebsites: Boolean? = null,
         val safeSearch: Boolean? = null,
         val youtubeRestricted: Boolean? = null,
         val blockedServices: List<AdGuardListEntry>? = null,
+        val schedule: List<AdGuardScheduleDay>? = null,
     )
 
     /** Access: clients (IP, CIDR or ASN) allowed or blocked, and domains the server refuses to answer. */
@@ -103,6 +114,7 @@ internal fun AdGuardDnsServerSettingsDto.toSnapshot(): AdGuardServerSettingsSnap
             safeSearch = it.safeSearch,
             youtubeRestricted = it.youtubeRestricted,
             blockedServices = it.blockedServices.wholeEntries { e -> e.id },
+            schedule = it.schedule?.toSchedule(),
         )
     },
     access = access?.let {
@@ -122,6 +134,35 @@ internal fun AdGuardDnsServerSettingsDto.toSnapshot(): AdGuardServerSettingsSnap
     ipLogEnabled = ipLogEnabled,
     autoConnectDevicesEnabled = autoConnectDevicesEnabled,
 )
+
+/**
+ * The pause schedule, or `null` (unknown) when any day can't be sent back exactly as AdGuard stores it: AdGuard
+ * replaces the whole schedule on every write (live 2026-12-19), so a day the app dropped or changed here would be
+ * deleted or changed on the account. Unknown: no `daily_schedule`; a null day; an unknown or missing `day_of_week`; a
+ * day sent twice; a day without `periods`; a day an old client switched off (`enabled: false`, its periods hidden);
+ * any period with a missing or out-of-range time. A day with no periods is left out (AdGuard drops it anyway).
+ */
+internal fun AdGuardScheduleDto.toSchedule(): List<AdGuardScheduleDay>? {
+    // Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9): read through the nullable view.
+    val days: List<AdGuardScheduleDayDto?> = days ?: return null
+    val seen = mutableSetOf<AdGuardWeekday>()
+    val schedule = mutableListOf<AdGuardScheduleDay>()
+    for (dto in days) {
+        if (dto == null || dto.legacyEnabled == false) return null
+        val day = AdGuardWeekday.entries.firstOrNull { it.name == dto.dayOfWeek } ?: return null
+        if (!seen.add(day)) return null
+        val periods: List<AdGuardSchedulePeriodDto?> = dto.periods ?: return null
+        val pauses = periods.map { it?.toPause() ?: return null }
+        if (pauses.isNotEmpty()) schedule += AdGuardScheduleDay(day, pauses)
+    }
+    return schedule
+}
+
+private fun AdGuardSchedulePeriodDto.toPause(): AdGuardPause? {
+    val start = start?.let { t -> AdGuardTimeOfDay.of(t.hours ?: return null, t.minutes ?: return null) } ?: return null
+    val end = end?.let { t -> AdGuardTimeOfDay.of(t.hours ?: return null, t.minutes ?: return null) } ?: return null
+    return AdGuardPause(start, end)
+}
 
 private fun AdGuardBlockingModeDto.toBlockingMode() = AdGuardBlockingMode(mode = mode, ipv4 = ipv4, ipv6 = ipv6)
 

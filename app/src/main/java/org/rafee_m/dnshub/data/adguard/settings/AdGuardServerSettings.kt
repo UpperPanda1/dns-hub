@@ -1,7 +1,11 @@
 package org.rafee_m.dnshub.data.adguard.settings
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
+import org.rafee_m.dnshub.domain.adguard.AdGuardPause
+import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
 
 // The AdGuard server settings the app reads and writes, as data (CLAUDE.md §8 "Data-driven settings"): one registry
 // row per switch, saying where the value lives in AdGuard's settings object and how to read it. Pages and Home take
@@ -45,6 +49,7 @@ object AdGuardSettingRegistry {
 
     private const val SAFEBROWSING = "safebrowsing_settings"
     private const val ACCESS = "access_settings"
+    private const val PARENTAL = "parental_control_settings"
 
     // Security page (website: Server settings → Security; read live 2026-12-17).
     val securityEnabled = AdGuardBooleanSetting(AdGuardSettingId("safebrowsing.enabled"), SAFEBROWSING, "enabled") {
@@ -93,7 +98,31 @@ object AdGuardSettingRegistry {
     }
 
 
-    val all: List<AdGuardBooleanSetting> = security + blocklists + userRulesEnabled
+    // Parental control page (website: Server settings → Parental control; read live 2026-12-19): its switch, then the
+    // three protections in the website's order (plan 2026-12-19-adguard-parental, Task 3).
+    val parentalEnabled = AdGuardBooleanSetting(AdGuardSettingId("parental_control.enabled"), PARENTAL, "enabled") {
+        it.parental?.enabled
+    }
+    val blockAdultWebsites = AdGuardBooleanSetting(
+        AdGuardSettingId("parental_control.block_adult_websites_enabled"),
+        PARENTAL,
+        "block_adult_websites_enabled",
+    ) { it.parental?.blockAdultWebsites }
+    val safeSearch = AdGuardBooleanSetting(
+        AdGuardSettingId("parental_control.engines_safe_search_enabled"),
+        PARENTAL,
+        "engines_safe_search_enabled",
+    ) { it.parental?.safeSearch }
+    val youtubeRestricted = AdGuardBooleanSetting(
+        AdGuardSettingId("parental_control.youtube_safe_search_enabled"),
+        PARENTAL,
+        "youtube_safe_search_enabled",
+    ) { it.parental?.youtubeRestricted }
+
+    /** The Parental control page's switches: its switch first, then the three protections. */
+    val parental: List<AdGuardBooleanSetting> = listOf(parentalEnabled, blockAdultWebsites, safeSearch, youtubeRestricted)
+
+    val all: List<AdGuardBooleanSetting> = security + blocklists + userRulesEnabled + parental
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.
@@ -109,7 +138,7 @@ object AdGuardSettingRegistry {
     ) { it.filterLists?.lists }
     val blockedServices = entryList(
         AdGuardSettingId("parental_control.blocked_services"),
-        "parental_control_settings",
+        PARENTAL,
         "blocked_services",
         key = "id",
     ) { it.parental?.blockedServices }
@@ -125,15 +154,32 @@ object AdGuardSettingRegistry {
         "blocked_domain_rules",
     ) { it.access?.blockedDomainRules }
 
+    /**
+     * The pause schedule: one entry per day with pauses, `{"day_of_week":"MONDAY","periods":[{"start":{"hours":9,
+     * "minutes":0},"end":{…}}]}`. AdGuard replaces the whole list on every write (live 2026-12-19), so it changes only
+     * through `editServerList` with an edit from `domain/adguard/AdGuardSchedule.kt`. Only `periods` is sent, never
+     * the deprecated `enabled`/`from_time`/`to_time`.
+     */
+    val pauseSchedule = AdGuardListSetting<AdGuardScheduleDay>(
+        AdGuardSettingId("parental_control.screen_time_schedule"),
+        listOf(PARENTAL, "screen_time_schedule", "daily_schedule"),
+        reader = { it.parental?.schedule },
+    ) { day ->
+        JsonObject().apply {
+            addProperty("day_of_week", day.day.name)
+            add("periods", JsonArray().apply { day.pauses.forEach { add(it.toJson()) } })
+        }
+    }
+
     val lists: List<AdGuardListSetting<*>> =
-        listOf(userRules, filterLists, blockedServices, allowedClients, blockedClients, blockedDomainRules)
+        listOf(userRules, filterLists, blockedServices, allowedClients, blockedClients, blockedDomainRules, pauseSchedule)
 
     private fun stringList(
         id: AdGuardSettingId,
         section: String,
         field: String,
         reader: (AdGuardServerSettingsSnapshot) -> List<String>?,
-    ) = AdGuardListSetting(id, section, field, reader) { JsonPrimitive(it) }
+    ) = AdGuardListSetting(id, listOf(section, field), reader) { JsonPrimitive(it) }
 
     /** A list of switchable entries, each written as `{"<key>":id,"enabled":…}`. */
     private fun entryList(
@@ -142,7 +188,7 @@ object AdGuardSettingRegistry {
         field: String,
         key: String,
         reader: (AdGuardServerSettingsSnapshot) -> List<AdGuardListEntry>?,
-    ) = AdGuardListSetting(id, section, field, reader) { entry ->
+    ) = AdGuardListSetting(id, listOf(section, field), reader) { entry ->
         JsonObject().apply {
             addProperty(key, entry.id)
             addProperty("enabled", entry.enabled)
@@ -152,4 +198,14 @@ object AdGuardSettingRegistry {
     /** The value of every known setting in one settings read; `null` where the app doesn't know it. */
     fun read(settings: AdGuardServerSettingsSnapshot): Map<AdGuardSettingId, Boolean?> =
         all.associate { it.id to it.read(settings) }
+}
+
+private fun AdGuardPause.toJson() = JsonObject().apply {
+    add("start", start.toJson())
+    add("end", end.toJson())
+}
+
+private fun AdGuardTimeOfDay.toJson() = JsonObject().apply {
+    addProperty("hours", hours)
+    addProperty("minutes", minutes)
 }

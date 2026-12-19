@@ -355,7 +355,8 @@ also carries `enabled: true` and `from_time`/`to_time` = its first period. A wri
 time through the private `PUT /api/v1/dns_servers/{id}/settings/parental/schedule/{DAY} {periods}` (and `DELETE` the
 same path); a pause with End ≤ Start "goes into the next day" and is saved as two periods (`start`–23:59 on the day,
 00:00–`end` on the next) with two separate PUTs; End 00:00 is not selectable; overlap is inclusive and checked against
-the day, the next day and the previous day's spill-over; All day = 00:00–23:59 and replaces the day's pauses; hours
+the day and the next day (the website's code also looks at the previous day, which matters only for stored
+pauses with start = end); All day = 00:00–23:59 and replaces the day's pauses; hours
 0–23, minutes 0–59 in 1-minute steps.
 
 **`Device`** `{id, name, device_type WINDOWS/ANDROID/MAC/IOS/LINUX/ROUTER/SMART_TV/GAME_CONSOLE/UNKNOWN,
