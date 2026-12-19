@@ -82,7 +82,7 @@ class AdGuardUserRulesViewModel(
 ) : ViewModel() {
 
     private val enabledRow = AdGuardSettingRegistry.userRulesEnabled
-    private val page = AdGuardServerSettingsPage(viewModelScope, listOf(enabledRow), accounts, calls, writes)
+    private val page = AdGuardServerSettingsPage<Nothing>(viewModelScope, listOf(enabledRow), accounts, calls, writes)
 
     /** The last counter read, with the account it belongs to, so another account's count is never shown. */
     private val usage = MutableStateFlow<Pair<AccountId, AdGuardUserRulesUsage>?>(null)

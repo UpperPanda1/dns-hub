@@ -30,7 +30,7 @@ class AdGuardSettingsPageViewModel(
     writes: AdGuardServerWrites,
 ) : ViewModel() {
 
-    private val page = AdGuardServerSettingsPage(viewModelScope, rows, accounts, calls, writes)
+    private val page = AdGuardServerSettingsPage<Nothing>(viewModelScope, rows, accounts, calls, writes)
 
     val state: StateFlow<AdGuardSettingsPageUiState> = page.state
 

@@ -210,9 +210,14 @@ class AdGuardBlocklistsViewModelTest {
         // Added on the website after the page was shown: the write keeps it, and the re-read shows it.
         calls.servers.getValue("s1").lists = listOf(AdGuardListEntry("dns", true), AdGuardListEntry("popup", true))
 
+        // Held open so the moment between tap and answer can be looked at: the derived state arrives one dispatch
+        // later (combine + stateIn, Slice 8.7 Task 1), and that dispatch would otherwise finish the write too.
+        calls.writeGate = CompletableDeferred()
         vm.setEnabled("dns", false)
+        runCurrent()
         assertEquals(false, vm.state.value.added.single().enabled)
         assertEquals(AdGuardBlocklistWork.Entry("dns"), vm.state.value.saving)
+        calls.writeGate?.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(listOf("write:s1:dns=false,popup=true"), writeCalls())
@@ -315,8 +320,11 @@ class AdGuardBlocklistsViewModelTest {
     fun `the Blocklists switch writes and shows the re-read`() = runTest(dispatcher) {
         val vm = opened()
 
+        calls.writeGate = CompletableDeferred()
         vm.setMaster(false)
+        runCurrent() // held open as above, to see the switch move before AdGuard answers
         assertEquals(false, vm.state.value.masterEnabled)
+        calls.writeGate?.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(listOf("master:s1:false"), writeCalls())

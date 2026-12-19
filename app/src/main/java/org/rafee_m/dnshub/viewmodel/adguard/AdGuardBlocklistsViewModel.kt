@@ -5,20 +5,19 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistEdits
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
@@ -30,9 +29,6 @@ import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
-import org.rafee_m.dnshub.domain.account.DnsService
-import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
-import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 
 /** The AdGuard calls the Blocklists pages make, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardBlocklistCalls {
@@ -89,81 +85,74 @@ data class AdGuardBlocklistsUiState(
  * Settings → Blocklists and its Manage page (plan 2026-12-18-adguard-blocklists, Task 4; AdGuard plan §0.12).
  * One instance serves both pages, so a change made on Manage is already on the page when the user goes back.
  *
- * Same rules as the Security page ([AdGuardSettingsPageViewModel]): opening reads only (AG-24); one write at a time;
- * the control moves at once; **the re-read wins** over the write's status; answers for an (account, server) no longer
- * shown are dropped. Lists change only through [AdGuardBlocklistCalls.editList], which edits AdGuard's **fresh** list
- * by id: the page's own copy is used only to show the tap at once, never sent.
+ * Since Slice 8.7 Task 1 (AdGuard plan §0.13 K8) the page logic is the shared [AdGuardServerSettingsPage], with the
+ * blocklist catalog as its second read: opening reads only (AG-24); one write at a time; the control moves at once;
+ * **the re-read wins** over the write's status; answers for an (account, server) no longer shown are dropped. Lists
+ * change only through its `editList`, which edits AdGuard's **fresh** list by id. This class only says which change
+ * to make and turns the page's state into this page's [AdGuardBlocklistsUiState].
+ *
+ * [state] is derived with `combine` + `stateIn` (https://kotlinlang.org/docs/flow.html#composing-multiple-flows), so
+ * it updates one dispatch after the page's state, as on the User rules page.
  */
 class AdGuardBlocklistsViewModel(
-    private val accounts: AccountRepository,
-    private val calls: AdGuardBlocklistCalls,
-    private val writes: AdGuardServerWrites,
+    accounts: AccountRepository,
+    calls: AdGuardBlocklistCalls,
+    writes: AdGuardServerWrites,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AdGuardBlocklistsUiState())
-    val state: StateFlow<AdGuardBlocklistsUiState> = _state.asStateFlow()
+    private val masterRow = AdGuardSettingRegistry.filterListsEnabled
+    private val listRow = AdGuardSettingRegistry.filterLists
 
-    private data class Key(val account: AccountId, val serverId: String)
+    private val page = AdGuardServerSettingsPage(
+        scope = viewModelScope,
+        rows = listOf(masterRow),
+        accounts = accounts,
+        calls = calls.asSettingsCalls(),
+        writes = writes,
+        catalogRead = calls::catalog,
+    )
 
-    private var loadedFor: Key? = null
-    private var loadJob: Job? = null
-    private var writeJob: Job? = null
+    /** The list entry being saved, for the row's progress; the page itself only knows "the blocklists list". */
+    private val savingEntry = MutableStateFlow<String?>(null)
+
+    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry) { page, catalog, entry ->
+        val entries = page.shownList(listRow)
+        AdGuardBlocklistsUiState(
+            account = page.account,
+            masterEnabled = page.values[masterRow.id],
+            entries = entries.orEmpty(),
+            catalog = catalog.orEmpty(),
+            loaded = page.loaded && entries != null && catalog != null,
+            loading = page.loading,
+            refreshing = page.refreshing,
+            // Read fine but without the list: never shown as "nothing added" (AdGuard plan §0.10 H3).
+            error = page.error ?: AdGuardLoadError.Unknown.takeIf { page.loaded && entries == null },
+            gone = page.gone,
+            saving = when (page.saving) {
+                masterRow.id -> AdGuardBlocklistWork.Master
+                listRow.id -> entry?.let(AdGuardBlocklistWork::Entry)
+                else -> null
+            },
+            notice = when (val notice = page.notice) {
+                null -> null
+                is AdGuardSettingsNotice.Failed ->
+                    if (notice.error == AdGuardSettingWriteError.ChangedElsewhere) {
+                        AdGuardBlocklistsNotice.ChangedElsewhere
+                    } else {
+                        AdGuardBlocklistsNotice.Failed(notice.error)
+                    }
+            },
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AdGuardBlocklistsUiState())
 
     /** Called when either page appears: loads if nothing is kept for this account and server, else reads quietly. */
-    fun open() {
-        val account = accounts.active.value?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
-        val serverId = account?.profileId
-        if (account == null || serverId == null) {
-            reset()
-            _state.update { it.copy(account = account) }
-            return
-        }
-        val key = Key(account.id, serverId)
-        val kept = _state.value
-        if (key == loadedFor && kept.error == null && !kept.gone) {
-            _state.update { it.copy(account = account) }
-            refresh()
-            return
-        }
-        if (key != loadedFor) reset()
-        loadedFor = key
-        _state.update { it.copy(account = account, loading = true, error = null, gone = false) }
-        load(key)
-    }
+    fun open() = page.open()
 
     /** Pull-to-refresh; ignored while something loads or saves. */
-    fun refresh() {
-        val key = loadedFor ?: return
-        val shown = _state.value
-        if (shown.loading || shown.refreshing || shown.saving != null) return
-        _state.update { it.copy(refreshing = true, error = null) }
-        load(key)
-    }
+    fun refresh() = page.refresh()
 
     /** The Blocklists switch. */
-    fun setMaster(value: Boolean) {
-        val key = writableKey() ?: return
-        val before = _state.value.masterEnabled ?: return
-        if (before == value) return
-        loadJob?.cancel()
-        _state.update { it.copy(saving = AdGuardBlocklistWork.Master, refreshing = false, masterEnabled = value) }
-        writeJob = viewModelScope.launch {
-            val (result, reread) = writes.run(key.account, key.serverId) {
-                calls.setMaster(key.account, key.serverId, value) to calls.settings(key.account, key.serverId)
-            }
-            if (loadedFor != key) return@launch
-            val fresh = (reread as? ApiResult.Success)?.value?.filterLists
-            val applied = fresh?.enabled?.let { it == value } ?: (result is ApiResult.Success)
-            _state.update { state ->
-                state.copy(
-                    saving = null,
-                    masterEnabled = fresh?.enabled ?: if (applied) value else before,
-                    entries = fresh?.lists ?: state.entries,
-                )
-            }
-            if (!applied) fail(result)
-        }
-    }
+    fun setMaster(value: Boolean) = page.set(masterRow, value)
 
     /** Switches an added list on or off. */
     fun setEnabled(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setEnabled(id, enabled))
@@ -174,116 +163,13 @@ class AdGuardBlocklistsViewModel(
     /** Removes a list from the server (Manage). */
     fun remove(id: String) = change(id, AdGuardBlocklistEdits.remove(id))
 
-    fun consumeNotice() = _state.update { it.copy(notice = null) }
+    fun consumeNotice() = page.consumeNotice()
 
     private fun change(id: String, edit: (List<AdGuardListEntry>) -> List<AdGuardListEntry>?) {
-        val key = writableKey() ?: return
-        val before = _state.value.entries
-        // Only to show the tap at once; what is sent is the same edit applied to AdGuard's fresh list.
-        val shown = edit(before) ?: return
-        if (shown == before) return
-        loadJob?.cancel()
-        _state.update { it.copy(saving = AdGuardBlocklistWork.Entry(id), refreshing = false, entries = shown) }
-        writeJob = viewModelScope.launch {
-            val outcome = calls.editList(key.account, key.serverId, edit)
-            if (loadedFor != key) return@launch
-            when (outcome) {
-                is AdGuardListEdit.Written -> {
-                    val fresh = (outcome.reread as? ApiResult.Success)?.value?.filterLists
-                    _state.update { state ->
-                        state.copy(
-                            saving = null,
-                            entries = fresh?.lists ?: if (outcome.applied) shown else before,
-                            masterEnabled = fresh?.enabled ?: state.masterEnabled,
-                        )
-                    }
-                    if (!outcome.applied) fail(outcome.write)
-                }
-                is AdGuardListEdit.ReadFailed -> {
-                    _state.update { it.copy(saving = null, entries = before) }
-                    fail(outcome.result)
-                }
-                AdGuardListEdit.ListUnknown -> _state.update {
-                    it.copy(
-                        saving = null,
-                        entries = before,
-                        notice = AdGuardBlocklistsNotice.Failed(AdGuardSettingWriteError.Unknown),
-                    )
-                }
-                is AdGuardListEdit.Refused -> _state.update {
-                    it.copy(saving = null, entries = outcome.list, notice = AdGuardBlocklistsNotice.ChangedElsewhere)
-                }
-                is AdGuardListEdit.Unchanged -> _state.update { it.copy(saving = null, entries = outcome.list) }
-            }
-        }
-    }
-
-    /** The (account, server) a tap may write to now, or `null` while loading, saving or not loaded. */
-    private fun writableKey(): Key? {
-        val shown = _state.value
-        if (shown.saving != null || shown.loading || !shown.loaded) return null
-        return loadedFor
-    }
-
-    private fun load(key: Key) {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            val (settings, catalog) = coroutineScope {
-                val settings = async { calls.settings(key.account, key.serverId) }
-                val catalog = async { calls.catalog(key.account) }
-                settings.await() to catalog.await()
-            }
-            if (loadedFor != key) return@launch
-            val gone = settings.adGuardProblem() == AdGuardProblem.NotFound
-            val section = (settings as? ApiResult.Success)?.value?.filterLists
-            val lists = section?.lists
-            val names = (catalog as? ApiResult.Success)?.value
-            val error = when {
-                gone -> null
-                else -> settings.settingsLoadError()
-                    ?: catalog.settingsLoadError()
-                    // Read fine but without the list: never shown as "nothing added" (AdGuard plan §0.10 H3).
-                    ?: AdGuardLoadError.Unknown.takeIf { lists == null || names == null }
-            }
-            _state.update { state ->
-                if (lists != null && names != null) {
-                    state.copy(
-                        loading = false,
-                        refreshing = false,
-                        masterEnabled = section?.enabled,
-                        entries = lists,
-                        catalog = names,
-                        loaded = true,
-                        gone = false,
-                        error = null,
-                    )
-                } else {
-                    state.copy(
-                        loading = false,
-                        refreshing = false,
-                        loaded = state.loaded && !gone,
-                        gone = gone,
-                        entries = if (gone) emptyList() else state.entries,
-                        error = error,
-                    )
-                }
-            }
-        }
-    }
-
-    private fun reset() {
-        loadJob?.cancel()
-        writeJob?.cancel()
-        loadedFor = null
-        _state.update { AdGuardBlocklistsUiState() }
-    }
-
-    private fun fail(result: ApiResult<*>) {
-        // The token authenticator already signed the account out (CLAUDE.md §11): the page offers "Sign in".
-        if (result.adGuardProblem() == AdGuardProblem.Expired) {
-            return _state.update { it.copy(error = AdGuardLoadError.SignedOut) }
-        }
-        _state.update { it.copy(notice = AdGuardBlocklistsNotice.Failed(result.settingsWriteError())) }
+        // Nothing to send when the edit wouldn't change what is shown (e.g. adding a list already added).
+        val shown = page.state.value.shownList(listRow) ?: return
+        if (edit(shown).let { it == null || it == shown }) return
+        if (page.editList(listRow, edit, onDone = { savingEntry.value = null })) savingEntry.value = id
     }
 
     companion object {
@@ -323,6 +209,40 @@ class AdGuardBlocklistsViewModel(
                     writes = ApiClient.adGuardServerWrites,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The Blocklists calls as the shared page's calls. The page asks only for the Blocklists switch and the blocklists
+ * list (its rows and edits come from this file), so any other setting is a programming error.
+ */
+private fun AdGuardBlocklistCalls.asSettingsCalls(): AdGuardServerSettingsCalls {
+    val calls = this
+    return object : AdGuardServerSettingsCalls {
+        override suspend fun read(account: AccountId, serverId: String) = calls.settings(account, serverId)
+
+        override suspend fun write(
+            account: AccountId,
+            serverId: String,
+            setting: AdGuardBooleanSetting,
+            value: Boolean,
+        ): ApiResult<Unit> {
+            check(setting === AdGuardSettingRegistry.filterListsEnabled) { "Blocklists writes only its switch" }
+            return calls.setMaster(account, serverId, value)
+        }
+
+        override suspend fun <E> editList(
+            account: AccountId,
+            serverId: String,
+            list: AdGuardListSetting<E>,
+            edit: (List<E>) -> List<E>?,
+        ): AdGuardListEdit<E> {
+            check(list === AdGuardSettingRegistry.filterLists) { "Blocklists edits only the blocklists list" }
+            // Safe: `filterLists` is an AdGuardListSetting<AdGuardListEntry>, so E is AdGuardListEntry here.
+            @Suppress("UNCHECKED_CAST")
+            return calls.editList(account, serverId, edit as (List<AdGuardListEntry>) -> List<AdGuardListEntry>?)
+                as AdGuardListEdit<E>
         }
     }
 }

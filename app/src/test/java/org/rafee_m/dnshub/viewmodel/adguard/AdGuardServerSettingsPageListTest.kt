@@ -85,8 +85,8 @@ class AdGuardServerSettingsPageListTest {
         setProfile(AccountId("id-1"), "s1", "Default")
     }
 
-    private suspend fun opened(accounts: AccountRepository? = null): AdGuardServerSettingsPage =
-        AdGuardServerSettingsPage(scope, emptyList(), accounts ?: accounts(), calls, AdGuardServerWrites()).also {
+    private suspend fun opened(accounts: AccountRepository? = null): AdGuardServerSettingsPage<Nothing> =
+        AdGuardServerSettingsPage<Nothing>(scope, emptyList(), accounts ?: accounts(), calls, AdGuardServerWrites()).also {
             it.open()
             dispatcher.scheduler.advanceUntilIdle()
         }
@@ -94,7 +94,7 @@ class AdGuardServerSettingsPageListTest {
     private fun written(write: ApiResult<Unit>, reread: ApiResult<AdGuardServerSettingsSnapshot>, applied: Boolean) =
         AdGuardListEdit.Written(write, reread, applied)
 
-    private fun AdGuardServerSettingsPage.shownRules() = state.value.settings?.userRules?.rules
+    private fun AdGuardServerSettingsPage<*>.shownRules() = state.value.settings?.userRules?.rules
 
     private val limit = ApiResult.ServerFailure(
         400,

@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard settings pages read a catalog; Blocklists on the shared page logic (refactor, Slice 8.7 Task 1)
+
+**What.** `AdGuardServerSettingsPage` (the logic every AdGuard server-settings page shares) can now read a catalog
+together with the settings (`catalogRead`, answer in `catalog`) and shows a tapped list change at once
+(`pending` + `shownList`) until AdGuard's re-read replaces it; an accepted change whose re-read failed stays shown
+until the next read. `AdGuardBlocklistsViewModel` now runs on it (328 → 248 lines): its own copy of load, refresh,
+one-write-at-a-time and the (account, server) checks is gone; its state is derived from the page's
+(`combine` + `stateIn`, as on User rules). The page class takes a type for its catalog
+(`AdGuardServerSettingsPage<Nothing>` where there is none: Security, User rules).
+**Why.** AdGuard plan §0.13 K8: Parental's services page needs the same "settings + catalog" logic; without this it
+would have been a third copy.
+**How (for a beginner).** Both reads run inside `coroutineScope { async { … } }`, so they run at the same time and the
+page waits for both (structured concurrency). The page counts as loaded only once both worked: a page with settings
+but no names is never shown.
+**Verified.** New `AdGuardServerSettingsPageCatalogTest` (12 tests: both reads needed, either failing shows the
+error, refresh reads both, a catalog answer for a server no longer shown is dropped, writes don't re-read the
+catalog, pending change shown, replaced, kept, dropped). `AdGuardBlocklistsViewModelTest`'s expectations unchanged; two
+of its tests now hold the write open (`writeGate`, as another test there does) and call `runCurrent()` to look at
+the moment between tap and answer, because the derived state arrives one dispatch later. Foss unit tests: 756, all
+pass [run 2026-12-19]. **Mutation check:** treating the page as loaded when only the settings read worked failed
+2 tests ("a failed catalog read shows the error…", "a refresh reads both…"); restored. **Not verified:** nothing on a
+phone; the Blocklists pages were not seen.
+**Size.** no visible change.
+
+**What to test on your phone**
+`docs/phone-test.md` section M (Blocklists) still applies unchanged.
+
+---
+
 ## 2026-12-19 — Docs: fourth plan review; Slice 8.7 (Parental) plan; live Parental check
 
 **What.** AdGuard plan §0.13 (findings K1–K12, order from here) and §4.5 corrected; new plan

@@ -2,6 +2,8 @@ package org.rafee_m.dnshub.viewmodel.adguard
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +25,9 @@ import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 
 // The logic every AdGuard server-settings page shares (plan 2026-12-18-adguard-user-rules, Task 1; AdGuard plan §0.11
 // I4): which account and server the page shows, loading and quiet refreshes, one write at a time, and dropping any
-// answer for a server that is no longer shown. Security uses it now; User rules, Blocklists, Parental and Access next.
+// answer for a server that is no longer shown. Used by Security, User rules, Blocklists and Parental; Access next. Since
+// Slice 8.7 Task 1 (AdGuard plan §0.13 K8) it can also read a catalog with the settings (Blocklists' lists, Parental's
+// services) and show a list change at once, before AdGuard's re-read arrives.
 
 /** The AdGuard calls a settings page makes, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardServerSettingsCalls {
@@ -59,6 +63,8 @@ sealed interface AdGuardSettingsNotice {
  * @param loaded set once one read worked for the server shown; until then the page shows its spinner or error.
  * @param gone AdGuard says the server doesn't exist (deleted on the website or another phone).
  * @param saving the setting being written now; only one at a time.
+ * @param pending the list change that was tapped, shown by [shownList] until AdGuard's answer replaces it; also kept
+ *   when AdGuard accepted it but the re-read failed, so the page doesn't jump back to what is no longer stored.
  */
 data class AdGuardSettingsPageUiState(
     val account: Account? = null,
@@ -71,13 +77,33 @@ data class AdGuardSettingsPageUiState(
     val gone: Boolean = false,
     val saving: AdGuardSettingId? = null,
     val notice: AdGuardSettingsNotice? = null,
+    val pending: AdGuardPendingListEdit<*>? = null,
 ) {
     /** The chosen server's name, for the page's "Server: …" line; `null` while no server is chosen. */
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
+
+    /**
+     * [list] as the page shows it: the last read, with the [pending] change applied while it is being saved. `null`
+     * while unknown (not read yet, or the read lacked the list: never shown as an empty list).
+     */
+    fun <E> shownList(list: AdGuardListSetting<E>): List<E>? {
+        val stored = settings?.let(list::read) ?: return null
+        val change = pending?.takeIf { it.list === list } ?: return stored
+        // Safe: a pending edit is created only together with its own list (`AdGuardPendingListEdit(list, edit)`), so
+        // the same list object means the same entry type E. Kotlin can't see that through the star projection.
+        @Suppress("UNCHECKED_CAST")
+        return (change as AdGuardPendingListEdit<E>).edit(stored) ?: stored
+    }
 }
 
+/** A list change being saved: [edit] is the same pure function `editServerList` applies to AdGuard's fresh list. */
+class AdGuardPendingListEdit<E>(val list: AdGuardListSetting<E>, val edit: (List<E>) -> List<E>?)
+
 /**
- * One AdGuard server-settings page's state and actions, for the page's [rows] (its switches).
+ * One AdGuard server-settings page's state and actions, for the page's [rows] (its switches) and, when the page needs
+ * one, a catalog read with the settings ([catalogRead], e.g. AdGuard's blocklists or web services; its answer is
+ * [catalog]). With a catalog the page counts as loaded only once **both** reads worked, and either failing shows the
+ * page's error: a page with settings but no names (or names but no settings) is never shown half.
  *
  * A plain class, not a `ViewModel`, so several pages' ViewModels can each own one: the ViewModel passes its
  * `viewModelScope` as [scope], so every request is cancelled when the page's ViewModel is cleared
@@ -95,16 +121,22 @@ data class AdGuardSettingsPageUiState(
  * Every answer is checked against the (account, server) it was asked for; an answer for a server no longer shown is
  * dropped, so another server's or account's values can never appear here.
  */
-class AdGuardServerSettingsPage(
+class AdGuardServerSettingsPage<R : Any>(
     private val scope: CoroutineScope,
     private val rows: List<AdGuardBooleanSetting>,
     private val accounts: AccountRepository,
     private val calls: AdGuardServerSettingsCalls,
     private val writes: AdGuardServerWrites,
+    private val catalogRead: (suspend (AccountId) -> ApiResult<R>)? = null,
 ) {
 
     private val _state = MutableStateFlow(AdGuardSettingsPageUiState())
     val state: StateFlow<AdGuardSettingsPageUiState> = _state.asStateFlow()
+
+    private val _catalog = MutableStateFlow<R?>(null)
+
+    /** The last catalog read for the account shown; `null` without [catalogRead] or until a read worked. */
+    val catalog: StateFlow<R?> = _catalog.asStateFlow()
 
     private data class Key(val account: AccountId, val serverId: String)
 
@@ -185,23 +217,39 @@ class AdGuardServerSettingsPage(
         val shown = _state.value
         if (shown.saving != null || shown.loading || !shown.loaded) return false
         loadJob?.cancel()
-        _state.update { it.copy(saving = list.id, refreshing = false) }
+        _state.update { it.copy(saving = list.id, refreshing = false, pending = AdGuardPendingListEdit(list, edit)) }
         writeJob = scope.launch {
             val outcome = calls.editList(key.account, key.serverId, list, edit)
             if (loadedFor != key) return@launch
-            _state.update { it.copy(saving = null) }
             when (outcome) {
-                is AdGuardListEdit.ReadFailed -> fail(outcome.result)
-                AdGuardListEdit.ListUnknown -> notify(AdGuardSettingWriteError.Unknown)
+                is AdGuardListEdit.ReadFailed -> {
+                    finishEdit()
+                    fail(outcome.result)
+                }
+                AdGuardListEdit.ListUnknown -> {
+                    finishEdit()
+                    notify(AdGuardSettingWriteError.Unknown)
+                }
                 is AdGuardListEdit.Refused -> {
+                    finishEdit()
                     notify(AdGuardSettingWriteError.ChangedElsewhere)
                     refresh()
                 }
-                is AdGuardListEdit.Unchanged -> refresh()
+                is AdGuardListEdit.Unchanged -> {
+                    finishEdit()
+                    refresh()
+                }
                 is AdGuardListEdit.Written -> {
                     val fresh = (outcome.reread as? ApiResult.Success)?.value
-                    if (fresh != null) {
-                        _state.update { it.copy(settings = fresh, values = rowValues(fresh)) }
+                    // One update, so the list never flashes back to the old read between "saved" and "re-read shown".
+                    _state.update {
+                        it.copy(
+                            saving = null,
+                            settings = fresh ?: it.settings,
+                            values = fresh?.let(::rowValues) ?: it.values,
+                            // Accepted but the re-read failed: keep showing the change until the next read.
+                            pending = it.pending.takeIf { fresh == null && outcome.applied },
+                        )
                     }
                     if (!outcome.applied) fail(outcome.write)
                 }
@@ -214,25 +262,38 @@ class AdGuardServerSettingsPage(
     /** After the page showed [AdGuardSettingsPageUiState.notice]. */
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
+    private fun finishEdit() = _state.update { it.copy(saving = null, pending = null) }
+
     private fun rowValues(settings: AdGuardServerSettingsSnapshot): Map<AdGuardSettingId, Boolean?> =
         rows.associate { it.id to it.read(settings) }
 
     private fun load(key: Key) {
         loadJob?.cancel()
         loadJob = scope.launch {
-            val result = calls.read(key.account, key.serverId)
+            // Both reads at once (structured concurrency: `coroutineScope` waits for both and cancels both together).
+            val (result, catalogResult) = coroutineScope {
+                val settings = async { calls.read(key.account, key.serverId) }
+                val catalog = catalogRead?.let { read -> async { read(key.account) } }
+                settings.await() to catalog?.await()
+            }
             if (loadedFor != key) return@launch
             val gone = result.adGuardProblem() == AdGuardProblem.NotFound
+            val fresh = (result as? ApiResult.Success)?.value
+            val freshCatalog = (catalogResult as? ApiResult.Success)?.value
+            // Shown only when everything the page needs arrived; otherwise what is shown stays, with the error.
+            val complete = fresh != null && (catalogRead == null || freshCatalog != null)
+            // The catalog first, so a page that sees `loaded` always finds its names.
+            if (gone) _catalog.value = null else if (complete && freshCatalog != null) _catalog.value = freshCatalog
             _state.update { state ->
-                val fresh = (result as? ApiResult.Success)?.value
                 state.copy(
                     loading = false,
                     refreshing = false,
-                    settings = fresh ?: state.settings.takeUnless { gone },
-                    values = fresh?.let(::rowValues) ?: state.values.takeUnless { gone }.orEmpty(),
-                    loaded = (state.loaded || fresh != null) && !gone,
+                    settings = (if (complete) fresh else state.settings).takeUnless { gone },
+                    values = (if (complete) fresh?.let(::rowValues) else state.values).takeUnless { gone }.orEmpty(),
+                    loaded = (state.loaded || complete) && !gone,
                     gone = gone,
-                    error = result.settingsLoadError(),
+                    error = if (gone) null else result.settingsLoadError() ?: catalogResult?.settingsLoadError(),
+                    pending = state.pending.takeUnless { complete || gone },
                 )
             }
         }
@@ -243,6 +304,7 @@ class AdGuardServerSettingsPage(
         loadJob?.cancel()
         writeJob?.cancel()
         loadedFor = null
+        _catalog.value = null
         _state.update { AdGuardSettingsPageUiState() }
     }
 
