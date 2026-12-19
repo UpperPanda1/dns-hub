@@ -181,6 +181,33 @@ Use the server chosen in F; keep the dashboard's Security page open on the compu
    nothing is cut off; TalkBack reads each row's title, description and on/off state, and "disabled" for the four
    while Security is off.
 
+## L. AdGuard: Blocklists (added 2026-12-19, Slice 8.6)
+
+Use the server chosen in F; keep the dashboard's Blocklists page open on the computer.
+
+1. Settings, server group. *Expected:* a **Blocklists** row between Devices and Security. Tap it: title "Blocklists",
+   "Server: <name>" under it, the Blocklists switch, "Rules: … · Blocklists: …" matching the dashboard's numbers, a
+   "Manage blocklists" row, then each list the server has with its rules count and "Updated … ago".
+2. Switch a list off. *Expected:* it moves at once with a small spinner; the counts drop; the dashboard (reloaded)
+   shows the list unticked but still there. Switch it on again.
+3. Tap **Manage blocklists**. *Expected:* AdGuard's lists under General, Security, Regional and Other, each group
+   with the dashboard's description; the server's lists are ticked. Type "hagezi" in the search: only HaGeZi lists
+   show; type "zzz": "Nothing found".
+4. Tick a list that isn't added. *Expected:* it is ticked at once; back on Blocklists it is listed, switched on, at
+   the end; the dashboard shows it. Untick it in Manage: it disappears from both.
+5. Tick **HaGeZi's Ultimate Blocklist**. *Expected:* a dialog "This blocklist may cause issues" with "Add anyway";
+   Cancel adds nothing. (Untick it again if you added it.)
+6. Turn the **Blocklists** switch off. *Expected:* a note "Blocklists are disabled"; the lists can still be switched;
+   the dashboard shows the switch off. Turn it on again.
+7. Remove a list on the dashboard, then switch it in the app without pulling down first. *Expected:* nothing is sent,
+   the app shows the current list and says the blocklists were changed on another device.
+8. **Custom blocklists** row. *Expected:* the browser opens the server's Blocklists page on the AdGuard DNS website.
+9. Airplane mode, switch a list. *Expected:* it goes back and a message says to check the connection.
+10. Back button on Manage returns to Blocklists; on Blocklists to Settings. Rotate on Manage with a search typed:
+    the search stays.
+11. Light, dark, largest font, TalkBack: long list names and descriptions wrap; TalkBack reads each list's name,
+    rules, update time and its switch or checkbox state.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

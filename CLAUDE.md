@@ -508,5 +508,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         §0.10: phone run still first; next Slice 8.1b, settings snapshot and list-edit path; pages reordered by risk
         and value; Logs split; H4 and H5 wait on the owner); **Slice 8.1b done 2026-12-18** (settings snapshot and
         `editServerList`, plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md`;
-        next 8.5 User rules).
+        next 8.5 User rules); reviewed again 2026-12-18 (plan §0.11: blocklists have three states; owner chose 8.6
+        before 8.5); **Slice 8.6 done 2026-12-19** (Blocklists pages, plan
+        `docs/superpowers/plans/2026-12-18-adguard-blocklists.md`; next 8.5 User rules).
   - [ ] Phase 5 app lock.

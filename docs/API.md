@@ -413,6 +413,12 @@ shows "829 of 300K"; the private API adds `daily_average_requests_count`; period
   `access_settings` is partial inside: writing `blocked_clients`, then `blocked_domain_rules`, kept both lists and
   `enabled`/`block_known_scanners`. Spec v1.17.4: list entries are `{filter_id|id, enabled}` with no other field, and
   a rule is at most 1024 characters.
+- **The website's blocklist writes [live 2026-12-18, website requests, throwaway account]:** untick →
+  `PUT /api/v1/dns_servers/{id}/settings` with the complete `filter_list`, the entry kept with `enabled:false` (the page
+  counts only lists that are on); "Manage blocklists" Add → the complete list with `{filter_id, enabled:true}`
+  **appended**; Remove → the entry left out, also when it was off. So a catalog list has three states on a server: not
+  added, added on, added off. With `filter_lists_settings.enabled:false` the website keeps the lists changeable. The
+  app makes the same three changes through the official PUT and `editServerList` (Slice 8.6, `AdGuardBlocklistEdits`).
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account

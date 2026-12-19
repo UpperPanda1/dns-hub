@@ -287,6 +287,12 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 - **Data:** O `v2/filter_lists` (+ `Accept-Language` for names) joined with `filter_lists_settings`; write O settings
   PUT with the **complete** `filter_list` (AdGuard replaces it), then re-read. Custom lists: P (`filters/custom…`,
   password logins; API key → §4.3 note).
+- **Corrected 2026-12-18 (AdGuard plan §0.11 J1–J5, live website):** a list is *not added*, *added and on* or *added
+  and off*. The page shows every **added** list (on or off) in AdGuard's order with a **switch**; "Manage blocklists"
+  shows the catalog with a **checkbox** = added (Add appends the list switched on; Remove leaves it out). Lists tagged
+  `problematic` ask first ("This blocklist may cause issues"). With the master switch off the lists stay changeable.
+  Slice 8.6 builds built-in lists only; custom lists: a row that opens the website (Slice 8b). The details sheet
+  (homepage, source) is left for later.
 
 ### 7.8 User rules — web: User rules
 - **Shows:** master switch; "Rules added: 12 of 100" (limits); search; rule list in monospace (`ResourceSettingRow`

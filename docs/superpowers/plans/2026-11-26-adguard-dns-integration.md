@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-18, later): read §0.11 first (third review: Blocklists have three states, not two; 8.6 before
+8.5, owner), then §0.10.**
 **Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
 finishes the settings foundation (snapshot, list writes); pages reordered by risk and value), then §0.9. Slice 8.1b
 done the same day; next 8.5 User rules.**
@@ -371,6 +373,39 @@ is `editServerList` with list rows in `AdGuardSettingRegistry.lists`. Live check
 4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
 5. **Slice 11** wording → **M1**: phone run, merge, test release.
 6. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
+
+### 0.11 Revision 2026-12-18 (later): third review, 8.6 Blocklists before 8.5
+
+**Why.** The owner asked for another critical look and named **8.6** as the next step. Checked against the branch at
+`84d3fb1` (42 commits on top of `main`), the 8.1b code, the live API and the **live web dashboard** (headless
+Chromium, the owner's throwaway account, D18; every change made there was undone and checked by a read). Nothing was
+built or run before the plan (owner: gate after the implementation). Where §0.10 and this section disagree, **this
+section wins**.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| J1 | **The Blocklists design has two states where AdGuard has three.** Screens design §7.7 and §4.4 above give each list one switch. AdGuard's lists are **not added**, **added and on**, or **added and off**: the website's page shows the added lists with a checkbox (on/off), and its "Manage blocklists" dialog has **Add / Remove** per catalog list. One switch would have to turn "off" into either "remove" (losing the user's choice to keep a list switched off) or "off" (then nothing could remove a list) | [live 2026-12-18, website requests] untick → the list stays with `enabled:false`, the page counts only lists that are on ("Blocklists: 0"); Add → `PUT …/settings {"filter_lists_settings":{"enabled":true,"filter_list":[…every entry…,{"filter_id":"adguard_popup_filter","enabled":true}]}}` (appended, the complete list); Remove → the entry is left out of the complete list (also when it was off) | 8.6 follows the website: the page lists the **added** lists in AdGuard's order, each with a **switch** (on/off); **Manage blocklists** opens the catalog by category, each list with a **checkbox** (added). The app's own conventions settle the controls: a `Switch` is an on/off setting (`ToggleSettingRow`, as on Security), a `Checkbox` is "in my list" (ADNS's NextDNS blocklists, `GenericListScreen`). Screens design §7.7 corrected |
+| J2 | **Four lists warn before they are added.** The catalog tags `1hosts_xtra`, `hagezi_pro++`, `hagezi_ultimate` and `hagezi_the_worlds_most_abused_tlds` as `problematic`; the website asks "This blocklist may cause issues" / "Add anyway" first | [live 2026-12-18] `v2/filter_lists` tags; `window.LOCALES.en` keys `manage_blocklists.issues_modal.*` | 8.6 asks the same in a `ConfirmationDialog` |
+| J3 | **With the master switch off, the website keeps the lists changeable** and shows no banner (unlike Security's protections, which are shown but disabled) | [live 2026-12-18] `filter_lists_settings.enabled:false` written, page loaded: both checkboxes enabled; switched back on, read back | Rows stay changeable while the switch is off; the page adds a small hint in the dashboard's words ("Blocklists are disabled") |
+| J4 | **8.6 before 8.5 is sound.** Nothing in 8.5 is needed by 8.6 or the reverse; Logs' Allow/Block (10.2) needs 8.5, but Logs comes after every 8.x page either way. 8.6 is the main ad-blocking control, its writes are on/off and add/remove by id (no free text to validate), and its catalog read is what 8.3's "Enabled: 1 of 1" summary needs | §0.9 G8, §0.10 H4; screens design §7.0, §7.7, §7.8 | New order: **8.6 Blocklists → 8.5 User rules → 8.7 Parental → 8.4 Access → 8.3 server group → 8.2 Advanced** (owner, 2026-12-18: "8.6") |
+| J5 | **Custom blocklists can't be managed with the official API** (add, sync, remove are private, password logins only, Slice 8b), but they share the `filter_id` space with built-in lists and are in the v2 catalog as `type: CUSTOM` | spec v1.17.4 `FilterListV2.filter_id`; screens design §4.3 | 8.6 shows built-in lists only and a "Custom blocklists" row that opens the server's page on the website. A custom entry in `filter_list` is never shown as a built-in list and is always sent back untouched (`editServerList` edits by id) |
+| J6 | **An unknown `filter_id` makes every blocklist write fail**: AdGuard refuses the whole write (400 `FIELD_WRONG_VALUE`). If AdGuard ever retires a list that a user still has, every later change would fail until that entry is removed. Dropping it in the app would delete user data silently, so the app must not | [live 2026-12-18] docs/API.md §3.5 | An added id missing from the catalog shows as its own row ("Unknown blocklist", the id underneath) that can be removed from the page; a refused write shows "Couldn't save" and the re-read |
+| J7 | **The catalog is reference data, never sent back**, so the opposite rule from the settings lists applies: a malformed catalog entry (no id or name) can simply be left out | §0.10 H3; `editServerList` takes the list only from the settings read | The catalog mapper drops such entries; the settings mapper keeps refusing partial lists |
+| J8 | **The Security page's error mapping is private** to its ViewModel; 8.6 needs the same mapping | [src 2026-12-18] `AdGuardSettingsPageViewModel.writeError/loadError` | Moved to top-level `internal` functions in its own refactor-only step (8.6 Task 1) |
+| J9 | **H1 still stands:** no phone run, no pull request, 42 commits | handoff §1 | Unchanged: the owner's phone run of `docs/phone-test.md` remains the most useful single step; 8.6 adds its checks to the script |
+
+**Order from here** (replaces §0.10's list for what is left):
+
+0. *Owner, in parallel:* phone run + draft pull request (H1, J9); D15 option (H5); still open: G4's handoff rule,
+   credential hygiene, `CI_*` secrets.
+1. **8.6 Blocklists** (plan `2026-12-18-adguard-blocklists.md`). Then **8.5 User rules → 8.7 Parental → 8.4 Access →
+   8.3 server group → 8.2 Advanced**.
+2. **Slice 10** as 10.1 → 10.2 → 10.3.
+3. **Slice 6** Home on 8.1's write path (D4 question in its plan).
+4. **Slice 11** wording → **M1**: phone run, merge, test release.
+5. After M1: 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
 
 ---
 

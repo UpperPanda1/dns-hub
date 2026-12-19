@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-19 — Docs: Slice 8.6 done; third plan review (8.6 before 8.5)
+
+**What.** The AdGuard plan's third review (§0.11, findings J1–J9: blocklists have three states, problematic lists warn,
+lists stay changeable while the switch is off, custom lists stay on the website, unknown ids are kept; the owner chose
+8.6 before 8.5), the Slice 8.6 plan `docs/superpowers/plans/2026-12-18-adguard-blocklists.md` (marked done), screens
+design §7.7 corrected, `docs/API.md` §3.5 (the website's blocklist writes), PROJECT.md (file map, §5.4, roadmap),
+CLAUDE.md §15, `docs/phone-test.md` section L, handoff §1–§3.
+**Why.** The docs must say what the code does and what was checked live before 8.5 builds on the same pages.
+**Live facts (2026-12-18, the owner's throwaway account, D18; every change undone and read back; token revoked):**
+the dashboard's Blocklists page shows the lists the server has with a checkbox; its "Manage blocklists" dialog has
+Add/Remove per catalog list. Untick → the entry stays with `enabled:false` and the page counts only lists that are on;
+Add → a `PUT …/settings` with the complete `filter_list` and the new entry appended, switched on; Remove → the entry is
+left out (also when it was off). With `filter_lists_settings.enabled:false` the checkboxes stay enabled and no banner
+shows. The v2 catalog has 66 built-in lists (General 15, Security 17, Regional 17, Other 17); 4 are tagged
+`problematic`, for which the website asks "This blocklist may cause issues". Spec still v1.17.4.
+**Verified.** Every named file, class and section checked against the tree. **not verified:** nothing on a phone.
+**Size.** no code change.
+
+**What to test on your phone**
+`docs/phone-test.md` section L (below).
+
+---
+
 ## 2026-12-19 — AdGuard: Settings → Blocklists and Manage blocklists (Slice 8.6, Task 5)
 
 **What.** Two new Settings pages for the AdGuard server being configured. **Blocklists**: the Blocklists switch (with
