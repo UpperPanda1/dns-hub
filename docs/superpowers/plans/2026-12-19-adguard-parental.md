@@ -5,6 +5,15 @@
 > (owner, 2026-12-18 and 2026-12-19); one commit per task with its CHANGES entry when the owner asks.
 >
 > **Status: written 2026-12-19 (AdGuard plan §0.13); P1–P6 approved by the owner as recommended (2026-12-19).**
+>
+> **Status: done 2026-12-19** (Tasks 1–6, seven commits: Task 4 split into 4a refactor and 4b feature; then the
+> independent review's fixes `6e547a5`; CHANGES.md entries of that date). Gate green from a clean build: 826 tests per flavor, lint no new issues, both release APKs,
+> instrumented tests compile [run 2026-12-19]. Mutation checks: six, each caught (CHANGES). Live end-to-end check of
+> the bodies the app sends (throwaway server, deleted; token revoked and checked). Changes from the plan: dialogs keep
+> their state in plain `remember` like the other AdGuard pages (not `rememberSaveable`); the overlap check looks at
+> the day and the next day (stored pauses never cross midnight); the services page's group chips, the categories page
+> and "Respond to blocked domains" stay for 8b as planned; ADNS's letter badge was extracted rather than copied.
+> Commit 4b holds ~600 lines of app code (previews included), over the ~400 guide. Pages not seen on a phone.
 
 **Goal:** Settings → Parental control for the AdGuard server being configured, as the website has it for every
 login: the master switch, Block adult websites, Safe search, YouTube restricted mode, **Block popular services and

@@ -358,6 +358,11 @@ same path); a pause with End ≤ Start "goes into the next day" and is saved as 
 the day and the next day (the website's code also looks at the previous day, which matters only for stored
 pauses with start = end); All day = 00:00–23:59 and replaces the day's pauses; hours
 0–23, minutes 0–59 in 1-minute steps.
+**The app's own bodies [live 2026-12-19, second throwaway server, deleted; token revoked and checked 401]:** the
+Slice 8.7 writes exactly as the tests pin them all answered 200 and read back as sent: a pause across midnight as one
+write of `MONDAY 00:00–07:00` + `SUNDAY 22:00–23:59`; `parental_control_settings.enabled` alone (schedule kept); the
+complete 141-entry `blocked_services` with one entry switched (schedule kept); All day on Monday with Sunday kept;
+`daily_schedule: []` (every pause gone, services kept).
 
 **`Device`** `{id, name, device_type WINDOWS/ANDROID/MAC/IOS/LINUX/ROUTER/SMART_TV/GAME_CONSOLE/UNKNOWN,
 dns_server_id, settings: DeviceSettings, dns_addresses: DNSAddresses}`; `auto_device` (v1.9 changelog) is **not**

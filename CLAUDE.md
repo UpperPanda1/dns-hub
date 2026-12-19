@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-19, on the merge of Slices 8.5 and 8.6]:** the gate passes: **744 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-19, on Slice 8.7 with its review fixes, `6e547a5`]:** the gate passes: **826 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -513,6 +513,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
         §0.x, now **§0.13**, 2026-12-19). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
-        (2026-12-19). **Next: 8.7 Parental** (plan `2026-12-19-adguard-parental.md`, P1–P6 approved 2026-12-19), then
-        8.4, 8.3, (8.2), 10, 6, 11 = milestone M1 (D21). Nothing run on a phone yet.
+        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`). **Next: 8.4 Access**, then
+        8.3, (8.2), 10, 6, 11 = milestone M1 (D21). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

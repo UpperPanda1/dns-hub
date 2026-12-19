@@ -6,7 +6,8 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
-Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12.**
+Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12. Slice 8.7 done the same
+day; next 8.4 Access.**
 **Status (2026-12-19): read §0.12 first (Blocklists review, Slice 8.6 built in a parallel session and merged; next
 8.7 Parental), then §0.11 (third review before 8.5; 8.5 done), then §0.10.**
 **Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
@@ -487,12 +488,12 @@ wins**. *Owner* marks items that need the owner.
 P1–P6 approved by the owner the same day): Task 1 page class reference read + Blocklists onto it (refactor); Task 2 `TimePicker`
 dialog to `ui/components/` (refactor); Task 3 data (registry rows, nested list path, schedule codec and rules, services
 catalog); Task 4 Parental page + Services page; Task 5 Pause schedule page + pause dialog; Task 6 docs. Categories,
-chips, blocking answer: 8b.
+chips, blocking answer: 8b. **Done 2026-12-19** (gate 826 per flavor, independent review: no critical finding; not run on a phone). **Next: 8.4 Access.**
 
 **Order from here** (replaces §0.12's list for what is left):
 
 0. *Owner:* K9 (a/b/c), K11, H5 (D15 option); the 8.7 plan; password change (K12); `CI_*` secrets; G4's handoff rule.
-1. **Slice 8.7** as its plan (Tasks 1–6).
+1. ~~**Slice 8.7** as its plan (Tasks 1–6).~~ **Done 2026-12-19.**
 2. **8.4 Access → 8.3 server group** (→ 8.2 Advanced, unless K11 moves it after M1).
 3. **Slice 10** as 10.1 → 10.2 (I7) → 10.3.
 4. **Slice 6** Home on 8.1's write path (D4 question in its plan).

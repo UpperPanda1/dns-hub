@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-19 — Docs: Slice 8.7 done; gate; live end-to-end check
+
+**What.** The Slice 8.7 plan marked done (with what changed from the plan), AdGuard plan §0.13 (8.7 done, next 8.4
+Access), `docs/API.md` §3.4 (the app's own bodies checked live), handoff §1–§4 (state, screen progress, next task),
+CLAUDE.md §6 and §15.
+**Live check [run 2026-12-19, second throwaway server, deleted; token revoked with `?refresh_token=` and checked: 401
+and `invalid_grant` before the token file was deleted]:** the request bodies the Slice 8.7 tests pin (a pause across
+midnight as one write of both days, the Parental switch alone, the complete services list with one change, All day,
+an empty schedule) were each accepted and read back as sent; schedule, switch and services left each other alone.
+The owner's real server was only read.
+**Verified.** Full gate from a clean build on `6e547a5`: **826 tests per flavor** (744 before Slice 8.7), lint no new
+issues, both release APKs, instrumented tests compile [run 2026-12-19]. Foss release APK **4,417,608** bytes (+34,916
+since 4,382,692 after Slice 8.6). Independent review of the slice (a separate reviewer agent, owner's request): no
+critical finding; five minor ones fixed (previous entry), three left with reasons. **Not verified:** nothing on a
+phone; no page seen.
+**Size.** no code change.
+
+**What to test on your phone**
+Section N of `docs/phone-test.md` (Parental control), with everything since section A still unrun.
+
+---
+
 ## 2026-12-19 — Fix Slice 8.7 review findings
 
 **What.** An independent review (a separate reviewer agent, at the owner's request; no critical finding) found five
