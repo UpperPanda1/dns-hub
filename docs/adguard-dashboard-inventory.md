@@ -185,9 +185,17 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 - **Requests:** `settings/parental` (P; includes `blocked_filtering_categories` and `blocked_groups`, which O
   cannot read), `settings/parental/schedule`, `dns_servers/settings/web_services` (P; adds `group_name`),
   `dns_servers/settings/filtering_categories`.
-- **Native:** Parental page (registry toggles) → Schedule (week view, plan §4.5 with the corrected meaning),
-  Services (group filter chips + search + switches; letter badges, D13), Categories (switches). Per-item writes P
-  `{id, enabled}` / `{group_name, enabled}` [bundle].
+- **Behaviour [site and bundle 2026-12-19, throwaway server]:** the group chips only **filter** (a tap sends
+  nothing); a service switch sends P `PUT …/parental/web_services {id, enabled}`; the schedule's Add pause dialog has
+  Start/End (hours 0–23, minutes 0–59), All day ("This will remove all existing pauses for this day"), and End ≤ Start
+  saves two periods on two days ("This pause goes into the next day…"), with one P `PUT …/parental/schedule/{DAY}
+  {periods}` per day; overlaps are refused with the days named; + is hidden on an all-day day and disabled at 5. With
+  Parental control off, the main page is unchanged and the sub-pages show "This setting isn't applied because
+  Parental control is disabled" + Enable. Website order of the server settings: Devices, Blocklists, Security,
+  Parental control, User rules, Access, Setup ID.
+- **Native:** Slice 8.7 (plan `2026-12-19-adguard-parental.md`): Parental page (registry switches; categories row →
+  website), Services (search + switches, letter badges, D13; official complete-list writes), Pause schedule (as the
+  website, one official write per change). 8b: categories page, group chips (filter only).
 
 ### 3.12 Access settings (`/settings/access`)
 - **Shows:** "Your DNS server will only accept a request if it is allowed by the rules below. Denied requests don't

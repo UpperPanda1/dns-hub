@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
+Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12.**
 **Status (2026-12-19): read §0.12 first (Blocklists review, Slice 8.6 built in a parallel session and merged; next
 8.7 Parental), then §0.11 (third review before 8.5; 8.5 done), then §0.10.**
 **Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
@@ -312,7 +314,7 @@ or run (owner: gate and build after the implementation). Where §0.8 and this se
 | 8.4 | Access (§7.10) | `AccessClientValidation` |
 | 8.5 | User rules (§7.8) | complete-list write (CLAUDE.md §9) |
 | 8.6 | Blocklists, built-in (§7.7) | complete-list write |
-| 8.7 | Parental control (§7.9): switches, pause schedule, services | `AdGuardScheduleValidation`; "pause", never "block" (AG-26) |
+| 8.7 | Parental control (§7.9): switches, pause schedule, services | `AdGuardSchedule` (plan `2026-12-19-adguard-parental.md`, §0.13); "pause", never "block" (AG-26) |
 | 8.8 | Servers: create, rename, delete (§7.4) | after M1 |
 | 8.9 | Device extras (§7.11 rest): DoH password (`SecretUrl`, AG-21), dedicated IPv4 *Assign*, linked IP | after M1 |
 
@@ -452,6 +454,51 @@ read); a follow-up for 8.7, which builds on that class anyway.
 4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
 5. **Slice 11** wording → **M1**: phone run, merge, test release.
 6. After M1: 8.5b, 8.8, 8.9, 8b, 9 / 9b, 10b, 12.
+
+### 0.13 Revision 2026-12-19: fourth critical review, before Slice 8.7 (Parental)
+
+**Why.** The owner asked for a critical look at the plan and the next step, and allowed live checks on a throwaway
+account. Checked against the branch at `99b3f43` (57 commits, 177 files, +19,720 / −860 on top of `main`; no pull
+request; **CI green on the tip**, run 50430460832 [run 2026-12-19, `gh api …/actions/runs`]), the 8.1–8.6 code, the
+live API (official and private reads and writes on a throwaway server `probe-8.7`, created and deleted) and, for the
+first time for this page, the **signed-in website's Parental pages and their JavaScript** (headless Chromium). The
+owner's real server `Default` was only read (parental off, empty schedule, no service blocked, unchanged). Nothing was
+built or run (owner: gate and build after the implementation). Where §0.12 and this section disagree, **this section
+wins**. *Owner* marks items that need the owner.
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| K1 | **The pause schedule is a list that AdGuard replaces whole**, so §4.5's rule "keep a day whose deprecated `enabled` is `false` out of the write" is wrong: a day left out is deleted too. Days without pauses are not returned at all (not 7 entries) | [live] `daily_schedule:[MONDAY 09–12]`, then `[TUESDAY 18–20:30]` → only Tuesday stored; a write of only `parental_control_settings.enabled` kept the schedule (the settings PUT is partial down to `screen_time_schedule`) | The schedule goes through `editServerList` like every list (fresh read, refuse unknown, one edit, complete list, re-read). `AdGuardListSetting` gets a nested path (`parental_control_settings` → `screen_time_schedule` → `daily_schedule`) instead of section + field. A day the app can't send back whole makes the schedule **unknown** (no edit, website link): a broken period, a repeated day, or a day whose deprecated `enabled` is `false` (its stored periods are hidden, so sending anything would delete them; read-only use of that field, never written) [the `enabled:false` case not reproduced live: unverified] |
+| K2 | **AdGuard's own checks, and two traps.** Six periods → 400 `FIELD_REACHED_LIMIT` ("maximum number of periods per day: 5"); `hours: 24` → 400 `FIELD_WRONG_VALUE`; `start == end` is **accepted** (05:00–05:00 stored and shown by the website); a day sent with `periods: []` is dropped; **a day sent twice is collapsed to the first, silently, 200** | [live] each write and its re-read on `probe-8.7` | The app never sends a repeated day or an empty day (the codec builds one entry per day with pauses, Monday → Sunday). Stored periods the app wouldn't create itself (05:00–05:00) are shown as they are and can be deleted or edited, never "fixed" silently |
+| K3 | **The website allows a pause across midnight**, which §4.5 and §7.9 forbid: when End ≤ Start it says "This pause goes into the next day. It will be saved as: Mon 22:00 – 23:59 and Tue 00:00 – 07:00" and stores two periods. End 00:00 is not offered (minute 00 disabled when the hour is 00). Overlaps are checked inclusively against the same day, the next day (the after-midnight part) and the previous day's spill-over, and the warning names them ("This pause overlaps with: Monday (09:00 – 12:00)"). The website saves such a pause with **two separate private PUTs** (`…/parental/schedule/{DAY}`), so one can fail alone | [bundle 2026-12-19] functions around `AR=e=>{…beforeMidnight…afterMidnight}`, `AO` (inclusive overlap), `isOptionDisabled: end hour 0 && minute 0`; `LOCALES.en` `parental_pause_next_day_*`, `parental_pause_overlap_*` | Same behaviour in a pure, tested `AdGuardSchedule` (split, inclusive overlap over three days, ≤ 5 per day, End ≠ 00:00), saved with **one official write that holds both days** (atomic, better than the website). Wording from the dashboard (D15) |
+| K4 | **No "copy to other days" on the website; "All day" replaces the day.** Per day: + (hidden once the day has an all-day pause, disabled at 5, "You've reached the limit of 5 periods per day…"), each pause with Edit and Remove ("Remove pause?" / "This will remove the pause on %day% (%time%)"); All day = 00:00–23:59, "This will remove all existing pauses for this day". Minutes in 1-minute steps | [site 2026-12-19] the schedule page and the Add pause dialog | 8.7 follows the website; "copy to other days" leaves the design (could come later as our own touch). Time entry reuses ADNS's Material 3 `TimePicker` dialog from `RecreationSection.kt` (24 h), moved to `ui/components/` first (refactor only) |
+| K5 | **The service group chips are a filter, not a switch.** Tapping "AI" sent nothing and showed the AI services; a service switch sends private `PUT …/parental/web_services {id, enabled}`. Which service is in which group comes **only** from the private catalog `GET /api/v1/dns_servers/settings/web_services` (`group_name`); the official `web_services` has `{id, name, icon_svg}` (141, the same ids as `blocked_services`) | [site 2026-12-19] request log of the chip tap; [live] both catalogs | §7.9's "group switch, P per item `{group_name, enabled}`" is dropped: nothing in the app writes groups. 8.7's Services page: official catalog, search, a switch per service through `editServerList(blockedServices)`. Chips (filter) are 8b, password logins only |
+| K6 | **Categories and "Respond to blocked domains" stay out of 8.7.** Categories can't be read officially (§0.1); the private parental read also carries its own `blocking_mode_settings`, which the website offers only on Team/Enterprise ("Upgrade to Team or Enterprise to use this feature") | [live] private `settings/parental` keys; [site] the main page | 8.7's main page has a "Block websites by category" row that opens the server's page on the website (as Blocklists' custom lists do); the categories page is 8b. "Respond to blocked domains" is not shown |
+| K7 | **While Parental control is off**, the main page's switches stay changeable with no banner; the Services and Pause schedule pages show "This setting isn't applied because Parental control is disabled" with **Enable** and stay usable | [site 2026-12-19] parental switched off on `probe-8.7`, three pages read | Adopted (`parental_control_disabled_warning`, `parental_enable`) |
+| K8 | **A third copy of the page logic is one step away.** `AdGuardBlocklistsViewModel` (328 lines) repeats `AdGuardServerSettingsPage`'s load, quiet refresh, one-write-at-a-time and (account, server) checks because it needs a second read (the catalog); Parental's Services page needs exactly that too (the services catalog) | [src 2026-12-19] the two files; §0.12 merge note | 8.7 Task 1 (refactor only): the page class learns an optional **reference read** (a catalog read with the settings, both needed before the page shows); Blocklists moves onto it with its tests' expectations unchanged; Parental uses it |
+| K9 | **The phone run still hasn't happened (G1, H1, I9, J9): 57 commits, +19,720 lines, never run on a device, never merged.** Four reviews recommended it; it has not moved, while every slice adds checks to `docs/phone-test.md` (255 lines now). This sandbox has no KVM, so it can't run an emulator either | handoff §1; `ls /dev/kvm` → missing [run 2026-12-19]; tip CI APK `apks-99b3f43` (run 50430460832) | *Owner*, one of: **(a)** run `docs/phone-test.md` on `apks-99b3f43` now and open the draft pull request (recommended; nothing else lowers risk as much); **(b)** allow a CI emulator smoke job (G9: a GitHub Action that starts an emulator and runs the instrumented tests on every push; a new third-party Action, not an app library); **(c)** a hard stop: no slice after 8.7 until (a). (b) helps whatever is chosen, since the instrumented tests already compile |
+| K10 | **Doc drift keeps coming back (G4, H8, I8) because the same state lives in five places** (handoff §1 and §3, CLAUDE.md §6 and §15, PROJECT.md §8, this plan's §0.x), and handoff §3 had grown into a copy of four reviews | the files at `99b3f43` | Handoff §3 keeps screen progress, the next tasks and the owner's open items; the reviews live only here. CLAUDE.md §15 keeps one line per phase |
+| K11 | **M1 is still ~10 slices away** (8.7 in four tasks, 8.4, 8.3, 8.2, 10.1–10.3, 6, 11) | §0.12 order | *Owner:* move **8.2 Advanced** after M1 (recommended: the page an everyday user needs least, and the only one that needs another live check first, H9). M1's other content (D21) unchanged |
+| K12 | **This session left one token pair unrevoked.** The first revoke call used the wrong parameter (400) and the token file was deleted before the documented `POST /oapi/v1/revoke_token?refresh_token=…` was used, so a 7-day token and the headless website session stay valid until they expire or the password changes | [run 2026-12-19] | *Owner:* change the throwaway account's password (already on the list). Rule for sessions: revoke with the query form and check for 401 **before** deleting the token |
+
+**Slice 8.7 — Parental control**, plan `docs/superpowers/plans/2026-12-19-adguard-parental.md` (written 2026-12-19,
+P1–P6 approved by the owner the same day): Task 1 page class reference read + Blocklists onto it (refactor); Task 2 `TimePicker`
+dialog to `ui/components/` (refactor); Task 3 data (registry rows, nested list path, schedule codec and rules, services
+catalog); Task 4 Parental page + Services page; Task 5 Pause schedule page + pause dialog; Task 6 docs. Categories,
+chips, blocking answer: 8b.
+
+**Order from here** (replaces §0.12's list for what is left):
+
+0. *Owner:* K9 (a/b/c), K11, H5 (D15 option); the 8.7 plan; password change (K12); `CI_*` secrets; G4's handoff rule.
+1. **Slice 8.7** as its plan (Tasks 1–6).
+2. **8.4 Access → 8.3 server group** (→ 8.2 Advanced, unless K11 moves it after M1).
+3. **Slice 10** as 10.1 → 10.2 (I7) → 10.3.
+4. **Slice 6** Home on 8.1's write path (D4 question in its plan).
+5. **Slice 11** wording → **M1**: phone run, merge, test release.
+6. After M1: (8.2,) 8.5b, 8.8, 8.9, 8b (categories, service-group chips, custom blocklists, Check a domain), 9 / 9b,
+   10b, 12.
 
 ---
 
@@ -793,14 +840,18 @@ editor as §4.8). Body example: `{"safebrowsing_settings":{"block_nrd":true}}`.
   **Read through the private API** (`GET /api/v1/dns_servers/{id}/settings/parental` → `blocked_filtering_categories`,
   F9); write one item at a time (`PUT …/parental/filtering_categories {id, enabled}`). If the private read fails, the
   screen shows "Set categories on the website" (no write-only switches that might show the wrong state, AG-23).
-- **Service groups** (private `blocked_groups`, 12 ids): chips above the services list, as on the website.
-- **Schedule** (`screen_time_schedule`): a week view, one row per day, up to 5 periods each; "All day" shortcut
-  (00:00–23:59); copy a day to other days. Write the **whole** `daily_schedule` back, and keep a day whose
-  deprecated `enabled` is `false` out of the write unless the user edits it: sending it with its (empty) `periods`
-  would erase its stored periods (spec; review #9). Wording: **"Pause parental control during these times"** (corrected
-  2026-11-28, F8: AdGuard's periods are pauses; the website says "Pause schedule", "Add pause"). Validation (pure, tested
-  `AdGuardScheduleValidation`): ≤ 5 periods, `start ≤ end`, no overlap including touching boundaries, no
-  cross-midnight, hours 0–23, minutes 0–59. Send `periods` only.
+- **Service groups** (private catalog's `group_name`, 12 groups): **filter chips** above the services list, as on the
+  website; tapping one writes nothing (corrected 2026-12-19, §0.13 K5). Password logins only (8b).
+- **Schedule** (`screen_time_schedule`; corrected 2026-12-19, §0.13 K1–K4): a list of days that AdGuard **replaces
+  whole**, so it is written through `editServerList` (complete list from a fresh read, one edit, re-read). Monday …
+  Sunday rows, each "No pauses" or its pauses; per day: Add pause (≤ 5; hidden when the day has an all-day pause),
+  Edit, Remove; "All day" (00:00–23:59) replaces the day's pauses. A pause whose End ≤ Start goes into the next day
+  and is stored as two periods (`start`–23:59 and 00:00–`end` on the next day), both in one write; End 00:00 is not
+  allowed. Overlaps are inclusive and checked against the same day, the next day and the previous day's spill-over.
+  The app never sends a repeated or empty day (AdGuard drops an empty day and silently keeps only the first of a
+  repeated one). A day it can't send back whole (broken period, repeated day, deprecated `enabled:false`) makes the
+  schedule unknown: shown read-only with a website link. Wording: **"Pause schedule" / "Set when to pause Parental
+  control"** (F8: AdGuard's periods are pauses). Rules in a pure, tested `AdGuardSchedule`. Send `periods` only.
 
 ### 4.6 Rules (`user_rules_settings`)
 

@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-15, on `31b0f57`]:** the gate passes: **581 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-19, on the merge of Slices 8.5 and 8.6]:** the gate passes: **744 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -293,6 +293,9 @@ it, in its own commit.
   answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
+  `daily_schedule` is a list AdGuard **replaces whole** (a day left out is deleted, a repeated day silently keeps only
+  its first entry, an empty day is dropped) [live 2026-12-19]: it changes only through `editServerList`, the app
+  never sends a repeated or empty day, and a schedule it can't send back whole is read-only (AdGuard plan §0.13 K1–K3).
 - Counters (`queries`, `blocked`, `used`) are `Long`.
 
 **Strings and resources**
@@ -443,7 +446,10 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   web dashboard could be read signed in with headless Chromium (`auth.adguardaccount.com` → `adguard-dns.io/en/dashboard/`,
   owner's permission, throwaway account): so the refusals depend on the session's settings. **[run 2026-12-17]:**
   `api.adguard-dns.io` and `adguard-dns.io` refused again (proxy 403); not worked around (AdGuard plan §0.9 G5).
-  **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15). Later the same day both answered
+  **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15). **[run 2026-12-19]:** both answered, and the
+  dashboard's sign-in is a two-step form (e-mail, Enter, then password). Revoke a session's token with
+  `POST /oapi/v1/revoke_token?refresh_token=…` and check that the token gets 401 **before** deleting it (that day a
+  wrong form answered 400 and the token was deleted unrevoked, AdGuard plan §0.13 K12). Later the same day both answered
   again, and the signed-in web dashboard (User rules page, owner's throwaway account) and its public bundle
   (`st2.adguardcdn.com`) could be read with headless Chromium (AdGuard plan §0.11).
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
@@ -504,25 +510,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 2 fixes found in review.
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
-  - [ ] Phase 4 AdGuard DNS: detailed plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`
-        (revised 2026-11-28: dashboard parity, D10–D16 decided; done Slices 0, 1a–1d, 2, 3 for NextDNS, 3e
-        (2026-12-01), 5 (2026-12-01), 7 part 1 (2026-12-01: sign-in, account and servers pages; screens design
-        `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` approved); reviewed again 2026-12-13 (plan §0.8);
-        D19 decided (A′, 2026-12-13); Slice 7 part 2 as plan
-        `docs/superpowers/plans/2026-12-13-adguard-devices-and-phone-use.md`: Tasks 0–3 committed and pushed
-        2026-12-13 (3 = devices list + add), CI gate green on `c03c4e3`; **Tasks 4–5 done 2026-12-15** (device page,
-        Use on this phone, list activity, Change Provider row; gate 581 per flavor); reviewed again 2026-12-17
-        (plan §0.9: phone gate first, then Slice 8 split into 8.1–8.9 and milestone M1; D20, D21 decided
-        2026-12-17; handoff §3); **Slice 8.1 done 2026-12-17** (settings write path + Security page, plan
-        `docs/superpowers/plans/2026-12-17-adguard-settings-foundation-and-security.md`); reviewed again 2026-12-18 (plan
-        §0.10: phone run still first; next Slice 8.1b, settings snapshot and list-edit path; pages reordered by risk
-        and value; Logs split; H4 and H5 wait on the owner); **Slice 8.1b done 2026-12-18** (settings snapshot and
-        `editServerList`, plan `docs/superpowers/plans/2026-12-18-adguard-settings-snapshot-and-list-writes.md`;
-        next 8.5 User rules); third review 2026-12-18 (plan §0.11: live website check, off rules `!rule…`, no
-        syntax check by the API, account-wide limit, shared settings-page class; 8.5 plan
-        `docs/superpowers/plans/2026-12-18-adguard-user-rules.md` approved by the owner, R1–R6 yes); **Slice 8.5 done
-        2026-12-18** (Settings → User rules, reviewed independently, fixes made; gate 700 per flavor; next: phone run if I9, then 8.6 Blocklists); reviewed in parallel 2026-12-18 (plan §0.12: blocklists have three
-        states); **Slice 8.6 done 2026-12-19** (Blocklists pages, plan
-        `docs/superpowers/plans/2026-12-18-adguard-blocklists.md`; built in a parallel session, merged 2026-12-19); next
-        8.7 Parental.)
+  - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
+        §0.x, now **§0.13**, 2026-12-19). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
+        (2026-12-19). **Next: 8.7 Parental** (plan `2026-12-19-adguard-parental.md`, P1–P6 approved 2026-12-19), then
+        8.4, 8.3, (8.2), 10, 6, 11 = milestone M1 (D21). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

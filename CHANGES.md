@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-19 — Docs: fourth plan review; Slice 8.7 (Parental) plan; live Parental check
+
+**What.** AdGuard plan §0.13 (findings K1–K12, order from here) and §4.5 corrected; new plan
+`docs/superpowers/plans/2026-12-19-adguard-parental.md` (Slice 8.7, six tasks, decisions P1–P6 for the owner);
+`docs/API.md` §3.4 (schedule facts) and §3.9; screens design §7.9 and §9; inventory §3.11; handoff §1–§4 (§3 now
+mirrors the plan's order instead of copying every review, K10); CLAUDE.md §6 (gate status 744), §9 (schedule rule),
+§12 (2026-12-19 sandbox, how to revoke), §15 (Phase 4 compacted); PROJECT.md §8.
+**Why.** The owner asked for a critical look at the plan and the next step before 8.7, with live checks allowed.
+**Live facts (2026-12-19, the owner's throwaway account, D18; throwaway server created and deleted; the real server
+only read):** the pause schedule (`daily_schedule`) is **replaced whole** (a day left out is deleted), a repeated day
+is silently collapsed to its first entry, an empty day is dropped, 6 periods → 400, `start == end` accepted; the
+website lets a pause cross midnight (saved as two periods, two private PUTs), refuses End 00:00, checks overlaps over
+neighbouring days, has no "copy to other days"; the service-group chips only filter (group membership is in the
+private catalog only); with Parental control off, the sub-pages show "This setting isn't applied…" with Enable. These
+correct the design (it had "no cross-midnight", "copy to other days", "group switches" and "leave a disabled day out
+of the write", which would have deleted it).
+**Not done right.** One token pair was not revoked: the first revoke call used the wrong form (400) and the token
+file was deleted before the documented call (§0.13 K12). The owner's password change ends it; CLAUDE.md §12 now says
+how to revoke.
+**Verified.** Every named file, section and code fact checked against the tree at `99b3f43` and the live answers
+above; CI green on `99b3f43` (run 50430460832). **Not verified:** nothing on a phone; the gate was not run (docs
+only; owner: gate after implementation); a day with the deprecated `enabled:false` could not be produced live.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-19 — Docs: fetch rule; live end-to-end check of Blocklists
 
 **What.** CLAUDE.md §1 step 4 (owner): fetch and check ahead/behind before work, when resuming, before commits and

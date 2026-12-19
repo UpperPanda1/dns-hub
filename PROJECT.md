@@ -427,9 +427,10 @@ texts); release workflow (signing retested, builds reproducible).
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
-   8.5 (2026-12-18), 8.6 (2026-12-19). **Order from here: plan §0.12** (2026-12-19; D20, D21 decided 2026-12-17):
-   phone run and merge to `main` → 8.7, 8.4, 8.3, 8.2 → 10 (Logs, as 10.1–10.3) → 6 (Home) → 11 = milestone M1;
-   then 8.5b, 8.8, 8.9, 8b, 9, 10b, 12. Shared models extracted just in time.
+   8.5 (2026-12-18), 8.6 (2026-12-19). **Order from here: plan §0.13** (2026-12-19; D20, D21 decided 2026-12-17):
+   phone run (owner, K9) → 8.7 Parental (plan `2026-12-19-adguard-parental.md`) → 8.4, 8.3 (8.2 after M1 if the
+   owner agrees, K11) → 10 (Logs, as 10.1–10.3) → 6 (Home) → 11 = milestone M1; then 8.5b, 8.8, 8.9, 8b, 9, 10b, 12.
+   Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
 UI: ADNS's design stays (D4); our small touches go into the steps above, consistently across screens, not in a

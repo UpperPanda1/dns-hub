@@ -318,18 +318,29 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   one (§0.11 I7).
 
 ### 7.9 Parental control — web: Parental control (+ schedule, services, categories)
-- **Shows:** master switch; banner while it's off ("These settings apply when Parental control is on" + Turn on);
-  **Pause schedule ›**; switches: Block adult websites, Safe search (with the engines list), YouTube restricted mode;
-  **Blocked services ›** "3 blocked"; **Blocked categories ›** "2 blocked" (password logins).
-- **Pause schedule page:** Monday … Sunday rows, each "No pauses" or "09:00–12:00, 18:00–20:00"; tap → day editor
-  (up to 5 pauses, time pickers, "All day", copy to other days); validation `AdGuardScheduleValidation` (pure:
-  ≤ 5, start < end, no overlap, no cross-midnight). Wording **"Pause parental control"**, never "block" (F8).
-- **Services page:** group filter chips (AI · CDN · Dating · Gambling … P `blocked_groups`, password logins) with a
-  group switch; search; 141 services with letter badge + switch. Write: O settings PUT with the complete
-  `blocked_services` list, re-read (official covers it); group switches P per item `{group_name, enabled}`.
-- **Categories page** (password logins): 25 switches with our labels for AdGuard's ids (`adult` … `weapons`), read P
-  `settings/parental`, write O `PUT` per D16 as planned (plan §4.5); API key → "Set categories on the website".
-- **Data:** O settings (`parental_control_settings`), O `web_services`, P `dns_servers/{id}/settings/parental`.
+*Corrected 2026-12-19 after a live website check (AdGuard plan §0.13 K1–K7; Slice 8.7 plan
+`2026-12-19-adguard-parental.md`).*
+- **Shows:** master switch ("Block unwanted content, enforce safe search, and set a schedule for Parental control");
+  **Pause schedule ›** "Set when to pause Parental control"; switches with descriptions: Block adult websites, Safe
+  search, YouTube restricted mode; **Block popular services and websites ›** ("N services blocked", our touch with the
+  dashboard's string); **Block websites by category** (8.7: opens the website; 8b: its own page, password logins).
+  While Parental control is off the switches stay changeable and the page shows no banner (as the website); the
+  sub-pages show "This setting isn't applied because Parental control is disabled" with **Enable**. "Respond to
+  blocked domains" (Team/Enterprise) is not shown.
+- **Pause schedule page:** Monday … Sunday, each "No pauses" or its pauses ("09:00 – 12:00", "All day"), each with
+  Edit and Remove ("Remove pause?"); Add pause per day (≤ 5, then "You've reached the limit of 5 periods per day…";
+  hidden on an all-day day). Dialog: Start, End (24 h `TimePicker`, ADNS's), All day ("This will remove all existing
+  pauses for this day"); End ≤ Start → "This pause goes into the next day. It will be saved as: …" (two periods, one
+  write); End 00:00 refused; overlaps named ("This pause overlaps with: Monday (09:00 – 12:00)"). No "copy to other
+  days" (the website has none). Rules: `AdGuardSchedule` (pure). Wording **pause**, never "block" (F8). A schedule the
+  app can't send back whole is read-only with "Edit on the website".
+- **Services page:** search; 141 services, alphabetical, letter badge (D13) + switch. Write: official settings PUT
+  with the complete `blocked_services` list through `editServerList`, re-read. Group chips (12) only **filter** on the
+  website and need the private catalog: 8b, password logins; nothing writes groups.
+- **Categories page** (8b, password logins): 25 switches with the dashboard's labels for AdGuard's ids (`adult` …
+  `weapons`), read P `settings/parental`, write O per D16; API key → "Set categories on the website".
+- **Data:** O settings (`parental_control_settings`, schedule as a replaced list), O `web_services`; P
+  `dns_servers/{id}/settings/parental` and P `settings/web_services` (groups) only in 8b.
 
 ### 7.10 Access — web: Access settings
 - **Shows:** explanation ("Your server only answers requests these rules allow. Refused requests aren't logged or
@@ -434,7 +445,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 ## 9. Build order
 
-**Order: plan §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
+**Order: plan §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
 (settings snapshot and list-edit path) and builds the pages as 8.5, 8.6, 8.7, 8.4, 8.3, 8.2. §0.9: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
 M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's
@@ -446,7 +457,7 @@ phone". Shared models are extracted just in time (C6), private reads added with 
 |---|---|---|---|
 | 1 | **7 — sign-in and use on this phone** | §7.1, §7.2, §7.4 (list + choose), §7.11 device page core ("Use on this phone", addresses), Change Account for both services | `adGuardPrivateDnsHostname`, `PrivateDnsLink`, account label from `accounts` (F-C) |
 | 2 | **6 (reduced) — shell** | Settings main page AdGuard groups, §7.3 Home (O parts), §7.14 account page (O parts), service badge | — |
-| 3 | **8 — settings pages** | §7.6 security, §7.5 advanced, §7.10 access, §7.8 rules, §7.7 blocklists (built-in), §7.9 parental (switches, schedule, services), §7.11 devices list/add/edit, §7.4 create/rename/delete | AdGuard settings registry; `AdGuardScheduleValidation`, `AccessClientValidation` |
+| 3 | **8 — settings pages** | §7.6 security, §7.5 advanced, §7.10 access, §7.8 rules, §7.7 blocklists (built-in), §7.9 parental (switches, schedule, services), §7.11 devices list/add/edit, §7.4 create/rename/delete | AdGuard settings registry; `AdGuardSchedule` (2026-12-19; was `AdGuardScheduleValidation`), `AccessClientValidation` |
 | 4 | **8b — private settings** | parental categories + service groups, custom blocklists, check a domain, server/device actions, account log settings, API keys | `AdGuardWebApi` (private, password logins only) |
 | 5 | **9 / 9b — Stats** | §7.12 (O first, then P one-call + extra cards), Companies, Destinations, Home private parts | `StatsRow`/period models just in time |
 | 6 | **10 / 10b — Logs** | §7.13 | `LogItem` model just in time |

@@ -272,7 +272,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 |---|---|---|---|
 | `GET /oapi/v2/filter_lists` | VIEWER | `FilterListsResponse {items: [FilterListV2 {filter_id, name, type INTERNAL/CUSTOM, description?, rules_count?, time_updated?, internal?: {categories[], tags[], homepage_url, source_url, download_url}, custom?: {source.source_url, availability_status NOT_READY/AVAILABLE/OVER_LIMIT, sync_status NORMAL/FAILING/TOO_LARGE/DISABLED}}]}` | v1: filter list screen; also resolves `filter_id` in logs and stats |
 | `GET /oapi/v1/filter_lists` | — | `[FilterList]` | **no**: deprecated |
-| `GET /oapi/v1/web_services` | — | `[WebService {id, name, icon_svg}]` | v1: blocked services list (icons: §3.6) |
+| `GET /oapi/v1/web_services` | — | `[WebService {id, name, icon_svg}]`: 141, the same ids as `blocked_services`, **no group** [live 2026-12-19]; the private `GET /api/v1/dns_servers/settings/web_services` adds `group_name` (the website's 12 chips, which only filter: tapping one writes nothing [site 2026-12-19]) | v1: blocked services list (icons: §3.6) |
 | `GET /oapi/v1/parental_control_categories` | — | `[ParentalControlFilteringCategory {id}]` (ids only, e.g. `adult`, `gambling`; **no names**) | v1: categories, labels are our strings with an id fallback |
 
 **Statistics** (all VIEWER; filters `dns_servers[]`, `devices[]`, `countries[]`; time window §3.1; 400 on bad input)
@@ -344,6 +344,19 @@ boundaries inclusive, so adjacent periods count as overlapping and are rejected;
 midnight; "all day" = one period 00:00–23:59; empty list = no schedule that day. Don't send the deprecated
 `enabled`/`from_time`/`to_time`. A day disabled through the old `enabled` flag is returned with an empty list
 while its periods stay stored; sending that day with an empty list deletes them.
+**[live 2026-12-19, throwaway server, deleted afterwards]:** `daily_schedule` is **replaced** by what is sent (writing
+only Tuesday deleted Monday), so it is written like every list: fresh read, complete list (AdGuard plan §0.13 K1).
+Days without pauses are not returned (not 7 entries); a day sent with `periods: []` is dropped; **a day sent twice
+keeps only its first entry, answered 200** (never send one twice); 6 periods → 400 `FIELD_REACHED_LIMIT` on
+`…daily_schedule[0].periods` ("Reached maximum number of periods per day: 5"); `end.hours: 24` → 400
+`FIELD_WRONG_VALUE`; **`start == end` is accepted** (05:00–05:00 stored, and the website shows it). Each returned day
+also carries `enabled: true` and `from_time`/`to_time` = its first period. A write of only
+`parental_control_settings.enabled` kept the schedule. **Website [bundle and site 2026-12-19]:** writes one day at a
+time through the private `PUT /api/v1/dns_servers/{id}/settings/parental/schedule/{DAY} {periods}` (and `DELETE` the
+same path); a pause with End ≤ Start "goes into the next day" and is saved as two periods (`start`–23:59 on the day,
+00:00–`end` on the next) with two separate PUTs; End 00:00 is not selectable; overlap is inclusive and checked against
+the day, the next day and the previous day's spill-over; All day = 00:00–23:59 and replaces the day's pauses; hours
+0–23, minutes 0–59 in 1-minute steps.
 
 **`Device`** `{id, name, device_type WINDOWS/ANDROID/MAC/IOS/LINUX/ROUTER/SMART_TV/GAME_CONSOLE/UNKNOWN,
 dns_server_id, settings: DeviceSettings, dns_addresses: DNSAddresses}`; `auto_device` (v1.9 changelog) is **not**
@@ -528,7 +541,7 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 | Stats/Logs | `GET stats/{countries,companies,devices,dns_servers}_filter/selector?timespan`, `stats/categories_filter` | the filter dropdown contents | build from other lists |
 | Logs | `GET query_log/scrollable?time_from_millis&time_to_millis&cursor&limit&dns_servers&devices&countries&companies&statuses&categories&parental_filtering_categories&search` | rows with company/device/server names inline | `query_log` (ids only) |
 | Logs | `DELETE query_log`; `DELETE dns_servers/{id}/clear_log_stats?…`; `DELETE devices/{id}/clear_log_stats?…`; `DELETE account/clear_log_stats?…` | clear logs and/or stats per account, server or device | `DELETE /oapi/v1/query_log` (account logs only) |
-| Settings | `GET/PUT dns_servers/{id}/settings/parental`, `PUT …/parental/{web_services,web_service_groups,filtering_categories}`, `GET …/parental/schedule`, `PUT/DELETE …/parental/schedule/{day}` | parental incl. **readable categories and groups**, per-item writes | settings PUT (official: categories write-only) |
+| Settings | `GET/PUT dns_servers/{id}/settings/parental`, `PUT …/parental/{web_services,web_service_groups,filtering_categories}`, `GET …/parental/schedule`, `PUT/DELETE …/parental/schedule/{day}` | parental incl. **readable categories and groups**, per-item writes; the read also has its own `blocking_mode_settings` ("Respond to blocked domains", Team/Enterprise only on the website) [live 2026-12-19] | settings PUT (official: categories write-only; schedule replaced whole) |
 | Settings | `PUT dns_servers/{id}/settings/filters {filter_id, enabled}`; `GET/POST filters/custom`, `POST filters/custom/preview`, `POST filters/custom/sync`, `DELETE filters/custom/{id}` | per-list toggle; **custom blocklists** | settings PUT (whole list) |
 | Settings | `POST dns_servers/{id}/settings/export`, `…/import`, `PUT …/settings/reset`, `DELETE dns_servers/{id}/devices_detailed` | export/import/reset settings, remove all devices | — |
 | Settings | `GET devices/{id}/filtering_info?domain` | "Check a domain" (is it blocked, by what) | — |
