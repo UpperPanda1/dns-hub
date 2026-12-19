@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-19 — AdGuard Blocklists: catalog read, switch row, edits (Slice 8.6, Task 2)
+
+**What.** `data/adguard/settings/AdGuardBlocklists.kt`: `blocklistCatalog()` reads `GET /oapi/v2/filter_lists` into
+`AdGuardBlocklist` (name, description, rules count, update time, category, custom, problematic); an entry without id
+or name is left out (the catalog is never sent back), an answer without `items` is a failure, not an empty catalog.
+`AdGuardBlocklistEdits` (switch on/off in place — refused when the list is gone —, add at the end switched on, remove)
+as pure edits for `editServerList`. Registry row `filterListsEnabled` (`{"filter_lists_settings":{"enabled":…}}`).
+**Why.** The same three changes the website makes (live 2026-12-18), each on AdGuard's fresh list by `filter_id`.
+**Verified.** 18 tests (MockWebServer: path, full item from the live answer, problematic, categories, missing time,
+custom, broken entries, no `items`, 500, malformed JSON; the switch's body and read; every edit). Mutation checks
+[run 2026-12-19]: adding at the front failed `adding appends the list switched on, as the website does`; switching an
+absent list by appending it failed `switching a list that is no longer there refuses`. **not verified:** nothing on a
+phone.
+
+**What to test on your phone**
+Nothing on its own.
+
+---
+
 ## 2026-12-19 — Share the AdGuard settings pages' error mapping and load items (refactor)
 
 **What.** `settingsWriteError()` / `settingsLoadError()` moved unchanged from `AdGuardSettingsPageViewModel` to

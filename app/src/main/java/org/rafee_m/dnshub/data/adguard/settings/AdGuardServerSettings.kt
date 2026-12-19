@@ -75,7 +75,18 @@ object AdGuardSettingRegistry {
     val security: List<AdGuardBooleanSetting> =
         listOf(securityEnabled, blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)
 
-    val all: List<AdGuardBooleanSetting> = security
+    // Blocklists page (website: Server settings → Blocklists; read live 2026-12-18): its switch. The lists themselves
+    // are `filterLists` below, changed through `editServerList` (plan 2026-12-18-adguard-blocklists).
+    val filterListsEnabled = AdGuardBooleanSetting(
+        AdGuardSettingId("filter_lists.enabled"),
+        "filter_lists_settings",
+        "enabled",
+    ) { it.filterLists?.enabled }
+
+    /** The Blocklists page's switches: only its master switch. */
+    val blocklists: List<AdGuardBooleanSetting> = listOf(filterListsEnabled)
+
+    val all: List<AdGuardBooleanSetting> = security + blocklists
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.
