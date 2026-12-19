@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,14 +9,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -77,17 +83,53 @@ internal fun LazyListScope.adGuardLoadStateItems(
     }
 }
 
+/**
+ * A card with an icon and a short text (e.g. "Blocklists are disabled"). With [actionLabel] and [onAction] it also has
+ * a text button, e.g. "Enable" on Parental's sub-pages (plan 2026-12-19-adguard-parental, Task 4).
+ */
 @Composable
-internal fun AdGuardNoticeCard(text: String, icon: ImageVector) {
+internal fun AdGuardNoticeCard(
+    text: String,
+    icon: ImageVector,
+    actionLabel: String? = null,
+    actionEnabled: Boolean = true,
+    onAction: (() -> Unit)? = null,
+) {
     Column(Modifier.padding(bottom = 16.dp)) {
         ExpressiveCard {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(text, style = MaterialTheme.typography.bodyMedium)
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                if (actionLabel != null && onAction != null) {
+                    TextButton(onClick = onAction, enabled = actionEnabled) { Text(actionLabel) }
+                }
             }
         }
     }
 }
+
+@Composable
+internal fun AdGuardSearchField(query: String, onQueryChange: (String) -> Unit) {
+    // Styled as the NextDNS list screens' search (GenericListScreen); shared by Manage blocklists and Parental's
+    // Services page (moved from the Blocklists screen, plan 2026-12-19-adguard-parental, Task 4).
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(stringResource(R.string.search)) },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    )
+}
+
 
 @Composable
 internal fun adGuardSettingsNoticeText(notice: AdGuardSettingsNotice): String = when (notice) {
@@ -104,3 +146,11 @@ internal fun adGuardSettingsNoticeText(notice: AdGuardSettingsNotice): String = 
         },
     )
 }
+
+/**
+ * A server's settings page on the AdGuard DNS website, for what only the website can do (custom blocklists, AdGuard
+ * plan §0.12 J5; parental categories, §0.13 K6). [page] is the website's path after `settings/`, e.g. `blocklist` or
+ * `parental/categories` (read live 2026-12-19). Opened in the browser, never in the app (no WebView).
+ */
+internal fun adGuardServerSettingsUrl(page: String, serverId: String) =
+    "https://adguard-dns.io/en/dashboard/settings/$page?server_id=${Uri.encode(serverId)}"

@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-19 — Shared pieces for the Parental pages (refactor, Slice 8.7 Task 4a)
+
+**What.** No visible change. ADNS's letter badge (the favicon fallback inside `ListIconView`) moved to
+`ui/components/LetterBadge.kt`, drawn exactly as before (first letter, one of three theme colour pairs chosen by the
+name), so AdGuard's service list can use it (D13). The Blocklists page's private search field became
+`AdGuardSearchField` and its website link `adGuardServerSettingsUrl(page, serverId)`, both in the AdGuard page parts;
+`AdGuardNoticeCard` got an optional button (unused until Task 4b).
+**Why.** Parental's Services page needs the same pieces; a second copy of each would drift.
+**Verified.** `compileFossDebugKotlin` on this commit alone [run 2026-12-19]; previews compile. **Not verified:**
+nothing on a phone.
+**Size.** no visible change.
+
+**What to test on your phone**
+NextDNS lists whose favicon doesn't load still show a coloured letter; Blocklists → Manage search works as before.
+
+---
+
 ## 2026-12-19 — AdGuard Parental: switches, pause schedule rules, services catalog (Slice 8.7 Task 3, data only)
 
 **What.** The data side of Parental control, no screen yet. Registry rows for the Parental switch, Block adult

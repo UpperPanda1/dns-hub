@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
@@ -48,7 +47,6 @@ import org.rafee_m.dnshub.data.nextdns.model.ListIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URL
-import kotlin.math.abs
 
 private val imageCache = LruCache<String, ImageBitmap>(50)
 
@@ -99,35 +97,7 @@ fun ListIconView(
                 } else {
                     val fallbackText = remember(icon.url) { decodeDomainFromNextDnsUrl(icon.url) }
                     if (!fallbackText.isNullOrBlank()) {
-                        val fallbackChar = remember(fallbackText) {
-                            fallbackText
-                                .trimStart { it == '.' || it == '*' }
-                                .firstOrNull()
-                                ?.uppercaseChar()
-                                ?.toString() ?: "?"
-                        }
-                        val colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer,
-                            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer,
-                            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
-                        )
-                        val index = remember(fallbackText) {
-                            abs(fallbackText.hashCode()) % colors.size
-                        }
-                        val (backgroundColor, textColor) = colors[index]
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(color = backgroundColor, shape = CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = fallbackChar,
-                                fontSize = fontSize,
-                                color = textColor
-                            )
-                        }
+                        LetterBadge(fallbackText, Modifier.fillMaxSize())
                     } else {
                         Icon(
                             imageVector = Icons.Default.Image,

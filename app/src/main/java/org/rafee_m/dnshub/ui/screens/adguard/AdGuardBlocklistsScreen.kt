@@ -1,7 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -22,8 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,7 +30,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,9 +66,6 @@ import org.rafee_m.dnshub.viewmodel.adguard.unknownAdded
 // Manage shows AdGuard's catalog, each list with a checkbox (added). The controls follow the app's own conventions:
 // a Switch is an on/off setting (as on Security), a Checkbox is "in my list" (as ADNS's NextDNS blocklists).
 
-/** The server's page on the website, for what only the website can do (custom blocklists, AdGuard plan §0.12 J5). */
-private fun websiteBlocklistsUrl(serverId: String) =
-    "https://adguard-dns.io/en/dashboard/settings/blocklist?server_id=${Uri.encode(serverId)}"
 
 /** One ViewModel for both pages (same key), so Manage's changes are on the page when the user goes back. */
 @Composable
@@ -111,7 +103,7 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
         onMasterChange = viewModel::setMaster,
         onListChange = viewModel::setEnabled,
         onManage = onManage,
-        onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(websiteBlocklistsUrl(it)) } },
+        onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("blocklist", it)) } },
         snackbarHostState = snackbarHostState,
     )
 }
@@ -287,7 +279,7 @@ fun AdGuardBlocklistCatalogContent(
         }
         if (!state.loaded) return@SettingsScreenScaffold
         val idle = state.saving == null
-        item(key = "search") { SearchField(query, onQueryChange) }
+        item(key = "search") { AdGuardSearchField(query, onQueryChange) }
         sections.forEach { (category, rows) ->
             item(key = "header-${category.name}") { CategoryHeader(category) }
             itemsIndexed(rows, key = { _, row -> "row-${row.list.id}" }) { index, row ->
@@ -326,27 +318,6 @@ fun AdGuardBlocklistCatalogContent(
         }
         item(key = "bottom") { Spacer(Modifier.height(24.dp)) }
     }
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    // Styled as the NextDNS list screens' search (GenericListScreen).
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.search)) },
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-        ),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-    )
 }
 
 @Composable
