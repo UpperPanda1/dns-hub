@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,9 +17,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +42,8 @@ import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.ExpressiveCardHeader
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
+import org.rafee_m.dnshub.ui.components.dialogs.TimePickerDialog
+import org.rafee_m.dnshub.ui.components.dialogs.TimeSelectionButton
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.viewmodel.nextdns.RecreationUiState
 import org.rafee_m.dnshub.viewmodel.nextdns.RecreationViewModel
@@ -279,6 +275,8 @@ private fun RecreationScheduleDialog(
                 ),
                 initialHour = h,
                 initialMinute = m,
+                confirmLabel = Locales.getString("global", "save"),
+                dismissLabel = Locales.getString("global", "cancel"),
                 onConfirm = { hour, minute ->
                     val formatted = String.format(Locale.US, "%02d:%02d", hour, minute)
                     if (isEnd) onEndChange(day, formatted) else onStartChange(day, formatted)
@@ -296,69 +294,6 @@ private fun recreationScheduleErrorText(error: RecreationScheduleError?): String
     RecreationScheduleError.InvalidTime -> stringResource(R.string.recreation_time_error_invalid)
     RecreationScheduleError.EndMustFollowStart -> stringResource(R.string.recreation_time_error_end_before_start)
     null -> ""
-}
-
-@Composable
-private fun TimeSelectionButton(
-    label: String,
-    time: String?,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(4.dp))
-        TextButton(
-            onClick = onClick,
-            enabled = enabled,
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
-            modifier = Modifier.height(56.dp)
-        ) {
-            Text(
-                text = time?.takeIf { it.isNotBlank() } ?: "--:--",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimePickerDialog(
-    title: String,
-    initialHour: Int,
-    initialMinute: Int,
-    onConfirm: (Int, Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val state = rememberTimePickerState(initialHour, initialMinute, is24Hour = true)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onConfirm(state.hour, state.minute) }) {
-                Text(Locales.getString("global", "save"))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(Locales.getString("global", "cancel"))
-            }
-        },
-        title = { Text(title) },
-        text = {
-            TimePicker(state = state)
-        }
-    )
 }
 
 private fun parseTime(time: String): Pair<Int, Int> {

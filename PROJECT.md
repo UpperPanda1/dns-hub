@@ -140,7 +140,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | `services/` | Android components | `AdnsTileService`, `BootReceiver`, `DnsRuntimeService`, `ToggleReceiver` |
 | `viewmodel/`, `viewmodel/nextdns/` | state holders | `MainViewModel` (update check), `SettingsViewModel` (pages; follows the active account), `AccountsViewModel` (Change Account), `ProviderLoginViewModel` + `ProviderLoginFlow` (`ProviderLoginPurpose`), one VM per NextDNS screen |
 | `ui/screens/`, `ui/screens/settings/`, `ui/screens/onboarding/`, `ui/screens/providerLogin/` | screens | `HomeScreen`, `StatsScreen`, `LogsScreen` (727), `GenericSettingsScreen` (539), `GenericListScreen` (807), `SetupScreen` (864), `AccountsScreen` (Change Account) |
-| `ui/components/` | reusable composables | `ExpressiveCard`, `DnsSwitch`, `WavyLineChart`, `SegmentedSettingRows`, `AdnsPullToRefresh`, dialogs |
+| `ui/components/` | reusable composables | `ExpressiveCard`, `DnsSwitch`, `WavyLineChart`, `SegmentedSettingRows`, `AdnsPullToRefresh`, dialogs (`dialogs/TimePickerDialog.kt`: ADNS's 24-hour `TimePickerDialog` and `TimeSelectionButton`, shared by NextDNS Recreation time and the AdGuard pause schedule, 2026-12-19) |
 | `ui/theme/` | colours, typography | `Color.kt` (107 lines), `Theme.kt` (`AdnsTheme`), `Type.kt` |
 
 Other paths: `app/src/main/assets/locales/nextdns/*.json` (NextDNS's strings, 2.5 MB) · `app/src/main/res/values*/`

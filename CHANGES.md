@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-19 — Time picker dialog shared (refactor, Slice 8.7 Task 2)
+
+**What.** ADNS's `TimePickerDialog` and `TimeSelectionButton` moved from the NextDNS Recreation time screen
+(`RecreationSection.kt`, private) to `ui/components/dialogs/TimePickerDialog.kt`, unchanged except that the dialog's
+Save/Cancel labels are now parameters (Recreation passes NextDNS's own words as before). Previews light and dark.
+**Why.** The AdGuard pause schedule (Task 5) uses the same controls (D4); AdGuard screens must not take words from
+NextDNS's catalog (`Locales`, CLAUDE.md §9), so the labels can't stay hard-wired.
+**Verified.** `compileFossDebugKotlin` [run 2026-12-19]; the Recreation code paths are the same calls with the same
+values. **Not verified:** nothing on a phone; previews compiled, not seen.
+**Size.** no visible change.
+
+**What to test on your phone**
+NextDNS → Parental control → Recreation time: pick a start and an end time; the dialog looks and saves as before.
+
+---
+
 ## 2026-12-19 — AdGuard settings pages read a catalog; Blocklists on the shared page logic (refactor, Slice 8.7 Task 1)
 
 **What.** `AdGuardServerSettingsPage` (the logic every AdGuard server-settings page shares) can now read a catalog
