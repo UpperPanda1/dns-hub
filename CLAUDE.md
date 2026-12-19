@@ -31,6 +31,12 @@ This file is loaded automatically in every session. It holds the rules; the othe
    handoff §1 (test count, lint result), report that before changing anything.
 3. Work on the branch the session instructions name. There is **no phone or emulator** here: never claim on-device
    behaviour was tested.
+4. **Fetch before anything else** (owner, 2026-12-19): `git fetch origin <branch>`, then
+   `git rev-list --left-right --count HEAD...origin/<branch>`. `git status` alone compares with the last fetched copy
+   and can say "up to date" while the remote has new commits. Behind → merge the remote first and read its newest
+   CHANGES entries before planning: another session may be working on the same branch (on 2026-12-18 two sessions
+   built 8.5 and 8.6 in parallel and had to be merged, AdGuard plan §0.12). Fetch again when resuming a session and
+   before every commit series and push.
 
 ## 2. The project in one paragraph
 
@@ -79,7 +85,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
    (yourself; a separate review agent only if the owner asks).
 5. **Docs** in the same commit: `CHANGES.md` (new entry on top), `PROJECT.md` (files, features, recipes),
    `docs/API.md` (endpoints), this file (rules, facts, TODO).
-6. Commit only when asked (§5); push only when asked; then watch CI.
+6. Commit only when asked (§5); push only when asked, after a fresh fetch (§1 step 4); then watch CI.
 
 ## 5. Commits
 

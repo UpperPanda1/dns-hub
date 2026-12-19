@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-19 — Docs: fetch rule; live end-to-end check of Blocklists
+
+**What.** CLAUDE.md §1 step 4 (owner): fetch and check ahead/behind before work, when resuming, before commits and
+pushes (§4 step 6 points to it). `docs/API.md` §3.5: the app's own Blocklists code run against the live API.
+**Why.** Two sessions built 8.5 and 8.6 in parallel unnoticed because nobody fetched; and 8.6's data code had not run
+against the real API.
+**Live check [run 2026-12-19, throwaway server created and deleted, token revoked; temporary JUnit test with the
+app's real AdGuard client, not committed]:** catalog 66 lists (15/17/17/17), 4 problematic; add → appended, on;
+switch off → kept in place with `enabled:false`; remove of an off list → gone; switch of an absent list → `Refused`,
+nothing sent; add twice → `Unchanged`; problematic list accepted; unknown id → 400 `FIELD_WRONG_VALUE`, nothing
+applied, mapped to `Invalid`; master switch off keeps the lists and lists stay changeable. Account left as before.
+**not verified:** the UI (owner checks later; phone section M).
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-19 — Merge: Slice 8.5 (User rules) and Slice 8.6 (Blocklists), built in parallel
 
 **What.** Two sessions worked on the branch from `84d3fb1` at the same time: one built Slice 8.5 (User rules, with a

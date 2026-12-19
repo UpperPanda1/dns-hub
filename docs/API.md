@@ -436,6 +436,9 @@ nothing applied.
   **appended**; Remove → the entry left out, also when it was off. So a catalog list has three states on a server: not
   added, added on, added off. With `filter_lists_settings.enabled:false` the website keeps the lists changeable. The
   app makes the same three changes through the official PUT and `editServerList` (Slice 8.6, `AdGuardBlocklistEdits`).
+- **The app's Blocklists code, live [run 2026-12-19, throwaway server]:** `blocklistCatalog()` and
+  `editServerList` with `AdGuardBlocklistEdits` through the app's real client behaved as above: append on add, in-place
+  off, remove, refusal of an absent list, unknown id → 400 with nothing applied, master switch independent of the list.
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account
