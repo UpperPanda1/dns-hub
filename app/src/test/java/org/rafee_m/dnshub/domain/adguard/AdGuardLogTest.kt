@@ -172,6 +172,57 @@ class AdGuardLogTest {
         assertNotEquals(rows[0].key, rows[1].key)
     }
 
+    // --- not grouped, and newer requests on top ---
+
+    @Test
+    fun `without grouping every request is a row, and switching back gives the same rows`() {
+        val entries = listOf(entry(10_300, type = "HTTPS"), entry(10_100), entry(9_000, "b.com"), entry(9_000, "b.com"))
+        val folded = emptyList<AdGuardLogRow>().plusLogEntries(entries)
+        val flat = folded.regrouped(fold = false)
+
+        assertEquals(2, folded.size)
+        assertEquals(entries, flat.map { it.entries.single() })
+        assertEquals("still no key twice", 4, flat.map { it.key }.toSet().size)
+        assertEquals(folded, flat.regrouped(fold = true))
+    }
+
+    @Test
+    fun `newer requests go on top, the rows below keep their keys`() {
+        val old = fold(entry(10_000), entry(5_000, "b.com"))
+        val all = old.withNewerLogEntries(listOf(entry(30_000, "d.com"), entry(20_000, "c.com")))
+
+        assertEquals(listOf("d.com", "c.com", "example.com", "b.com"), all.map { it.newest.domain })
+        assertEquals(old.map { it.key }, all.drop(2).map { it.key })
+        assertEquals("nothing new changes nothing", old, old.withNewerLogEntries(emptyList()))
+    }
+
+    @Test
+    fun `a visit split between old and new is one row that keeps its key`() {
+        val old = fold(entry(10_000, type = "A"), entry(5_000, "b.com"))
+        val all = old.withNewerLogEntries(listOf(entry(30_000, "c.com"), entry(10_400, type = "AAAA"), entry(10_200, type = "HTTPS")))
+
+        assertEquals(listOf("c.com", "example.com", "b.com"), all.map { it.newest.domain })
+        assertEquals(listOf("A", "HTTPS", "AAAA"), all[1].requestTypes)
+        assertEquals("the place in the list is held by this key", old[0].key, all[1].key)
+    }
+
+    @Test
+    fun `a split visit longer than two seconds stays two rows, and so does everything without grouping`() {
+        val old = fold(entry(10_000), entry(8_500))
+        assertEquals(1, old.size)
+        assertEquals("8,500 is more than two seconds before 11,000", 2, old.withNewerLogEntries(listOf(entry(11_000))).size)
+        assertEquals(2, fold(entry(10_000)).withNewerLogEntries(listOf(entry(10_100)), fold = false).size)
+    }
+
+    @Test
+    fun `a request that is shown already isn't added again, and equal keys get a counter`() {
+        val old = fold(entry(10_000, id = "x"))
+        assertEquals(old, old.withNewerLogEntries(listOf(entry(10_000, id = "x"))))
+
+        val same = fold(entry(10_000), entry(9_000, "b.com")).withNewerLogEntries(listOf(entry(20_000, "c.com"), entry(10_000)), fold = false)
+        assertEquals(same.size, same.map { it.key }.toSet().size)
+    }
+
     // --- personal data ---
 
     @Test

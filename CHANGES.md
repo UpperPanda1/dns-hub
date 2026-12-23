@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard log filters: rules and choices
+
+**What.** What the user chose (`AdGuardLogFilter`) and what is asked (`AdGuardLogQuery`); the unfolded list; new requests on top of a list; what the filters offer
+(countries, types, companies with their counts); is logging on.
+**Why.** AdGuard answers a filter it doesn't know with **every request and no error**. The official log does that for parental categories, both logs for
+a company without a name. A wrong list would look right, so these rules stand in one tested place.
+**How (for a beginner).** "The last 7 days" is a choice; "from 14:03:12 on" is a question. The choice becomes a question once per list, so all its pages mean the same
+time. New requests that belong to a visit already shown join its row, and the row keeps its **key**: Compose holds the list's place by that key, so
+the list doesn't jump under your finger.
+**Verified.** Tests first: `AdGuardLogFilterTest` (13), `AdGuardLogChoicesTest` (6), 5 more in `AdGuardLogTest`. Mutation checks, each caught: no swap of start and end; a
+nameless company offered; the unknown country not renamed; the joined row with a new key. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — Docs: plan for the log's filters (10.2)
 
 **What.** `docs/superpowers/plans/2026-12-23-adguard-log-filters.md`: every filter and refresh control of the website's Query log against ours, eight traps,

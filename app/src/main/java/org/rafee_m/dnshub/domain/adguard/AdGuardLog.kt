@@ -106,6 +106,7 @@ data class AdGuardLogClient(
  * @param domain in Unicode, as AdGuard logs it ([adGuardAsciiDomain] gives the real form of an international name).
  * @param deviceName from the website's log; the official one has only the id.
  * @param company its name (website), or AdGuard's id for it (official).
+ * @param serverId [serverName] whose log it is in; the name only from the website's log.
  * @param blocklistId [rule] [serviceId] [categoryId] what [source] refers to, when AdGuard says it.
  */
 data class AdGuardLogEntry(
@@ -116,6 +117,8 @@ data class AdGuardLogEntry(
     val id: String? = null,
     val deviceId: String? = null,
     val deviceName: String? = null,
+    val serverId: String? = null,
+    val serverName: String? = null,
     val blocklistId: String? = null,
     val rule: String? = null,
     val serviceId: String? = null,
@@ -159,20 +162,53 @@ const val ADGUARD_LOG_FOLD_MILLIS = 2_000L
  * result are the same and it is at most [ADGUARD_LOG_FOLD_MILLIS] older than that row's newest request. Only neighbours
  * fold, so the order never changes, and a blocked request is never hidden behind a processed one. It works across
  * pages: a visit cut in two by a page end gives the same rows as in one page.
+ *
+ * @param fold `false` for the website's view, one row per request ("Group requests" off).
  */
-fun List<AdGuardLogRow>.plusLogEntries(next: List<AdGuardLogEntry>): List<AdGuardLogRow> {
+fun List<AdGuardLogRow>.plusLogEntries(next: List<AdGuardLogEntry>, fold: Boolean = true): List<AdGuardLogRow> {
     if (next.isEmpty()) return this
     val rows = toMutableList()
     val keys = mapTo(HashSet(size + next.size)) { it.key }
     next.forEach { entry ->
         val last = rows.lastOrNull()
-        if (last != null && entry.belongsTo(last.newest)) {
+        if (fold && last != null && entry.belongsTo(last.newest)) {
             rows[rows.lastIndex] = last.copy(entries = last.entries + entry)
         } else {
             rows += AdGuardLogRow(key = uniqueKey(entry, keys), entries = listOf(entry))
         }
     }
     return rows
+}
+
+/**
+ * These rows with the [newer] requests (newest first) on top.
+ *
+ * A visit can be split between the two: some of its lookups were here already, the rest arrived now. If all of them fit
+ * one row they become one, and that row **keeps its key**, because Compose holds the list's place by the key of the first
+ * visible row: a new key there would make the list jump. An entry with an [AdGuardLogEntry.id] that is already shown is
+ * left out, as the website does.
+ */
+fun List<AdGuardLogRow>.withNewerLogEntries(newer: List<AdGuardLogEntry>, fold: Boolean = true): List<AdGuardLogRow> {
+    if (newer.isEmpty()) return this
+    val known = flatMapTo(HashSet()) { row -> row.entries.mapNotNull { it.id } }
+    val top = emptyList<AdGuardLogRow>().plusLogEntries(newer.filterNot { it.id != null && it.id in known }, fold)
+    if (top.isEmpty()) return this
+    val first = firstOrNull()
+    val oldest = top.last()
+    if (fold && first != null && first.entries.all { it.belongsTo(oldest.newest) }) {
+        return top.dropLast(1).keyedApartFrom(this) + first.copy(entries = oldest.entries + first.entries) + drop(1)
+    }
+    return top.keyedApartFrom(this) + this
+}
+
+/** The same requests, folded or not: the "Group requests" switch needs no request of its own. */
+fun List<AdGuardLogRow>.regrouped(fold: Boolean): List<AdGuardLogRow> =
+    emptyList<AdGuardLogRow>().plusLogEntries(flatMap { it.entries }, fold)
+
+/** Keys that [others] use already get a counter: a list never holds one twice (N6). */
+private fun List<AdGuardLogRow>.keyedApartFrom(others: List<AdGuardLogRow>): List<AdGuardLogRow> {
+    val taken = others.mapTo(HashSet(others.size + size)) { it.key }
+    return map { it.copy(key = uniqueKey(it.newest, taken)) }
 }
 
 private fun AdGuardLogEntry.belongsTo(newest: AdGuardLogEntry): Boolean =

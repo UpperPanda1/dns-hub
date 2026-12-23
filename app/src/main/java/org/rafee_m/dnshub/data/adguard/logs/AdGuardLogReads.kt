@@ -61,7 +61,7 @@ suspend fun AdGuardWebApi.logPage(
     cursor: String? = null,
 ): ApiResult<AdGuardLogPage> {
     val result = adGuardApiCall {
-        getQueryLog(listOf(serverId), filter.statuses(), cursor, LOG_PAGE_SIZE).toAdGuardResult()
+        getQueryLog(dnsServerIds = listOf(serverId), statuses = filter.statuses(), cursor = cursor, limit = LOG_PAGE_SIZE).toAdGuardResult()
     }
     return when (result) {
         is ApiResult.Success -> {

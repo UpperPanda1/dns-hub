@@ -24,20 +24,24 @@ private const val DEVICES_PAGE_SIZE = 100
  * and one that names **another** server is left out, so a filter AdGuard ignored can't show another server's
  * devices here.
  */
-suspend fun AdGuardApi.devicesOf(serverId: String, maxPages: Int = 20): ApiResult<List<AdGuardDevice>> {
+suspend fun AdGuardApi.devicesOf(serverId: String, maxPages: Int = 20): ApiResult<List<AdGuardDevice>> =
+    devicesOf(listOf(serverId), maxPages)
+
+/** The devices of several servers, or of every server for an empty list; the same rules as for one. */
+suspend fun AdGuardApi.devicesOf(serverIds: List<String>, maxPages: Int = 20): ApiResult<List<AdGuardDevice>> {
     val devices = LinkedHashMap<String, AdGuardDevice>()
     var cursor: String? = null
     var lastStatus = 200
     for (page in 0 until maxPages) {
         val result = adGuardApiCall {
-            getDevices(dnsServerIds = listOf(serverId), cursor = cursor, limit = DEVICES_PAGE_SIZE).toAdGuardResult()
+            getDevices(dnsServerIds = serverIds.ifEmpty { null }, cursor = cursor, limit = DEVICES_PAGE_SIZE).toAdGuardResult()
         }
         when (result) {
             is ApiResult.Success -> {
                 lastStatus = result.status
                 result.value.items.orEmpty()
                     .mapNotNull { it.toDevice() }
-                    .filter { it.serverId == null || it.serverId == serverId }
+                    .filter { serverIds.isEmpty() || it.serverId == null || it.serverId in serverIds }
                     .forEach { devices.putIfAbsent(it.id, it) }
                 cursor = result.value.navigation?.next?.pageCursor?.takeIf(String::isNotBlank) ?: break
             }

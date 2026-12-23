@@ -10,6 +10,10 @@ data class AdGuardWebQueryLogDto(
     @SerializedName("items") val items: List<AdGuardWebLogItemDto?>? = null,
     @SerializedName("older_data_cursor") val olderDataCursor: String? = null,
     @SerializedName("has_older_data") val hasOlderData: Boolean? = null,
+    /** `null` for a period with a fixed end: nothing new can appear in it. */
+    @SerializedName("newer_data_cursor") val newerDataCursor: String? = null,
+    /** Only in `…/update`. */
+    @SerializedName("has_newer_data") val hasNewerData: Boolean? = null,
 )
 
 data class AdGuardWebLogItemDto(
@@ -19,6 +23,7 @@ data class AdGuardWebLogItemDto(
     @SerializedName("request") val request: AdGuardWebLogRequestDto? = null,
     @SerializedName("response") val response: AdGuardWebLogResponseDto? = null,
     @SerializedName("device") val device: AdGuardWebLogNameDto? = null,
+    @SerializedName("dns_server") val server: AdGuardWebLogNameDto? = null,
 )
 
 data class AdGuardWebLogRequestDto(
@@ -69,3 +74,26 @@ data class AdGuardWebLogNameDto(
 ) {
     override fun toString(): String = "AdGuardWebLogNameDto(****)"
 }
+
+/** `GET /api/v1/stats/companies` (live 2026-12-23), only what the company filter needs. */
+data class AdGuardWebCompaniesDto(
+    @SerializedName("companies_stats") val companies: List<AdGuardWebCompanyRowDto?>? = null,
+)
+
+data class AdGuardWebCompanyRowDto(
+    @SerializedName("company") val company: AdGuardWebLogCompanyDto? = null,
+    @SerializedName("stats") val stats: AdGuardWebCompanyStatsDto? = null,
+)
+
+data class AdGuardWebCompanyStatsDto(
+    @SerializedName("queries") val queries: Long? = null,
+)
+
+/** `GET /api/v1/account/settings` (live 2026-12-23), only the query log's part. */
+data class AdGuardWebAccountSettingsDto(
+    @SerializedName("query_log_settings") val queryLog: AdGuardWebQueryLogSettingsDto? = null,
+)
+
+data class AdGuardWebQueryLogSettingsDto(
+    @SerializedName("query_log_enabled") val enabled: Boolean? = null,
+)

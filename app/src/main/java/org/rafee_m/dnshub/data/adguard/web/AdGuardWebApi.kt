@@ -21,16 +21,60 @@ interface AdGuardWebApi {
     /**
      * The Query log page's list, newest first. Without a period it starts at the newest request whatever its age.
      *
-     * @param statuses `FilteringActionStatus` values; Retrofit repeats the parameter for each, which AdGuard accepts
-     *   like the website's comma-separated form [live 2026-12-23].
+     * Every filter takes several values; Retrofit repeats the parameter for each, which AdGuard accepts like the website's
+     * comma-separated form [live 2026-12-23].
+     *
+     * @param statuses `FilteringActionStatus` values.
+     * @param categories `CategoryType` values ("Type" on the website).
+     * @param parentalCategories ids of the 25 parental categories.
+     * @param timeFromMillis [timeToMillis] either one may be left out, unlike in the official API.
      * @param cursor `older_data_cursor` of the page before.
      * @param limit 1–1000.
      */
     @GET("api/v1/query_log/scrollable")
     suspend fun getQueryLog(
+        @Query("time_from_millis") timeFromMillis: Long? = null,
+        @Query("time_to_millis") timeToMillis: Long? = null,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
+        @Query("countries") countries: List<String>? = null,
+        @Query("companies") companies: List<String>? = null,
         @Query("statuses") statuses: List<String>? = null,
+        @Query("categories") categories: List<String>? = null,
+        @Query("parental_filtering_categories") parentalCategories: List<String>? = null,
+        @Query("search") search: String? = null,
         @Query("cursor") cursor: String? = null,
         @Query("limit") limit: Int? = null,
     ): Response<AdGuardWebQueryLogDto>
+
+    /** What was logged since [cursor] (`newer_data_cursor`), with the same filters but no period. */
+    @GET("api/v1/query_log/scrollable/update")
+    suspend fun getNewerQueryLog(
+        @Query("cursor") cursor: String,
+        @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
+        @Query("countries") countries: List<String>? = null,
+        @Query("companies") companies: List<String>? = null,
+        @Query("statuses") statuses: List<String>? = null,
+        @Query("categories") categories: List<String>? = null,
+        @Query("parental_filtering_categories") parentalCategories: List<String>? = null,
+        @Query("search") search: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): Response<AdGuardWebQueryLogDto>
+
+    /**
+     * Companies with requests, most first. Used for the log's company filter instead of the website's own list of choices,
+     * which is 1.28 MB: all 2,811 companies AdGuard knows. This one needs a `timespan` (no exact period).
+     */
+    @GET("api/v1/stats/companies")
+    suspend fun getCompanies(
+        @Query("timespan") timespan: String,
+        @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("sort") sort: String = "QUERIES",
+        @Query("limit") limit: Int? = null,
+    ): Response<AdGuardWebCompaniesDto>
+
+    /** The account's settings; the app reads only whether requests are logged. */
+    @GET("api/v1/account/settings")
+    suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
 }
