@@ -188,13 +188,13 @@ class NextDnsProfileRepository(
     /**
      * Forgets the NextDNS profile on this phone: when the phone uses NextDNS it moves to the public AdGuard server
      * first; another provider (e.g. an AdGuard device, D19) is left alone. Then NextDNS's saved hostname is cleared.
+     * Which profile an account configures is not touched: the caller knows which account it is about.
      */
-    suspend fun clearSelectedProfile() {
+    suspend fun clearPhoneProfile() {
         if (dnsRepository.currentSelection().isNextDns()) {
             if (!selectFallbackProvider()) return
         }
         dnsRepository.saveEnhancedHostname(DnsProviderCatalog.NEXTDNS, null)
-        rememberProfile(null, null)
     }
 
     /**

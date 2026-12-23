@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-23 — Fix: creating or removing a NextDNS profile stays with its account (Slice 7c Task 2)
+
+**What.** If you switch accounts while a profile is being created or removed, the other account is no longer affected:
+its list doesn't show the first account's profiles, and its chosen profile isn't changed. The first account still gets
+the result (after a removal it moves to a profile that exists).
+**Why.** Both actions take several network calls, and each call asked "which account is active?" again.
+**How (for a beginner).** The new class `ProfileListActions` asks once, at the start, and passes that account to every
+step. At the end it shows the result only if the same account is still on screen. It lives outside `SettingsViewModel`
+because that class needs a real Android `Application`, so it can't be tested on the JVM. `clearSelectedProfile` became
+`clearPhoneProfile`: it only changes the phone, no longer "the active account's" choice.
+**Verified.** `ProfileListActionsTest` (11): switch during create, during the reload and during a removal; last profile;
+phone on another provider; offline; no account. Mutations that bring the old behaviour back fail: no "still active"
+check (3 tests), asking for the active account again (2 tests). All unit tests pass (840, foss). **Not verified:** on a
+phone. Known and unchanged: if you leave the settings page while the *delete* request itself runs, the clean-up after
+it doesn't run; the account then shows "no profile" until you choose one.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, items 1–2.
+
+---
+
 ## 2026-12-23 — Fix: a short Keystore failure no longer loses accounts (Slice 7c Task 1)
 
 **What.** If an account's encrypted entry can't be read when the app starts, DNS Hub now remembers that the account

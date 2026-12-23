@@ -282,6 +282,14 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
 17. Back on Pause schedule returns to Parental control. Rotate with the time picker open: no crash. TalkBack reads
     "Add pause, Monday" and "Remove pause, Monday, 09:00 – 12:00" on the icons.
 
+## O. Accounts: first run with AdGuard, expired sign-in, removing (added 2026-12-23, Slice 7c)
+
+1. Two NextDNS accounts. On the first, NextDNS settings → **Create new profile**, and at once go back → Change
+   Account → the second. *Expected:* the second account shows only its own profiles; back on the first, the new profile
+   is there.
+2. Delete the profile the first account configures, and switch accounts at once. *Expected:* the second account's
+   profile is unchanged; the first now shows one of its remaining profiles.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

@@ -13,6 +13,7 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.dns.DnsDisableBehavior
+import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
@@ -22,17 +23,20 @@ import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceSpec
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.isNextDns
+import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
-import org.rafee_m.dnshub.domain.nextdns.SavedHostnameChange
 import org.rafee_m.dnshub.domain.nextdns.phoneProfileUse
-import org.rafee_m.dnshub.domain.nextdns.profileRemovalEffect
 import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
 import org.rafee_m.dnshub.domain.nextdns.ProfileRole
 import org.rafee_m.dnshub.domain.nextdns.capabilities
 import org.rafee_m.dnshub.domain.nextdns.profileRoleFromWire
+import org.rafee_m.dnshub.viewmodel.nextdns.NextDnsPhoneProfile
+import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListActions
+import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListCalls
+import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,6 +113,32 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val repository = DnsRepository(application)
     private val profileRepository = NextDnsProfileRepository(application)
     private val nextDnsSessionManager = NextDnsSessionManager.getInstance(application)
+
+    private val profileListActions = ProfileListActions(
+        accounts = AccountRepositories.getInstance(application),
+        calls = object : ProfileListCalls {
+            override suspend fun profiles(account: AccountId) = repositoryFor(account).profiles()
+            override suspend fun create(account: AccountId, name: String) = repositoryFor(account).createProfile(name)
+
+            /** Its requests use [account]'s key, whichever account is active when they are sent. */
+            private fun repositoryFor(account: AccountId) =
+                NextDnsProfileRepository(application, ApiClient.nextDnsApiFor(account), accountId = account)
+        },
+        phone = object : NextDnsPhoneProfile {
+            override fun usesNextDns() = repository.currentSelection().isNextDns()
+            override fun savedProfileId() = profileRepository.privateDnsProfileId()
+            override suspend fun moveTo(profileId: String?) {
+                if (profileId == null) {
+                    profileRepository.clearPhoneProfile()
+                } else {
+                    profileRepository.useOnThisPhone(profileId, profileRepository.deviceName())
+                }
+            }
+
+            override fun saveOnly(profileId: String?) =
+                profileRepository.saveProfileHostname(profileId, profileRepository.deviceName())
+        },
+    )
 
     private val _profileSessionState = MutableStateFlow(
         ProfileSessionState(
@@ -193,54 +223,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * After a profile was deleted or left. The steps, and what a switch of accounts in between does, are in the
+     * tested [ProfileListActions]; `null` means another account is on screen now, so nothing is shown or opened.
+     */
     fun onProfileRemoved(
         removedProfileId: String,
         onComplete: () -> Unit = {},
     ) {
         viewModelScope.launch {
-            val result = profileRepository.profiles()
-            val remaining = when (result) {
-                is ApiResult.Success -> result.value.filterNot { it.id == removedProfileId }
-                else -> _profileSessionState.value.profiles.filterNot { it.id == removedProfileId }
-            }
-            // Two different "current" profiles (several accounts): the one this account manages, and the one
-            // this phone's Private DNS uses. Only the second needs a Private DNS change, and only when the phone's
-            // provider really is NextDNS (the saved hostname stays after switching provider): the pure, tested
-            // profileRemovalEffect decides.
-            val effect = profileRemovalEffect(
-                removedProfileId = removedProfileId,
-                configuredProfileId = profileRepository.currentProfileId(),
-                providerIsNextDns = repository.currentSelection().isNextDns(),
-                savedProfileId = profileRepository.privateDnsProfileId(),
-                remainingProfileIds = remaining.map { it.id },
-            )
-            val fallback = remaining.firstOrNull { it.id == effect.fallbackProfileId }
-            // First, while the same account is still active: the Private DNS write below can be slow, and an account
-            // switch in between would otherwise remember the fallback for the wrong account.
-            if (effect.forgetConfigured) {
-                profileRepository.rememberProfile(fallback?.id, fallback?.name)
-            }
-            when (effect.savedHostname) {
-                SavedHostnameChange.MovePhone -> {
-                    fallback?.let {
-                        profileRepository.useOnThisPhone(it.id, profileRepository.deviceName())
-                    } ?: profileRepository.clearSelectedProfile()
-                    refreshProvider()
-                }
-
-                SavedHostnameChange.MoveSavedOnly ->
-                    profileRepository.saveProfileHostname(fallback?.id, profileRepository.deviceName())
-
-                SavedHostnameChange.Keep -> Unit
-            }
-            invalidateProfileScopedState()
-            publishProfileSession(remaining)
-            if (result !is ApiResult.Success) {
-                _profileSessionState.value = _profileSessionState.value.copy(error = result)
-            }
+            val change = profileListActions.removed(removedProfileId, _profileSessionState.value.profiles)
+                ?: return@launch
+            showProfileList(change)
             setPage(Page.MAIN)
             onComplete()
         }
+    }
+
+    private fun showProfileList(change: ProfileListChange) {
+        change.profiles?.let {
+            // A profile list still loading from before this change is older: it must not replace this one.
+            profileLoadGeneration++
+            invalidateProfileScopedState()
+            publishProfileSession(it)
+        }
+        change.error?.let { _profileSessionState.value = _profileSessionState.value.copy(error = it) }
     }
 
     fun onProfileRenamed() = refreshProfileSession()
@@ -442,7 +449,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      */
     fun setProfile(profile: NextDnsProfile) {
         viewModelScope.launch {
+            val accounts = AccountRepositories.getInstance(getApplication())
+            val account = accounts.activeId()
             profileRepository.rememberProfile(profile.id, profile.name)
+            if (accounts.activeId() != account) return@launch // switched meanwhile: another account is on screen
             val knownProfiles = _profileSessionState.value.profiles
             val updatedProfiles = if (knownProfiles.any { it.id == profile.id }) {
                 knownProfiles.map { if (it.id == profile.id) profile else it }
@@ -489,18 +499,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun createProfile(name: String) {
-        viewModelScope.launch {
-            when (val createResult = profileRepository.createProfile(name)) {
-                is ApiResult.Success -> when (val profilesResult = profileRepository.profiles()) {
-                    is ApiResult.Success -> publishProfileSession(profilesResult.value)
-                    else -> _profileSessionState.value =
-                        _profileSessionState.value.copy(error = profilesResult)
-                }
-
-                else -> _profileSessionState.value =
-                    _profileSessionState.value.copy(error = createResult)
-            }
-        }
+        viewModelScope.launch { profileListActions.create(name)?.let(::showProfileList) }
     }
 
     fun logout() {
