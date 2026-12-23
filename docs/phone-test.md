@@ -330,7 +330,7 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
 Use an account signed in with e-mail and password, and a server this phone uses ("Use on this phone"), so new requests appear.
 Keep the website's Query log open on the computer.
 
-1. *Expected:* a **Logs** tab beside Home and Settings; no Stats tab. Tap it: "Logs", "Server: <name>", the chips **All**
+1. *Expected:* a **Logs** tab beside Home, Stats and Settings. Tap it: "Logs", "Server: <name>", the chips **All**
    and **Blocked**, then the newest requests. No NextDNS sign-in dialog appears.
 2. Open a few sites, wait 5 seconds, pull down. *Expected:* they are on top. The same times and names as on the website, but
    its repeated lines are one row here with "3 requests".
@@ -402,6 +402,27 @@ for a while: use another site or a private tab if a change doesn't show.
 12. Airplane mode, tap a row; then with the sheet open tap Block. *Expected:* a message with Retry; an error above the button, nothing lost.
 13. Rotate with the sheet open and while the message shows. *Expected:* the sheet stays; the message shows again with **Undo**; nothing is sent twice.
 14. Light, dark, OLED, largest font, TalkBack: buttons read as buttons; an error is read out when it appears; the message stays long enough to reach Undo.
+
+## Q. AdGuard: Stats (added 2026-12-23, Slice 9a)
+
+The account of section P, with the website's Statistics page open on the computer. Choose the same server there: the app starts with the one it configures.
+
+1. *Expected:* the tabs Home, **Stats**, Logs, Settings. Tap Stats: "Server: <name>", "Last 24 hours", then the cards. No NextDNS sign-in dialog appears.
+2. Compare with the website: requests, blocked, and the cards in its order. *Expected:* the same numbers (a percent can differ by 1). A card without anything is missing here.
+3. Period → **Last 7 days**. *Expected:* the old cards stay, pale, with a thin moving line above; then the new numbers. Back to 24 hours: at once.
+4. Under the line: the first and last time and "Peak". For 7 days the dates are today's and the one a week ago, as on the website.
+5. Filter button → DNS server → **All servers** → Show results. *Expected:* the website's numbers for all servers, a chip "All servers"; its ✕ goes back.
+6. The same with one device, then with Country → **Unknown destination** alone. *Expected:* a small number, not nearly everything.
+7. Tap **Google** under Top companies. *Expected:* Logs opens with the chips "7 days" and "Google" and only Google's requests. **Back** returns to Stats at the same place.
+8. Tap the red "… blocked" in the first card. *Expected:* Logs with Blocked chosen. Then tap Settings below and press Back. *Expected:* Home, not Stats.
+9. Tap a destination, a domain, a type, a client. *Expected:* the matching requests each time; for a domain also longer names that contain it. A blocklist row does nothing.
+10. Scroll down and up. *Expected:* smooth; the tab bar hides and comes back, as in the NextDNS tab.
+11. Airplane mode, pull down. *Expected:* the numbers stay, an error with Retry above. Choose a period not looked at yet: only the error, no old numbers.
+12. A server without requests that day. *Expected:* "Not enough data …" with **Last 90 days**.
+13. An account signed in with an **API key**. *Expected:* the same cards without Top clients and Encrypted requests, and a line that says why; companies do nothing when tapped.
+14. Rotate on a filter page and while numbers load; switch to another account and back. *Expected:* nothing lost, never the other account's numbers.
+15. A **NextDNS** account's Stats tab. *Expected:* as before this version, also its period and device menus.
+16. Light, dark, OLED, largest font, TalkBack: rows that lead somewhere are buttons, blocklists aren't; "Requests, 932" opens Logs.
 
 ## Left out, and why
 

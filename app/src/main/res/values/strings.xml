@@ -893,4 +893,29 @@
     <string name="adguard_category_video">Video</string> <!-- parental_category_video -->
     <string name="adguard_category_violence">Violent content</string> <!-- parental_category_violent_content -->
     <string name="adguard_category_weapons">Weapons, explosives, pyrotechnics</string> <!-- parental_category_weapons_explosives_pyrotechnics -->
+
+    <!-- AdGuard Stats (Slice 9a). The dashboard's wording with its key, or "our wording". -->
+    <string name="adguard_stats_last_hour">Last hour</string> <!-- retention_hours -->
+    <string name="adguard_stats_last_24_hours">Last 24 hours</string> <!-- retention_hours -->
+    <string name="adguard_stats_last_7_days">Last 7 days</string> <!-- retention_days -->
+    <string name="adguard_stats_last_30_days">Last 30 days</string> <!-- retention_days -->
+    <string name="adguard_stats_last_90_days">Last 90 days</string> <!-- retention_days -->
+    <string name="adguard_stats_requests">Requests</string> <!-- requests -->
+    <string name="adguard_stats_requests_since">Requests since %1$s</string> <!-- our wording: the official API's last hour starts at a full hour -->
+    <string name="adguard_stats_peak">Peak: %1$s</string> <!-- our wording: the chart's highest point -->
+    <string name="adguard_stats_share">%1$d%%</string>
+    <string name="adguard_stats_contents">Requests types</string> <!-- requests_types_title -->
+    <string name="adguard_stats_companies">Top companies</string> <!-- top_companies_title -->
+    <string name="adguard_stats_destinations">Top destinations</string> <!-- top_destinations_title -->
+    <string name="adguard_stats_domains">Top domains</string> <!-- top_domains_title -->
+    <string name="adguard_stats_categories">Top categories blocked</string> <!-- top_categories_title -->
+    <string name="adguard_stats_clients">Top clients</string> <!-- top_clients_title -->
+    <string name="adguard_stats_blocklists">Top blocklists</string> <!-- top_blocklists_title -->
+    <string name="adguard_stats_encrypted">Encrypted requests</string> <!-- encrypted_requests -->
+    <string name="adguard_stats_encrypted_of">%1$s of %2$s requests (%3$d%%)</string> <!-- our wording: encrypted, all_requests -->
+    <string name="adguard_stats_unknown_company">Unknown company</string> <!-- unknown_company -->
+    <string name="adguard_stats_empty">Not enough data. Keep using your device to see statistics here</string> <!-- empty_data_keep_using_title -->
+    <string name="adguard_stats_off">AdGuard keeps no statistics for this account. To see some here, choose a time period under Statistics in the account settings on the AdGuard DNS website.</string> <!-- our wording: the setting isn’t in the app yet -->
+    <string name="adguard_stats_card_failed">Couldn’t be loaded. Pull down to try again.</string> <!-- our wording -->
+    <string name="adguard_stats_website_only">Top clients and encrypted requests are only there after signing in with e-mail and password, not with an API key.</string> <!-- our wording -->
 </resources>

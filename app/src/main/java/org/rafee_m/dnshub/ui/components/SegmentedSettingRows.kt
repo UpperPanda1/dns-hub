@@ -57,7 +57,7 @@ fun segmentPosition(index: Int, size: Int): SegmentPosition {
     }
 }
 
-private fun SegmentPosition.shape() = RoundedCornerShape(
+internal fun SegmentPosition.shape() = RoundedCornerShape(
     topStart = if (this == SegmentPosition.Single || this == SegmentPosition.First) 12.dp else 2.dp,
     topEnd = if (this == SegmentPosition.Single || this == SegmentPosition.First) 12.dp else 2.dp,
     bottomStart = if (this == SegmentPosition.Single || this == SegmentPosition.Last) 12.dp else 2.dp,

@@ -204,46 +204,62 @@ class AppCapabilitiesTest {
         )
     }
 
-    // --- AdGuard's Logs tab (Slice 10.1) ---
+    // --- AdGuard's Stats and Logs tabs (Slices 9a, 10.1) ---
 
     private fun adGuardInputs(mode: ActivationMode = ActivationMode.PrivilegedDnsControl, server: Boolean = true) =
         inputs(mode = mode, service = DnsService.ADGUARD, session = false, profile = false).copy(adGuardServerSelected = server)
 
     @Test
-    fun `an adguard account with a server has Logs but no Stats, in both modes`() {
+    fun `an adguard account with a server has Stats and Logs, in both modes`() {
         val privileged = deriveAppCapabilities(adGuardInputs())
-        assertEquals(listOf(MainTab.Home, MainTab.Logs, MainTab.Settings), privileged.visibleTabs)
+        assertEquals(listOf(MainTab.Home, MainTab.Stats, MainTab.Logs, MainTab.Settings), privileged.visibleTabs)
         assertEquals(DnsService.ADGUARD, privileged.logsService)
+        assertEquals(DnsService.ADGUARD, privileged.statsService)
         assertTrue(privileged.showLogs)
 
         val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
-        assertEquals(listOf(MainTab.Settings, MainTab.Logs), dashboardOnly.visibleTabs)
+        assertEquals(listOf(MainTab.Settings, MainTab.Stats, MainTab.Logs), dashboardOnly.visibleTabs)
         assertEquals(MainTab.Settings, dashboardOnly.defaultTab)
     }
 
     @Test
-    fun `without a server or a sign-in there is no Logs tab`() {
+    fun `without a server or a sign-in there is neither tab`() {
         val capabilities = deriveAppCapabilities(adGuardInputs(server = false))
         assertFalse(capabilities.showLogs)
         assertEquals(null, capabilities.logsService)
+        assertFalse(capabilities.showStats)
+        assertEquals(null, capabilities.statsService)
     }
 
     @Test
-    fun `nextdns keeps its own log and its session check`() {
+    fun `nextdns keeps its own tabs and their session check`() {
         val capabilities = deriveAppCapabilities(inputs(service = DnsService.NEXTDNS, session = true, profile = true))
         assertEquals(DnsService.NEXTDNS, capabilities.logsService)
+        assertEquals(DnsService.NEXTDNS, capabilities.statsService)
         assertEquals(listOf(MainTab.Stats, MainTab.Logs), MainTab.entries.filter { needsNextDnsSession(it, capabilities) })
     }
 
     @Test
-    fun `opening adguard's log never asks for a nextdns sign-in`() {
-        assertFalse(needsNextDnsSession(MainTab.Logs, deriveAppCapabilities(adGuardInputs())))
+    fun `opening adguard's tabs never asks for a nextdns sign-in`() {
+        val adGuard = deriveAppCapabilities(adGuardInputs())
+        assertEquals(emptyList<MainTab>(), MainTab.entries.filter { needsNextDnsSession(it, adGuard) })
     }
 
     @Test
-    fun `switching from nextdns on Stats to adguard lands on a tab that exists, and Logs stays Logs`() {
+    fun `switching from nextdns to adguard stays on Stats and on Logs`() {
         val adGuard = deriveAppCapabilities(adGuardInputs())
-        assertEquals(MainTab.Home, resolveAvailableMainTab(MainTab.Stats, adGuard))
+        assertEquals(MainTab.Stats, resolveAvailableMainTab(MainTab.Stats, adGuard))
         assertEquals(MainTab.Logs, resolveAvailableMainTab(MainTab.Logs, adGuard))
+    }
+
+    @Test
+    fun `Back from requests opened in Stats leads to Stats, else to the first tab`() {
+        val privileged = deriveAppCapabilities(adGuardInputs())
+        assertEquals(MainTab.Stats, backTab(openedFromStats = true, privileged))
+        assertEquals(MainTab.Home, backTab(openedFromStats = false, privileged))
+        val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
+        assertEquals(MainTab.Settings, backTab(openedFromStats = false, dashboardOnly))
+        // The account was signed out meanwhile: there is no Stats tab to go back to.
+        assertEquals(MainTab.Home, backTab(openedFromStats = true, deriveAppCapabilities(adGuardInputs(server = false))))
     }
 }

@@ -5,6 +5,21 @@
 > Logs tab, then `ui-consistency:implementing` / `verifying` (AdGuard plan §9.4).
 >
 > **Status: written 2026-12-23, T1, T2 and T3: yes, build it (owner, 2026-12-23).**
+>
+> **Built 2026-12-23.** Found and changed while building:
+> - **F4 needs no detour:** with a second country that never occurs (`ZZ`) the website's call is right, so every question of a password sign-in goes there.
+> - The filter **is** the log's `AdGuardLogFilter` (servers, devices, countries); only the period is a type of its own. The sheet's pages, the chips and the way to
+>   Logs work without new types, and Task 2 was smaller than planned.
+> - The period menu stands under the title, beside the filter button (as in Logs), not in the first card: it is there too while nothing could be read.
+> - An empty card is left out instead of repeating "Not enough data"; a card that couldn't be read says so.
+> - A company AdGuard has no name for opens Logs with a search for its site (its id), instead of being a dead row.
+> - Percentages are rounded once; the website rounds twice (219 of 932: 24 % there, 23 % here).
+> - "Last hour" with an API key says "Requests since 16:00" (F6).
+> - A second, independent review (Sonnet, owner's request) found no critical defect; six points fixed, each with a test that failed first or a measurement (CHANGES).
+>   Among them: a company tapped in Stats now reaches the website's log even if that log had failed before.
+> - Statistics switched off is `retention: NONE` in the website's code. Not tried live: it deletes the account's statistics.
+> - Seen in the rendered pictures and fixed: the old chart stood under the new period's times while loading; badges and times broke at 200 % font.
+> - Still not seen live: rows of "Top categories blocked" (it would have needed changes to the server the owner's phone uses).
 
 **Goal:** an AdGuard account gets a Stats tab with everything the website's Statistics page shows, for the same period, servers, devices and
 countries, and a tap on a number opens exactly those requests in Logs.
@@ -25,7 +40,7 @@ Throwaway account, reads only [live 2026-12-23]; the website's page used signed 
 | F1 | Stats shows the change against the previous period | The website's Statistics page has none; `stats/general` always sends `prev_overall_stats: null`. It is on the website's **Home** ("+ 60 %"), from `stats/dashboard`, which **ignores server and device filters** (same totals with and without) | Not in 9a. Slice 6 shows it, only beside the **account's** total (**T2**) |
 | F2 | — | It can't be rebuilt from the official call either: buckets are cut at day borders, so the week before gave 4,242 or 4,011, the website says 4,118 | No own calculation |
 | F3 | a tap opens Logs with that filter | The website's links carry server, device and country but **drop the period**: "Google 190, last 24 hours" opens the log of all time | Ours takes the period along; every Stats period exists in the log's filter (`AdGuardLogRange`) |
-| F4 | country filter as on the website | `stats/general` with **only** "Unknown destination" answers with nearly everything (6,729 of 7,494 instead of 435). Together with another country, and in the official calls, it works | That one case reads the official calls. The website's own number is wrong there |
+| F4 (solved: `ZZ`) | country filter as on the website | `stats/general` with **only** "Unknown destination" answers with nearly everything (6,729 of 7,494 instead of 435). Together with another country, and in the official calls, it works | That one case reads the official calls. The website's own number is wrong there |
 | F5 | — | The website's row link for "Unknown destination" sends an empty country, which filters nothing | `""` becomes `UNKNOWN_COUNTRY`, as `logCountries` already does |
 | F6 | both sources give the same | "Last hour": website 11 requests in 61 one-minute points, official **20 in 2 points**: it counts from the start of the clock hour before. All official cards agree with each other | Accepted for API keys; the note under the title says "since 16:00" |
 | F7 | — | Official company rows have a name but no id, and the log can't filter by name | With an API key, company rows aren't tappable |

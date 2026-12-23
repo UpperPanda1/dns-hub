@@ -87,6 +87,9 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 
+/** Shared with the Stats tab, which sets the filter before it opens this one. */
+internal const val ADGUARD_LOGS_KEY = "adguard-logs"
+
 /** How many rows before the end the next page is asked for, so it is usually there before the user is. */
 private const val PREFETCH_ROWS = 10
 
@@ -100,7 +103,7 @@ fun AdGuardLogsScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 ) {
-    val viewModel: AdGuardLogsViewModel = viewModel(key = "adguard-logs", factory = AdGuardLogsViewModel.Factory)
+    val viewModel: AdGuardLogsViewModel = viewModel(key = ADGUARD_LOGS_KEY, factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val rules: AdGuardLogRuleViewModel = viewModel(key = "adguard-log-rule", factory = AdGuardLogRuleViewModel.Factory)
     val snackbarHostState = remember { SnackbarHostState() }

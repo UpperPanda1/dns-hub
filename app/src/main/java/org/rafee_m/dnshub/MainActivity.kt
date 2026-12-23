@@ -63,6 +63,7 @@ import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.domain.AppCapabilities
 import org.rafee_m.dnshub.domain.AppDestination
 import org.rafee_m.dnshub.domain.MainTab
+import org.rafee_m.dnshub.domain.backTab
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.needsNextDnsSession
 import org.rafee_m.dnshub.domain.resolveAvailableMainTab
@@ -73,6 +74,7 @@ import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.HomeScreen
 import org.rafee_m.dnshub.ui.screens.StatsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLogsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardStatsScreen
 import org.rafee_m.dnshub.ui.screens.UpdateDialog
 import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
@@ -342,8 +344,10 @@ fun Greeting(
         selectedItem = resolveAvailableMainTab(selectedItem, capabilities)
     }
 
+    // A number tapped in AdGuard's Stats tab opened Logs: Back then leads there again, not to the first tab.
+    var logsFromStats by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = selectedItem != capabilities.defaultTab) {
-        selectedItem = capabilities.defaultTab
+        selectedItem = backTab(logsFromStats, capabilities)
     }
 
     var isFloatingMenuVisible by remember { mutableStateOf(true) }
@@ -354,9 +358,13 @@ fun Greeting(
         if (selectedItem != MainTab.Stats) {
             isStatsCardExpanded = false
         }
+        if (selectedItem != MainTab.Logs) {
+            logsFromStats = false
+        }
     }
 
     val statsScrollState = rememberLazyListState()
+    val adGuardStatsScrollState = rememberLazyListState()
 
     val menuItems = remember(capabilities.visibleTabs, labels, selectedIcons, unselectedIcons) {
         capabilities.visibleTabs.map { tab ->
@@ -440,12 +448,26 @@ fun Greeting(
 
                     }
 
-                    MainTab.Stats -> StatsScreen(
-                        innerPadding = innerPadding,
-                        scrollState = statsScrollState,
-                        onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
-                        onExpandedChange = { isExpanded -> isStatsCardExpanded = isExpanded }
-                    )
+                    MainTab.Stats -> when (capabilities.statsService) {
+                        DnsService.ADGUARD -> AdGuardStatsScreen(
+                            onSignInAgain = { account ->
+                                context.startActivity(AdGuardSignInActivity.intent(context, account))
+                            },
+                            onOpenLogs = {
+                                logsFromStats = true
+                                selectedItem = MainTab.Logs
+                            },
+                            innerPadding = innerPadding,
+                            scrollState = adGuardStatsScrollState,
+                            onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
+                        )
+                        DnsService.NEXTDNS, null -> StatsScreen(
+                            innerPadding = innerPadding,
+                            scrollState = statsScrollState,
+                            onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
+                            onExpandedChange = { isExpanded -> isStatsCardExpanded = isExpanded }
+                        )
+                    }
 
                     MainTab.Logs -> when (capabilities.logsService) {
                         DnsService.ADGUARD -> AdGuardLogsScreen(
@@ -500,6 +522,7 @@ fun GreetingPreview() {
                 showHome = true,
                 showStats = false,
                 showLogs = false,
+                statsService = null,
                 logsService = null,
                 showActivationWarning = false,
                 canRunRuntimeMonitor = true,

@@ -395,7 +395,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   Assign. Not seen on a phone.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
-**Corrected 2026-12-23:** plan `2026-12-23-adguard-stats.md` wins for the tab itself (9a): a row tap opens Logs directly with the same period and filters, no details sheet;
+**Built 2026-12-23 (9a); corrected the same day:** plan `2026-12-23-adguard-stats.md` wins for the tab itself: a row tap opens Logs directly with the same period and filters, no details sheet;
 no comparison with the previous period (that is Home's); "See all" comes with the Companies and Destinations pages (9b).
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being
   configured, changeable), Device, Country (sheets).

@@ -48,6 +48,8 @@ data class AppCapabilities(
     val showHome: Boolean,
     val showStats: Boolean,
     val showLogs: Boolean,
+    /** Whose numbers the Stats tab shows; `null` without the tab (Slice 9a: AdGuard has one too). */
+    val statsService: DnsService?,
     /** Whose log the Logs tab shows; `null` without the tab (Slice 10.1: AdGuard has one too). */
     val logsService: DnsService?,
     val showActivationWarning: Boolean,
@@ -65,13 +67,14 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
     val canManageNextDns = inputs.nextDnsSessionActive && inputs.nextDnsProfileSelected
     val showHome = activation.onboardingComplete &&
         activation.mode == ActivationMode.PrivilegedDnsControl
-    val showStats = canManageNextDns
-    val logsService = when {
+    // Both tabs show the active account's dashboard, so they come and go together.
+    val dashboardService = when {
         canManageNextDns -> DnsService.NEXTDNS
         inputs.adGuardServerSelected -> DnsService.ADGUARD
         else -> null
     }
-    val showLogs = logsService != null
+    val showStats = dashboardService != null
+    val showLogs = dashboardService != null
     val defaultTab = if (activation.mode == ActivationMode.DashboardOnly) {
         MainTab.Settings
     } else {
@@ -111,7 +114,8 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
         showHome = showHome,
         showStats = showStats,
         showLogs = showLogs,
-        logsService = logsService,
+        statsService = dashboardService,
+        logsService = dashboardService,
         showActivationWarning = requiresActivation,
         canRunRuntimeMonitor = activation.canControlPrivateDns,
         canUseWifiRules = activation.canControlPrivateDns,
@@ -130,12 +134,16 @@ fun resolveAvailableMainTab(
     else -> MainTab.Settings
 }
 
+/** Where Back leads from a tab: to Stats when a number tapped there opened this one, else to the first tab. */
+fun backTab(openedFromStats: Boolean, capabilities: AppCapabilities): MainTab =
+    if (openedFromStats && MainTab.Stats in capabilities.visibleTabs) MainTab.Stats else capabilities.defaultTab
+
 /**
  * Whether opening [tab] first needs a working NextDNS session (without one, the app asks to sign in again instead).
- * AdGuard's log doesn't: its own sign-in is watched by `AdGuardSessionViewModel`.
+ * AdGuard's tabs don't: its own sign-in is watched by `AdGuardSessionViewModel`.
  */
 fun needsNextDnsSession(tab: MainTab, capabilities: AppCapabilities): Boolean = when (tab) {
-    MainTab.Stats -> true
+    MainTab.Stats -> capabilities.statsService != DnsService.ADGUARD
     MainTab.Logs -> capabilities.logsService != DnsService.ADGUARD
     MainTab.Home, MainTab.Settings -> false
 }

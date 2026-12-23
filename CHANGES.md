@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: Stats tab (Slice 9a)
+
+**What.** AdGuard accounts have a **Stats** tab: requests and blocked over time, request types, top companies, destinations, domains, blocked categories, clients, blocklists and the encrypted share, for a period, servers, devices and countries. A tap on a number opens exactly those requests in Logs; Back returns to the same place.
+**Why.** Every page of AdGuard's website before the release (D22, D23).
+**Different from the website, on purpose:** it starts with the server you configure (as Logs does); a tap keeps the period; empty cards are left out; percentages are rounded once, so they can differ by 1. With an API key, clients and encryption are missing (AdGuard's official API has neither) and a line says so.
+**How (for a beginner).** Both tabs' ViewModels belong to the activity, not to the screen. So Stats can tell the Logs ViewModel what to show **before** the Logs tab appears.
+**Verified.** Gate from a clean build [run 2026-12-23]: **1129 tests per flavor** (1079 before), lint no new issues, both release APKs, instrumented tests compile. Screens rendered on the JVM in a throwaway copy: light, dark, 200 % font, API key, empty, offline, loading; every kind of row tapped. That showed and fixed: the old chart under the new period's times, letters cut off at 200 %, half domain names, and cards that would have jumped by a few dp while loading.
+**Second review** (a separate reviewer, owner's request): no critical finding; six points fixed: "last hour" with an API key didn't say that it covers more; a company could lead to an error page after the website's log had failed once; two official cards had no limit of five rows; "no statistics kept" could stay after switching them on; pale cards were still buttons; two rules sat untested in the screen. **Not verified:** on a phone, TalkBack.
+**Size.** foss release APK 4,725,236 → **4,784,232** bytes (+58,996; clean builds).
+
+**What to test on your phone**
+Section Q of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — AdGuard Stats: the ViewModel, and the way to Logs (Slice 9a Task 4)
 
 **What.** `AdGuardStatsViewModel` reads what the tab asks and keeps the answers of this visit; `AdGuardLogsViewModel.show(filter)` shows exactly the requests of a tapped number.
