@@ -78,12 +78,13 @@ fun SettingsTabRouter(
 
     val mainListState = rememberLazyListState()
 
-    // The active account, when it is a signed-in AdGuard account (screens design §7.0). The account store keeps its
-    // list in memory, so this is a read of a StateFlow, not a disk or network access.
+    // The active account, when it is an AdGuard account (screens design §7.0); `adGuardAccount` only while it is signed
+    // in. The account store keeps its list in memory, so this is a read of a StateFlow, not a disk or network access.
     val activeAccount by remember(context) {
         AccountRepositories.getInstance(context.applicationContext)
     }.active.collectAsState()
-    val adGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }
+    val activeAdGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD }
+    val adGuardAccount = activeAdGuardAccount?.takeIf { it.signedIn }
     val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT ||
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
@@ -162,7 +163,8 @@ fun SettingsTabRouter(
                     state = mainListState,
                     onScrollVisibilityChange = onScrollVisibilityChange,
                     showNextDnsSettings = capabilities.showNextDnsSettings,
-                    adGuardAccount = adGuardAccount,
+                    adGuardAccount = activeAdGuardAccount,
+                    onAdGuardSignInAgain = onOpenAdGuardSignIn,
                 )
             }
             SettingsViewModel.Page.PROVIDERS -> {

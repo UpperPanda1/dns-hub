@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: say when the sign-in expired (Slice 7c Task 4a)
+
+**What.** When AdGuard refuses the sign-in of the account in use, a dialog says "AdGuard DNS session expired" with
+**Sign in**, as NextDNS's does. Settings keeps the "AdGuard DNS settings" row, now saying "Signed out · tap to sign in".
+**Why.** Before, the open page closed and every AdGuard row disappeared without a word: it looked as if the app had lost
+the account.
+**How (for a beginner).** The refusal happens deep in the network code (OkHttp's authenticator), which can't show a
+dialog. It marks the account as signed out in the account store; `AdGuardSessionViewModel` watches that store and looks
+for exactly one change: the *same* account went from signed in to signed out. Signing out by hand removes the account,
+and choosing another account changes the id, so neither is mistaken for an expiry.
+**Verified.** `AdGuardSessionViewModelTest` (5): announced once; not for a switch, a sign-out by hand or a NextDNS
+account; gone after signing in again. Mutation: ignoring the id fails the switch test. **Not verified:** not seen on a
+phone; the wiring in `MainActivity` and `SettingsTabRouter` only compiles here.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, item 5.
+
+---
+
 ## 2026-12-23 — Change Account: remove a signed-out account (Slice 7c Task 3)
 
 **What.** An account whose sign-in ended ("Signed out · tap to sign in") now has a bin icon in Change Account. After a

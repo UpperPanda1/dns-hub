@@ -500,6 +500,9 @@
     <string name="adguard_more_section">More</string>
     <string name="adguard_manage_on_website">Manage on the AdGuard DNS website</string>
     <string name="adguard_manage_on_website_description">Plan, billing and API keys</string>
+    <!-- As NextDNS's "session expired" dialog (our wording) -->
+    <string name="adguard_session_expired_title">AdGuard DNS session expired</string>
+    <string name="adguard_session_expired_message">Sign in again to manage your servers and devices. Your Private DNS configuration has not been changed.</string>
     <string name="adguard_logout_message_password">The account is removed from this phone and its sign-in is ended at AdGuard.</string>
     <string name="adguard_logout_message_api_key">The account is removed from this phone. The API key stays valid until you delete it on the AdGuard DNS website.</string>
     <string name="adguard_error_signed_out">AdGuard no longer accepts this account\'s sign-in. Sign in again.</string>

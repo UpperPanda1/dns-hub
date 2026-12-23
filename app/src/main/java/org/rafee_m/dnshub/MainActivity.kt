@@ -80,6 +80,7 @@ import org.rafee_m.dnshub.viewmodel.MainViewModel
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.RuntimeMonitoringViewModel
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSessionViewModel
 import kotlinx.coroutines.launch
 
 
@@ -281,6 +282,20 @@ fun Greeting(
                 openSignIn(ProviderLoginPurpose.SignInAgain)
             },
             onDismiss = nextDnsSessionManager::dismissReauthenticationRequest,
+        )
+    }
+    val adGuardSession: AdGuardSessionViewModel = viewModel(factory = AdGuardSessionViewModel.Factory)
+    val expiredAdGuardAccount by adGuardSession.expired.collectAsState()
+    expiredAdGuardAccount?.let { account ->
+        ConfirmationDialog(
+            title = stringResource(R.string.adguard_session_expired_title),
+            body = stringResource(R.string.adguard_session_expired_message),
+            confirmLabel = stringResource(R.string.sign_in),
+            onConfirm = {
+                adGuardSession.dismiss()
+                context.startActivity(AdGuardSignInActivity.intent(context, account))
+            },
+            onDismiss = adGuardSession::dismiss,
         )
     }
     val latestVersion = remember { mutableStateOf<String?>(null) }

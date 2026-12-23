@@ -294,6 +294,10 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
    account, <e-mail>".
 4. Tap the bin → the dialog names the account and says that Private DNS stays → **Remove account**. *Expected:* it leaves
    the list; if it was the active one, the next account becomes active; Home and Private DNS are unchanged.
+5. AdGuard account in use, a page such as Blocklists open. Change the password on the AdGuard website, wait until the
+   sign-in is refused (up to 7 days, or revoke it), pull to refresh. *Expected:* Settings opens with the dialog "AdGuard DNS
+   session expired". **Cancel** → the "AdGuard DNS settings" row stays and says "Signed out · tap to sign in"; the server
+   group is gone. The dialog doesn't come back by itself.
 
 ## Left out, and why
 

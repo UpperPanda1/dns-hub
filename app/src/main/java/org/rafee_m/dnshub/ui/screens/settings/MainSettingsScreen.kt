@@ -74,6 +74,7 @@ import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.dns.DnsDisableBehavior
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
 import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.ui.components.ExpressiveIcon
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
@@ -104,11 +105,12 @@ fun MainSettingsScreen(
      */
     showNextDnsSettings: Boolean = false,
     /**
-     * The active account when it is a signed-in AdGuard DNS account: shows "AdGuard DNS settings" and the server
-     * group (screens design §7.0). Its e-mail and chosen server come from the account store, so the main page needs
-     * no network request.
+     * The active account when it is an AdGuard DNS account: shows "AdGuard DNS settings" and, while it is signed in,
+     * the server group (screens design §7.0). Signed out, the row stays and opens the sign-in, as NextDNS's row does
+     * (Slice 7c). Its e-mail and chosen server come from the account store, so the main page needs no network request.
      */
     adGuardAccount: Account? = null,
+    onAdGuardSignInAgain: (AccountId) -> Unit = {},
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
@@ -260,9 +262,18 @@ fun MainSettingsScreen(
                                         R.string.settings_1,
                                         stringResource(R.string.adguard_dns_service_name),
                                     ),
-                                    description = adGuardAccount.email ?: stringResource(R.string.api_key_account),
+                                    description = when {
+                                        !adGuardAccount.signedIn -> stringResource(R.string.account_signed_out)
+                                        else -> adGuardAccount.email ?: stringResource(R.string.api_key_account)
+                                    },
                                     icon = Icons.Filled.AccountCircle,
-                                    onClick = onAdGuardAccountClick,
+                                    onClick = {
+                                        if (adGuardAccount.signedIn) {
+                                            onAdGuardAccountClick()
+                                        } else {
+                                            onAdGuardSignInAgain(adGuardAccount.id)
+                                        }
+                                    },
                                 ),
                             )
                         }
@@ -270,7 +281,7 @@ fun MainSettingsScreen(
                 )
             }
 
-            if (adGuardAccount != null) {
+            if (adGuardAccount?.signedIn == true) {
                 item {
                     SettingsNavigationGroup(
                         title = stringResource(R.string.adguard_server_group),
