@@ -212,6 +212,9 @@ whose rules you may change (a throwaway server is best).
 12. Paste two lines as a custom rule. *Expected:* "One rule per line: remove the line breaks." While a rule is
     being saved, open "Add new rule". *Expected:* Add waits until the save ends; Cancel works.
 13. Clean up: delete the test rules (or the throwaway server).
+14. (2026-12-23) Add new rule → Block domain → `münchen.de`. *Expected:* the list shows `xn--mnchen-3ya.de`, the website
+    too. Turn on Private DNS for this server's device and open `münchen.de`: it is blocked. Then try `straße.de`: the
+    dialog doesn't accept it (its old-style form is another domain); `xn--strae-oqa.de` works.
 
 ## M. AdGuard: Blocklists (added 2026-12-19, Slice 8.6)
 

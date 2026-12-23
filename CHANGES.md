@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23 — Fix: AdGuard rules for names with non-Latin letters
+
+**What.** Settings → User rules: "Block domain" and "Unblock domain" now store an international name the way DNS carries
+it: `münchen.de` becomes `||xn--mnchen-3ya.de^`. Names with `ß`, the Greek final `ς` or an invisible joiner are refused.
+**Why.** A DNS request can only hold ASCII letters, so AdGuard compares rules with the `xn--` form. It accepted
+`||münchen.de^` without complaint, and the rule never worked (found live on 2026-12-23, AdGuard plan §0.16 N2).
+**How (for a beginner).** Java's `IDN.toASCII` does the conversion. It follows an older standard that turns `straße.de` into
+`strasse.de`, which is another website, so those few letters are refused instead of guessed. Custom rules and comments stay
+exactly as typed. Rules already stored are not changed; editing one saves the working form.
+**Verified.** Tests first; `AdGuardUserRulesTest` passes (37 tests, 6 new). Mutation checks: writing the name unconverted failed
+2 tests; dropping the refusal failed `a name whose old-style conversion is another domain is refused, not changed`. That an
+`xn--` rule blocks and a Unicode one doesn't was seen live. **Not verified:** on a phone.
+
+**What to test on your phone**
+The last step of section L in `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — Docs: sixth plan review, Logs plan (10.1)
 
 **What.** No app code. AdGuard plan §0.16 (findings N1–N14, changed order), the plan for the Logs tab

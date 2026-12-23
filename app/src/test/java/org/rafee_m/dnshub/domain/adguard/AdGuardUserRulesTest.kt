@@ -223,4 +223,60 @@ class AdGuardUserRulesTest {
     fun `digits of other scripts are no IPv4 address`() {
         assertFalse(isDomainOrIp("\u0661.\u0662.\u0663.\u0664"))
     }
+
+    // --- international names (bug found 2026-12-23: AdGuard stores `||münchen.de^` but never matches it) ---
+
+    private fun built(type: AdGuardRuleType, typed: String, existing: List<String> = emptyList()) =
+        buildAdGuardRule(type, typed, existing)
+
+    @Test
+    fun `an international name is written in the form DNS carries`() {
+        assertEquals(AdGuardRuleInput.Valid("||xn--mnchen-3ya.de^"), built(AdGuardRuleType.BlockDomain, "münchen.de"))
+        assertEquals(AdGuardRuleInput.Valid("@@||xn--mnchen-3ya.de^"), built(AdGuardRuleType.UnblockDomain, "München.de"))
+        // Cyrillic letters that look like "epic".
+        assertEquals("xn--e1awd7f.com", adGuardAsciiDomain("еріс.com"))
+    }
+
+    @Test
+    fun `a name that is ASCII already is kept as typed`() {
+        listOf("Ads.Example", "_dmarc.example.org", "xn--mnchen-3ya.de", "a--b.example").forEach {
+            assertEquals(it, adGuardAsciiDomain(it))
+        }
+    }
+
+    @Test
+    fun `the ASCII rule already there makes the international name a duplicate`() {
+        assertEquals(
+            AdGuardRuleInput.Invalid(AdGuardRuleInputError.Duplicate),
+            built(AdGuardRuleType.BlockDomain, "münchen.de", existing = listOf("||xn--mnchen-3ya.de^")),
+        )
+    }
+
+    @Test
+    fun `a name whose old-style conversion is another domain is refused, not changed`() {
+        // IDNA 2003 (java.net.IDN) turns these into strasse.de, βολοσ.com and a name without the joiner.
+        listOf("straße.de", "βόλος.com", "a\u200Db.de", "a\u200Cb.de").forEach {
+            assertNull(it, adGuardAsciiDomain(it))
+            assertEquals(
+                it,
+                AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp),
+                built(AdGuardRuleType.BlockDomain, it),
+            )
+        }
+    }
+
+    @Test
+    fun `a name that gets too long for DNS is refused`() {
+        // 60 letters fit a label as typed, but not as xn--….
+        assertEquals(
+            AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp),
+            built(AdGuardRuleType.BlockDomain, "ü".repeat(60) + "x.de"),
+        )
+    }
+
+    @Test
+    fun `custom rules and comments stay as typed`() {
+        assertEquals(AdGuardRuleInput.Valid("||münchen.de^\$important"), built(AdGuardRuleType.Custom, "||münchen.de^\$important"))
+        assertEquals(AdGuardRuleInput.Valid("!münchen"), built(AdGuardRuleType.Comment, "münchen"))
+    }
 }

@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub.domain.adguard
 
+import java.net.IDN
+
 // AdGuard DNS user rules as the website shows and writes them (plan 2026-12-18-adguard-user-rules, Task 3; facts
 // [live 2026-12-18] in docs/API.md §3.5). Pure Kotlin, no Android: the User rules page and, later, the Logs tab's
 // "Block / Unblock domain" (Slice 10.2) use the same rules.
@@ -85,7 +87,8 @@ fun AdGuardUserRuleRow.editType(): AdGuardRuleType = when (kind) {
 fun AdGuardUserRuleRow.editText(): String = shown
 
 /**
- * What the dialog stores for [typed] (trimmed) as [type]: `||x^`, `@@||x^`, the rule itself, or `!text`.
+ * What the dialog stores for [typed] (trimmed) as [type]: `||x^`, `@@||x^`, the rule itself, or `!text`. A domain is
+ * written in the form DNS carries ([adGuardAsciiDomain]).
  *
  * [existing] is the list as the page shows it; a rule that is already there, on or off, is a [AdGuardRuleInputError.
  * Duplicate] (it would do nothing and use up the account's limit). When editing, [replacing] is the stored rule being
@@ -103,7 +106,9 @@ fun buildAdGuardRule(
     val rule = when (type) {
         AdGuardRuleType.BlockDomain, AdGuardRuleType.UnblockDomain -> {
             if (!isDomainOrIp(text)) return AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp)
-            if (type == AdGuardRuleType.BlockDomain) "||$text^" else "@@||$text^"
+            val name = adGuardAsciiDomain(text)
+                ?: return AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp)
+            if (type == AdGuardRuleType.BlockDomain) "||$name^" else "@@||$name^"
         }
         AdGuardRuleType.Custom -> text
         // "!rule of thumb" would read as a switched-off rule " of thumb", so such a comment gets a space.
@@ -165,6 +170,32 @@ fun setUserRuleOn(old: String, on: Boolean): (List<String>) -> List<String>? = {
  * name up on the network.
  */
 fun isDomainOrIp(text: String): Boolean = isIpv4(text) || isIpv6(text) || isDomain(text)
+
+/**
+ * [domain] as DNS carries it: international names in their ASCII form (`münchen.de` → `xn--mnchen-3ya.de`), anything
+ * already ASCII exactly as given. `null` when there is no safe conversion.
+ *
+ * Why: a DNS request can only hold ASCII letters, so AdGuard compares rules with the `xn--` form. It stores
+ * `||münchen.de^` without complaint, and the rule then never matches [live 2026-12-23].
+ *
+ * `java.net.IDN` follows the older IDNA 2003 standard. For four characters it gives **another domain** than browsers
+ * do today: `ß` becomes `ss`, the Greek final `ς` becomes `σ`, and the two invisible joiners disappear. Such a name is
+ * refused rather than blocked under the wrong name; its `xn--` form can still be typed.
+ * https://unicode.org/reports/tr46/#Deviations
+ */
+fun adGuardAsciiDomain(domain: String): String? {
+    if (domain.all { it.code < 0x80 }) return domain
+    if (domain.any { it in IDNA_DEVIATIONS }) return null
+    // IDN throws IllegalArgumentException for a label that is too long or holds a forbidden character.
+    val ascii = try {
+        IDN.toASCII(domain)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    return ascii.takeIf(::isDomain)
+}
+
+private const val IDNA_DEVIATIONS = "ßς\u200C\u200D"
 
 private fun isIpv4(text: String): Boolean {
     val parts = text.split('.')
