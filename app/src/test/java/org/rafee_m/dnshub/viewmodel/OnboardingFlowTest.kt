@@ -99,18 +99,18 @@ class OnboardingFlowTest {
         )
 
         assertEquals(OnboardingStep.ProviderLogin, flow.state.value.step)
-        assertFalse(flow.state.value.controlOnlyEligible)
+        assertFalse(flow.state.value.dashboardOnlyEligible)
 
         flow.dispatch(OnboardingIntent.ProviderLoginCompleted("29a59d"))
 
         assertEquals(OnboardingStep.ActivationMode, flow.state.value.step)
-        assertTrue(flow.state.value.controlOnlyEligible)
+        assertTrue(flow.state.value.dashboardOnlyEligible)
 
-        flow.dispatch(OnboardingIntent.ModeSelected(ActivationMode.NextDnsControlOnly))
+        flow.dispatch(OnboardingIntent.ModeSelected(ActivationMode.DashboardOnly))
 
         assertEquals(OnboardingStep.Success, flow.state.value.step)
         assertEquals(
-            ActivationMode.NextDnsControlOnly,
+            ActivationMode.DashboardOnly,
             flow.state.value.draft.mode,
         )
     }

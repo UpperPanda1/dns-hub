@@ -63,18 +63,18 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
     val canManageNextDns = inputs.nextDnsSessionActive && inputs.nextDnsProfileSelected
     // Dashboard-only mode needs something to show. Additive on purpose: the NextDNS provider is still enough, as
     // before, and an active account now is too, so nothing that worked before is sent to the Activation screen.
-    val incompatibleControlOnlyProvider =
-        activation.mode == ActivationMode.NextDnsControlOnly && !isNextDns && inputs.activeService == null
+    val incompatibleDashboardOnlyProvider =
+        activation.mode == ActivationMode.DashboardOnly && !isNextDns && inputs.activeService == null
     val showHome = activation.onboardingComplete &&
         activation.mode == ActivationMode.PrivilegedDnsControl
     val showStats = canManageNextDns
     val showLogs = canManageNextDns
-    val defaultTab = if (activation.mode == ActivationMode.NextDnsControlOnly) {
+    val defaultTab = if (activation.mode == ActivationMode.DashboardOnly) {
         MainTab.Settings
     } else {
         MainTab.Home
     }
-    val visibleTabs = if (activation.mode == ActivationMode.NextDnsControlOnly) {
+    val visibleTabs = if (activation.mode == ActivationMode.DashboardOnly) {
         buildList {
             add(MainTab.Settings)
             if (showStats) add(MainTab.Stats)
@@ -88,7 +88,7 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
             add(MainTab.Settings)
         }
     }
-    val requiresActivation = activation.needsReactivation || incompatibleControlOnlyProvider
+    val requiresActivation = activation.needsReactivation || incompatibleDashboardOnlyProvider
     val startupDestination = when {
         !activation.onboardingComplete -> AppDestination.Onboarding
         requiresActivation -> AppDestination.Activation

@@ -26,7 +26,7 @@ class AppCapabilityRepositoryTest {
         val activation = MutableStateFlow(
             ActivationState(
                 onboardingComplete = true,
-                mode = ActivationMode.NextDnsControlOnly,
+                mode = ActivationMode.DashboardOnly,
                 permission = PermissionState.Missing,
             )
         )

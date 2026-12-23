@@ -172,7 +172,7 @@ notes; pushing a change to it on `master` releases).
 - `ActivationMode.PrivilegedDnsControl`: Shizuku runs `PrivilegedService.grantWriteSecureSettings(ourPackage)` → `pm
   grant <pkg> android.permission.WRITE_SECURE_SETTINGS` (refuses any other package). ADB alternative: the user runs
   the same `pm grant`. Afterwards no Shizuku is needed.
-- `ActivationMode.NextDnsControlOnly`: no permission; Home tab hidden, Settings first.
+- `ActivationMode.DashboardOnly` (stored as ADNS's `nextdns_control_only`): no permission; Home tab hidden, Settings first.
 - `PrivateDnsController.enable(hostname)` normalises the hostname, writes `private_dns_specifier` then mode
   `hostname`, then **reads back** and returns `Success` / `Rejected` / `PermissionMissing` / `MissingHostname` /
   `Failure`.
@@ -212,7 +212,7 @@ notes; pushing a change to it on `master` releases).
 - Tabs and settings pages follow the **active account**, not the phone's Private DNS (Slice 5, owner 2026-12-01):
   Stats/Logs exist while the active NextDNS account is signed in and has a profile; "NextDNS settings" and its
   pages while the active account is a NextDNS account (`AppCapabilities.showNextDnsSettings`); Change Account is
-  always shown. `NextDnsControlOnly` (dashboard-only) forces Activation only when the provider isn't NextDNS **and**
+  always shown. `DashboardOnly` forces Activation only when the provider isn't NextDNS **and**
   there is no account (`deriveAppCapabilities`).
 
 ### 5.3 Several accounts (NextDNS built 2026-11-28; design `docs/superpowers/specs/2026-11-28-several-accounts-design.md`)

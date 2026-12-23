@@ -64,7 +64,7 @@ class AppCapabilitiesTest {
             AppCapabilityInputs(
                 activation = ActivationState(
                     onboardingComplete = true,
-                    mode = ActivationMode.NextDnsControlOnly,
+                    mode = ActivationMode.DashboardOnly,
                     permission = PermissionState.Missing,
                 ),
                 provider = DnsProviderSelection.Enhanced(ProviderId("nextdns")),
@@ -137,7 +137,7 @@ class AppCapabilitiesTest {
     @Test
     fun `dashboard-only stays available with the NextDNS provider and no account`() {
         val capabilities = deriveAppCapabilities(
-            inputs(mode = ActivationMode.NextDnsControlOnly, provider = nextDnsProvider, service = null, session = false, profile = false),
+            inputs(mode = ActivationMode.DashboardOnly, provider = nextDnsProvider, service = null, session = false, profile = false),
         )
 
         assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
@@ -146,7 +146,7 @@ class AppCapabilitiesTest {
     @Test
     fun `dashboard-only with another provider is fine once an account is active`() {
         val capabilities = deriveAppCapabilities(
-            inputs(mode = ActivationMode.NextDnsControlOnly, service = DnsService.NEXTDNS, session = true, profile = true),
+            inputs(mode = ActivationMode.DashboardOnly, service = DnsService.NEXTDNS, session = true, profile = true),
         )
 
         assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
@@ -156,7 +156,7 @@ class AppCapabilitiesTest {
     @Test
     fun `dashboard-only with another provider and no account still asks to activate`() {
         val capabilities = deriveAppCapabilities(
-            inputs(mode = ActivationMode.NextDnsControlOnly, service = null, session = false, profile = false),
+            inputs(mode = ActivationMode.DashboardOnly, service = null, session = false, profile = false),
         )
 
         assertEquals(AppDestination.Activation, capabilities.startupDestination)
@@ -186,7 +186,7 @@ class AppCapabilitiesTest {
             AppCapabilityInputs(
                 activation = ActivationState(
                     onboardingComplete = true,
-                    mode = ActivationMode.NextDnsControlOnly,
+                    mode = ActivationMode.DashboardOnly,
                     permission = PermissionState.Missing,
                 ),
                 provider = DnsProviderSelection.Enhanced(ProviderId("nextdns")),

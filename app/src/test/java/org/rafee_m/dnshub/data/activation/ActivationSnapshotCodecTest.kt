@@ -9,13 +9,21 @@ class ActivationSnapshotCodecTest {
         val snapshot = StoredActivationSnapshot(
             migrationVersion = 1,
             onboardingComplete = true,
-            mode = ActivationMode.NextDnsControlOnly.storageValue,
+            mode = ActivationMode.DashboardOnly.storageValue,
             needsModeChoice = false,
         )
 
         assertEquals(
             snapshot,
             ActivationSnapshotCodec.decode(ActivationSnapshotCodec.encode(snapshot)),
+        )
+    }
+
+    @Test
+    fun `the stored names of the modes never change`() {
+        assertEquals(
+            listOf("privileged_dns_control", "nextdns_control_only"),
+            ActivationMode.entries.map(ActivationMode::storageValue),
         )
     }
 }

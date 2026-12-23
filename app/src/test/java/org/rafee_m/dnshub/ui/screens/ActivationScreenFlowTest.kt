@@ -78,45 +78,45 @@ class ActivationScreenFlowTest {
     @Test
     fun `forced activation can fall back only for an eligible NextDNS session`() {
         assertEquals(
-            ActivationExitPolicy.SwitchToControlOnly,
-            forcedActivationExitPolicy(controlOnlyEligible = true),
+            ActivationExitPolicy.SwitchToDashboardOnly,
+            forcedActivationExitPolicy(dashboardOnlyEligible = true),
         )
         assertEquals(
             ActivationExitPolicy.Blocked,
-            forcedActivationExitPolicy(controlOnlyEligible = false),
+            forcedActivationExitPolicy(dashboardOnlyEligible = false),
         )
     }
 
     @Test
     fun `control-only switch is hidden after activation outside debug builds`() {
         assertFalse(
-            shouldOfferControlOnlySwitch(
+            shouldOfferDashboardOnlySwitch(
                 mode = ActivationMode.PrivilegedDnsControl,
-                controlOnlyEligible = true,
+                dashboardOnlyEligible = true,
                 canControlPrivateDns = true,
                 isDebugBuild = false,
             )
         )
         assertTrue(
-            shouldOfferControlOnlySwitch(
+            shouldOfferDashboardOnlySwitch(
                 mode = ActivationMode.PrivilegedDnsControl,
-                controlOnlyEligible = true,
+                dashboardOnlyEligible = true,
                 canControlPrivateDns = true,
                 isDebugBuild = true,
             )
         )
         assertTrue(
-            shouldOfferControlOnlySwitch(
+            shouldOfferDashboardOnlySwitch(
                 mode = ActivationMode.PrivilegedDnsControl,
-                controlOnlyEligible = true,
+                dashboardOnlyEligible = true,
                 canControlPrivateDns = false,
                 isDebugBuild = false,
             )
         )
         assertFalse(
-            shouldOfferControlOnlySwitch(
+            shouldOfferDashboardOnlySwitch(
                 mode = ActivationMode.PrivilegedDnsControl,
-                controlOnlyEligible = false,
+                dashboardOnlyEligible = false,
                 canControlPrivateDns = false,
                 isDebugBuild = true,
             )
@@ -153,13 +153,13 @@ class ActivationScreenFlowTest {
         assertTrue(
             shouldSwitchToPrivilegedModeOnGrant(
                 page = ActivationScreenPage.Shizuku,
-                mode = ActivationMode.NextDnsControlOnly,
+                mode = ActivationMode.DashboardOnly,
             )
         )
         assertFalse(
             shouldSwitchToPrivilegedModeOnGrant(
                 page = ActivationScreenPage.Overview,
-                mode = ActivationMode.NextDnsControlOnly,
+                mode = ActivationMode.DashboardOnly,
             )
         )
         assertFalse(

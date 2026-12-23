@@ -55,13 +55,13 @@ class ActivationRepositoryTest {
             permissionObserver = FakePermissionObserver(granted = false),
         )
 
-        repository.completeOnboarding(ActivationMode.NextDnsControlOnly)
+        repository.completeOnboarding(ActivationMode.DashboardOnly)
 
         assertTrue(repository.state.value.onboardingComplete)
-        assertEquals(ActivationMode.NextDnsControlOnly, repository.state.value.mode)
+        assertEquals(ActivationMode.DashboardOnly, repository.state.value.mode)
         assertFalse(repository.state.value.needsModeChoice)
         assertEquals(
-            ActivationMode.NextDnsControlOnly.storageValue,
+            ActivationMode.DashboardOnly.storageValue,
             store.snapshot.mode,
         )
     }

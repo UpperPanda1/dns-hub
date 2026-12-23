@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-23 — Rename "NextDNS control-only" to "dashboard only" in the code (refactor, Slice 7c Task 5a)
+
+**What.** No visible change. `ActivationMode.NextDnsControlOnly` is now `DashboardOnly`, and every name built from it
+follows (`dashboardOnlyEligible`, …). The value written to disk stays `nextdns_control_only`.
+**Why.** The next change opens the mode to AdGuard accounts; the old name would be wrong.
+**How (for a beginner).** A name in the code can change freely; a value on users' phones can't. An enum that is stored
+therefore carries its own `storageValue`, and a new test pins it.
+**Verified.** All unit tests pass (854, foss), with one new test for the stored names. **Not verified:** on a phone.
+**Size.** no visible change.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-23 — AdGuard: signing in again keeps the server, ends the old sign-in (Slice 7c Task 4b)
 
 **What.** "Sign in again" for an AdGuard account fills in its e-mail and, if the server you were configuring still

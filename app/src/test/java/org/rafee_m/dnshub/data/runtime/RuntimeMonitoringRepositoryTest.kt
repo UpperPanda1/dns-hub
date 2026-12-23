@@ -65,7 +65,7 @@ class RuntimeMonitoringRepositoryTest {
             canRunRuntimeMonitor = true,
             canUseWifiRules = true,
         )
-        val controlOnly = deriveRuntimeMonitoringState(
+        val dashboardOnly = deriveRuntimeMonitoringState(
             preferences = preferences,
             system = system,
             canRunRuntimeMonitor = false,
@@ -77,11 +77,11 @@ class RuntimeMonitoringRepositoryTest {
             privileged.requestedReasons,
         )
         assertEquals(privileged.requestedReasons, privileged.activeReasons)
-        assertEquals(emptySet<RuntimeMonitorReason>(), controlOnly.activeReasons)
-        assertTrue(controlOnly.stateNotificationEnabled)
-        assertTrue(controlOnly.wifiRulesEnabled)
-        assertEquals(NotificationPermissionState.Denied, controlOnly.notificationPermission)
-        assertEquals(NotificationChannelState.Disabled, controlOnly.stateChannel)
+        assertEquals(emptySet<RuntimeMonitorReason>(), dashboardOnly.activeReasons)
+        assertTrue(dashboardOnly.stateNotificationEnabled)
+        assertTrue(dashboardOnly.wifiRulesEnabled)
+        assertEquals(NotificationPermissionState.Denied, dashboardOnly.notificationPermission)
+        assertEquals(NotificationChannelState.Disabled, dashboardOnly.stateChannel)
     }
 
     @Test

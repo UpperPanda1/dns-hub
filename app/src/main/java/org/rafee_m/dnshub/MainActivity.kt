@@ -162,17 +162,17 @@ class MainActivity : AppCompatActivity() {
                         ActivationScreen(
                             state = activationState,
                             permissionAcquisitionState = permissionAcquisitionState,
-                            controlOnlyEligible = capabilities.canManageNextDns,
+                            dashboardOnlyEligible = capabilities.canManageNextDns,
                             exitPolicy = forcedActivationExitPolicy(
-                                controlOnlyEligible = capabilities.canManageNextDns,
+                                dashboardOnlyEligible = capabilities.canManageNextDns,
                             ),
                             onStartPermissionMonitoring =
                                 permissionViewModel::startPermissionCheck,
                             onRequestShizuku = permissionViewModel::requestShizukuActivation,
                             onExit = { activationVisible = false },
-                            onUseControlOnly = {
+                            onUseDashboardOnly = {
                                 activationRepository.changeMode(
-                                    ActivationMode.NextDnsControlOnly
+                                    ActivationMode.DashboardOnly
                                 )
                                 activationVisible = false
                             },

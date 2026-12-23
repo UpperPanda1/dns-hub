@@ -1,8 +1,11 @@
 package org.rafee_m.dnshub.data.activation
 
+/** [storageValue] is what is written to disk: never change it, or an installed app forgets its mode. */
 enum class ActivationMode(val storageValue: String) {
     PrivilegedDnsControl("privileged_dns_control"),
-    NextDnsControlOnly("nextdns_control_only"),
+
+    /** No permission: the app manages accounts and never changes Private DNS. The stored name is ADNS's. */
+    DashboardOnly("nextdns_control_only"),
 }
 
 enum class PermissionState {

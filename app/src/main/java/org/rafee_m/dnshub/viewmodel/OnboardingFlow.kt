@@ -37,7 +37,7 @@ data class OnboardingFlowState(
     val step: OnboardingStep = OnboardingStep.Welcome,
     val draft: OnboardingDraft = OnboardingDraft(),
 ) {
-    val controlOnlyEligible: Boolean
+    val dashboardOnlyEligible: Boolean
         get() = draft.providerSelection is DnsProviderSelection.Enhanced &&
             draft.nextDnsProfileId != null
 }
@@ -151,9 +151,9 @@ class OnboardingFlow(
 
     private fun selectMode(mode: ActivationMode) {
         if (_state.value.step != OnboardingStep.ActivationMode) return
-        if (mode == ActivationMode.NextDnsControlOnly && !_state.value.controlOnlyEligible) return
+        if (mode == ActivationMode.DashboardOnly && !_state.value.dashboardOnlyEligible) return
         _state.value = _state.value.copy(
-            step = if (mode == ActivationMode.NextDnsControlOnly) {
+            step = if (mode == ActivationMode.DashboardOnly) {
                 OnboardingStep.Success
             } else {
                 OnboardingStep.ActivationMethod
@@ -201,7 +201,7 @@ class OnboardingFlow(
             -> OnboardingStep.ActivationMethod
 
             OnboardingStep.Success -> if (
-                current.draft.mode == ActivationMode.NextDnsControlOnly
+                current.draft.mode == ActivationMode.DashboardOnly
             ) {
                 OnboardingStep.ActivationMode
             } else {

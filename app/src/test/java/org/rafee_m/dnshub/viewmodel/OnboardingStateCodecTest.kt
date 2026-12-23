@@ -13,7 +13,7 @@ class OnboardingStateCodecTest {
             step = OnboardingStep.ActivationMode,
             draft = OnboardingDraft(
                 providerSelection = DnsProviderSelection.Enhanced(ProviderId("nextdns")),
-                mode = ActivationMode.NextDnsControlOnly,
+                mode = ActivationMode.DashboardOnly,
                 privilegedMethod = null,
                 nextDnsProfileId = "29a59d",
             ),

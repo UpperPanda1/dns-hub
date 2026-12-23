@@ -60,7 +60,7 @@ enum class ActivationScreenPage {
 
 enum class ActivationExitPolicy {
     Allowed,
-    SwitchToControlOnly,
+    SwitchToDashboardOnly,
     Blocked,
 }
 
@@ -102,9 +102,9 @@ fun reduceActivationScreenPage(
 }
 
 fun forcedActivationExitPolicy(
-    controlOnlyEligible: Boolean,
-): ActivationExitPolicy = if (controlOnlyEligible) {
-    ActivationExitPolicy.SwitchToControlOnly
+    dashboardOnlyEligible: Boolean,
+): ActivationExitPolicy = if (dashboardOnlyEligible) {
+    ActivationExitPolicy.SwitchToDashboardOnly
 } else {
     ActivationExitPolicy.Blocked
 }
@@ -118,28 +118,28 @@ fun updatedForcedActivationVisibility(
 fun shouldSwitchToPrivilegedModeOnGrant(
     page: ActivationScreenPage,
     mode: ActivationMode?,
-): Boolean = mode == ActivationMode.NextDnsControlOnly &&
+): Boolean = mode == ActivationMode.DashboardOnly &&
     page in setOf(ActivationScreenPage.Adb, ActivationScreenPage.Shizuku)
 
-fun shouldOfferControlOnlySwitch(
+fun shouldOfferDashboardOnlySwitch(
     mode: ActivationMode?,
-    controlOnlyEligible: Boolean,
+    dashboardOnlyEligible: Boolean,
     canControlPrivateDns: Boolean,
     isDebugBuild: Boolean,
 ): Boolean = mode == ActivationMode.PrivilegedDnsControl &&
-    controlOnlyEligible &&
+    dashboardOnlyEligible &&
     (!canControlPrivateDns || isDebugBuild)
 
 @Composable
 fun ActivationScreen(
     state: ActivationState,
     permissionAcquisitionState: PermissionAcquisitionState,
-    controlOnlyEligible: Boolean,
+    dashboardOnlyEligible: Boolean,
     exitPolicy: ActivationExitPolicy,
     onStartPermissionMonitoring: () -> Unit,
     onRequestShizuku: () -> Unit,
     onExit: () -> Unit,
-    onUseControlOnly: () -> Unit,
+    onUseDashboardOnly: () -> Unit,
     onUsePrivileged: () -> Unit,
     onStopPermissionAcquisition: () -> Unit,
 ) {
@@ -148,8 +148,8 @@ fun ActivationScreen(
     fun exitOverview() {
         when (exitPolicy) {
             ActivationExitPolicy.Allowed -> onExit()
-            ActivationExitPolicy.SwitchToControlOnly -> {
-                onUseControlOnly()
+            ActivationExitPolicy.SwitchToDashboardOnly -> {
+                onUseDashboardOnly()
                 onExit()
             }
             ActivationExitPolicy.Blocked -> Unit
@@ -185,7 +185,7 @@ fun ActivationScreen(
     when (page) {
         ActivationScreenPage.Overview -> ActivationOverview(
             state = state,
-            controlOnlyEligible = controlOnlyEligible,
+            dashboardOnlyEligible = dashboardOnlyEligible,
             onBack = if (exitPolicy == ActivationExitPolicy.Blocked) {
                 null
             } else {
@@ -202,7 +202,7 @@ fun ActivationScreen(
                     )
                 }
             },
-            onUseControlOnly = onUseControlOnly,
+            onUseDashboardOnly = onUseDashboardOnly,
         )
 
         ActivationScreenPage.Method -> ActivationMethodScreen(
@@ -252,10 +252,10 @@ fun ActivationScreen(
 @Composable
 private fun ActivationOverview(
     state: ActivationState,
-    controlOnlyEligible: Boolean,
+    dashboardOnlyEligible: Boolean,
     onBack: (() -> Unit)?,
     onActivate: () -> Unit,
-    onUseControlOnly: () -> Unit,
+    onUseDashboardOnly: () -> Unit,
 ) {
     SettingsScreenScaffold(
         onBack = onBack,
@@ -284,7 +284,7 @@ private fun ActivationOverview(
                 ) {
                     Text(
                         text = stringResource(
-                            if (state.mode == ActivationMode.NextDnsControlOnly) {
+                            if (state.mode == ActivationMode.DashboardOnly) {
                                 R.string.switch_to_privileged_mode
                             } else {
                                 R.string.reactivate
@@ -296,9 +296,9 @@ private fun ActivationOverview(
             }
         }
         if (
-            shouldOfferControlOnlySwitch(
+            shouldOfferDashboardOnlySwitch(
                 mode = state.mode,
-                controlOnlyEligible = controlOnlyEligible,
+                dashboardOnlyEligible = dashboardOnlyEligible,
                 canControlPrivateDns = state.canControlPrivateDns,
                 isDebugBuild = BuildConfig.DEBUG,
             )
@@ -306,7 +306,7 @@ private fun ActivationOverview(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = onUseControlOnly,
+                    onClick = onUseDashboardOnly,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
@@ -325,10 +325,10 @@ private fun ActivationOverview(
 @Composable
 private fun StatusCard(state: ActivationState) {
     val isActivated = state.canControlPrivateDns
-    val isControlOnly = state.mode == ActivationMode.NextDnsControlOnly
+    val isDashboardOnly = state.mode == ActivationMode.DashboardOnly
     val targetColor = when {
         isActivated -> MaterialTheme.colorScheme.primaryContainer
-        isControlOnly -> MaterialTheme.colorScheme.secondaryContainer
+        isDashboardOnly -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
     }
     val containerColor by animateColorAsState(
@@ -338,20 +338,20 @@ private fun StatusCard(state: ActivationState) {
     )
     val contentColor = when {
         isActivated -> MaterialTheme.colorScheme.onPrimaryContainer
-        isControlOnly -> MaterialTheme.colorScheme.onSecondaryContainer
+        isDashboardOnly -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onErrorContainer
     }
     val title = stringResource(
         when {
             isActivated -> R.string.activation_status_active
-            isControlOnly -> R.string.activation_status_control_only
+            isDashboardOnly -> R.string.activation_status_control_only
             else -> R.string.activation_status_inactive
         }
     )
     val description = stringResource(
         when {
             isActivated -> R.string.activation_active_description
-            isControlOnly -> R.string.activation_control_only_description
+            isDashboardOnly -> R.string.activation_control_only_description
             else -> R.string.activation_missing_description
         }
     )
