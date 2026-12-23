@@ -10,6 +10,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsCookieAuthApi
@@ -45,7 +46,7 @@ object ApiClient {
     private lateinit var nextDnsConnectionApiInternal: NextDnsConnectionApi
     private lateinit var accountClient: (account: () -> AccountId?) -> OkHttpClient
     private lateinit var nextDnsAccountApis: SingleSlotCache<AccountId, NextDnsApi>
-    private lateinit var adGuardApis: SingleSlotCache<AccountId, AdGuardApi>
+    private lateinit var adGuardApis: SingleSlotCache<AccountId, AdGuardApis>
     private lateinit var adGuardAuthRepositoryInternal: AdGuardAuthRepository
     private lateinit var adGuardProbeApis: (FixedAdGuardCredentialSource) -> AdGuardApi
 
@@ -134,7 +135,9 @@ object ApiClient {
                 refresh = adGuardAuth::refreshBlocking,
                 headers = adGuardHeaders,
             )
-            retrofit(ADGUARD_BASE_URL, client).create(AdGuardApi::class.java)
+            // Two interfaces on one client: the same credential, refresh lock and connections (plan Task 1b).
+            val retrofit = retrofit(ADGUARD_BASE_URL, client)
+            AdGuardApis(retrofit.create(AdGuardApi::class.java), retrofit.create(AdGuardWebApi::class.java))
         }
         adGuardProbeApis = { source ->
             val client = adGuardAccountClient(
@@ -205,7 +208,13 @@ object ApiClient {
      * screens of the account in use share one object, and asking for another account replaces it. It holds no secret
      * (credentials are read from the encrypted store per request), and its client shares the main connection pool.
      */
-    fun adGuardApiFor(account: AccountId): AdGuardApi = initialized { adGuardApis.get(account) }
+    fun adGuardApiFor(account: AccountId): AdGuardApi = initialized { adGuardApis.get(account).official }
+
+    /**
+     * The calls AdGuard's own website makes, for the same account and through the same client as [adGuardApiFor]
+     * (D16, D23). Only useful when `Account.hasAdGuardWebApi`: an API key is never sent to them.
+     */
+    fun adGuardWebApiFor(account: AccountId): AdGuardWebApi = initialized { adGuardApis.get(account).web }
 
     /**
      * An AdGuard API for a credential that is **not stored yet** (the sign-in checks a key, reads the e-mail and
@@ -224,6 +233,9 @@ object ApiClient {
      * takes its (account, server) lock from here, so two screens never write the same server at once.
      */
     val adGuardServerWrites: AdGuardServerWrites = AdGuardServerWrites()
+
+    /** One account's two AdGuard interfaces, kept together so asking for both builds one client. */
+    private class AdGuardApis(val official: AdGuardApi, val web: AdGuardWebApi)
 
     private fun <T> initialized(api: () -> T): T {
         if (!::nextDnsApiInternal.isInitialized) {

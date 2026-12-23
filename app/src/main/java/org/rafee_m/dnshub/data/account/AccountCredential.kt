@@ -46,6 +46,7 @@ internal data class StoredAccount(
         profileId = profileId,
         profileName = profileName,
         signedIn = credential != null,
+        hasAdGuardWebApi = (credential as? AccountCredential.AdGuard)?.value is AdGuardCredential.OAuth,
     )
 
     override fun toString(): String =

@@ -1,0 +1,71 @@
+package org.rafee_m.dnshub.data.adguard.web
+
+import com.google.gson.annotations.SerializedName
+
+// The website's query log (`GET /api/v1/query_log/scrollable`, live 2026-12-23, docs/API.md §3.3). `icon_url` is left
+// out on purpose: the app never contacts icons.adguard.org (AG-22). Classes holding the visited site or the client
+// hide it in `toString()`, because a data class would otherwise print every field into a log line or crash report.
+
+data class AdGuardWebQueryLogDto(
+    @SerializedName("items") val items: List<AdGuardWebLogItemDto?>? = null,
+    @SerializedName("older_data_cursor") val olderDataCursor: String? = null,
+    @SerializedName("has_older_data") val hasOlderData: Boolean? = null,
+)
+
+data class AdGuardWebLogItemDto(
+    @SerializedName("unique_id") val uniqueId: String? = null,
+    @SerializedName("time_millis") val timeMillis: Long? = null,
+    @SerializedName("device_id") val deviceId: String? = null,
+    @SerializedName("request") val request: AdGuardWebLogRequestDto? = null,
+    @SerializedName("response") val response: AdGuardWebLogResponseDto? = null,
+    @SerializedName("device") val device: AdGuardWebLogNameDto? = null,
+)
+
+data class AdGuardWebLogRequestDto(
+    @SerializedName("domain") val domain: String? = null,
+    @SerializedName("category_type") val categoryType: String? = null,
+    @SerializedName("company") val company: AdGuardWebLogCompanyDto? = null,
+    @SerializedName("dnssec") val dnssec: Boolean? = null,
+    @SerializedName("dns_proto_type") val protocol: String? = null,
+    @SerializedName("dns_request_type") val requestType: String? = null,
+) {
+    override fun toString(): String = "AdGuardWebLogRequestDto(****)"
+}
+
+data class AdGuardWebLogCompanyDto(
+    @SerializedName("company_id") val id: String? = null,
+    /** `null` for about 20 % of the requests: companies AdGuard doesn't know. */
+    @SerializedName("company_name") val name: String? = null,
+)
+
+data class AdGuardWebLogResponseDto(
+    @SerializedName("dns_response_type") val responseType: String? = null,
+    @SerializedName("action_status") val status: String? = null,
+    @SerializedName("action_source") val source: String? = null,
+    @SerializedName("filter_id") val filterId: String? = null,
+    @SerializedName("filter_rule") val filterRule: String? = null,
+    @SerializedName("blocked_service_id") val blockedServiceId: String? = null,
+    @SerializedName("filtering_category_id") val filteringCategoryId: String? = null,
+    @SerializedName("ip_info") val ipInfo: AdGuardWebLogIpInfoDto? = null,
+) {
+    override fun toString(): String = "AdGuardWebLogResponseDto(status=$status, source=$source)"
+}
+
+data class AdGuardWebLogIpInfoDto(
+    @SerializedName("asn") val asn: Long? = null,
+    @SerializedName("client_country") val clientCountry: String? = null,
+    /** This and [ipAddress] only while the server's "Log IP addresses" is on. */
+    @SerializedName("client_city") val clientCity: String? = null,
+    @SerializedName("response_country") val responseCountry: String? = null,
+    @SerializedName("network") val network: String? = null,
+    @SerializedName("ip_address") val ipAddress: String? = null,
+) {
+    override fun toString(): String = "AdGuardWebLogIpInfoDto(****)"
+}
+
+data class AdGuardWebLogNameDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("name") val name: String? = null,
+) {
+    override fun toString(): String = "AdGuardWebLogNameDto(****)"
+}

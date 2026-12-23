@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: one place for the calls of AdGuard's own website
+
+**What.** `AdGuardWebApi` (`data/adguard/web/`), so far with one read: the website's query log. `ApiClient.adGuardWebApiFor(account)`
+builds it on the account's existing client. `Account.hasAdGuardWebApi` says whether an account can use it. Nothing uses it yet.
+**Why.** The owner's rule D23: complete parity, through the official API or through the call the website makes.
+**How (for a beginner).** AdGuard documents these calls nowhere and can change them any day. So they stand in one interface; a test
+compares each path with the list taken from the website's code (`tools/adguard-api/`); every field may be missing. AdGuard
+refuses an API key there, and our network layer never sends one to such a path (tested since 2026-12-01).
+**Verified.** `AdGuardWebApiPathsTest` (3), a new test in `AccountRepositoryTest`. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — The uptime text redraws only itself
 
 **What.** Home's uptime is collected in its own small composable instead of at the top of `MainActivity`. Nothing looks

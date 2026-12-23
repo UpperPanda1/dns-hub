@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.data.account
 
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -299,5 +300,22 @@ class AccountRepositoryTest {
             AccountAdmission.Existing(AccountId("id-4")),
             repository.admission(DnsService.NEXTDNS, "user3@example.com", credential = null, target = null),
         )
+    }
+
+    @Test
+    fun `only a password sign-in to AdGuard has the website's calls`() = runTest {
+        // AdGuard refuses an API key on its website's own paths [live 2026-12-01].
+        suspend fun flag(service: DnsService, credential: AccountCredential): Boolean =
+            repository().apply { saveSignIn(service, "a@example.com", credential, activate = true, target = null) }
+                .let { requireNotNull(it.active.value).hasAdGuardWebApi }
+
+        val password = AccountCredential.AdGuard(AdGuardCredential.OAuth("t", "r", 1L))
+        assertTrue(flag(DnsService.ADGUARD, password))
+        assertFalse(flag(DnsService.ADGUARD, AccountCredential.AdGuard(AdGuardCredential.ApiKey("k"))))
+        assertFalse(flag(DnsService.NEXTDNS, nextDnsKey("k")))
+
+        val accounts = repository().apply { saveSignIn(DnsService.ADGUARD, "a@example.com", password, activate = true, target = null) }
+        accounts.expireBlocking(requireNotNull(accounts.active.value).id, password)
+        assertFalse("signed out", requireNotNull(accounts.active.value).hasAdGuardWebApi)
     }
 }

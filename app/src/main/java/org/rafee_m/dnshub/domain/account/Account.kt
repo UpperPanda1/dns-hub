@@ -27,6 +27,8 @@ enum class DnsService(val storageValue: String) {
  * @param profileName its name when last seen, so the account list can show it without a network call.
  * @param signedIn false after the service refused the account's credential: the account stays listed and can sign
  *   in again.
+ * @param hasAdGuardWebApi an AdGuard account signed in with e-mail and password: only then do the calls of AdGuard's own
+ *   website work for it (an API key is refused there), so some screens can show more (D23).
  */
 data class Account(
     val id: AccountId,
@@ -35,6 +37,7 @@ data class Account(
     val profileId: String?,
     val profileName: String?,
     val signedIn: Boolean,
+    val hasAdGuardWebApi: Boolean = false,
 ) {
     /** The e-mail is personal data: it never ends up in a log line or crash report through `toString()`. */
     override fun toString(): String =
