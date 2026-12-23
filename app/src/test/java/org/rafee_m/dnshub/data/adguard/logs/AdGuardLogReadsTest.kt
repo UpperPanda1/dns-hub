@@ -1,0 +1,283 @@
+package org.rafee_m.dnshub.data.adguard.logs
+
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
+import org.rafee_m.dnshub.domain.adguard.plusLogEntries
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+/**
+ * One page of the query log from the website's call and from the official one (plan 2026-12-23-adguard-logs, Task 3).
+ * The two fixtures hold the same 14 requests, one per filtering reason seen live on 2026-12-23.
+ */
+class AdGuardLogReadsTest {
+
+    private lateinit var server: MockWebServer
+    private lateinit var official: AdGuardApi
+    private lateinit var web: AdGuardWebApi
+
+    @Before
+    fun setUp() {
+        server = MockWebServer().also { it.start() }
+        val retrofit = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(GsonConverterFactory.create()).build()
+        official = retrofit.create(AdGuardApi::class.java)
+        web = retrofit.create(AdGuardWebApi::class.java)
+    }
+
+    @After
+    fun tearDown() = server.shutdown()
+
+    private fun enqueue(body: String, code: Int = 200) = server.enqueue(MockResponse().setResponseCode(code).setBody(body))
+
+    private fun taken(): String = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS)) { "no request" }
+        .let { "${it.method} ${it.path}" }
+
+    private fun <T> ApiResult<T>.value(): T = (this as ApiResult.Success<T>).value
+
+    private suspend fun page(origin: AdGuardLogOrigin, filter: AdGuardLogFilter = AdGuardLogFilter.All, cursor: String? = null) =
+        when (origin) {
+            AdGuardLogOrigin.Website -> web.logPage("s1", filter, cursor)
+            AdGuardLogOrigin.Official -> official.logPage("s1", filter, cursor)
+        }
+
+    private fun fixture(origin: AdGuardLogOrigin) = adGuardFixture(
+        when (origin) {
+            AdGuardLogOrigin.Website -> "web/query_log_scrollable.json"
+            AdGuardLogOrigin.Official -> "official/query_log_reasons.json"
+        },
+    )
+
+    // --- requests ---
+
+    @Test
+    fun `the website's log is asked for the server only, without a period`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Website))
+        page(AdGuardLogOrigin.Website)
+        assertEquals("GET /api/v1/query_log/scrollable?dns_servers=s1&limit=100", taken())
+    }
+
+    @Test
+    fun `the official log is asked for the longest period`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Official))
+        page(AdGuardLogOrigin.Official)
+        assertEquals("GET /oapi/v1/query_log?timespan=LAST_DAYS_90&dns_servers=s1&limit=100", taken())
+    }
+
+    @Test
+    fun `an older page keeps the period and the filter beside the cursor`() = runTest {
+        val statuses = "statuses=REQUEST_BLOCKED&statuses=RESPONSE_BLOCKED&statuses=MODIFIED"
+        AdGuardLogOrigin.entries.forEach { enqueue(fixture(it)) }
+
+        page(AdGuardLogOrigin.Website, AdGuardLogFilter.Blocked, "older")
+        assertEquals("GET /api/v1/query_log/scrollable?dns_servers=s1&$statuses&cursor=older&limit=100", taken())
+        page(AdGuardLogOrigin.Official, AdGuardLogFilter.Blocked, "1:2:2")
+        assertEquals("GET /oapi/v1/query_log?timespan=LAST_DAYS_90&dns_servers=s1&$statuses&limit=100&cursor=1%3A2%3A2", taken())
+    }
+
+    // --- mapping ---
+
+    @Test
+    fun `reads what happened and why, the same from both logs`() = runTest {
+        val expected = listOf(
+            AdGuardLogResult.Processed to null,
+            AdGuardLogResult.Processed to null,
+            AdGuardLogResult.Processed to null,
+            AdGuardLogResult.Blocked to AdGuardLogSource.Blocklist,
+            AdGuardLogResult.Blocked to AdGuardLogSource.Adult,
+            AdGuardLogResult.Modified to AdGuardLogSource.SafeSearch,
+            AdGuardLogResult.Unblocked to AdGuardLogSource.UserRule,
+            AdGuardLogResult.Blocked to AdGuardLogSource.Service,
+            AdGuardLogResult.Modified to AdGuardLogSource.YouTube,
+            AdGuardLogResult.Processed to null,
+            AdGuardLogResult.Modified to AdGuardLogSource.UserRule,
+            AdGuardLogResult.Processed to null,
+            AdGuardLogResult.Blocked to AdGuardLogSource.UserRule,
+            AdGuardLogResult.Processed to null,
+        )
+        AdGuardLogOrigin.entries.forEach { origin ->
+            enqueue(fixture(origin))
+            assertEquals(origin.name, expected, page(origin).value().entries.map { it.result to it.source })
+        }
+    }
+
+    @Test
+    fun `both logs give the same entries but for what only the website has`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Website))
+        val fromWeb = page(AdGuardLogOrigin.Website).value().entries
+        enqueue(fixture(AdGuardLogOrigin.Official))
+        val fromApi = page(AdGuardLogOrigin.Official).value().entries
+
+        fun AdGuardLogEntry.common() = copy(id = null, deviceName = null, company = null)
+        assertEquals(fromApi.map { it.common() }, fromWeb.map { it.common() })
+        assertTrue("every website row has an id", fromWeb.all { it.id != null })
+        fun rows(entries: List<AdGuardLogEntry>) = emptyList<AdGuardLogRow>().plusLogEntries(entries).map { it.entries.size }
+        assertEquals(rows(fromApi), rows(fromWeb))
+    }
+
+    @Test
+    fun `reads every detail of a blocked request`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Website))
+        val entry = page(AdGuardLogOrigin.Website).value().entries[3]
+
+        assertEquals("1798002183316_503", entry.id)
+        assertEquals(1798002183316, entry.timeMillis)
+        assertEquals("ads.example.org", entry.domain)
+        assertEquals("d1e2f3a4", entry.deviceId)
+        assertEquals("Android 1", entry.deviceName)
+        assertEquals("adguard_dns_filter", entry.blocklistId)
+        assertEquals("||ads.example.org^", entry.rule)
+        assertEquals("A", entry.requestType)
+        assertEquals("RcodeSuccess", entry.responseCode)
+        assertEquals("DOH", entry.protocol)
+        assertEquals(AdGuardLogContent.Trackers, entry.content)
+        assertEquals("Google", entry.company)
+        assertEquals("US", entry.destinationCountry)
+        assertEquals("DE", entry.client.country)
+        assertEquals("Example Network", entry.client.network)
+        assertEquals(64500L, entry.client.asn)
+        assertNull(entry.client.ipAddress)
+    }
+
+    @Test
+    fun `the client's address and city are read when AdGuard logs them`() = runTest {
+        enqueue(
+            """{"items":[{"unique_id":"1","time_millis":5,"request":{"domain":"a.com"},
+               "response":{"ip_info":{"ip_address":"192.0.2.10","client_city":"Berlin"}}}],"has_older_data":false}""",
+        )
+        val client = page(AdGuardLogOrigin.Website).value().entries.single().client
+        assertEquals("192.0.2.10", client.ipAddress)
+        assertEquals("Berlin", client.city)
+    }
+
+    @Test
+    fun `an official company id that only repeats the domain is left out`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Official))
+        val companies = page(AdGuardLogOrigin.Official).value().entries.associate { it.domain to it.company }
+
+        assertEquals("google", companies["ads.example.org"])
+        assertNull("www.tiktok.com is of tiktok.com", companies["www.tiktok.com"])
+        assertNull(companies["example.com"])
+    }
+
+    @Test
+    fun `rows without a name or a time, and nulls, are skipped`() = runTest {
+        enqueue("""{"items":[null,{"time_millis":5},{"time_millis":5,"request":{"domain":" "}},{"request":{"domain":"a.com"}},
+            {"time_millis":7,"request":{"domain":"b.com"}}]}""")
+        assertEquals(listOf("b.com"), page(AdGuardLogOrigin.Website).value().entries.map { it.domain })
+        enqueue("""{"items":[null,{"time_millis":5},{"domain":"a.com"},{"time_millis":7,"domain":"b.com"}]}""")
+        assertEquals(listOf("b.com"), page(AdGuardLogOrigin.Official).value().entries.map { it.domain })
+    }
+
+    // --- only blocked ---
+
+    @Test
+    fun `Blocked keeps adult sites logged as modified and drops the rest`() = runTest {
+        AdGuardLogOrigin.entries.forEach { origin ->
+            enqueue(fixture(origin))
+            assertEquals(
+                origin.name,
+                listOf("ads.example.org", "adult.example", "www.tiktok.com", "mine.example.com"),
+                page(origin, AdGuardLogFilter.Blocked).value().entries.map { it.domain },
+            )
+        }
+    }
+
+    @Test
+    fun `a page with nothing blocked is empty but still has a next page`() = runTest {
+        enqueue(
+            """{"items":[{"time_millis":5,"request":{"domain":"a.com"},"response":{"action_status":"MODIFIED",
+               "action_source":"PARENTAL_YOUTUBE"}}],"older_data_cursor":"c2","has_older_data":true}""",
+        )
+        val page = page(AdGuardLogOrigin.Website, AdGuardLogFilter.Blocked).value()
+        assertEquals(emptyList<AdGuardLogEntry>(), page.entries)
+        assertEquals("c2", page.nextCursor)
+    }
+
+    // --- next page ---
+
+    @Test
+    fun `the website's next page is the older cursor while there is more`() = runTest {
+        enqueue(fixture(AdGuardLogOrigin.Website))
+        assertEquals("eyJvbGRlciI6MX0", page(AdGuardLogOrigin.Website).value().nextCursor)
+        enqueue("""{"items":[],"older_data_cursor":"x","has_older_data":false}""")
+        assertNull(page(AdGuardLogOrigin.Website).value().nextCursor)
+        enqueue("""{"items":[],"has_older_data":true}""")
+        assertNull(page(AdGuardLogOrigin.Website).value().nextCursor)
+    }
+
+    @Test
+    fun `a cursor that leads to itself ends the list`() = runTest {
+        enqueue("""{"items":[],"older_data_cursor":"same","has_older_data":true}""")
+        assertNull(page(AdGuardLogOrigin.Website, cursor = "same").value().nextCursor)
+    }
+
+    private fun pages(vararg pages: String) = """{"items":[],"pages":[${pages.joinToString(",")}]}"""
+    private fun pageEntry(number: Int, current: Boolean) = """{"page_number":$number,"page_cursor":"c$number","current":$current}"""
+
+    @Test
+    fun `the official next page is the one after the current, in a sliding window`() = runTest {
+        enqueue(pages(pageEntry(2, false), pageEntry(3, true), pageEntry(4, false), pageEntry(5, false)))
+        assertEquals("c4", page(AdGuardLogOrigin.Official).value().nextCursor)
+        enqueue(pages(pageEntry(16, false), pageEntry(17, true)))
+        assertNull("the last page", page(AdGuardLogOrigin.Official).value().nextCursor)
+        enqueue(pages(pageEntry(1, false), pageEntry(2, false)))
+        assertNull("no current page", page(AdGuardLogOrigin.Official).value().nextCursor)
+        enqueue("""{"items":[],"pages":[]}""")
+        assertNull("nothing logged", page(AdGuardLogOrigin.Official).value().nextCursor)
+    }
+
+    // --- failures ---
+
+    @Test
+    fun `every kind of failure is an ApiResult`() = runTest {
+        AdGuardLogOrigin.entries.forEach { origin ->
+            enqueue("""{"error_code":"BAD_REQUEST","message":"Invalid cursor","fields":[]}""", 400)
+            val refused = page(origin, cursor = "bad") as ApiResult.ServerFailure
+            assertEquals(400, refused.status)
+            assertEquals("BAD_REQUEST", refused.problems.single().code)
+            listOf(401, 403, 500).forEach { status ->
+                enqueue("", status)
+                assertEquals(status, (page(origin) as ApiResult.ServerFailure).status)
+            }
+            enqueue("{not json")
+            assertTrue(page(origin) is ApiResult.SerializationFailure)
+            enqueue("")
+            assertTrue(page(origin) is ApiResult.SerializationFailure)
+            enqueue("{}")
+            assertTrue("no list is broken, not empty", page(origin) is ApiResult.SerializationFailure)
+        }
+    }
+
+    @Test
+    fun `no connection is a network failure`() = runTest {
+        server.shutdown()
+        AdGuardLogOrigin.entries.forEach { assertTrue(page(it) is ApiResult.NetworkFailure) }
+    }
+
+    @Test
+    fun `the answers never print a site, a device or a network`() = runTest {
+        // A data class prints every field; one log line or crash report would then hold someone's browsing (CLAUDE.md §11).
+        enqueue(fixture(AdGuardLogOrigin.Official))
+        enqueue(fixture(AdGuardLogOrigin.Website))
+        val text = "${official.getQueryLog(timespan = "LAST_DAYS_90").body()} ${web.getQueryLog().body()}"
+
+        listOf("example", "tiktok.com", "Android 1", "64500").forEach { assertTrue("prints $it", it !in text) }
+    }
+}

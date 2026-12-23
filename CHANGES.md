@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard query log: reading, reasons, folding
+
+**What.** The rules and reads behind the Logs tab: a page of the log from the website's call or the official one, both as
+`AdGuardLogEntry`; what happened and why (`adGuardLogResult`); the lookups of one visit as one row (`plusLogEntries`).
+The answer classes no longer print sites or networks in `toString()`.
+**Why.** Measured on 16,100 real rows (AdGuard plan §0.16): sites stopped by "Block adult websites" are logged as "Modified"; 38 %
+of the rows only repeat the one above; 187 rows are exact copies, and Compose doesn't allow two list items with one key.
+**How (for a beginner).** Folding is a pure function: "the rows so far" plus "the next page" gives the new rows. So a visit cut in
+two by a page end can be tested without a screen: cut anywhere, the result must be the same.
+**Verified.** Tests first: `AdGuardLogTest` (16), `AdGuardLogReadsTest` (17), with one real request per reason. Mutation checks, each
+caught by a named test: no folding time; result or device ignored; no counter in the key; the last page entry taken as the next one; the
+period left out beside the cursor; "Blocked" unfiltered. Live, through the app's own client: the newest 1,000 rows of both logs are
+equal in every shared field. **Not verified:** security, new-domain, typosquatting, homograph, category and schedule reasons were
+never seen live.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — AdGuard: one place for the calls of AdGuard's own website
 
 **What.** `AdGuardWebApi` (`data/adguard/web/`), so far with one read: the website's query log. `ApiClient.adGuardWebApiFor(account)`

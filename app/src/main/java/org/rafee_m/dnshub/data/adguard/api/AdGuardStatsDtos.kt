@@ -150,7 +150,10 @@ data class AdGuardQueryLogItemDto(
     @SerializedName("client_country") val clientCountry: String? = null,
     @SerializedName("response_country") val responseCountry: String? = null,
     @SerializedName("filtering_info") val filtering: AdGuardFilteringInfoDto? = null,
-)
+) {
+    /** Which site was asked for, by whom, is personal data: never in a log line (CLAUDE.md §11). */
+    override fun toString(): String = "AdGuardQueryLogItemDto(****)"
+}
 
 data class AdGuardFilteringInfoDto(
     /** `NONE`, `REQUEST_BLOCKED`, `RESPONSE_BLOCKED`, `REQUEST_ALLOWED`, `RESPONSE_ALLOWED`, `MODIFIED`, `UNKNOWN`. */
@@ -161,4 +164,7 @@ data class AdGuardFilteringInfoDto(
     @SerializedName("filter_rule") val filterRule: String? = null,
     @SerializedName("blocked_service_id") val blockedServiceId: String? = null,
     @SerializedName("filtering_category_id") val filteringCategoryId: String? = null,
-)
+) {
+    /** The rule usually holds the site's name. */
+    override fun toString(): String = "AdGuardFilteringInfoDto(status=$status, source=$source)"
+}

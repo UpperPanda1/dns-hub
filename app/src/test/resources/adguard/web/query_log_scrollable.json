@@ -1,0 +1,651 @@
+{
+  "items": [
+    {
+      "id": 0,
+      "unique_id": "1798002183502_500",
+      "time_iso": "2026-12-23T05:03:03.502Z",
+      "time_millis": 1798002183502,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "no-such-name.example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183485_501",
+      "time_iso": "2026-12-23T05:03:03.485Z",
+      "time_millis": 1798002183485,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "еріс.com",
+        "company": {
+          "company_id": "еріс.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183391_502",
+      "time_iso": "2026-12-23T05:03:03.391Z",
+      "time_millis": 1798002183391,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "missing.example.net",
+        "company": {
+          "company_id": "example.net",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeNameError",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183316_503",
+      "time_iso": "2026-12-23T05:03:03.316Z",
+      "time_millis": 1798002183316,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "TRACKERS",
+        "domain": "ads.example.org",
+        "company": {
+          "company_id": "google",
+          "company_name": "Google",
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "REQUEST_BLOCKED",
+        "action_source": "FILTERS",
+        "filter_id": "adguard_dns_filter",
+        "filter_rule": "||ads.example.org^",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183300_504",
+      "time_iso": "2026-12-23T05:03:03.300Z",
+      "time_millis": 1798002183300,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "ADS",
+        "domain": "adult.example",
+        "company": {
+          "company_id": "adult",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "MODIFIED",
+        "action_source": "PARENTAL_ADULT",
+        "filter_id": null,
+        "filter_rule": "adult.example",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183299_505",
+      "time_iso": "2026-12-23T05:03:03.299Z",
+      "time_millis": 1798002183299,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "ADS",
+        "domain": "www.google.com",
+        "company": {
+          "company_id": "google",
+          "company_name": "Google",
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "MODIFIED",
+        "action_source": "PARENTAL_SAFE_SEARCH",
+        "filter_id": null,
+        "filter_rule": "www.google.com",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183284_506",
+      "time_iso": "2026-12-23T05:03:03.284Z",
+      "time_millis": 1798002183284,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "ADS",
+        "domain": "good.example.org",
+        "company": {
+          "company_id": "google",
+          "company_name": "Google",
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "REQUEST_ALLOWED",
+        "action_source": "USER_FILTER",
+        "filter_id": null,
+        "filter_rule": "@@||good.example.org^",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183243_507",
+      "time_iso": "2026-12-23T05:03:03.243Z",
+      "time_millis": 1798002183243,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "www.tiktok.com",
+        "company": {
+          "company_id": "tiktok.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "REQUEST_BLOCKED",
+        "action_source": "PARENTAL_BLOCKED_SERVICE",
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": "tiktok",
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183193_508",
+      "time_iso": "2026-12-23T05:03:03.193Z",
+      "time_millis": 1798002183193,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "www.youtube.com",
+        "company": {
+          "company_id": "google",
+          "company_name": "Google",
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "MODIFIED",
+        "action_source": "PARENTAL_YOUTUBE",
+        "filter_id": null,
+        "filter_rule": "www.youtube.com",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183103_509",
+      "time_iso": "2026-12-23T05:03:03.103Z",
+      "time_millis": 1798002183103,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183095_510",
+      "time_iso": "2026-12-23T05:03:03.095Z",
+      "time_millis": 1798002183095,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "rewritten.example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "MODIFIED",
+        "action_source": "USER_FILTER",
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183047_511",
+      "time_iso": "2026-12-23T05:03:03.047Z",
+      "time_millis": 1798002183047,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "AAAA"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183040_512",
+      "time_iso": "2026-12-23T05:03:03.040Z",
+      "time_millis": 1798002183040,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "mine.example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "A"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "REQUEST_BLOCKED",
+        "action_source": "USER_FILTER",
+        "filter_id": null,
+        "filter_rule": "||mine.example.com^",
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    },
+    {
+      "id": 0,
+      "unique_id": "1798002183033_513",
+      "time_iso": "2026-12-23T05:03:03.033Z",
+      "time_millis": 1798002183033,
+      "device_id": "d1e2f3a4",
+      "request": {
+        "category_type": "OTHERS",
+        "domain": "example.com",
+        "company": {
+          "company_id": "example.com",
+          "company_name": null,
+          "website_url": "http://www.example.com",
+          "description": "Example",
+          "icon_url": "https://icons.adguard.org/icon?domain=www.example.com"
+        },
+        "dnssec": false,
+        "dns_proto_type": "DOH",
+        "dns_request_type": "HTTPS"
+      },
+      "response": {
+        "dns_response_type": "RcodeSuccess",
+        "action_status": "NONE",
+        "action_source": null,
+        "filter_id": null,
+        "filter_rule": null,
+        "ip_info": {
+          "asn": 64500,
+          "client_country": "DE",
+          "client_city": null,
+          "response_country": "US",
+          "network": "Example Network",
+          "ip_address": null
+        },
+        "blocked_service_id": null,
+        "filtering_category_id": null
+      },
+      "device": {
+        "id": "d1e2f3a4",
+        "name": "Android 1"
+      },
+      "dns_server": {
+        "id": "a1b2c3d4",
+        "name": "Default"
+      }
+    }
+  ],
+  "older_data_cursor": "eyJvbGRlciI6MX0",
+  "has_older_data": true,
+  "newer_data_cursor": "eyJuZXdlciI6MX0"
+}
