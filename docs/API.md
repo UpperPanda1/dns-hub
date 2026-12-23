@@ -336,6 +336,18 @@ strings and map unknown values to "other". `time_millis` is **milliseconds** [li
   unless "Log IP addresses" is on). `search=xn--…` finds nothing: names are searched in Unicode.
 - **Both logs compared [live 2026-12-23]:** the newest 1,000 rows of a server are the same in every shared field; only requests of the
   same millisecond may come in another order. The app's own code (`logPage`) read both, page by page and filtered.
+- **Query log, filters [live 2026-12-23, row counts of both logs compared for 25 filters: equal]:** `statuses`, `categories` (`ADS` …),
+  `countries`, `companies`, `devices`, `dns_servers` take several values (repeated or comma-separated) and combine. Differences and traps:
+  `parental_filtering_categories` works only in `scrollable`; the **official log ignores it and returns everything**. A company AdGuard has no name
+  for (`proton.me`), or an unknown id, is **ignored by both** (everything comes back). An unknown country or device → no rows; an unknown status or
+  category type → 400. The official log needs both `time_from_millis` and `time_to_millis` (0 is accepted as the start), `scrollable` takes one;
+  start after end → 400 / no rows. Countries: `QN` = no destination; unknown is `""` in rows and `stats/countries` but `UNKNOWN_COUNTRY` in the filter.
+- **`query_log/scrollable/update`:** `cursor` = `newer_data_cursor` plus the same filters (no period) → `{items, newer_data_cursor, has_newer_data}`,
+  items newest first. More than `limit` new rows: the **oldest** ones first, then ask again. Complete for gaps up to 90 minutes, **empty for a gap
+  of two days** (the limit in between wasn't measured). A page read with `time_to_millis` has no `newer_data_cursor`.
+- **Choices for the filters:** `stats/{countries,companies,devices,dns_servers}_filter/selector`, `stats/categories_filter` (private; companies:
+  1.28 MB, all 2,811 known ones). Lighter: official `stats/countries`, `stats/categories`; private `stats/companies?timespan&dns_servers&sort=QUERIES&limit`
+  (needs `timespan`, ids and names, only companies that occur; `company_name` null for the unnamed).
 - Whether logging is on and for how long is readable only privately: `GET /api/v1/account/settings` →
   `query_log_settings {query_log_enabled, retention: "DAYS_90"}`.
 

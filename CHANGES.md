@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: plan for the log's filters (10.2)
+
+**What.** `docs/superpowers/plans/2026-12-23-adguard-log-filters.md`: every filter and refresh control of the website's Query log against ours, eight traps,
+the design choices F1–F8, screens and tasks. The measured facts are in `docs/API.md` §3.3; CLAUDE.md §9 has a new rule about filters.
+**Why.** The owner asked for a careful cross-check with the web dashboard before building.
+**Verified.** Read from the website's own code and measured live: 25 filters, row counts of both logs compared. API tokens revoked and checked
+(401). **Not verified:** how far back AdGuard's `update` call reaches exactly (complete after 90 minutes, empty after two days).
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-23 — Docs: Logs tab done; full gate
 
 **What.** The Logs plan marked built with its changes, AdGuard plan §0.16 (next: 10.2, the log's filters), handoff, CLAUDE.md §6, §9, §12

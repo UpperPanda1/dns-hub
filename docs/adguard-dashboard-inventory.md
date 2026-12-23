@@ -339,8 +339,8 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 - **Home:** chart tabs *Blocked requests* and *Companies*, the change shown on the tab ("- 64 %"); each server card has its
   devices with a protection switch and four numbers.
 - **Query log filters:** statuses *Processed · Unblocked · Blocked · Modified*; types (with counts); countries (counts, "Show more");
-  companies (2,811, with counts); 25 parental categories; servers; devices. *Period* = shortcuts from 1 min to 90 days, or start and end with
-  date and time. Auto refresh every 5, 10 or 30 s. "New events available".
+  companies (2,811, with counts); 25 parental categories; servers; devices. Status and type take one value, the others several. *Period* = shortcuts from 1 min to 90 days, or start and end with
+  date and time. Auto refresh every 5, 10, 30 s or 1, 5, 15, 30 min. "New events available".
 - **Create rule** (from a row): domain, rule preview, **"Select domain level"** (`www.facebook.com` or `facebook.com`), Block.
 - **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
 - **Custom blocklist:** name, URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets).
