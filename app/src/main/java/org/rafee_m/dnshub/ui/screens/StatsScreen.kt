@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,21 +34,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +63,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.Locales
@@ -82,7 +74,7 @@ import org.rafee_m.dnshub.data.nextdns.api.NextDnsDeviceItem
 import org.rafee_m.dnshub.ui.components.GenericStatsListCard
 import org.rafee_m.dnshub.ui.components.GenericStatsPercentCard
 import org.rafee_m.dnshub.ui.components.StatItemDetailsBottomSheet
-import org.rafee_m.dnshub.ui.components.WavyLineChart
+import org.rafee_m.dnshub.ui.components.TotalQueriesCard
 import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
 import org.rafee_m.dnshub.viewmodel.nextdns.CardState
 import org.rafee_m.dnshub.viewmodel.nextdns.StatsViewModel
@@ -267,20 +259,23 @@ private fun StatsOverviewContent(
                             totalQueriesPoints = totalPoints,
                             blockedQueriesPoints = blockedPoints,
                             maxQueries = maxQueries,
-                            filterOptions = filterOptions.map { it.first },
-                            selectedFilter = filterOptions
-                                .first { it.second == uiState.scope.period }
-                                .first,
-                            onFilterSelected = { label ->
-                                filterOptions.firstOrNull { it.first == label }
-                                    ?.second
-                                    ?.let(statsViewModel::selectPeriod)
-                            },
-                            devices = uiState.devices,
-                            selectedDeviceId = uiState.scope.deviceId,
-                            onDeviceSelected = statsViewModel::selectDevice,
-                            isLoading = uiState.graphLoading
-                        )
+                            isLoading = uiState.graphLoading,
+                        ) {
+                            StatsFilters(
+                                filterOptions = filterOptions.map { it.first },
+                                selectedFilter = filterOptions
+                                    .first { it.second == uiState.scope.period }
+                                    .first,
+                                onFilterSelected = { label ->
+                                    filterOptions.firstOrNull { it.first == label }
+                                        ?.second
+                                        ?.let(statsViewModel::selectPeriod)
+                                },
+                                devices = uiState.devices,
+                                selectedDeviceId = uiState.scope.deviceId,
+                                onDeviceSelected = statsViewModel::selectDevice,
+                            )
+                        }
                     }
                     items(StatsRegistry.cards, key = { it.key }) { card ->
                         val state = cardStates[card.key] ?: CardState.Loading
@@ -317,144 +312,61 @@ private fun StatsOverviewContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** The period and device menus under the chart; NextDNS's own, so the card itself knows neither. */
 @Composable
-fun TotalQueriesCard(
-    totalCount: String?,
-    blockedCount: String?,
-    totalQueriesPoints: List<Float>,
-    blockedQueriesPoints: List<Float>,
-    maxQueries: Float,
+private fun StatsFilters(
     filterOptions: List<String>,
     selectedFilter: String,
     onFilterSelected: (String) -> Unit,
     devices: List<NextDnsDeviceItem>,
     selectedDeviceId: String?,
     onDeviceSelected: (String?) -> Unit,
-    isLoading: Boolean = false,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.total_queries),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = totalCount ?: "—",
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 42.sp, fontWeight = FontWeight.Black),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = if (totalCount == null) 0.5f else 1f)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (blockedCount == null) 0.3f else 0.7f),
-                shape = CircleShape
-            ) {
-                Text(
-                    text = blockedCount ?: "—",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = if (blockedCount == null) 0.5f else 1f),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+    var expanded by remember { mutableStateOf(false) }
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val padding = 24.dp.roundToPx()
+                val maxWidth = constraints.maxWidth + padding * 2
+                val placeable = measurable.measure(
+                    constraints.copy(maxWidth = maxWidth, minWidth = maxWidth)
                 )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-            ) {
-                if (totalQueriesPoints.size >= 2) {
-                    WavyLineChart(
-                        points = totalQueriesPoints,
-                        lineColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isLoading) 0.5f else 1f),
-                        strokeWidth = 5.dp,
-                        maxY = maxQueries,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    WavyLineChart(
-                        points = blockedQueriesPoints,
-                        lineColor = MaterialTheme.colorScheme.error.copy(alpha = if (isLoading) 0.5f else 1f),
-                        strokeWidth = 5.dp,
-                        maxY = maxQueries,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else if (isLoading) {
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center).size(40.dp),
-                    )
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.placeRelative(-padding, 0)
                 }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            var expanded by remember { mutableStateOf(false) }
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .layout { measurable, constraints ->
-                        val padding = 24.dp.roundToPx()
-                        val maxWidth = constraints.maxWidth + padding * 2
-                        val placeable = measurable.measure(
-                            constraints.copy(maxWidth = maxWidth, minWidth = maxWidth)
+            },
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Box {
+                Button(onClick = { expanded = true }) {
+                    Text(selectedFilter, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    filterOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                expanded = false
+                                onFilterSelected(option)
+                            },
                         )
-                        layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative(-padding, 0)
-                        }
-                    },
-                contentPadding = PaddingValues(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            )  {
-                item {
-                    Box {
-                        Button(onClick = { expanded = true }) {
-                            Text(selectedFilter, fontWeight = FontWeight.Bold)
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                        }
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false },
-                        ) {
-                            filterOptions.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(option) },
-                                    onClick = {
-                                        expanded = false
-                                        onFilterSelected(option)
-                                    },
-                                )
-                            }
-                        }
                     }
                 }
-                item {
-                    AnalyticsDeviceSelector(
-                        devices = devices,
-                        selectedDeviceId = selectedDeviceId,
-                        onSelected = onDeviceSelected,
-                    )
-                }
             }
+        }
+        item {
+            AnalyticsDeviceSelector(
+                devices = devices,
+                selectedDeviceId = selectedDeviceId,
+                onSelected = onDeviceSelected,
+            )
         }
     }
 }

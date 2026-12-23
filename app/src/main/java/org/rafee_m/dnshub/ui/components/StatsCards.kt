@@ -38,7 +38,7 @@ import org.rafee_m.dnshub.data.nextdns.model.ListIcon
 import org.rafee_m.dnshub.viewmodel.nextdns.CardState
 
 @Composable
-private fun StatCardShell(
+internal fun StatCardShell(
     title: String,
     description: String?,
     onClick: (() -> Unit)? = null,
@@ -113,7 +113,7 @@ private fun StatCardShell(
 }
 
 @Composable
-private fun StatCardLoading() {
+internal fun StatCardLoading() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -125,7 +125,7 @@ private fun StatCardLoading() {
 }
 
 @Composable
-private fun StatCardEmpty(text: String) {
+internal fun StatCardEmpty(text: String) {
     Text(
         text = text,
         modifier = Modifier

@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-23 — Refactor: the Stats cards know no service (Slice 9a Task 1)
+
+**What.** `TotalQueriesCard` has its own file and takes texts, points and a slot for its menus instead of a NextDNS device list; the empty, loading and frame pieces of the cards are shared.
+**Why.** AdGuard's Stats tab uses the same cards. Its optional tap, caption and `enabled` are for that tab.
+**Verified.** The old and the new card rendered in a throwaway copy: **not one pixel differs**. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — Docs: eighth plan review; plan for the Stats tab (9a)
 
 **What.** `docs/superpowers/plans/2026-12-23-adguard-stats.md` (Slice 9a), AdGuard plan §0.17 (findings U1–U7, its order table edited: Home split into 6.1 and 6.2, 9b
