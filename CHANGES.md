@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-23 — Refactor: filter pages usable by more than Logs (Slice 9a Task 2)
+
+**What.** `AdGuardFilterChoicePage` (the ticked lists of the Filters sheet) in its own file, without knowing the Logs tab.
+**Why.** Stats has the same filters. The old file was too long (507 lines).
+**Verified.** Moved, not rewritten; the Logs tests pass unchanged. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — Refactor: the Stats cards know no service (Slice 9a Task 1)
 
 **What.** `TotalQueriesCard` has its own file and takes texts, points and a slot for its menus instead of a NextDNS device list; the empty, loading and frame pieces of the cards are shared.

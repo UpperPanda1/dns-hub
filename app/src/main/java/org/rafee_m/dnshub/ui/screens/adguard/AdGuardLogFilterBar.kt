@@ -130,7 +130,7 @@ private fun SearchField(text: String, actions: AdGuardLogBarActions, modifier: M
 
 /** The number on it is how many kinds of filter are set; TalkBack says it as a sentence. */
 @Composable
-private fun FilterButton(count: Int, onClick: () -> Unit) {
+internal fun FilterButton(count: Int, onClick: () -> Unit) {
     val description = if (count == 0) {
         stringResource(R.string.adguard_logs_filters)
     } else {
@@ -202,7 +202,7 @@ private fun Modifier.fadeWhereMoreFollows(scroll: ScrollState): Modifier = this
 /** Why the list is short, always in sight, so it wraps instead of scrolling; a tap takes that filter away. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SetFilters(filter: AdGuardLogFilter, onFilter: (AdGuardLogFilter) -> Unit) {
+internal fun SetFilters(filter: AdGuardLogFilter, onFilter: (AdGuardLogFilter) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         AdGuardLogFilterKind.entries.forEach { kind ->
             val text = filter.chosenText(kind) ?: return@forEach
