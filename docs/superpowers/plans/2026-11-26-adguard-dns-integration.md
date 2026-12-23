@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-23, night): read §0.16 first (sixth review: what the Logs slice got wrong, changed order for A0–A3 and
+C4), then §0.15. Next: Slice 10.1 Logs, plan `2026-12-23-adguard-logs.md`, waiting for the owner's P1–P7.**
 **Status (2026-12-23, evening): read §0.15 first (D22: every AdGuard page before the release; the order from here).
 Next: Slice 10.1 Logs.**
 **Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; Slice 7c done the same day,
@@ -601,8 +603,9 @@ efficient, and easier to use than the dashboard. Recorded as **D22**; it replace
 
 **Limits of 1:1 parity** (*owner:* say if one should be built anyway)
 
-- **Stays on the website:** billing, trial, promo, survey, team members, custom-domain certificates, website theme and
-  language. The world map becomes a ranked country list (no map library). Setup ID (only for AdGuard's own apps).
+- **Changed by D23 (§0.16 N12): team members, custom domains and Setup ID are in the plan.**
+- **Stays on the website:** billing, trial, promo, survey, website theme and
+  language. The world map becomes a ranked country list (no map library).
 - **C1–C6 use AdGuard's private API** (D16): only for e-mail/password sign-ins (an API key gets 401), and AdGuard can
   change it without notice. Each feature then falls back to "Open on the website" (AG-23).
 - **Paid features** (dedicated IPv4, custom domains, "Respond to blocked domains", rate limit) can't be tried on the
@@ -628,6 +631,71 @@ efficient, and easier to use than the dashboard. Recorded as **D22**; it replace
 
 Start-up time, scrolling and battery can only be **measured on a phone**; here only the code can be checked. Slices A–C
 follow the rules from the start, so 12b is mostly ADNS's older code.
+
+---
+
+### 0.16 Revision 2026-12-23 (night): sixth critical review, before Slice 10.1 (Logs)
+
+**Why.** The owner asked for a critical look at the plan and the next step. Checked at `746b31b` (79 commits ahead of
+`main`, no open pull request, CI green on the tip, run 51250821524): the code Logs touches, the spec (still v1.17.4), the
+whole query log of the owner's throwaway account (16,100 rows), a throwaway server and device with one request per
+filtering reason, and the website's Query log page and its strings. No gate, no build (owner). §0.15's order and rules
+stay; where they disagree, **this section wins**.
+
+**Update the same night:** the owner asked for **complete 1:1 parity, by the official API or by the call the website makes**
+(D23), so the whole website was read again: inventory §7 gives each of its 128 operations a place. Result: N11–N14.
+
+**Answer.** The next step is right: **Slice 10.1 Logs** (plan `2026-12-23-adguard-logs.md`, waiting for P1–P7). Its
+assumptions were not: built as described, the tab would often be empty (N1), could stop loading (N5), could crash (N6)
+and would mislabel blocked sites (N3).
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| N1 | **"Last 24 hours" as the default period shows an empty tab** to anyone who didn't use the server that day. The website asks for no period | [live] `LAST_HOUR_24`: 0 rows, `LAST_DAYS_90`: 16,100; [site] first request `query_log/scrollable?limit=20` | 10.1 asks for `LAST_DAYS_90` (about 1 s, 100 rows); a period becomes a filter. §4.11 corrected |
+| N2 | **Bug in the User rules page (8.5):** a rule for a name with non-Latin letters is saved as typed and never works | [live] `\|\|münchen.de^` → answered normally; `\|\|xn--e1awd7f.com^` → blocked. [src] `isDomain` accepts any letter, `buildAdGuardRule` doesn't convert | Task 0 of the Logs plan. 10.3 and 8.4 (blocked domains) use the same function |
+| N3 | **"Blocked" is not only the two blocked statuses.** *Block adult websites* logs `MODIFIED` + `PARENTAL_ADULT`; safe search and YouTube mode log `MODIFIED` too, but those sites work | [live] probe; the website has own labels for modified "Adult", "Safebrowsing" and "NRD" | Status **and** source decide (P3). Threats and new domains: from the website's strings, not seen live |
+| N4 | **Filters come too late.** Only 3 % of the rows (476 of 16,100) are blocked: one in 34. Allow/Block (10.2) without a way to find those rows is hard to use | [live] | All/Blocked chips in 10.1; search, device and period (old 10.3) become **10.2**; Allow/Block becomes **10.3**. Clear log deletes the whole account's log, so it moves to C4 |
+| N5 | **Folding can stop endless scrolling.** ADNS loads more when the *number of rows* changes; a page that folds completely changes nothing | [src] `LogsScreen.kt`, `LaunchedEffect(state.query, index, items.size)`; [live] folding neighbours within 2 s: 16,100 → 9,992 rows (−38 %) | Trigger on the cursor; go on by itself when a page adds no row |
+| N6 | **The log has exact duplicates** (187 of 16,100), and Compose doesn't allow a repeated list key (it throws). §0.15 only said "stable row keys" | [live]; [docs] `LazyListScope`: "Using the same key for multiple items in the list is not allowed"; that it throws is not tried here | Key with a counter, tested |
+| N7 | **The once-a-second uptime tick reaches every tab**, so Logs would redraw under the user's finger. No library is needed to fix that part | [src] `MainActivity.kt:141` collects `runningTimeFlow` at the root | Task 1 now instead of 12b; only the background part waits for `lifecycle-runtime-compose` |
+| N8 | **The log belongs to the device.** Moving a device to another server takes its whole history along; deleting it makes its rows disappear | [live] a device's 1,658 old rows were listed under its new server after a move; a deleted device's rows were gone 2 s later | Says so in 8.8/8.9's dialogs; phone test section P. Facts in `docs/API.md` §3.3 |
+| N9 | **The release has steps that wait for other people**, planned last: AdGuard's and NextDNS's answer about their texts (D15/H5, D6), F-Droid's review | §0.15 D5; roadmap plan, Phase 1 | *Owner:* send both questions **now**; they block nothing until D5, but only if asked early |
+| N10 | **79 commits, still nothing run on Android** (L10 and five reviews before it). The plan relies on one person finding time | handoff §1 | *Owner:* the phone run stands. New, cheaper than K9 (b): a CI job that starts the **release** APK in GitHub's own emulator, with no third-party action (below) |
+
+| N11 | **"Official first, private later" means building Logs, Stats and Home twice**, and the first version isn't 1:1. The website's log shows company names, the client's IP address and city (when logged) and finds new requests by itself; the official log has none of it | [live] `query_log/scrollable`: 16,100 rows, 16,100 different `unique_id`s, company names on 80 % of rows, `…/update` returns only what is new; `stats/general` fills the whole Statistics page in one call instead of seven | **D23.** `AdGuardWebApi` moves from C1 to A0. Logs, Stats and Home get two sources behind one model: the website's call for e-mail/password sign-ins, the official one for API keys and as fallback |
+| N12 | **Three things had no slice:** Setup ID, DDNS for the home IP address, Team features (members, custom domains) | inventory §7, checked by script against all 128 operations | 8.9b, 8b.4, 8c. Only payment, adverts, survey, contract and the website's own theme and language stay out |
+| N13 | **"Deny other protocols" can cut this phone off:** Android's Private DNS is DoT, the switch allows only DoH | [site] dialog "Allow DoH only? … All other protocols will be blocked" | 8.9: refuse or warn for "This phone" |
+| N14 | **Android fills the log itself:** each Private DNS check asks for `<random>-dnsotls-ds.metric.gstatic.com`, shown as *Unblocked* | [live] the owner's phone on the test server | Nothing hidden (1:1); a hint in the details |
+
+**N10, the emulator job (*owner*: yes or no).** GitHub's Linux runners support a hardware-accelerated Android emulator
+([changelog 2024-04-02](https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/));
+the SDK's own `sdkmanager`, `avdmanager`, `emulator` and `adb` are enough. The job would install the signed foss release
+APK, go through first run, open Settings, take screenshots (light, dark, 200 % font) and fail on a crash. That would show
+start-up and R8 crashes and give the first pictures of our screens. It can't replace the phone: no real Private DNS use,
+no Shizuku, no signed-in pages without credentials in CI (never: D18). Not tried yet; one commit, separate from Logs.
+
+**Order from here** (changes to §0.15's table; everything else stays)
+
+| Step | Slice | What |
+|---|---|---|
+| — | *Owner* | P1–P7 of the Logs plan; phone run; N9's two questions; yes/no to N10 |
+| A0 | 8b.0 | N2 fix and N7 fix (Tasks 0 and 1 of the Logs plan); **`AdGuardWebApi`** with its rules (Task 1b); the emulator job if yes |
+| A1 | 10.1 | Logs: list, details, All / Blocked, both sources |
+| A2 | 10.2 | Logs filters: search, device, period (was 10.3) |
+| A3 | 10.3 | Logs: Allow / Block (was 10.2) |
+| A4, A5 | 9a, 6 | with both sources from the start: 9a takes top clients and encrypted requests, 6 the change against the previous period and the account switch from **C5, which is then empty** |
+| **M1** | | unchanged |
+| B4 | 8.9, 8.9b | also N13; Setup ID |
+| B6 | 9b | with the blocked-first sort |
+| C1 | 8b.1 | only categories and service groups are left |
+| C4 | 8b.4 | also **Clear log** and DDNS |
+| C6 | 8b.5 | the log's other filters and auto refresh go to 10.2 |
+| C7 | 8c | Members and custom domains, when a Team account can be used for testing (*owner*) |
+
+**Suggestion to think about, not decided:** merge to `main` after the phone run even if that is before M1. 79 commits on
+one branch make every later problem harder to find.
 
 ---
 
@@ -1043,11 +1111,13 @@ paging. Units: `stats/time.time_millis` checked in Slice 0 (seconds vs ms).
 
 ### 4.11 Logs
 
-- `GET /query_log` with `timespan` (default `LAST_HOUR_24`), `dns_servers=<id>`, optional `devices`, `statuses`,
-  `categories`, `search`; `limit=50`; next page from `pages` (Slice 0 confirms the rule). Infinite scroll, pull to
+**Corrected 2026-12-23 (§0.16); the plan `2026-12-23-adguard-logs.md` wins over this section.**
+
+- `GET /query_log` with `timespan` (default `LAST_DAYS_90`: N1), `dns_servers=<id>`, optional `devices`, `statuses`,
+  `categories`, `search`; `limit=100`; next page = the `pages` entry after the current one. Infinite scroll, pull to
   refresh.
-- Row: status icon (`REQUEST_BLOCKED`/`RESPONSE_BLOCKED` = blocked; `*_ALLOWED` = allowed by a rule; `MODIFIED` =
-  rewritten; `NONE`/`UNKNOWN` = normal), domain, relative time, device name, reason.
+- Row: result (`REQUEST_BLOCKED`/`RESPONSE_BLOCKED` = blocked; `*_ALLOWED` = unblocked by a rule; `MODIFIED` = blocked
+  for adult sites and threats, else modified: N3; `NONE`/`UNKNOWN` = processed), domain, relative time, device name, reason.
 - Reason text from `filtering_type`: Filters → filter name (+ rule in the sheet); User filter → "Your rule"; Safe
   browsing / NRD / Typosquatting / Homoglyph → "Security: …"; Parental (adult, safe search, YouTube, service name,
   category, schedule).

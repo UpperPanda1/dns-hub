@@ -411,6 +411,10 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   cache per (account, server, device, country, range) as `StatsViewModel`.
 
 ### 7.13 Logs tab (AdGuard) — web: Query log
+**Corrected 2026-12-23** (plan §0.16; `2026-12-23-adguard-logs.md` wins): no 24-hour default; adult sites and threats
+that AdGuard logs as "Modified" show as **Blocked**; lookups of one visit are one row; All / Blocked chips with the list
+(10.1), search, device and period next (10.2), then Block / Allow (10.3); Clear log with the destructive actions (C4).
+
 - **List:** status icon (blocked / allowed by rule / modified / processed), domain, time, device, reason line
   ("Blocklist: AdGuard DNS filter", "Your rule", "Security: phishing", "Parental: YouTube", "Paused by schedule"…);
   infinite scroll (cursor), pull to refresh, optional auto-refresh every 30 s while visible (switch in the filter
@@ -440,15 +444,15 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 |---|---|---|
 | Billing, Buy, promo, trial, survey | not DNS management; payment belongs on the website | "Manage plan on the website" link |
 | Theme, language (website preferences) | the app has its own | — |
-| Members, DNS accounts list, account switcher of a login | team accounts later (D17) | — |
-| Setup ID (AdGuard's own apps) | opening it creates an object; only for AdGuard apps | "Set up another device" addresses |
+| DNS accounts list, account switcher of a login | team accounts later (D17). Members and custom domains: planned since D23 (slice 8c) | — |
+| ~~Setup ID (AdGuard's own apps)~~ planned since D23 (slice 8.9b), created only on a tap | — | "Set up another device" addresses |
 | `.mobileconfig` downloads | iOS/macOS only | addresses + share |
 | World map | no map library (CLAUDE.md §7) | Destinations list |
 | Rate limit settings | Team/Enterprise only, `null` on Starter (F-E) | revisit with team accounts |
 
 ## 9. Build order
 
-**Order: plan §0.15 (2026-12-23, D22), then §0.14, then §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
+**Order: plan §0.16 (2026-12-23), then §0.15 (2026-12-23, D22), then §0.14, then §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
 (settings snapshot and list-edit path) and builds the pages as 8.5, 8.6, 8.7, 8.4, 8.3, 8.2. §0.9: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
 M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's

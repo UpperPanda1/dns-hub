@@ -295,6 +295,10 @@ it, in its own commit.
   (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Write Access clients in the
   form AdGuard stores (`AS1234`, never `1234`), or `editServerList` reports a saved change as failed (§0.14 L8). Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
   answered 500 yet applied).
+- **International names:** a rule or access entry is written with the ASCII name (`xn--…`); AdGuard stores a Unicode one but
+  never matches it [live 2026-12-23]. The query log shows Unicode, so a lookalike must also be shown as `xn--…`.
+- **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
+  id; the next page is the entry after `current` (`docs/API.md` §3.3, AdGuard plan §0.16).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
   `daily_schedule` is a list AdGuard **replaces whole** (a day left out is deleted, a repeated day silently keeps only
@@ -503,6 +507,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D20 | Next slice after Slice 7 part 2 | **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)** (owner, 2026-12-17; AdGuard plan §0.9 G2), so the server-settings write path is built once and Home reuses it |
 | D21 | A first AdGuard milestone before full parity (D14) | **M1** (owner, 2026-12-17; AdGuard plan §0.9 G8) = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release. **Changed 2026-12-23:** Stats (9a) is in, Access, server group and Advanced come after; M1 is a **checkpoint** (phone run, merge), not a release (D22) |
 | D22 | What must be done before the release | **every AdGuard page**, as close to 1:1 with the web dashboard as possible, fast and efficient, and easier to use than the dashboard (owner, 2026-12-23). Order, limits, rules for every slice and performance targets: AdGuard plan §0.15 |
+| D23 | How parity is reached | **complete 1:1 parity, through the official API or the call the web dashboard makes** (owner, 2026-12-23). Refines D16: where the official answer has less than the page shows, the private call is the source for e-mail/password sign-ins from the first version of a screen, the official one for API keys and as fallback. Every operation has a place: inventory §7. Not built: payment, adverts, survey, contract, website theme and language |
 
 ## 15. TODO
 
@@ -516,9 +521,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.15**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        §0.x, now **§0.16**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
-        `2026-12-23-account-parity.md`). **Next: 10.1 Logs**
-        (order: §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        `2026-12-23-account-parity.md`). **Next: 10.1 Logs**, plan
+        `2026-12-23-adguard-logs.md`, waiting for P1–P7 (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

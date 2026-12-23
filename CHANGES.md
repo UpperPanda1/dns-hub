@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: sixth plan review, Logs plan (10.1)
+
+**What.** No app code. AdGuard plan §0.16 (findings N1–N14, changed order), the plan for the Logs tab
+(`docs/superpowers/plans/2026-12-23-adguard-logs.md`, waiting for the owner's answers P1–P7), query log facts in `docs/API.md`
+§3.3, two rules in CLAUDE.md §9, corrections in the screens design §7.13 and the inventory §3.5, handoff. **D23** (complete 1:1 parity, by the official API or the website's own
+call) and the inventory's new §7: each of the website's 128 operations with its slice.
+**Why.** The Logs slice was next, but its description rested on assumptions. Measured on the real log, four of them would have
+shown on the phone as an empty tab, a list that stops loading, a crash, and blocked sites labelled "Modified".
+**Found on the way.** A bug in the User rules page (Slice 8.5): a rule for a name like `münchen.de` is saved but never works.
+Not fixed yet: Task 0 of the Logs plan.
+**Verified.** Live on 2026-12-23 (spec v1.17.4): all 16,100 rows of the throwaway account's log, a throwaway server and
+device, the whole website read again (30 pages, 24 buttons; writes blocked), no
+change in its operations; the matrix was checked by script against all 128. API tokens revoked and checked (401). **Not verified:** nothing was built or run (the
+owner's request); the emulator idea (N10) was not tried; security, new-domain, category and schedule reasons were not seen.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — Docs: every AdGuard page before the release (D22), new order
 
 **What.** No app code. AdGuard plan §0.15: the order for everything that is left, limits of 1:1 parity, rules for speed and

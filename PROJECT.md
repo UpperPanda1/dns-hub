@@ -265,7 +265,7 @@ provider is chosen for the user: `OnboardingDraft.adGuardAccount`, `afterOnboard
 service; an expired sign-in is announced and its settings row stays; plan
 `docs/superpowers/plans/2026-12-23-account-parity.md`. Not yet:
 the other server settings pages, Home, Stats, Logs (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
-§9; order: plan §0.15).
+§9; order: plan §0.16).
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
 (`data/adguard/auth/`, `data/network/AdGuard*`); the encrypted account store with AdGuard credentials and
@@ -434,8 +434,8 @@ texts); release workflow (signing retested, builds reproducible).
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
-   8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.15** (D22, 2026-12-23: every
-   AdGuard page before the release): Logs (10.1–10.3) → Stats (9a) → Home (6) = checkpoint M1 (phone run, merge) →
+   8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.16 and §0.15** (D22, 2026-12-23:
+   every AdGuard page before the release): two small fixes, Logs (10.1–10.3, plan `2026-12-23-adguard-logs.md`) → Stats (9a) → Home (6) = checkpoint M1 (phone run, merge) →
    the other official pages (8.4, 8.2, 8.8, 8.9, 8.5b, 9b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.

@@ -310,6 +310,33 @@ strings and map unknown values to "other". `time_millis` is **milliseconds** [li
 `PARENTAL_BLOCKED_SERVICE`, `PARENTAL_FILTERING_CATEGORY`, `PARENTAL_SCHEDULE`, `NEWLY_REGISTERED_DOMAINS`,
 `TYPOSQUATTING`, `HOMOGLYPH`. **Personal data:** client network, ASN and country are in every item: never log them.
 
+**Query log, measured [live 2026-12-23]** (16,100 rows; a throwaway server with one request per reason):
+- Newest first. A request appears about 2–5 s after it was made. `limit=100` takes about 1 s (61 KB before compression).
+- `pages` is a **sliding window** (at first pages 1–11, on page 12 pages 2–…): the next page is the entry after
+  `current: true`, which walked all 17 pages of 1,000. No rows → `pages: []`. A cursor **alone** → 400 "Missing request
+  parameter": send `timespan` and the filters with it. A bad cursor → 400 `BAD_REQUEST` "Invalid cursor"; a page number
+  past the end → 200 without rows. The window's end is fixed by the first request (it is in the cursor).
+- Exact duplicates exist (187 rows with the same device, domain, type, millisecond and result): no field is a unique id.
+- An unknown `dns_servers` id → 200 without rows, not 404. `search`: part of the name, case and outer spaces ignored, no
+  wildcards.
+- **Reasons seen:** blocklist → `REQUEST_BLOCKED`/`FILTERS` + `filter_id` + `filter_rule` (`REQUEST_ALLOWED` for a list's
+  exception); own rule → `USER_FILTER` + `filter_rule` (`REQUEST_BLOCKED`, `REQUEST_ALLOWED`; `$dnsrewrite` → `MODIFIED`
+  **without** the rule); blocked service → `REQUEST_BLOCKED`/`PARENTAL_BLOCKED_SERVICE` + `blocked_service_id`; adult site →
+  **`MODIFIED`**/`PARENTAL_ADULT`; safe search, YouTube → `MODIFIED`/`PARENTAL_SAFE_SEARCH`, `PARENTAL_YOUTUBE` (for these
+  three `filter_rule` is just the domain). Not seen: security, new domains, typosquatting, homoglyph, category, schedule.
+- `dns_response_type` is `RcodeSuccess` for blocked rows too; `RcodeNameError` = the name doesn't exist.
+- International names are logged in **Unicode** (`еріс.com`, Cyrillic). `company_id` is an id (`google`) or just the domain;
+  the display name, the client IP and a `unique_id` exist only in the private `query_log/scrollable`.
+- **The log follows the device:** after a device was moved to another server, its old rows were listed under the new server and none under the
+  old one; after a device was deleted, its rows were gone (checked 2 s later).
+- **The website's own log, `GET /api/v1/query_log/scrollable` [live-private 2026-12-23]:** no period needed; `limit` ≤ 1000 (more →
+  400); 100 rows take about 1 s (105 KB before compression). Older rows: `older_data_cursor` while `has_older_data`. Every row has a
+  `unique_id` (16,100 of 16,100 different). Rows made since: `…/scrollable/update?cursor=<newer_data_cursor>`. Lists may be repeated
+  or comma-separated. Adds `company_name` (null for about 20 %), names of device and server, `ip_address` and `client_city` (null
+  unless "Log IP addresses" is on). `search=xn--…` finds nothing: names are searched in Unicode.
+- Whether logging is on and for how long is readable only privately: `GET /api/v1/account/settings` →
+  `query_log_settings {query_log_enabled, retention: "DAYS_90"}`.
+
 **Authentication** (no `Authorization` header: `security: []`): `POST /oauth_token`, `POST /revoke_token`,
 `GET /oauth_authorize` (§3.2).
 
@@ -473,6 +500,8 @@ nothing applied.
 - **The app's Blocklists code, live [run 2026-12-19, throwaway server]:** `blocklistCatalog()` and
   `editServerList` with `AdGuardBlocklistEdits` through the app's real client behaved as above: append on add, in-place
   off, remove, refusal of an absent list, unknown id → 400 with nothing applied, master switch independent of the list.
+- **International names in user rules [live 2026-12-23]:** AdGuard compares a rule with the ASCII name. `||xn--e1awd7f.com^`
+  blocks, `||münchen.de^` is stored but never matches: convert to `xn--…` before writing.
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account

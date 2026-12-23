@@ -12,6 +12,7 @@ represents it natively. This is the "parity" reference for the AdGuard plan
 4. [Option lists (enums and their labels)](#4-option-lists-enums-and-their-labels)
 5. [What we learned that changes the plan](#5-what-we-learned-that-changes-the-plan)
 6. [Strings: what we may reuse](#6-strings-what-we-may-reuse)
+7. [Parity matrix: every operation has a place](#7-parity-matrix-every-operation-has-a-place) (2026-12-23)
 
 ---
 
@@ -114,6 +115,9 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   icon, lock = encrypted, domain) · *Company* · *Device* · *Date* (time + date) · *Client* (ⓘ + ASN) · ⋮ menu.
 - **Requests:** `query_log/scrollable?time_from_millis&time_to_millis&cursor&limit&dns_servers&devices&countries&companies&statuses&categories&parental_filtering_categories&search`,
   the filter selectors, `dns_servers/settings/user_rules`, `dns_servers/settings/web_services`, `filters`.
+- **Seen 2026-12-23:** the first request has no period (`query_log/scrollable?limit=20`). A click opens "Request details":
+  domain, status, date / time, *Block domain*, *Create rule*, then Device, DNS server, Type (A), Country (of the answer), Request
+  type (category), Company, Security ("Secured request DNS-over-HTTPS"), Response code (NOERROR), Client (country, network, ASN).
 - **Native:** Logs tab (ADNS layout): status icon + domain + time + device + reason line; detail sheet with all
   fields (company, protocol, request type, response code, DNSSEC, client network/ASN behind "Show network details");
   filters: search, period, status, device, server, country, company, category; actions **Block / Allow domain**
@@ -292,3 +296,58 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 AdGuard's dashboard text is AdGuard's work (same question as D6 for NextDNS). DNS Hub writes **its own** strings in
 `strings.xml`: short functional labels that any app would use ("Blocked", "Last 24 hours", "Device type") can match;
 descriptions and help texts are written in our words with the same meaning. Plan decision **D15**.
+
+## 7. Parity matrix: every operation has a place
+
+**Read again on 2026-12-23** (signed in, read-only: every write aborted; 30 routes, plus the menus and dialogs behind 24
+buttons). The website has a new build (`dns-website-3f8c170b…`), but it calls **the same 128 operations** as on 2026-11-28
+(`tools/adguard-api/extract_private_paths.py`, no difference). The pages match §3; what §3 lacked is in "New details".
+
+The owner's rule (2026-12-23): **complete 1:1 parity, through the official API or through the call the website makes.**
+"Built" = in the app, mostly through the official twin of the call; never run on a phone. Paths without `/api/v1/`.
+
+| Area | Operations the website calls | In the app |
+|---|---|---|
+| Accounts, limits | `GET accessible_accounts` · `GET account` · `GET dns_servers` | built (official) |
+| Sign-out | `POST logout` | built (official `revoke_token`) |
+| Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules (official); Access 8.4, Advanced 8.2 |
+| Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}` | 8.8 |
+| Parental | `GET dns_servers/{id}/settings/parental` · `PUT dns_servers/{id}/settings/parental` · `GET dns_servers/settings/web_services` · `PUT dns_servers/{id}/settings/parental/web_services` · `PUT dns_servers/{id}/settings/services` · `GET dns_servers/{id}/settings/parental/schedule` · `PUT dns_servers/{id}/settings/parental/schedule/{id}` · `DELETE dns_servers/{id}/settings/parental/schedule/{id}` | built (official) |
+| Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 |
+| Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8.2 (Team/Enterprise only) |
+| Devices | `POST devices` · `GET devices/{id}` · `PUT devices/{id}` · `DELETE devices/{id}` · `PUT devices/{id}/settings` · `GET devices/{id}/dedicated_addresses` | built (official) |
+| Devices: numbers | `GET dns_servers/{id}/devices_detailed` · `GET dns_servers/{id}/devices_detailed/{id}` | 8.9 |
+| Devices: extras | `POST devices/{id}/doh_password` · `PUT devices/{id}/doh_password/reset` · `DELETE devices/{id}/doh_password` · `GET dedicated_addresses/ipv4` · `POST dedicated_addresses/ipv4` · `POST devices/{id}/dedicated_addresses/ipv4` · `DELETE devices/{id}/dedicated_addresses/ipv4` | 8.9 |
+| Devices: set up another one | `GET /public_api/v1/configure/{id}` · `POST /public_api/v1/dns/mobile_config` · `POST devices/{id}/mobile_config/download_link` · `POST devices/{id}/mobile_config/send_email` · `POST devices/{id}/app_config/send_email` · `POST dns_servers/{id}/auto_connect_address` | 8.9 (each `POST` only on a tap) |
+| Setup ID | `POST dns_servers/{id}/setup_id` · `DELETE dns_servers/{id}/setup_id` · `POST devices/{id}/setup_id` · `DELETE devices/{id}/setup_id` | **new in the plan:** 8.9b, "Create" on a tap |
+| Home IP address | `DELETE devices/{id}/linked_ip` · `GET devices/ddns` · `POST devices/{id}/ddns` · `DELETE devices/{id}/ddns` | 8b.4; DDNS is **new in the plan** |
+| Home tab | `GET stats/dashboard` · `GET dashboard/dns_servers` · `GET dashboard/dns_servers/{id}/devices` | 6 |
+| Stats | `GET stats/general` · `GET stats/categories_filter` · `GET stats/countries_filter/selector` · `GET stats/companies_filter/selector` · `GET stats/devices_filter/selector` · `GET stats/dns_servers_filter/selector` | 9a (filters also in 10.2) |
+| Companies, destinations | `GET stats/companies` · `GET stats/traffic_geo` | 9b |
+| Query log | `GET query_log/scrollable` · `GET query_log/scrollable/update` · `GET query_log` | 10.1, 10.2 |
+| Clear, export log | `DELETE query_log` · `DELETE account/clear_log_stats` · `DELETE dns_servers/{id}/clear_log_stats` · `DELETE devices/{id}/clear_log_stats` · `GET query_log/download` · `POST query_log/download` · `POST query_log/download_link` | 8b.4 (clear), 8b.5 (export) |
+| Custom blocklists | `GET filters/custom` · `POST filters/custom/preview` · `POST filters/custom` · `POST filters/custom/{id}` · `POST filters/custom/sync` · `DELETE filters/custom/{id}` | 8b.2 |
+| Check a domain | `GET devices/{id}/filtering_info` | 8b.3 |
+| Server actions | `POST dns_servers/{id}/settings/export` · `POST dns_servers/{id}/settings/import` · `PUT dns_servers/{id}/settings/reset` · `DELETE dns_servers/{id}/devices_detailed` · `GET operations/{id}` | 8b.4 |
+| Account settings | `GET account/settings` · `PUT account/settings` · `GET account/timezones` · `GET api_tokens` · `POST api_tokens` · `PUT api_tokens/{id}` · `DELETE api_tokens/{id}` | 8b.5 |
+| Team plans | `GET account/members` · `POST account/members/invite` · `PUT account/members/invite` · `DELETE account/members/invite` · `PUT account/members/{id}` · `DELETE account/members/{id}` · `GET account/member_settings` · `PUT account/member_settings` · `POST user/account_invitation` | **new in the plan:** 8c, once a Team account can be used for testing |
+| Custom domains (Team) | `GET custom_domains` · `POST custom_domains` · `PUT custom_domains/{id}` · `DELETE custom_domains/{id}` · `POST custom_domains/{id}/verify` · `POST custom_domains/{id}/certificates/generation` · `POST custom_domains/{id}/certificates/upload` | 8c, same condition |
+| Paying, sign-up, website only | `GET account/license/tariffs` · `POST account/license` · `POST account/license/trial` · `GET account/trial` · `POST account/trial` · `POST account/checkout/token` · `POST account/subscriptions/{id}/renew` · `POST account/subscriptions/{id}/upgrade` · `DELETE account/subscriptions/{id}` · `POST coupons/last_chance` · `GET account/survey` · `POST account/survey` · `POST account/eula` · `POST account/confirm_registration` · `GET user/settings` · `PUT user/settings` | **not built:** payment, adverts, survey, contract, and the website's own theme and language (the app has its own). The plan name and a link to the website are shown |
+
+### New details (2026-12-23)
+
+- **Home:** chart tabs *Blocked requests* and *Companies*, the change shown on the tab ("- 64 %"); each server card has its
+  devices with a protection switch and four numbers.
+- **Query log filters:** statuses *Processed · Unblocked · Blocked · Modified*; types (with counts); countries (counts, "Show more");
+  companies (2,811, with counts); 25 parental categories; servers; devices. *Period* = shortcuts from 1 min to 90 days, or start and end with
+  date and time. Auto refresh every 5, 10 or 30 s. "New events available".
+- **Create rule** (from a row): domain, rule preview, **"Select domain level"** (`www.facebook.com` or `facebook.com`), Block.
+- **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
+- **Custom blocklist:** name, URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets).
+- **Retention** of logs and statistics: None · Last hour · Last 24 hours · Last 7 / 30 / 90 days (§4 lacked "Last hour").
+- **"Deny other protocols"** asks "Allow DoH only? … All other protocols will be blocked": on this phone it would cut Private DNS
+  off, because Android's Private DNS uses DoT. The app must say so for "This phone".
+- **Blocking answer** of a new server: "Zero IP address". Destructive dialogs: Reset, Clear logs, Remove all devices, Delete server.
+- **`stats/traffic_geo`** has coordinates for source and destinations; **`stats/general`** feeds the whole Statistics page in one call.
+- Not opened: *Link IP address*, *Assign* (IPv4), *Create server* (greyed out: both servers used), *Import settings* (file picker).
+  Their dialogs are read when their slice is planned.
