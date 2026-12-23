@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-23, on Slice 7c with its review fixes, `08a2905`]:** the gate passes: **869 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-23, on Slice 10.1 with its review fixes]:** the gate passes: **950 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -274,8 +274,9 @@ it, in its own commit.
 - Settings writes: only the changed nested field, through the **official** settings PUT (D16); one write at a time
   per (account, server). Private per-item endpoints only where the official API can't do it: service **groups**
   (no official field). Parental categories are written officially but **read** privately (official can't read them).
-- **Private dashboard API** (`/api/v1/`, plan D16): only for data the official API lacks; calls live in
-  `AdGuardWebApi` only; a failure degrades that one feature to "Open on the website" (AG-23). Opening a screen sends
+- **Private dashboard API** (`/api/v1/`, plan D16, D23): for what the official API lacks; calls live in
+  `AdGuardWebApi` (`data/adguard/web/`) only, and only when `Account.hasAdGuardWebApi`; a failure falls back to the official
+  call (example: `logFallback`) or to "Open on the website" (AG-23). Opening a screen sends
   only GETs (AG-24).
 - **Secrets inside responses:** DoH-with-auth URLs (contain a password) and IP-link/DDNS bind URLs (contain a token)
   are wrapped so `toString()` hides them; never logged or saved (AG-21). No DTO declares `icon_url`
@@ -463,8 +464,13 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
+- **Seeing a screen without a phone** [run 2026-12-23]: copy the project into the scratchpad, add there (never in the
+  repository) Robolectric 4.16 and Roborazzi 1.50.0 as test libraries, `isIncludeAndroidResources`, the system properties
+  `roborazzi.test.record=true` and `robolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2`, and
+  render the `…Content` composables with `captureRoboImage` (`@GraphicsMode(NATIVE)`, SDK 34). `createComposeRule` runs taps,
+  scrolling and rotation. An endless animation (a spinner) hangs the capture. It found five problems in the Logs tab.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
-  Keystore, Compose rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
+  Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what
 
@@ -524,6 +530,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         §0.x, now **§0.16**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
-        `2026-12-23-account-parity.md`). **Next: 10.1 Logs**, plan
-        `2026-12-23-adguard-logs.md`, waiting for P1–P7 (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
+        `2026-12-23-adguard-logs.md`). **Next: 10.2, the log's filters** (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

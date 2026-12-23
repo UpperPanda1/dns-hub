@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-23, night): read §0.16 first (sixth review: what the Logs slice got wrong, changed order for A0–A3 and
-C4), then §0.15. Next: Slice 10.1 Logs, plan `2026-12-23-adguard-logs.md`, waiting for the owner's P1–P7.**
+C4), then §0.15. Slice 10.1 Logs and both A0 fixes are done (2026-12-23, plan `2026-12-23-adguard-logs.md`); next: 10.2, the log's filters.**
 **Status (2026-12-23, evening): read §0.15 first (D22: every AdGuard page before the release; the order from here).
 Next: Slice 10.1 Logs.**
 **Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; Slice 7c done the same day,
@@ -645,7 +645,7 @@ stay; where they disagree, **this section wins**.
 **Update the same night:** the owner asked for **complete 1:1 parity, by the official API or by the call the website makes**
 (D23), so the whole website was read again: inventory §7 gives each of its 128 operations a place. Result: N11–N14.
 
-**Answer.** The next step is right: **Slice 10.1 Logs** (plan `2026-12-23-adguard-logs.md`, waiting for P1–P7). Its
+**Answer.** The next step is right: **Slice 10.1 Logs** (plan `2026-12-23-adguard-logs.md`; approved and built the same day). Its
 assumptions were not: built as described, the tab would often be empty (N1), could stop loading (N5), could crash (N6)
 and would mislabel blocked sites (N3).
 
@@ -680,9 +680,9 @@ no Shizuku, no signed-in pages without credentials in CI (never: D18). Not tried
 
 | Step | Slice | What |
 |---|---|---|
-| — | *Owner* | P1–P7 of the Logs plan; phone run; N9's two questions; yes/no to N10 |
-| A0 | 8b.0 | N2 fix and N7 fix (Tasks 0 and 1 of the Logs plan); **`AdGuardWebApi`** with its rules (Task 1b); the emulator job if yes |
-| A1 | 10.1 | Logs: list, details, All / Blocked, both sources |
+| — | *Owner* | ~~P1–P7 of the Logs plan~~ yes; phone run; N9's two questions; yes/no to N10 |
+| ~~A0~~ | 8b.0 | **done 2026-12-23:** N2 fix, N7 fix, `AdGuardWebApi` with its rules. Open: the emulator job if yes |
+| ~~A1~~ | 10.1 | **done 2026-12-23:** Logs: list, details, All / Blocked, both sources |
 | A2 | 10.2 | Logs filters: search, device, period (was 10.3) |
 | A3 | 10.3 | Logs: Allow / Block (was 10.2) |
 | A4, A5 | 9a, 6 | with both sources from the start: 9a takes top clients and encrypted requests, 6 the change against the previous period and the account switch from **C5, which is then empty** |

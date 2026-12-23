@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: Logs tab done; full gate
+
+**What.** The Logs plan marked built with its changes, AdGuard plan §0.16 (next: 10.2, the log's filters), handoff, CLAUDE.md §6, §9, §12
+(how to look at a screen without a phone) and §15, `docs/API.md` §3.3, screens design §7.13.
+**Verified.** Full gate from a clean build on the finished slice [run 2026-12-23]: **950 tests per flavor** (869 before), lint no new
+issues in either flavor, both release APKs, instrumented tests compile. R8 keeps all 60 AdGuard answer classes. The slice's earlier
+commits were each checked with the foss unit tests in a separate clone, not with the full gate. **Not verified:** nothing on a phone.
+**Size.** no code change.
+
+**What to test on your phone**
+Section P, and the last new step of section L.
+
+---
+
 ## 2026-12-23 — AdGuard: Logs tab (Slice 10.1)
 
 **What.** With an AdGuard account in use, a **Logs** tab shows the chosen server's requests, newest first: the site, what happened

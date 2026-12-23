@@ -411,7 +411,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   cache per (account, server, device, country, range) as `StatsViewModel`.
 
 ### 7.13 Logs tab (AdGuard) — web: Query log
-**Corrected 2026-12-23** (plan §0.16; `2026-12-23-adguard-logs.md` wins): no 24-hour default; adult sites and threats
+**Built 2026-12-23 (10.1); corrected the same day** (plan §0.16; `2026-12-23-adguard-logs.md` wins): no 24-hour default; adult sites and threats
 that AdGuard logs as "Modified" show as **Blocked**; lookups of one visit are one row; All / Blocked chips with the list
 (10.1), search, device and period next (10.2), then Block / Allow (10.3); Clear log with the destructive actions (C4).
 

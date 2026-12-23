@@ -334,6 +334,8 @@ strings and map unknown values to "other". `time_millis` is **milliseconds** [li
   `unique_id` (16,100 of 16,100 different). Rows made since: `…/scrollable/update?cursor=<newer_data_cursor>`. Lists may be repeated
   or comma-separated. Adds `company_name` (null for about 20 %), names of device and server, `ip_address` and `client_city` (null
   unless "Log IP addresses" is on). `search=xn--…` finds nothing: names are searched in Unicode.
+- **Both logs compared [live 2026-12-23]:** the newest 1,000 rows of a server are the same in every shared field; only requests of the
+  same millisecond may come in another order. The app's own code (`logPage`) read both, page by page and filtered.
 - Whether logging is on and for how long is readable only privately: `GET /api/v1/account/settings` →
   `query_log_settings {query_log_enabled, retention: "DAYS_90"}`.
 
