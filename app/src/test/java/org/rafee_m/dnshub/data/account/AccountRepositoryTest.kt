@@ -87,6 +87,60 @@ class AccountRepositoryTest {
     }
 
     @Test
+    fun `accounts that can't be decrypted now are back once they can, after a sign-in in between`() = runTest {
+        val storage = FakeStorage()
+        repository(storage).apply {
+            signIn("alice@example.com", "key-a")
+            signIn("bob@example.com", "key-b")
+        }
+        val cipher = FakeCipher().apply { failAll = true }
+        val broken = repository(storage, cipher, newId = { "id-3" })
+        assertTrue(broken.accounts.value.isEmpty())
+        cipher.failAll = false // the Keystore answers again, in the same app run
+
+        broken.signIn("carol@example.com", "key-c")
+
+        assertEquals("only the readable account is listed", listOf(AccountId("id-3")), broken.accounts.value.map { it.id })
+        val reloaded = repository(storage)
+        assertEquals(listOf(a, b, AccountId("id-3")), reloaded.accounts.value.map { it.id })
+        assertEquals("key-b", reloaded.nextDnsKey(b))
+    }
+
+    @Test
+    fun `an unreadable account keeps its place through every kind of change`() = runTest {
+        val storage = FakeStorage()
+        repository(storage).apply {
+            signIn("alice@example.com", "key-a")
+            signIn("bob@example.com", "key-b")
+            signIn("carol@example.com", "key-c")
+        }
+        val bobsEntry = storage.values.getValue("entry.id-2")
+        storage.values["entry.id-2"] = storage.values.getValue("entry.id-1") // wrong account: refuses to decrypt
+        val repository = repository(storage)
+
+        repository.activate(a)
+        repository.setProfile(a, "abc123", "Home")
+        repository.signOut(AccountId("id-3"))
+
+        storage.values["entry.id-2"] = bobsEntry
+        assertEquals(listOf(a, b), repository(storage).accounts.value.map { it.id })
+    }
+
+    @Test
+    fun `an id without an entry is dropped by the next change`() = runTest {
+        val storage = FakeStorage()
+        repository(storage).apply {
+            signIn("alice@example.com", "key-a")
+            signIn("bob@example.com", "key-b")
+        }
+        storage.values.remove("entry.id-1")
+
+        repository(storage).setProfile(b, "abc123", "Home")
+
+        assertEquals("id-2", storage.values["order"])
+    }
+
+    @Test
     fun `the first account becomes active even when activation was not asked for`() = runTest {
         val repository = repository()
 

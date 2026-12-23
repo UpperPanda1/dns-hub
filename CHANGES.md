@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23 — Fix: a short Keystore failure no longer loses accounts (Slice 7c Task 1)
+
+**What.** If an account's encrypted entry can't be read when the app starts, DNS Hub now remembers that the account
+exists. It isn't listed until it can be read again, but no later change removes it.
+**Why.** The accounts are encrypted with a key in Android's Keystore, a protected chip or service that can fail for a
+moment. Before, an account that failed to decrypt at start was left out of the list, and the next change (for example
+signing in again, the natural reaction to an empty list) saved the list without it: gone for good.
+**How (for a beginner).** On disk there is a list of ids (`order`) and one encrypted entry per id. The list is now
+written as "the ids that were stored, minus what was removed, plus what is new" instead of "the ids I could read".
+**Verified.** Tests first (2 of the 3 new ones failed before the fix): all accounts are back after a failed start with a
+sign-in in between; an unreadable account keeps its place through switching, choosing a profile and signing out of
+another; an id without an entry is dropped. Mutation: writing only the readable ids fails both. **Not verified:** a real
+Keystore failure (no phone). If the user signs in again to the *same* account while it is unreadable, it is listed
+twice once it reads again; one of them can be signed out.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+Nothing special: accounts are still there after restarting the app and the phone.
+
+---
+
 ## 2026-12-23 — Docs: fifth plan review (account parity), Slice 7c plan
 
 **What.** No app code. AdGuard plan §0.14: a review of how well AdGuard matches NextDNS and how several accounts are

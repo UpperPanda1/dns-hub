@@ -66,6 +66,14 @@ class AccountRepository internal constructor(
     @Volatile
     private var snapshot = Snapshot(emptyList(), null)
 
+    /**
+     * Ids whose entry exists but couldn't be read when the app started. The Android Keystore can fail for a moment (a
+     * busy secure chip), and such an entry is fine at the next start. These accounts aren't listed and don't count,
+     * but every write keeps their id in `order`; without that, the first change made meanwhile would lose them for
+     * good. An entry that never reads again stays on disk, encrypted and unseen.
+     */
+    private val unreadable: Set<AccountId>
+
     private val _accounts = MutableStateFlow<List<Account>>(emptyList())
 
     /** Every account in list order, without secrets. */
@@ -86,7 +94,12 @@ class AccountRepository internal constructor(
 
     init {
         // Runs where the repository is first created (app start). The decryption is small: at most 20 entries.
-        snapshot = load()
+        val ids = storedOrder()
+        val readable = ids.mapNotNull(::readEntry)
+        val readableIds = readable.map(StoredAccount::id).toSet()
+        unreadable = ids.filter { it !in readableIds && storage.read(entryKey(it)) != null }.toSet()
+        val storedActive = storage.read(KEY_ACTIVE)?.let(::AccountId)
+        snapshot = Snapshot(readable, storedActive?.takeIf { it in readableIds } ?: readable.firstOrNull()?.id)
         publish(snapshot)
     }
 
@@ -220,13 +233,8 @@ class AccountRepository internal constructor(
         commit(snapshot.replace(updated), changed = listOf(updated))
     }
 
-    private fun load(): Snapshot {
-        val ids = storage.read(KEY_ORDER).orEmpty().split(',').filter(String::isNotBlank).distinct().map(::AccountId)
-        val accounts = ids.mapNotNull(::readEntry)
-        val storedActive = storage.read(KEY_ACTIVE)?.let(::AccountId)
-        val activeId = storedActive?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
-        return Snapshot(accounts, activeId)
-    }
+    private fun storedOrder(): List<AccountId> =
+        storage.read(KEY_ORDER).orEmpty().split(',').filter(String::isNotBlank).distinct().map(::AccountId)
 
     /** One entry, or `null` if it is missing, not Base64, fails to decrypt (wrong id, Keystore lost) or to parse. */
     private fun readEntry(id: AccountId): StoredAccount? {
@@ -265,7 +273,10 @@ class AccountRepository internal constructor(
             return false
         }
         removed.forEach { id -> changes[entryKey(id)] = null }
-        changes[KEY_ORDER] = next.accounts.joinToString(",") { it.id.value }.ifEmpty { null }
+        val accountIds = next.accounts.map(StoredAccount::id)
+        // The stored order without what was removed (unreadable accounts keep their place), then new accounts.
+        val kept = storedOrder().filter { it in accountIds || it in unreadable }
+        changes[KEY_ORDER] = (kept + (accountIds - kept.toSet())).joinToString(",") { it.value }.ifEmpty { null }
         changes[KEY_ACTIVE] = next.activeId?.value
         return storage.write(changes)
     }
