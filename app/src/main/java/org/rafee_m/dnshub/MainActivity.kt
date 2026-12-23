@@ -82,6 +82,8 @@ import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.RuntimeMonitoringViewModel
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSessionViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 
@@ -138,7 +140,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             AdnsTheme {
                 val isEnabled by viewModel.adBlockingState.collectAsState()
-                val runningTime by viewModel.runningTimeFlow.collectAsState()
                 val server by viewModel.dnsUrlFlow.collectAsState()
                 val settingsPage by settingsViewModel.page.collectAsState()
                 val capabilities by viewModel.capabilities.collectAsState()
@@ -194,7 +195,7 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         Greeting(
                             isEnabled = isEnabled,
-                            runningTime = runningTime,
+                            runningTime = viewModel.runningTimeFlow,
                             onToggle = { viewModel.toggleDns() },
                             modifier = Modifier.padding(innerPadding),
                             server = server,
@@ -230,7 +231,7 @@ private const val EXTRA_OPEN_ADGUARD_DEVICES = "org.rafee_m.dnshub.extra.OPEN_AD
 @Composable
 fun Greeting(
     isEnabled: Boolean,
-    runningTime: String,
+    runningTime: StateFlow<String>,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     server: String,
@@ -475,7 +476,7 @@ fun GreetingPreview() {
     AdnsTheme {
         Greeting(
             isEnabled = true,
-            runningTime = "00:05:23",
+            runningTime = MutableStateFlow("00:05:23"),
             onToggle = {},
             server = "dns.example",
             capabilities = AppCapabilities(

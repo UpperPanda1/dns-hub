@@ -26,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,12 +40,13 @@ import org.rafee_m.dnshub.ui.components.DnsSwitch
 import org.rafee_m.dnshub.ui.components.dialogs.InformationDialog
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
+import kotlinx.coroutines.flow.StateFlow
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     isEnabled: Boolean,
-    runningTime: String,
+    runningTime: StateFlow<String>,
     onToggle: () -> Unit,
     controlsEnabled: Boolean = true,
     server: String,
@@ -123,7 +126,7 @@ fun HomeScreen(
                     modifier = Modifier.alpha(if (isEnabled) 1f else 0f)
                 ) {
                     Text(text = stringResource(R.string.uptime))
-                    Text(text = runningTime)
+                    UptimeText(runningTime)
                 }
             }
 
@@ -137,6 +140,19 @@ fun HomeScreen(
             )
         }
     }
+}
+
+/**
+ * The uptime, which changes every second. It is collected here and nowhere higher: **recomposition** (Compose running
+ * a composable again because a state it read changed) then redraws just this text. Collected in `MainActivity`, as it
+ * was until 2026-12-23, each second ran the whole app's UI again, on every tab. Off the Home tab nobody collects,
+ * so the flow's `WhileSubscribed` also stops its once-a-second loop.
+ * https://developer.android.com/develop/ui/compose/performance/bestpractices#defer-reads
+ */
+@Composable
+private fun UptimeText(runningTime: StateFlow<String>) {
+    val text by runningTime.collectAsState()
+    Text(text = text)
 }
 
 @Composable

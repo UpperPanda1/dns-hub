@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23 — The uptime text redraws only itself
+
+**What.** Home's uptime is collected in its own small composable instead of at the top of `MainActivity`. Nothing looks
+different.
+**Why.** The text changes every second. Collected at the top, each second ran the whole app's UI again, on every tab, and the
+new Logs tab would have redrawn while scrolling (AdGuard plan §0.16 N7).
+**How (for a beginner).** Compose runs a composable again when a value it read changes ("recomposition"). The smaller the
+composable that reads the value, the less is redrawn. On other tabs nobody reads the uptime any more, so its once-a-second loop stops
+after five seconds (`WhileSubscribed(5000)`).
+**Verified.** Compiles; read in the code. Recomposition can't be tested on the JVM. **Not verified:** on a phone. While Home is
+open and the app is in the background it still ticks: that needs `lifecycle-runtime-compose` (*owner*, step D3).
+
+**What to test on your phone**
+Home with Private DNS on: the uptime counts every second. Go to Settings for a minute and back: it shows the right time.
+
+---
+
 ## 2026-12-23 — Fix: AdGuard rules for names with non-Latin letters
 
 **What.** Settings → User rules: "Block domain" and "Unblock domain" now store an international name the way DNS carries
