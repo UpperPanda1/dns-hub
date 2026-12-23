@@ -301,6 +301,8 @@ it, in its own commit.
 - **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to
   the official log, never offer a company without a name; compare row counts live before adding a filter. `…/update` only knows recent
   requests (AdGuard plan 10.2, `docs/API.md` §3.3).
+- **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
+  `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
   id; the next page is the entry after `current` (`docs/API.md` §3.3, AdGuard plan §0.16).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
@@ -530,10 +532,10 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.16**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        §0.x, now **§0.17**, 2026-12-23, with the complete order). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        **Next: 10.3 Allow / Block from the log** (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        **Next: 10.3 block / unblock from the log** (plan `2026-12-23-adguard-log-rules.md`, approved; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

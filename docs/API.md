@@ -516,6 +516,23 @@ nothing applied.
   off, remove, refusal of an absent list, unknown id → 400 with nothing applied, master switch independent of the list.
 - **International names in user rules [live 2026-12-23]:** AdGuard compares a rule with the ASCII name. `||xn--e1awd7f.com^`
   blocks, `||münchen.de^` is stored but never matches: convert to `xn--…` before writing.
+- **Which rule wins [live 2026-12-23, throwaway device on the test server; DoH answers and the log compared; everything restored]:**
+  - `@@||x^` beats `||x^`; a **parent** `@@||example.com^` beats even `||www.example.com^`, so that block rule does nothing. `@@||www.example.com^`
+    under `||example.com^` opens only `www`. `||x^$important` beats `@@||x^`.
+  - An unblocking rule beats every protection tried: a blocklist, *Block adult websites*, a blocked service, and it switches **safe search** and YouTube's restricted mode off for that name (logged as
+    `REQUEST_ALLOWED` / `USER_FILTER`). A parental category: likely (the log said
+    `USER_FILTER`, but the site wasn't tried without the rule). Browsing Security, new domains and the schedule: not tried.
+  - A rule can hit the **CNAME target**: `||edgekey.net^` blocked `www.microsoft.com` (`RESPONSE_BLOCKED`, `filter_rule` = that rule).
+    `@@||www.microsoft.com^` opens it again.
+  - A new rule didn't work after 3 s and always did after 12 s. 101 rules → 400 `FIELD_REACHED_LIMIT` on `user_rules_settings.rules`, nothing
+    applied.
+  - `GET /api/v1/devices/{id}/filtering_info?domain` (the website's "Check a domain"; private) answers `{action_status, action_source, filter_id,
+    rule_text, blocked_service_id, filtering_category_id}` without a DNS query. It is **cached** (12 s after a rule change it still named the old
+    rule) and doesn't see CNAME hits: fine for "Check a domain", not for deciding what a button does.
+- **The website's log buttons [bundle `959f1d2b…` + live 2026-12-23]:** *Block domain* / *Unblock domain* send the whole `rules` list from the page's memory
+  (`PUT /api/v1/dns_servers/{id}/settings`), new rule **last**. When an own rule matches the site, the button deletes **that rule**, also when it is a
+  parent's (`||steampowered.com^` for `store.steampowered.com`). After a change it re-reads before its own write is done, so the row can keep its
+  old button and a second tap adds a duplicate. *Report blocking issue* is a link to AdGuard's report form (domain, blocklist, rule, the server's lists).
 - Every write is followed by re-reading the settings (`GET …/settings`): the 200 answer has **no body**.
 - **In the app (2026-12-17, Slice 8.1):** `data/adguard/settings/` builds the one-field body from a registry row
   (`AdGuardBooleanSetting.body`), and `AdGuardServerWrites` runs each write and its re-read under one lock per account

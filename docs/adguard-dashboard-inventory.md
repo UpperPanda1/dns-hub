@@ -341,7 +341,11 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 - **Query log filters:** statuses *Processed · Unblocked · Blocked · Modified*; types (with counts); countries (counts, "Show more");
   companies (2,811, with counts); 25 parental categories; servers; devices. Status and type take one value, the others several. *Period* = shortcuts from 1 min to 90 days, or start and end with
   date and time. Auto refresh every 5, 10, 30 s or 1, 5, 15, 30 min. "New events available".
-- **Create rule** (from a row): domain, rule preview, **"Select domain level"** (`www.facebook.com` or `facebook.com`), Block.
+- **Create rule** (from a row; "Create user rule"): type (*Block domain · Unblock domain · Custom rule*), domain, rule preview, **"Select domain level"**
+  (`www.facebook.com` or `facebook.com`; it also offers `co.uk` for a British site), the button in the type's words. Behaviour: `docs/API.md` §3.5.
+- **Request details, "Related rules":** "Blocked by / Unblocked by / Modified by: …" with the rule; own rules that match the site **now** are listed too.
+- **Links, which the table above can't show because they call nothing** (found 2026-12-23, in no plan until then): *Report blocking issue* (a form on AdGuard's
+  site, filled in) → 8b.2; the device name → device page; "Do not block this category" → 8b.1.
 - **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
 - **Custom blocklist:** name, URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets).
 - **Retention** of logs and statistics: None · Last hour · Last 24 hours · Last 7 / 30 / 90 days (§4 lacked "Last hour").

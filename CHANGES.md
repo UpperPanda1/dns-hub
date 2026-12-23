@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: seventh plan review; plan for block / unblock from the log (10.3)
+
+**What.** `docs/superpowers/plans/2026-12-23-adguard-log-rules.md` (Slice 10.3), AdGuard plan **§0.17** (findings Q1–Q10 and the complete order in one table; the
+stack of status lines at its top is one line now), `docs/API.md` §3.5 "Which rule wins", inventory §7 (Create rule, Related rules, links), handoff, and the
+pointers in CLAUDE.md, PROJECT.md and the screens design. No code.
+**Why.** The next step was described as "1:1 with the website". Trying the website showed that its "Unblock domain" deletes a rule for a whole site family
+when a parent rule matched, and that an unblocking rule also switches off adult blocking, blocked services and safe search for that name.
+**How (for a beginner).** A user rule is one line of text. `||example.com^` blocks the name and everything under it; `@@||example.com^` is an exception, and exceptions
+win. So "block" can silently do nothing, and "unblock" can do more than the button says. The plan's button texts come from that.
+**Verified.** Live on a throwaway device [run 2026-12-23]: 9 rule combinations, 4 parental protections against an unblocking rule, the rule limit,
+the website's own buttons (their requests recorded). Settings compared equal afterwards, device deleted, token revoked and checked (401). Website build `959f1d2b…`:
+the same 128 operations. CI green on `f816fd7`. **Not run:** gate and build (docs only; the owner wants them after the implementation). **Not verified:** whether an
+unblocking rule beats Browsing Security, new domains, categories and the schedule.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — AdGuard: all filters of the query log (Slice 10.2)
 
 **What.** The Logs tab gets a search field, chips for Blocked / Unblocked / Modified / Processed, and a **Filters** sheet: period (12 shortcuts or your own dates), DNS server, device,

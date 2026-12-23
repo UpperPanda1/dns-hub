@@ -5,26 +5,9 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-23, night): read §0.16 first (sixth review: what the Logs slice got wrong, changed order for A0–A3 and
-C4), then §0.15. Slice 10.1 Logs and both A0 fixes are done (2026-12-23, plan `2026-12-23-adguard-logs.md`); 10.2 the log's filters are done too (plan
-`2026-12-23-adguard-log-filters.md`); next: 10.3 Allow / Block.**
-**Status (2026-12-23, evening): read §0.15 first (D22: every AdGuard page before the release; the order from here).
-Next: Slice 10.1 Logs.**
-**Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; Slice 7c done the same day,
-plan `2026-12-23-account-parity.md`; next: phone run, then Logs), then §0.13.**
-**Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
-Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12. Slice 8.7 done the same
-day; next 8.4 Access.**
-**Status (2026-12-19): read §0.12 first (Blocklists review, Slice 8.6 built in a parallel session and merged; next
-8.7 Parental), then §0.11 (third review before 8.5; 8.5 done), then §0.10.**
-**Status (2026-12-18): revised again — read §0.10 first (second review: phone gate still first; Slice 8.1b
-finishes the settings foundation (snapshot, list writes); pages reordered by risk and value), then §0.9. Slice 8.1b
-done the same day; next 8.5 User rules.**
-**Status (2026-12-17): revised again — read §0.9 first (critical review, order from here: phone gate, then Slice
-8 split into 8.1–8.9, milestone M1), then §0.8.**
-**Status (2026-12-13): revised again — read §0.8 first (critical review, order from here), then §0.7, then §0.**
-**Status (2026-12-01): revised again — read §0.7 first (critical review, order from here), then §0.**
-**Status (2026-11-28): revised — read §0 first.** Decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
+**Status (2026-12-23, seventh review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1 and 10.2 (Logs, filters). Next: 10.3, plan `2026-12-23-adguard-log-rules.md` (approved 2026-12-23).
+**Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
 
@@ -697,6 +680,58 @@ no Shizuku, no signed-in pages without credentials in CI (never: D18). Not tried
 
 **Suggestion to think about, not decided:** merge to `main` after the phone run even if that is before M1. 79 commits on
 one branch make every later problem harder to find.
+
+---
+
+### 0.17 Revision 2026-12-23 (seventh critical review, before Slice 10.3): one order, the rule buttons
+
+**Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
+pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
+operations), its log page used signed in, and rule tests with a throwaway device on the test server `probe-logs` (device deleted, settings compared equal).
+Spec still v1.17.4. No gate, no build (owner).
+
+**Answer.** The next step is right: **10.3**. Its description wasn't: copied 1:1 from the website, the "Unblock" button could open far more than the site it
+names (Q1), and the tasks missed what an unblocking rule switches off (Q2). Plan: `2026-12-23-adguard-log-rules.md`.
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| Q1 | **The website's button deletes whatever own rule matches**, a parent's too. "Unblock domain" on `store.steampowered.com` removed `\|\|steampowered.com^` | [live] | The rule is shown with "Remove rule"; "Unblock domain" touches this site only (*owner:* R1 of the plan) |
+| Q2 | **An unblocking rule beats every protection tried**: a blocklist, adult sites, a blocked service, safe search, YouTube's restricted mode. So one tap in the log can undo parental control for a site | [live] | One line says what stops applying; dangerous sites ask first (*owner:* R2) |
+| Q3 | **A block rule under an own unblocking rule does nothing**, also when it is more exact | [live] | "Block domain" isn't offered there, "Remove rule" is |
+| Q4 | **"Select domain level" offers `co.uk`** for a British site | [bundle] it only drops the last label | Public suffixes left out, with the list OkHttp already ships |
+| Q5 | **The website's log page can add duplicates and lose rules**: it writes the list from its memory and re-reads before its write is done | [live] row unchanged after a successful block; [bundle] `updateServerRule` | `editServerList` already avoids it. Remove **all** copies of a rule |
+| Q6 | **`filtering_info` ("Check a domain") is cached and misses CNAME hits** | [live] old rule named 12 s after the change | Fine for 8b.3 with a note; not for 10.3's buttons |
+| Q7 | **The parity table can't see links.** It lists operations; "Report blocking issue" calls none and was in no plan | inventory §7 | → 8b.2. The parity check 12a walks every link and menu too, not only the operations |
+| Q8 | **The order was spread over two sections** and a stack of nine status lines; every session had to merge them | §0.15, §0.16 | One table below, one status line at the top. The next review edits **this table** instead of adding a section with changes to it |
+| Q9 | **Still nothing run on Android after 90 commits** (seventh time). Each slice adds screens nobody has seen on a device | handoff §1 | *Owner:* N10 (emulator job, one commit, no third-party action) is the cheapest first proof; recommended **before 9a**, so Stats and Home are built on something that has started once |
+| Q10 | AdGuard removes the deprecated v1 lists in **January 2027**, days away | changelog; [src] the app reads `/oapi/v2/` for servers, devices and blocklists, `AdGuardApiDeprecationTest` guards it | Nothing to do; re-read the spec at the first session in January |
+
+**Order from here (complete; replaces every earlier list)**
+
+| Step | Slice | What |
+|---|---|---|
+| **now** | 10.3 | Logs: block, unblock, remove rule, create rule, undo (plan approved, R1 and R2 yes) |
+| E | CI | Emulator start-up job, if the owner says yes (N10, §0.16) |
+| A4 | 9a | Stats tab, both sources from the start: chart, change against the previous period, domains, companies, destinations, request types, blocklists, top clients, encrypted share; period and device filter; a tap opens Logs filtered |
+| A5 | 6 | Home: Connected card, usage, servers with switches, account protection switch |
+| **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before) |
+| B1 | 8.4 | Access (§0.14 L7, L8) |
+| B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
+| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8) |
+| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device, "Set up another device", Setup ID |
+| B5 | 8.5b | User rules: import, export, text editor |
+| B6 | 9b | Companies and Destinations pages, with the blocked-first sort |
+| B7 | 8.3 | Server group: summaries and master switches |
+| C1 | 8b.1 | Parental categories and service groups |
+| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |
+| C3 | 8b.3 | Check a domain (Q6) |
+| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices; Clear log; device clear, linked IP, DDNS |
+| C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
+| C7 | 8c | Members and custom domains, when a Team account can be used (*owner*) |
+| D1–D4 | 11, 12a–12c | Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility |
+| D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
+
+The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
 ---
 
