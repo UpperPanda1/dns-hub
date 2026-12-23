@@ -18,5 +18,8 @@ read-only from the owner's account on **2026-11-28** (docs/API.md §3, "Update 2
 filtering reason, made on a throwaway server and typed over from both logs' printed answers: official and the website's
 `/api/v1/query_log/scrollable`. Names, ids and network are replaced as above; the cursors of the website's file are made up.
 
+`web/stats_general_24h.json` (2026-12-23) is the website's `/api/v1/stats/general?timespan=LAST_HOUR_24` of the throwaway account; domains, ASNs and
+network names replaced, company descriptions cut, the three separate time series left out.
+
 Shapes, enum values, numbers and the order of keys are as AdGuard sent them. If AdGuard changes a shape, record a
 new answer the same way rather than editing these by hand.

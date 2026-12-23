@@ -4,6 +4,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsRowDto
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -45,7 +46,7 @@ class AdGuardWebApiPathsTest {
         val classes = listOf(
             AdGuardWebQueryLogDto::class.java, AdGuardWebLogItemDto::class.java, AdGuardWebLogRequestDto::class.java,
             AdGuardWebLogCompanyDto::class.java, AdGuardWebLogResponseDto::class.java, AdGuardWebLogIpInfoDto::class.java,
-            AdGuardWebLogNameDto::class.java,
+            AdGuardWebLogNameDto::class.java, AdGuardWebStatsDto::class.java, AdGuardWebClientRowDto::class.java, AdGuardStatsRowDto::class.java,
         )
         assertEquals(emptyList<String>(), classes.flatMap { it.declaredFields.toList() }.map { it.name }.filter { "icon" in it.lowercase() })
     }

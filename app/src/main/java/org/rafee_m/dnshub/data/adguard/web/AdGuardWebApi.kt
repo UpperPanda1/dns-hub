@@ -74,7 +74,19 @@ interface AdGuardWebApi {
         @Query("limit") limit: Int? = null,
     ): Response<AdGuardWebCompaniesDto>
 
-    /** The account's settings; the app reads only whether requests are logged. */
+    /**
+     * The whole Statistics page in one answer: requests over time and the first five rows of every card. It needs a `timespan`
+     * (`LAST_HOUR_1` … `LAST_DAYS_90`); exact bounds are refused.
+     */
+    @GET("api/v1/stats/general")
+    suspend fun getStatistics(
+        @Query("timespan") timespan: String,
+        @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
+        @Query("countries") countries: List<String>? = null,
+    ): Response<AdGuardWebStatsDto>
+
+    /** The account's settings; the app reads only whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
 }

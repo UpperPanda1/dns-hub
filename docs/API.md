@@ -301,6 +301,12 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   `{filter_id | category, blocked, share}` (the category's shape from the website's code, not seen live). Official company rows have **no id**.
 - **Filters** take several values, repeated or comma-separated. Unknown server, device or country → zeros; an unknown parameter or an empty value is ignored.
   **`countries=UNKNOWN_COUNTRY` alone is wrong in `stats/general`** (6,729 of 7,494 requests instead of 435); right with a second country and in the official calls.
+  The app therefore sends a code no country has along: `countries=UNKNOWN_COUNTRY&countries=ZZ` → 435 [run 2026-12-23].
+- **The website's fifth country can be too low:** 222 for `IN` where the official call and a filter by `IN` say 293. The app shows what the website shows.
+- **Percent:** `queries_percent` is rounded to two decimals already (23.498 → 23.5), the website rounds again (24 %). The app rounds once (23 %).
+- **Statistics switched off:** `account/settings.statistics_settings.retention` = `NONE` (from the website's code; not tried live, it deletes the statistics).
+- **From a number to the log:** the same filters and period give the same count for types, companies (by id), countries, clients (`search=AS<number>`) and blocked, in
+  both logs. A domain (`search`) can give more: the log also finds longer names that contain it.
 - **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The
   official `stats/time` with exact bounds doesn't give the same number (buckets cut at day borders).
 

@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard statistics: both sources, and where a tap leads (Slice 9a Task 3)
+
+**What.** `stats()` reads the website's Statistics page in one call, or seven official calls at the same time; both become one `AdGuardStats`. `forStatsPick` says which log filter shows the requests behind a number.
+**Why.** An API key can't use the website's call; and a tap must open the same period, which the website's own links forget.
+**How (for a beginner).** `coroutineScope { async { … } }` starts the seven calls together and waits for all. If one fails only its card is missing, but without the requests over time there is nothing to show, so that failure counts for the whole page.
+**Found.** The website's call answers wrongly when "Unknown destination" is the only country; a second country that never occurs (`ZZ`) makes it right. The official "last hour" counts from a full hour on, so it says "Requests since 16:00".
+**Verified.** Tests first (`AdGuardStatsTest`, `AdGuardStatsReadsTest`); eight mutation checks, all caught (among them: period lost, failed card shown as empty, `ZZ` left out). **Live through the app's own code** [run 2026-12-23]: requests, blocked, types, domains and blocklists equal in both sources from 24 hours to 90 days; 25 numbers of one device compared with the real log: all equal, except two domains, where the log also finds longer names (177 → 195). **Not verified:** rows of "Top categories blocked" (none in the test account).
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — Refactor: filter pages usable by more than Logs (Slice 9a Task 2)
 
 **What.** `AdGuardFilterChoicePage` (the ticked lists of the Filters sheet) in its own file, without knowing the Logs tab.

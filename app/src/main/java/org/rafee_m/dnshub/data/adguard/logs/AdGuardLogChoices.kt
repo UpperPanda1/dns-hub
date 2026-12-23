@@ -7,6 +7,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.UNKNOWN_COUNTRY
 
 // What the Logs tab's filters offer (plan 2026-12-23-adguard-log-filters, Task 2). The website asks its own `…/selector`
 // calls for this; these give the same choices in lighter answers (docs/API.md §3.3). All counts are of the last 90 days for
@@ -34,9 +35,6 @@ private const val CHOICES_TIMESPAN = "LAST_DAYS_90"
 
 /** The most one answer holds; more countries than exist, and more companies than anyone scrolls through. */
 private const val CHOICES_LIMIT = 1000
-
-/** How the log's filter calls a destination AdGuard doesn't know; its rows and statistics say `""` (live 2026-12-23). */
-private const val UNKNOWN_COUNTRY = "UNKNOWN_COUNTRY"
 
 /** Destination countries by code, most requests first. */
 suspend fun AdGuardApi.logCountries(serverIds: List<String>): ApiResult<List<AdGuardLogChoice>> {

@@ -89,9 +89,15 @@ data class AdGuardWebCompanyStatsDto(
     @SerializedName("queries") val queries: Long? = null,
 )
 
-/** `GET /api/v1/account/settings` (live 2026-12-23), only the query log's part. */
+/** `GET /api/v1/account/settings` (live 2026-12-23), only what the empty Logs and Stats tabs need. */
 data class AdGuardWebAccountSettingsDto(
     @SerializedName("query_log_settings") val queryLog: AdGuardWebQueryLogSettingsDto? = null,
+    @SerializedName("statistics_settings") val statistics: AdGuardWebStatisticsSettingsDto? = null,
+)
+
+/** @property retention `NONE`, `HOUR_1`, `HOURS_24`, `DAYS_7`, `DAYS_30` or `DAYS_90`. */
+data class AdGuardWebStatisticsSettingsDto(
+    @SerializedName("retention") val retention: String? = null,
 )
 
 data class AdGuardWebQueryLogSettingsDto(
