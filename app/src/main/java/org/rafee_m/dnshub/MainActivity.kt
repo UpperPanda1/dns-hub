@@ -63,6 +63,8 @@ import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.domain.AppCapabilities
 import org.rafee_m.dnshub.domain.AppDestination
 import org.rafee_m.dnshub.domain.MainTab
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.needsNextDnsSession
 import org.rafee_m.dnshub.domain.resolveAvailableMainTab
 import org.rafee_m.dnshub.ui.components.ExpressiveFloatingMenu
 import org.rafee_m.dnshub.ui.components.FloatingMenuItem
@@ -70,6 +72,7 @@ import org.rafee_m.dnshub.ui.components.dialogs.ConfirmationDialog
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.HomeScreen
 import org.rafee_m.dnshub.ui.screens.StatsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLogsScreen
 import org.rafee_m.dnshub.ui.screens.UpdateDialog
 import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
@@ -384,7 +387,7 @@ fun Greeting(
                     selectedItem = selectedItem,
                     onItemSelected = { item ->
                         if (
-                            (item != MainTab.Stats && item != MainTab.Logs) ||
+                            !needsNextDnsSession(item, capabilities) ||
                             nextDnsSessionManager.requestFeatureAccess()
                         ) {
                             selectedItem = item
@@ -444,12 +447,21 @@ fun Greeting(
                         onExpandedChange = { isExpanded -> isStatsCardExpanded = isExpanded }
                     )
 
-                    MainTab.Logs -> LogsScreen(
-                        onBack = null,
-                        profileState = profileSession,
-                        innerPadding = innerPadding,
-                        onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
-                    )
+                    MainTab.Logs -> when (capabilities.logsService) {
+                        DnsService.ADGUARD -> AdGuardLogsScreen(
+                            onSignInAgain = { account ->
+                                context.startActivity(AdGuardSignInActivity.intent(context, account))
+                            },
+                            innerPadding = innerPadding,
+                            onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
+                        )
+                        DnsService.NEXTDNS, null -> LogsScreen(
+                            onBack = null,
+                            profileState = profileSession,
+                            innerPadding = innerPadding,
+                            onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
+                        )
+                    }
 
                     MainTab.Settings -> {
                         SettingsTabRouter(
@@ -488,6 +500,7 @@ fun GreetingPreview() {
                 showHome = true,
                 showStats = false,
                 showLogs = false,
+                logsService = null,
                 showActivationWarning = false,
                 canRunRuntimeMonitor = true,
                 canUseWifiRules = true,

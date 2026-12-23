@@ -27,6 +27,7 @@ class AppCapabilityRepository(
                 nextDnsSessionActive = session == NextDnsManagementSession.Active,
                 nextDnsProfileSelected = hasNextDnsProfile(account),
                 activeService = account?.service,
+                adGuardServerSelected = hasAdGuardServer(account),
             )
         )
     }.stateIn(
@@ -41,6 +42,7 @@ class AppCapabilityRepository(
             nextDnsSessionActive = nextDnsSession.value == NextDnsManagementSession.Active,
             nextDnsProfileSelected = hasNextDnsProfile(activeAccount.value),
             activeService = activeAccount.value?.service,
+            adGuardServerSelected = hasAdGuardServer(activeAccount.value),
         )
     )
 }
@@ -51,3 +53,7 @@ class AppCapabilityRepository(
  */
 private fun hasNextDnsProfile(account: Account?): Boolean =
     account?.service == DnsService.NEXTDNS && account.profileId != null
+
+/** AdGuard's Logs tab needs a sign-in AdGuard still accepts and a server to show. */
+private fun hasAdGuardServer(account: Account?): Boolean =
+    account?.service == DnsService.ADGUARD && account.signedIn && account.profileId != null

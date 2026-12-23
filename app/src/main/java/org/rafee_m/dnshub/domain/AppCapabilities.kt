@@ -24,12 +24,14 @@ sealed interface AppDestination {
  * @param nextDnsSessionActive the active account is a NextDNS account with a working key.
  * @param nextDnsProfileSelected the active NextDNS account has a profile chosen to configure.
  * @param activeService the active account's service, or `null` when there is no account.
+ * @param adGuardServerSelected the active account is an AdGuard one, signed in, with a server chosen to configure.
  */
 data class AppCapabilityInputs(
     val activation: ActivationState,
     val nextDnsSessionActive: Boolean,
     val nextDnsProfileSelected: Boolean,
     val activeService: DnsService? = null,
+    val adGuardServerSelected: Boolean = false,
 )
 
 data class AppCapabilities(
@@ -46,6 +48,8 @@ data class AppCapabilities(
     val showHome: Boolean,
     val showStats: Boolean,
     val showLogs: Boolean,
+    /** Whose log the Logs tab shows; `null` without the tab (Slice 10.1: AdGuard has one too). */
+    val logsService: DnsService?,
     val showActivationWarning: Boolean,
     val canRunRuntimeMonitor: Boolean,
     val canUseWifiRules: Boolean,
@@ -62,7 +66,12 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
     val showHome = activation.onboardingComplete &&
         activation.mode == ActivationMode.PrivilegedDnsControl
     val showStats = canManageNextDns
-    val showLogs = canManageNextDns
+    val logsService = when {
+        canManageNextDns -> DnsService.NEXTDNS
+        inputs.adGuardServerSelected -> DnsService.ADGUARD
+        else -> null
+    }
+    val showLogs = logsService != null
     val defaultTab = if (activation.mode == ActivationMode.DashboardOnly) {
         MainTab.Settings
     } else {
@@ -102,6 +111,7 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
         showHome = showHome,
         showStats = showStats,
         showLogs = showLogs,
+        logsService = logsService,
         showActivationWarning = requiresActivation,
         canRunRuntimeMonitor = activation.canControlPrivateDns,
         canUseWifiRules = activation.canControlPrivateDns,
@@ -118,4 +128,14 @@ fun resolveAvailableMainTab(
     current in capabilities.visibleTabs -> current
     capabilities.defaultTab in capabilities.visibleTabs -> capabilities.defaultTab
     else -> MainTab.Settings
+}
+
+/**
+ * Whether opening [tab] first needs a working NextDNS session (without one, the app asks to sign in again instead).
+ * AdGuard's log doesn't: its own sign-in is watched by `AdGuardSessionViewModel`.
+ */
+fun needsNextDnsSession(tab: MainTab, capabilities: AppCapabilities): Boolean = when (tab) {
+    MainTab.Stats -> true
+    MainTab.Logs -> capabilities.logsService != DnsService.ADGUARD
+    MainTab.Home, MainTab.Settings -> false
 }

@@ -735,4 +735,52 @@
     <string name="adguard_pause_unknown">This schedule has entries the app can’t change safely. Change it on the AdGuard DNS website.</string> <!-- our wording (AdGuard plan §0.13 K1) -->
     <string name="adguard_pause_open_website">Open website</string> <!-- our wording -->
     <string name="adguard_cancel">Cancel</string> <!-- cancel -->
+
+    <!-- AdGuard Logs tab (Slice 10.1). The dashboard's wording with its key; "our wording" where the website has none. -->
+    <string name="adguard_logs_filter_all">All</string> <!-- our wording; the website: "All statuses" -->
+    <string name="adguard_logs_blocked">Blocked</string> <!-- blocked -->
+    <string name="adguard_logs_processed">Processed</string> <!-- processed -->
+    <string name="adguard_logs_unblocked">Unblocked</string> <!-- unblocked -->
+    <string name="adguard_logs_modified">Modified</string> <!-- filtering_action_status_modified -->
+    <plurals name="adguard_logs_requests"> <!-- our wording: the lookups of one visit -->
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <string name="adguard_logs_source_blocklist">Filter rule</string> <!-- filtering_action_source_filters -->
+    <string name="adguard_logs_source_user_rule">User rule</string> <!-- filtering_action_source_user_filter -->
+    <string name="adguard_logs_source_security">Browsing Security</string> <!-- filtering_action_source_safebrowsing -->
+    <string name="adguard_logs_source_adult">Adult websites</string> <!-- our wording; the website: Parental "Block adult websites" feature -->
+    <string name="adguard_logs_source_service">Parental blocked service</string> <!-- filtering_action_source_parental_blocked_service -->
+    <string name="adguard_logs_source_category">Parental filtering category</string> <!-- filtering_action_source_parental_filtering_category -->
+    <string name="adguard_logs_source_schedule">Parental schedule</string> <!-- filtering_action_source_parental_schedule -->
+    <string name="adguard_logs_source_new_domain">Newly registered domains</string> <!-- filtering_action_source_newly_registered_domains -->
+    <string name="adguard_logs_source_homoglyph">Protection against IDN homograph attacks</string> <!-- filtering_action_source_idn_homograph -->
+    <string name="adguard_logs_empty">No requests yet. They appear here a few seconds after a device uses this server. Logging can be turned off on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_logs_none_blocked">Nothing was blocked on this server yet.</string> <!-- our wording -->
+    <string name="adguard_logs_none_in_newest">Nothing to show among the newest requests. Load more to look further back.</string> <!-- our wording -->
+    <string name="adguard_logs_more">Load more</string> <!-- our wording -->
+    <string name="adguard_logs_more_failed">Older requests couldn’t be loaded.</string> <!-- our wording -->
+    <string name="adguard_logs_status">Status</string> <!-- status_label -->
+    <string name="adguard_logs_reason">Reason</string> <!-- our wording; the website: "Blocked by: …" -->
+    <string name="adguard_logs_rule">Rule</string> <!-- query_log_status_tooltip_rule -->
+    <string name="adguard_logs_date">Date</string> <!-- the website's column -->
+    <string name="adguard_logs_dns_server">DNS server</string> <!-- dns_server -->
+    <string name="adguard_logs_type">Type</string> <!-- type -->
+    <string name="adguard_logs_request_type">Request type</string> <!-- request_type -->
+    <string name="adguard_logs_content_ads">Advertising</string> <!-- category_type_ads -->
+    <string name="adguard_logs_content_trackers">Trackers</string> <!-- category_type_trackers -->
+    <string name="adguard_logs_content_social">Social media</string> <!-- category_type_social_media -->
+    <string name="adguard_logs_content_cdn">CDN</string> <!-- category_type_cdn -->
+    <string name="adguard_logs_content_other">Other</string> <!-- category_type_others -->
+    <string name="adguard_logs_company">Company</string> <!-- company -->
+    <string name="adguard_logs_unknown_destination">Unknown destination</string> <!-- unknown_destination -->
+    <string name="adguard_logs_no_destination">Not applicable</string> <!-- not_applicable -->
+    <string name="adguard_logs_secured">Secured request %1$s</string> <!-- secured_request -->
+    <string name="adguard_logs_plain">Plain DNS, not encrypted</string> <!-- our wording -->
+    <string name="adguard_logs_response_code">Response code</string> <!-- response_code -->
+    <string name="adguard_logs_real_name">Real name</string> <!-- our wording: the ASCII form of an international name -->
+    <string name="adguard_logs_network_show">Show network details</string> <!-- our wording: the client's data is personal -->
+    <string name="adguard_logs_network">Network</string> <!-- our wording -->
+    <string name="adguard_logs_ip_address">IP address</string> <!-- our wording -->
+    <string name="adguard_logs_copy_domain">Copy domain</string> <!-- our wording -->
 </resources>

@@ -203,4 +203,47 @@ class AppCapabilitiesTest {
             resolveAvailableMainTab(MainTab.Stats, capabilities),
         )
     }
+
+    // --- AdGuard's Logs tab (Slice 10.1) ---
+
+    private fun adGuardInputs(mode: ActivationMode = ActivationMode.PrivilegedDnsControl, server: Boolean = true) =
+        inputs(mode = mode, service = DnsService.ADGUARD, session = false, profile = false).copy(adGuardServerSelected = server)
+
+    @Test
+    fun `an adguard account with a server has Logs but no Stats, in both modes`() {
+        val privileged = deriveAppCapabilities(adGuardInputs())
+        assertEquals(listOf(MainTab.Home, MainTab.Logs, MainTab.Settings), privileged.visibleTabs)
+        assertEquals(DnsService.ADGUARD, privileged.logsService)
+        assertTrue(privileged.showLogs)
+
+        val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
+        assertEquals(listOf(MainTab.Settings, MainTab.Logs), dashboardOnly.visibleTabs)
+        assertEquals(MainTab.Settings, dashboardOnly.defaultTab)
+    }
+
+    @Test
+    fun `without a server or a sign-in there is no Logs tab`() {
+        val capabilities = deriveAppCapabilities(adGuardInputs(server = false))
+        assertFalse(capabilities.showLogs)
+        assertEquals(null, capabilities.logsService)
+    }
+
+    @Test
+    fun `nextdns keeps its own log and its session check`() {
+        val capabilities = deriveAppCapabilities(inputs(service = DnsService.NEXTDNS, session = true, profile = true))
+        assertEquals(DnsService.NEXTDNS, capabilities.logsService)
+        assertEquals(listOf(MainTab.Stats, MainTab.Logs), MainTab.entries.filter { needsNextDnsSession(it, capabilities) })
+    }
+
+    @Test
+    fun `opening adguard's log never asks for a nextdns sign-in`() {
+        assertFalse(needsNextDnsSession(MainTab.Logs, deriveAppCapabilities(adGuardInputs())))
+    }
+
+    @Test
+    fun `switching from nextdns on Stats to adguard lands on a tab that exists, and Logs stays Logs`() {
+        val adGuard = deriveAppCapabilities(adGuardInputs())
+        assertEquals(MainTab.Home, resolveAvailableMainTab(MainTab.Stats, adGuard))
+        assertEquals(MainTab.Logs, resolveAvailableMainTab(MainTab.Logs, adGuard))
+    }
 }

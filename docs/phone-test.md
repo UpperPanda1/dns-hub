@@ -211,10 +211,10 @@ whose rules you may change (a throwaway server is best).
     "Remove rule".
 12. Paste two lines as a custom rule. *Expected:* "One rule per line: remove the line breaks." While a rule is
     being saved, open "Add new rule". *Expected:* Add waits until the save ends; Cancel works.
-13. Clean up: delete the test rules (or the throwaway server).
-14. (2026-12-23) Add new rule → Block domain → `münchen.de`. *Expected:* the list shows `xn--mnchen-3ya.de`, the website
+13. (2026-12-23) Add new rule → Block domain → `münchen.de`. *Expected:* the list shows `xn--mnchen-3ya.de`, the website
     too. Turn on Private DNS for this server's device and open `münchen.de`: it is blocked. Then try `straße.de`: the
     dialog doesn't accept it (its old-style form is another domain); `xn--strae-oqa.de` works.
+14. Clean up: delete the test rules (or the throwaway server).
 
 ## M. AdGuard: Blocklists (added 2026-12-19, Slice 8.6)
 
@@ -324,6 +324,35 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
     opens on Home, not on Devices again.
 14. If you skip choosing a device in 10, Home's switch turns on the *public* AdGuard server (its name is shown on Home),
     not your account. Say whether that is confusing.
+
+## P. AdGuard: Logs (added 2026-12-23, Slice 10.1)
+
+Use an account signed in with e-mail and password, and a server this phone uses ("Use on this phone"), so new requests appear.
+Keep the website's Query log open on the computer.
+
+1. *Expected:* a **Logs** tab beside Home and Settings; no Stats tab. Tap it: "Logs", "Server: <name>", the chips **All**
+   and **Blocked**, then the newest requests. No NextDNS sign-in dialog appears.
+2. Open a few sites, wait 5 seconds, pull down. *Expected:* they are on top. The same times and names as on the website, but
+   its repeated lines are one row here with "3 requests".
+3. Scroll down for a while. *Expected:* it goes on without stopping or jumping; a small spinner at most. Scroll up: the tab bar
+   comes back.
+4. Tap **Blocked**. *Expected:* only rows with a red edge, each saying "Blocked · <blocklist>". Turn on Parental control →
+   Block adult websites, open such a site, pull down. *Expected:* it is there as "Blocked · Adult websites" (the website says
+   "Modified").
+5. Tap a row. *Expected:* the details as on the website's "Request details", the reason and the rule. For a folded row a list of
+   its requests. **Show network details** shows country and network only then. **Copy domain** copies the name.
+6. A very long name. *Expected:* its start is cut in the list, not its end; the details show all of it.
+7. Go to Settings and back to Logs. *Expected:* the list is there at once and updates quietly. After scrolling far down, coming
+   back keeps the older rows; pull down to see the newest.
+8. Settings → Server → another server, back to Logs. *Expected:* only the other server's requests. Change Account → a NextDNS
+   account: Logs shows the NextDNS log. And back.
+9. Airplane mode, pull down. *Expected:* a message with **Retry**; the rows stay. Scroll to the end: "Older requests
+   couldn’t be loaded." with **Retry**; after airplane mode is off, Retry works.
+10. The same with an account signed in with an **API key**. *Expected:* the same list; no company for some sites.
+11. Dashboard-only mode with AdGuard. *Expected:* the tabs Settings and Logs.
+12. Light, dark, OLED, largest font, rotation. TalkBack: the chips say "selected"; a row reads name, result, device, time.
+13. Move a device to another server ("Devices" → device → Server). *Expected:* its **old** requests move with it (AdGuard does
+    that, §0.16 N8). Say whether that is confusing.
 
 ## Left out, and why
 

@@ -422,9 +422,12 @@ fun parseUtcInstant(timestamp: String): Instant? {
 
 fun formatRelativeTime(context: Context, timestamp: String, nowMilli: Long = System.currentTimeMillis()): String {
     val instant = parseUtcInstant(timestamp) ?: return timestamp
-    val epochMilli = instant.toEpochMilli()
-    val diff = nowMilli - epochMilli
+    return formatRelativeTime(context, instant.toEpochMilli(), nowMilli)
+}
 
+/** "Just now", "A few seconds ago", then Android's own "5 minutes ago"; also for AdGuard's log, which has milliseconds. */
+fun formatRelativeTime(context: Context, epochMilli: Long, nowMilli: Long = System.currentTimeMillis()): String {
+    val diff = nowMilli - epochMilli
     return when {
         diff < 5_000L -> context.getString(R.string.just_now)
         diff < 60_000L -> context.getString(R.string.a_few_seconds_ago)

@@ -123,6 +123,28 @@ class AppCapabilityRepositoryTest {
         assertFalse("no account", offeredFor(null))
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `adguard's logs need a sign-in and a server`() = runTest {
+        val adGuard = nextDnsAccount(profileId = "s1").copy(service = DnsService.ADGUARD)
+        val activeAccount = MutableStateFlow<Account?>(adGuard)
+        val repository = AppCapabilityRepository(
+            activation = MutableStateFlow(ActivationState(true, ActivationMode.PrivilegedDnsControl, PermissionState.Granted)),
+            activeAccount = activeAccount,
+            nextDnsSession = MutableStateFlow(NextDnsManagementSession.SignedOut),
+            scope = backgroundScope,
+        )
+        runCurrent()
+        assertEquals(DnsService.ADGUARD, repository.state.value.logsService)
+        assertEquals(DnsService.ADGUARD, repository.current().logsService)
+
+        listOf(adGuard.copy(signedIn = false), adGuard.copy(profileId = null), null).forEach { account ->
+            activeAccount.value = account
+            runCurrent()
+            assertFalse(repository.state.value.showLogs)
+        }
+    }
+
     private fun nextDnsAccount(profileId: String?) = Account(
         id = AccountId("a"),
         service = DnsService.NEXTDNS,

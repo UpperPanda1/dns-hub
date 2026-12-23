@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: Logs tab (Slice 10.1)
+
+**What.** With an AdGuard account in use, a **Logs** tab shows the chosen server's requests, newest first: the site, what happened
+and why ("Blocked · AdGuard DNS filter"), the device, when, and how many lookups. Chips **All** / **Blocked**. A tap opens the
+details the website shows, with the rule, the real `xn--` name of a lookalike site, and the client's network only after "Show
+network details". NextDNS's Logs tab is unchanged.
+**Why.** "Why is this blocked?" is the most common question, and NextDNS accounts already had the tab.
+**How (for a beginner).** Which tabs exist is a rule in `AppCapabilities`, now with `logsService` (whose log the tab shows). Opening the
+tab used to ask for a NextDNS sign-in; that check is a tested function now and skips AdGuard.
+**Verified.** Tests for the tab rule (6) and the labels (4), two mutation checks. **The screens were seen for the first time:** rendered on the
+JVM in a throwaway copy of the project (light, dark, 200 % font), with taps, scrolling, rotation, leaving the tab and
+changing the account while it is open. That changed five things: long names are cut at their start, not their end; the badge ignores
+`www.`; "Adult websites" as the reason; a missing colon; opening asked twice. An independent review (a separate reviewer, owner's
+request) found no leak and nothing that mixes accounts; seven findings fixed before this commit: an old list after coming back, "nothing
+blocked" shown during a refresh, device names never read again, a second request after a failed refresh, an empty tab after
+signing in to another account, sites in `toString()`, one test that couldn't fail. **Not verified:** on a phone, TalkBack.
+**Size.** foss release APK 4,413,060 → **4,463,948** bytes (+50,888; clean builds; includes the entries below).
+
+**What to test on your phone**
+Section P of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — AdGuard Logs: the ViewModel
 
 **What.** `AdGuardLogsViewModel`: the newest page, older pages while scrolling, All / Blocked, refresh, names for devices,
