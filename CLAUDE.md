@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-19, on Slice 8.7 with its review fixes, `6e547a5`]:** the gate passes: **826 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-23, on Slice 7c with its review fixes, `08a2905`]:** the gate passes: **869 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -191,6 +191,9 @@ package root `app/src/main/java/org/rafee_m/dnshub/` (ADNS: `com/eyalm/adns/`, r
   `data class XUiState` with defaults; `private val _state =
   MutableStateFlow(XUiState())`; `val state = _state.asStateFlow()`; change it only with
   `_state.update { it.copy(...) }`; launch work in `viewModelScope`.
+- **Several calls, one account:** an action with more than one network call reads the active account **once** and names
+  it in every call (`ApiClient.nextDnsApiFor(id)` / `adGuardApiFor(id)`, `accounts.setProfile(id, …)`), and shows its
+  result only if that account is still active. Example: `ProfileListActions` (2026-12-23).
 - **Repositories:** take dependencies as constructor parameters with production defaults
   (`class XRepository(private val api: NextDnsApi = ApiClient.nextDnsApi)`), so tests pass fakes.
 - **Results:** every network call returns `ApiResult<T>` via `nextDnsApiCall { }` (or the AdGuard twin), or a sealed
@@ -514,7 +517,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
         §0.x, now **§0.14**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
-        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`). **Next: 7c Account parity**
-        (plan `2026-12-23-account-parity.md`, waiting for the owner), then 10, 9a, 6, 11 = milestone M1 if the owner
+        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
+        `2026-12-23-account-parity.md`). **Next: phone run, then 10 Logs**, 9a, 6, 11 = milestone M1 if the owner
         agrees to change D21 (§0.14 L6). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; recommended next: Slice 7c,
-plan `2026-12-23-account-parity.md`, waiting for the owner), then §0.13.**
+**Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; Slice 7c done the same day,
+plan `2026-12-23-account-parity.md`; next: phone run, then Logs), then §0.13.**
 **Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
 Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12. Slice 8.7 done the same
 day; next 8.4 Access.**
@@ -539,16 +539,17 @@ deleted; API token revoked and checked (401, `invalid_grant`). The server `Defau
 
 **Order from here** (replaces §0.13's list)
 
-0. *Owner:* yes/no to **Slice 7c** (P1–P5) and to the **new M1** (L6); still open: K9 phone run, H5 (D15), password
+0. *Owner:* ~~Slice 7c (P1–P5)~~ yes (2026-12-23); yes/no to the **new M1** (L6); still open: K9 phone run, H5 (D15), password
    change, `CI_*` secrets.
-1. **Slice 7c account parity**, plan `2026-12-23-account-parity.md` → **phone run** (L10).
+1. ~~**Slice 7c account parity**, plan `2026-12-23-account-parity.md`~~ **done 2026-12-23** → **phone run** (L10), one
+   fresh install from first run (`docs/phone-test.md` sections A and O).
 2. **Slice 10** Logs: 10.1 list and detail (L9; the tab gate in `MainActivity` still asks for a NextDNS session) →
    10.2 Allow / Block (I7) → 10.3 filters and Clear log.
 3. **Slice 9a** Stats tab from official calls: chart, domains, companies, destinations, request types, blocklists.
 4. **Slice 6** Home → **Slice 11** wording → **M1**: phone run, merge, test release.
 5. After M1: 8.4 Access (facts ready: L7, L8), 8.3, 8.2, 8.5b, 8.8, 8.9, 8b, 9 (private cards), 9b, 10b, 12.
 
-If the owner keeps D21 as it is: 7c → 8.4 → 8.3 → 10 → 6 → 11.
+If the owner keeps D21 as it is: 8.4 → 8.3 → 10 → 6 → 11.
 
 ---
 

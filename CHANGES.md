@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: Slice 7c (account parity) done; full gate
+
+**What.** The Slice 7c plan marked done with its changes from the plan, AdGuard plan §0.14 (next: phone run, then Logs),
+handoff §1–§4, CLAUDE.md §6, §8 (new rule: an action with several calls names one account) and §15.
+**Verified.** Full gate from a clean build on `08a2905` [run 2026-12-23]: **869 tests per flavor** (826 before the
+slice), lint no new issues in either flavor, both release APKs, instrumented tests compile. The slice's earlier commits
+were each checked with the foss unit tests; lint was run on the first-run commit and on `08a2905`; the full gate only on
+`08a2905`. Independent review (a separate reviewer agent, owner's request): no critical finding; four fixed (previous
+entry), two left with reasons. **Not verified:** nothing on a phone; no screen seen.
+**Size.** foss release APK 4,417,608 → **4,413,060** bytes (−4,548; clean builds): the NextDNS-only texts left 20
+languages.
+
+**What to test on your phone**
+Section O of `docs/phone-test.md`, with a fresh install (first run changed for everybody).
+
+---
+
 ## 2026-12-23 — Fix Slice 7c review findings
 
 **What.** An independent review (a separate reviewer agent, at the owner's request; no critical finding) found four things

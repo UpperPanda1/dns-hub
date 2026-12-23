@@ -2,7 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (inline, CLAUDE.md §3).
 >
-> **Status: approved 2026-12-23** (owner: yes to P1–P5 as recommended). Each task: tests first, then
+> **Status: approved and done 2026-12-23** (owner: yes to P1–P5 as recommended). Not run on a phone. Changes from the
+> plan, each in its CHANGES entry: (T1) an unreadable entry is kept whatever the reason, only an id without an entry is
+> dropped, and a sign-in tries the unreadable ones again first; (T4) in two commits, and signing in again also keeps the
+> chosen server and fills in the e-mail (it used to preselect the default server); (T5b) dashboard only never forces the
+> Activation screen, even without an account, and is offered for a signed-out account too, otherwise signing out of the
+> last AdGuard account would have locked the user out; `AppCapabilityInputs.provider` had no use left and went; (T6)
+> one intent, `AdGuardSignInCompleted`, is enough: opening the sign-in is the activity's job; what is written as Private
+> DNS is the pure `dnsToSave()`. Each task: tests first, then
 > the code, one commit with its CHANGES entry and its lines in `docs/phone-test.md` (new section O). The gate runs
 > when the implementation is done (owner, 2026-12-23), and every commit must pass it before a push.
 
@@ -49,38 +56,38 @@ actions never act on an account the user has switched away from.
 
 Order: data safety first, then one user-visible step per commit.
 
-- [ ] **Task 1 — Accounts survive an unreadable entry (F6).** `data/account/AccountRepository.kt`: the snapshot keeps the
+- [x] **Task 1 — Accounts survive an unreadable entry (F6).** `data/account/AccountRepository.kt`: the snapshot keeps the
   ids whose entry exists but failed to decrypt; `write` keeps them in `order` at their place; they are not listed,
   not counted and never active. Entries that are missing or don't parse are dropped as today. An entry that never decrypts again (Keystore key gone) stays on disk, unseen; accepted.
   *Tests first:* cipher fails at load, then a sign-in, then a reload with a working cipher → all accounts are back,
   in order; a missing entry is still dropped; 20 readable accounts still hit the limit.
   *Mutation:* write `order` from the readable accounts only → the first test fails.
-- [ ] **Task 2 — Profile actions stay with their account (F5).** The account id is read once when the action starts; every
+- [x] **Task 2 — Profile actions stay with their account (F5).** The account id is read once when the action starts; every
   call goes through `NextDnsProfileRepository(api = ApiClient.nextDnsApiFor(id), accountId = id)`; the remembered
   profile is written with `accounts.setProfile(id, …)`; the result is published only while `id` is still active.
   The steps move out of `SettingsViewModel` (not testable on the JVM) into a small class,
   `viewmodel/nextdns/ProfileListActions.kt`, that takes its calls as parameters.
   *Tests first:* switch during create, and during remove → B's list untouched, A's remembered profile updated; no
   switch → as today; failures keep today's error. *Mutation:* drop the "still active" check.
-- [ ] **Task 3 — Remove a signed-out account (F4, P4).** `AccountsViewModel.remove(id)`: only for `signedIn == false`.
+- [x] **Task 3 — Remove a signed-out account (F4, P4).** `AccountsViewModel.remove(id)`: only for `signedIn == false`.
   `AccountsScreen`: bin icon (48 dp, label "Remove %1$s"), `DestructiveConfirmationDialog` ("Remove this account from
   DNS Hub? Nothing changes at %1$s."). Private DNS untouched.
   *Tests first:* a signed-in id is refused; removing the active one activates the next. Previews light/dark.
-- [ ] **Task 4 — Expired AdGuard sign-in is announced (F3, F7, P3).** Pure `expiredAccount(previous, current)`: the same
+- [x] **Task 4 — Expired AdGuard sign-in is announced (F3, F7, P3).** Pure `expiredAccount(previous, current)`: the same
   account id went from signed in to signed out. An expired account stays in the list, a signed-out-by-hand one leaves
   it, so the two can't be confused. The dialog and the row use it for AdGuard; NextDNS keeps its own path. "Sign in"
   opens `AdGuardSignInActivity` with the account as target. `AdGuardSignInViewModel.finish` revokes the pair it
   replaced, after the new one is stored (never an API key).
   *Tests first:* expiry fires once; switching accounts, signing out and an inactive account's expiry don't fire;
   the old pair is revoked only after a successful save. *Mutation:* ignore the id.
-- [ ] **Task 5a — Rename `NextDnsControlOnly` to `DashboardOnly` (refactor only).** Kotlin names only;
+- [x] **Task 5a — Rename `NextDnsControlOnly` to `DashboardOnly` (refactor only).** Kotlin names only;
   `storageValue = "nextdns_control_only"` stays, pinned by a test, or existing installs lose their mode.
-- [ ] **Task 5b — Dashboard only for any account (F2, F8, P5).** `AppCapabilities.canUseDashboardOnly` = the active account
+- [x] **Task 5b — Dashboard only for any account (F2, F8, P5).** `AppCapabilities.canUseDashboardOnly` = the active account
   is signed in and has a profile or server; both `ActivationScreen` callers use it. New neutral texts; the old
   keys go from every language (lint `UnusedResources`).
   *Tests first:* table over service × signed in × profile chosen; NextDNS results unchanged.
   *Mutation:* back to the NextDNS-only rule → the AdGuard rows fail.
-- [ ] **Task 6 — AdGuard in first run (F1, P1, P2).** `OnboardingFlow`: intents `AdGuardAccountSelected` and
+- [x] **Task 6 — AdGuard in first run (F1, P1, P2).** `OnboardingFlow`: intents `AdGuardAccountSelected` and
   `AdGuardSignInCompleted`, going to the existing ActivationMode step; the draft records the service and
   `OnboardingStateCodec` reads old saved states. `OnboardingActivity` starts `AdGuardSignInActivity` with
   `registerForActivityResult` (it returns `RESULT_OK` when an account was saved). `finish()` writes no provider
@@ -88,7 +95,7 @@ Order: data safety first, then one user-visible step per commit.
   *Tests first:* flow forward and back, cancelled sign-in stays on the provider step, codec round trip and old state,
   no provider written, dashboard-only allowed. *Mutation:* let `finish()` stage a selection.
   *UI:* `ui-consistency:adjusting` before, `verifying` after; provider page and result in light/dark and 200 % font.
-- [ ] **Task 7 — Docs and gate.** Full gate from a clean build, APK size, `PROJECT.md` §5.1–5.4, `docs/phone-test.md`
+- [x] **Task 7 — Docs and gate.** Full gate from a clean build, APK size, `PROJECT.md` §5.1–5.4, `docs/phone-test.md`
   section O, handoff §1 and §3.
 
 ## Checked for each task (CLAUDE.md §4 step 4)
