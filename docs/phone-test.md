@@ -354,6 +354,31 @@ Keep the website's Query log open on the computer.
 13. Move a device to another server ("Devices" → device → Server). *Expected:* its **old** requests move with it (AdGuard does
     that, §0.16 N8). Say whether that is confusing.
 
+### P2. The log's filters (added 2026-12-23, Slice 10.2)
+
+Same account and server as in P; keep the website's Query log open and set the same filters there.
+
+1. Type `goo` in the search. *Expected:* half a second after the last letter only matching sites; the ✕ in the field clears it. Copy a
+   name with `xn--` from the details and paste it: it is found.
+2. Swipe the status chips sideways. *Expected:* they fade at the edge; Blocked, Unblocked, Modified, Processed each show only their kind.
+3. The filter button → Period → **1 hour** → Show results. *Expected:* the sheet slides away, a chip "1 hour ✕", a **1** on the button, the same
+   requests as on the website. Tap the chip: it is gone.
+4. Period → Start date → a day → Next → a time → Apply, then an End date. *Expected:* both are shown; ✕ removes one. Choose a start after the end: the list
+   still shows what is between them.
+5. Country: tick two, Back. *Expected:* "United States +1"; nothing loads until the sheet closes. Search for a country on that page.
+6. DNS server → **All servers**. *Expected:* the title says "Server: All servers"; a row's details name its server; Device offers all devices.
+7. Company, Request type, Parental category: compare with the website. With an **API key** account, Company, Parental category and Auto
+   refresh are grey and say why.
+8. Turn **Group requests** off. *Expected:* as many rows as on the website, at once and without loading.
+9. Auto refresh → 5 s. *Expected:* "Auto refresh: 5 s · Last refreshed: …"; new requests appear on top. Scroll down and use another app's
+   network: the row you read stays in place, **New requests** appears, a tap goes up.
+10. Leave the app for a minute, come back. *Expected:* it goes on. Airplane mode: an error, "Auto refresh is paused"; after Retry it goes on.
+11. In the sheet: rotate on the Country page; Back; Back again. *Expected:* the page and ticks stay; the first Back shows Filters, the second closes and
+    applies.
+12. Set filters that find nothing. *Expected:* "Nothing found with these filter settings" with **Reset filters**.
+13. Light, dark, OLED, largest font. TalkBack: "Filters, 2 set", "Remove filter: 7 days", ticks say checked, grey rows say disabled.
+14. *Optional:* turn off "Log DNS requests" on the website and use a new server: the empty log says so.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

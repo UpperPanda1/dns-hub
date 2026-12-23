@@ -8,150 +8,95 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
-import org.rafee_m.dnshub.data.adguard.device.devicesOf
-import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogFilter
+import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogOrigin
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogPage
-import org.rafee_m.dnshub.data.adguard.logs.logPage
-import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
-import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
-import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
-import org.rafee_m.dnshub.data.adguard.settings.webServiceCatalog
-import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
-import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogQuery
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
 import org.rafee_m.dnshub.domain.adguard.plusLogEntries
-
-/** The AdGuard calls of the Logs tab, for one stored account (production: `ApiClient`). All of them only read. */
-interface AdGuardLogCalls {
-    suspend fun page(
-        account: AccountId,
-        serverId: String,
-        origin: AdGuardLogOrigin,
-        filter: AdGuardLogFilter,
-        cursor: String?,
-    ): ApiResult<AdGuardLogPage>
-
-    suspend fun devices(account: AccountId, serverId: String): ApiResult<List<AdGuardDevice>>
-    suspend fun blocklists(account: AccountId): ApiResult<List<AdGuardBlocklist>>
-    suspend fun services(account: AccountId): ApiResult<List<AdGuardWebService>>
-}
-
-/** Names for the ids in the log. A missing one is no error: the row then shows less. */
-data class AdGuardLogNames(
-    val devices: Map<String, String> = emptyMap(),
-    val blocklists: Map<String, String> = emptyMap(),
-    val services: Map<String, String> = emptyMap(),
-)
-
-/** What the end of the list is doing. */
-enum class AdGuardLogMore {
-    /** Older pages exist; the list asks for the next one when the user gets near its end. */
-    Idle,
-    Loading,
-
-    /** The last older page failed: a "Retry" button, never an automatic second try. */
-    Failed,
-
-    /** Several pages in a row had nothing to show: a "Load more" button, so the app doesn't read the whole log alone. */
-    Paused,
-    End,
-}
+import org.rafee_m.dnshub.domain.adguard.query
+import org.rafee_m.dnshub.domain.adguard.regrouped
+import org.rafee_m.dnshub.domain.adguard.withNewerLogEntries
 
 /**
- * @param account the active AdGuard account; its `profileId` is the server whose log is shown.
- * @param pages how many pages were read since the first; the list's "near the end" trigger depends on it, because a page
- *   can arrive without adding a row (its requests folded into the row above).
- * @param loaded a first page arrived for this account, server and filter: until then "nothing logged" isn't known.
- */
-data class AdGuardLogsUiState(
-    val account: Account? = null,
-    val filter: AdGuardLogFilter = AdGuardLogFilter.All,
-    val rows: List<AdGuardLogRow> = emptyList(),
-    val names: AdGuardLogNames = AdGuardLogNames(),
-    val pages: Int = 0,
-    val loaded: Boolean = false,
-    val loading: Boolean = false,
-    val refreshing: Boolean = false,
-    val more: AdGuardLogMore = AdGuardLogMore.End,
-    val error: AdGuardLoadError? = null,
-) {
-    /** The filter there is nothing for, once that is certain: read to the end, nothing running. Else `null`. */
-    val empty: AdGuardLogFilter?
-        get() = filter.takeIf { loaded && !loading && !refreshing && rows.isEmpty() && more == AdGuardLogMore.End }
-}
-
-/** What a failed **first** page of the website's log means for the official one (plan Task 1b). */
-internal enum class AdGuardLogFallback { None, Once, Always }
-
-/**
- * - An answer the app can't use (400, 404, unreadable) means the private call changed: use the official log from now on.
- * - 401: the token authenticator never refreshes for a private path while the token looks valid (CLAUDE.md §11). The
- *   official call does, so it is tried once; the next first page asks the website again.
- * - Anything else (offline, 403, 429, server error) would fail there too, or must not be asked twice.
- */
-internal fun ApiResult<*>.logFallback(): AdGuardLogFallback = when (this) {
-    is ApiResult.Success, is ApiResult.NetworkFailure -> AdGuardLogFallback.None
-    is ApiResult.SerializationFailure -> AdGuardLogFallback.Always
-    is ApiResult.ServerFailure -> when (status) {
-        400, 404 -> AdGuardLogFallback.Always
-        401 -> AdGuardLogFallback.Once
-        else -> AdGuardLogFallback.None
-    }
-}
-
-/**
- * The Logs tab of an AdGuard account: the query log of the server being configured, newest first, read only (screens
- * design §7.13; plan 2026-12-23-adguard-logs, Task 4).
+ * The Logs tab of an AdGuard account: the query log, newest first, read only (screens design §7.13; plans
+ * 2026-12-23-adguard-logs and 2026-12-23-adguard-log-filters).
  *
  * **Where the log comes from (D23):** the website's own call for a password sign-in, the official one for an API key and
- * when the first fails ([logFallback]). A list never mixes them, because their page cursors differ.
+ * when the first fails ([logFallback]). A list never mixes them, because their page cursors differ. A filter only the
+ * website's log knows never falls back: the official one would ignore it and show every request (F7).
  *
- * **Battery and speed:** nothing loads until the tab opens ([open]). Coming back shows the kept rows at once and reads the
- * newest page again quietly. Names are asked only when a row needs them: blocklists and services once, devices again with
- * each newest page, because they are renamed and added in this app. No polling. Folding runs on [foldDispatcher], off the
- * main thread.
+ * **Filters:** the search and the status act on the list at once; everything in the Filters sheet changes a **draft**, which is
+ * applied when the sheet closes: one request, not one per tap (F4). The draft lives here, so it survives a rotation.
+ *
+ * **Battery and speed:** nothing loads until the tab opens ([open]). Names and the filters' choices are asked only when they
+ * are needed. New requests are looked for only while [keepFresh] runs: the screen runs it while it is visible, and auto refresh
+ * is off until the user turns it on (F2). Folding runs on [foldDispatcher], off the main thread.
  *
  * **Several accounts:** another account or server drops the rows at once and cancels what is running, so nothing of the
  * previous one can appear under the next (structured concurrency: a cancelled coroutine never reaches its next line).
  * https://kotlinlang.org/docs/cancellation-and-timeouts.html
+ *
+ * @param clock the time in milliseconds, injected so tests control it (CLAUDE.md §9).
  */
 class AdGuardLogsViewModel(
     private val accounts: AccountRepository,
     private val calls: AdGuardLogCalls,
     private val foldDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private data class Key(val account: AccountId, val serverId: String)
 
-    /** Where the next, older page is: a cursor belongs to the log that gave it. */
-    private data class NextPage(val origin: AdGuardLogOrigin, val cursor: String)
+    /**
+     * The list on screen: what was asked, and where its older and newer requests are. A new one is made for every first page, so
+     * an answer that belongs to a replaced list is recognised by identity (`===`) and dropped.
+     */
+    private class OpenList(
+        val query: AdGuardLogQuery,
+        val origin: AdGuardLogOrigin,
+        var next: String?,
+        var newer: String?,
+    )
 
-    private enum class NameKind { Devices, Blocklists, Services }
+    private enum class NameKind { Devices, Servers, Blocklists, Services }
 
     private val _state = MutableStateFlow(AdGuardLogsUiState())
     val state: StateFlow<AdGuardLogsUiState> = _state.asStateFlow()
 
     private var loadedFor: Key? = null
-    private var next: NextPage? = null
+    private var list: OpenList? = null
     private var pageJob: Job? = null
+    private var searchJob: Job? = null
     private var websiteLogBroken = false
     private val askedNames = mutableSetOf<NameKind>()
-    private val nameJobs = mutableListOf<Job>()
+
+    /** Everything else that asks AdGuard for this account and server; cancelled together by [reset]. */
+    private val sideJobs = mutableListOf<Job>()
+
+    /** Rows are changed by older pages, new requests and the group switch; one at a time, or one would undo another. */
+    private val rowsLock = Mutex()
 
     init {
         viewModelScope.launch {
@@ -159,7 +104,12 @@ class AdGuardLogsViewModel(
                 val key = account.key()
                 if (loadedFor != null && key != loadedFor) reset()
                 // Always the account in use, so the screen can open again when it changes under an open tab.
-                _state.update { it.copy(account = account.takeIf { key != null }) }
+                _state.update {
+                    it.copy(
+                        account = account.takeIf { key != null },
+                        websiteLog = key != null && account?.hasAdGuardWebApi == true && !websiteLogBroken,
+                    )
+                }
             }
         }
     }
@@ -178,9 +128,9 @@ class AdGuardLogsViewModel(
         }
         val kept = key == loadedFor && _state.value.loaded
         if (key == loadedFor && !kept && _state.value.loading) return
-        if (key != loadedFor) reset()
+        if (key != loadedFor && loadedFor != null) reset()
         loadedFor = key
-        _state.update { it.copy(account = account) }
+        _state.update { it.copy(account = account, websiteLog = account?.hasAdGuardWebApi == true && !websiteLogBroken) }
         when {
             !kept -> loadFirst(key, refreshing = false)
             !restored -> refresh()
@@ -194,31 +144,188 @@ class AdGuardLogsViewModel(
         loadFirst(key, refreshing = _state.value.loaded)
     }
 
-    fun setFilter(filter: AdGuardLogFilter) {
+    // --- filters ---
+
+    fun setStatus(status: AdGuardLogResult?) = apply(_state.value.filter.copy(status = status))
+
+    /** Typing: the text shows at once, the log is asked when the user pauses. */
+    fun setSearch(text: String) {
+        if (text == _state.value.filter.search) return
+        _state.update { it.copy(filter = it.filter.copy(search = text)) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DELAY_MILLIS)
+            startOver()
+        }
+    }
+
+    /** The keyboard's search key: no need to wait. */
+    fun searchNow() {
+        if (searchJob?.isActive == true) startOver()
+    }
+
+    /** Opens the Filters sheet. Its choices are read again each time: devices and servers change in this app. */
+    fun openFilters() = _state.update { it.copy(draft = it.filter, choices = emptyMap()) }
+
+    /** Changes the open sheet's draft; other servers have other devices, countries and companies. */
+    fun changeDraft(draft: AdGuardLogFilter) = _state.update { state ->
+        when {
+            state.draft == null -> state
+            state.draft.servers == draft.servers -> state.copy(draft = draft)
+            else -> state.copy(draft = draft, choices = state.choices.filterKeys { it == AdGuardLogChoiceKind.Servers })
+        }
+    }
+
+    /** Closes the sheet and uses what was chosen. */
+    fun closeFilters() {
+        val draft = _state.value.draft ?: return
+        _state.update { it.copy(draft = null) }
+        apply(draft.copy(status = _state.value.filter.status, search = _state.value.filter.search))
+    }
+
+    /** A chip's ✕, "Reset filters". */
+    fun setFilter(filter: AdGuardLogFilter) = apply(filter)
+
+    private fun apply(filter: AdGuardLogFilter) {
         if (filter == _state.value.filter) return
-        _state.update { it.copy(filter = filter, rows = emptyList(), pages = 0, loaded = false) }
+        _state.update { it.copy(filter = filter) }
+        startOver()
+    }
+
+    /** Another question: the old rows would be wrong under it, so they go at once. */
+    private fun startOver() {
+        searchJob?.cancel()
+        list = null
+        _state.update { it.copy(rows = emptyList(), pages = 0, loaded = false, unseen = false) }
         loadedFor?.let { loadFirst(it, refreshing = false) }
     }
+
+    /** Reads what one page of the sheet offers, unless it is there already or on its way. */
+    fun loadChoices(kind: AdGuardLogChoiceKind) {
+        val key = loadedFor ?: return
+        val draft = _state.value.draft ?: return
+        when (_state.value.choices[kind]) {
+            AdGuardLogChoices.Loading, is AdGuardLogChoices.Ready -> return
+            AdGuardLogChoices.Failed, null -> Unit
+        }
+        val servers = draft.query(key.serverId, clock()).serverIds
+        _state.update { it.copy(choices = it.choices + (kind to AdGuardLogChoices.Loading)) }
+        sideJobs += viewModelScope.launch {
+            val result = when (kind) {
+                AdGuardLogChoiceKind.Servers -> calls.servers(key.account).toChoices { AdGuardLogChoice(it.id, it.name) }
+                AdGuardLogChoiceKind.Devices -> calls.devices(key.account, servers).toChoices { AdGuardLogChoice(it.id, it.name) }
+                AdGuardLogChoiceKind.Countries -> calls.countries(key.account, servers).toChoices { it }
+                AdGuardLogChoiceKind.Contents -> calls.contents(key.account, servers).toChoices { it }
+                AdGuardLogChoiceKind.Companies -> calls.companies(key.account, servers).toChoices { it }
+            }
+            _state.update { state ->
+                // The sheet was closed, or other servers were chosen, while this was on its way.
+                val current = state.draft?.servers == draft.servers && state.choices[kind] == AdGuardLogChoices.Loading
+                if (current) state.copy(choices = state.choices + (kind to result)) else state
+            }
+        }
+    }
+
+    private fun <T> ApiResult<List<T>>.toChoices(read: (T) -> AdGuardLogChoice): AdGuardLogChoices = when (this) {
+        is ApiResult.Success -> AdGuardLogChoices.Ready(value.map(read))
+        is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> AdGuardLogChoices.Failed
+    }
+
+    /** "Group requests": the same requests, shown differently, so nothing is asked. */
+    fun setGrouped(grouped: Boolean) {
+        if (grouped == _state.value.grouped) return
+        _state.update { it.copy(grouped = grouped) }
+        viewModelScope.launch {
+            rowsLock.withLock {
+                val before = _state.value.rows
+                val rows = withContext(foldDispatcher) { before.regrouped(_state.value.grouped) }
+                // Another filter or account may have emptied the list meanwhile.
+                _state.update { if (it.rows === before) it.copy(rows = rows) else it }
+            }
+        }
+    }
+
+    // --- new requests ---
+
+    fun setAutoRefresh(interval: AdGuardLogAutoRefresh?) = _state.update { it.copy(autoRefresh = interval) }
+
+    /** The user is at the top of the list, where the new requests are. */
+    fun consumeUnseen() = _state.update { it.copy(unseen = false) }
+
+    /**
+     * Looks for new requests in the chosen interval, for as long as it runs. It never returns: the screen calls it while it is
+     * visible (`repeatOnLifecycle`) and cancels it otherwise, so nothing is asked in the background.
+     */
+    suspend fun keepFresh() {
+        state.map { it.runningAutoRefresh }.distinctUntilChanged().collectLatest { interval ->
+            // collectLatest cancels this loop as soon as the interval changes or auto refresh stops.
+            while (interval != null) {
+                delay(interval.millis)
+                readNewer()
+            }
+        }
+    }
+
+    private suspend fun readNewer() {
+        val key = loadedFor ?: return
+        val open = list ?: return
+        val state = _state.value
+        if (state.loading || state.refreshing) return
+        val readAt = state.readAtMillis ?: return
+        // AdGuard gives new requests only for a recent cursor, and says nothing when it is too old (docs/API.md §3.3).
+        if (clock() - readAt > NEWER_MAX_AGE_MILLIS) return refresh()
+        var cursor = open.newer ?: return
+        var found = emptyList<AdGuardLogEntry>()
+        var hasMore = true
+        var asked = 0
+        while (hasMore) {
+            // So many new requests that reading the newest page is less work.
+            if (asked++ == MAX_PAGES_AT_ONCE) return refresh()
+            val result = calls.newer(key.account, open.query, cursor)
+            if (list !== open) return
+            if (result !is ApiResult.Success) {
+                _state.update { it.copy(error = result.settingsLoadError() ?: AdGuardLoadError.Unknown) }
+                return
+            }
+            // The oldest of the new ones come first, so each further answer goes before what was found.
+            found = result.value.entries + found
+            cursor = result.value.cursor
+            hasMore = result.value.hasMore
+        }
+        rowsLock.withLock {
+            val before = _state.value.rows
+            val rows = withContext(foldDispatcher) { before.withNewerLogEntries(found, _state.value.grouped) }
+            if (list !== open) return
+            open.newer = cursor
+            _state.update { it.copy(rows = rows, readAtMillis = clock(), unseen = it.unseen || rows !== before) }
+        }
+        askNames(key, open.query, found)
+    }
+
+    // --- pages ---
 
     /** The next, older page; ignored while a page loads or when there is none. */
     fun loadMore() {
         val key = loadedFor ?: return
+        val open = list ?: return
         val state = _state.value
         if (!state.loaded || state.loading || state.refreshing) return
         if (state.more == AdGuardLogMore.Loading || state.more == AdGuardLogMore.End) return
         _state.update { it.copy(more = AdGuardLogMore.Loading) }
         pageJob = viewModelScope.launch {
-            val more = readOlder(key, state.filter)
+            val more = readOlder(key, open)
             _state.update { it.copy(more = more) }
         }
     }
 
     private fun loadFirst(key: Key, refreshing: Boolean) {
         pageJob?.cancel()
+        searchJob?.cancel()
         _state.update { it.copy(loading = !refreshing, refreshing = refreshing, more = AdGuardLogMore.End, error = null) }
         pageJob = viewModelScope.launch {
             val filter = _state.value.filter
-            val (origin, result) = firstPage(key, filter)
+            val query = filter.query(key.serverId, clock())
+            val (origin, result) = firstPage(key, query)
             if (result !is ApiResult.Success) {
                 _state.update { state ->
                     state.copy(
@@ -226,68 +333,91 @@ class AdGuardLogsViewModel(
                         refreshing = false,
                         // The kept rows stay usable, and their older pages are still where they were. But only on a
                         // tap: `Idle` would make the list ask by itself right after this failure.
-                        more = if (state.loaded && next != null) AdGuardLogMore.Paused else AdGuardLogMore.End,
+                        more = if (state.loaded && list?.next != null) AdGuardLogMore.Paused else AdGuardLogMore.End,
                         error = result.settingsLoadError() ?: AdGuardLoadError.Unknown,
                     )
                 }
                 return@launch
             }
+            val open = OpenList(query, origin, next = result.value.nextCursor, newer = result.value.newerCursor)
             askedNames.remove(NameKind.Devices)
-            show(key, emptyList(), result.value.entries, pages = 1)
-            next = result.value.nextCursor?.let { NextPage(origin, it) }
+            append(result.value.entries, replace = true)
+            list = open
+            _state.update { it.copy(readAtMillis = clock(), canGrow = query.canGrow, unseen = false) }
+            askNames(key, query, result.value.entries)
             val more = when {
-                next == null -> AdGuardLogMore.End
-                _state.value.rows.isEmpty() -> readOlder(key, filter)
+                open.next == null -> AdGuardLogMore.End
+                _state.value.rows.isEmpty() -> readOlder(key, open)
                 else -> AdGuardLogMore.Idle
             }
             _state.update { it.copy(loading = false, refreshing = false, loaded = true, more = more) }
+            if (_state.value.empty == AdGuardLogEmpty.NothingYet && _state.value.websiteLog) checkLogging(key)
         }
     }
 
     /** The newest page, from the website's log where possible, and which log it came from. */
-    private suspend fun firstPage(key: Key, filter: AdGuardLogFilter): Pair<AdGuardLogOrigin, ApiResult<AdGuardLogPage>> {
-        val website = accounts.active.value?.hasAdGuardWebApi == true && !websiteLogBroken
-        if (website) {
-            val result = calls.page(key.account, key.serverId, AdGuardLogOrigin.Website, filter, cursor = null)
+    private suspend fun firstPage(key: Key, query: AdGuardLogQuery): Pair<AdGuardLogOrigin, ApiResult<AdGuardLogPage>> {
+        if (_state.value.websiteLog) {
+            val result = calls.page(key.account, AdGuardLogOrigin.Website, query, cursor = null)
+            if (query.needsWebsite) return AdGuardLogOrigin.Website to result
             when (result.logFallback()) {
                 AdGuardLogFallback.None -> return AdGuardLogOrigin.Website to result
                 AdGuardLogFallback.Once -> Unit
-                AdGuardLogFallback.Always -> websiteLogBroken = true
+                AdGuardLogFallback.Always -> {
+                    websiteLogBroken = true
+                    _state.update { it.copy(websiteLog = false) }
+                }
             }
         }
-        return AdGuardLogOrigin.Official to
-            calls.page(key.account, key.serverId, AdGuardLogOrigin.Official, filter, cursor = null)
+        return AdGuardLogOrigin.Official to calls.page(key.account, AdGuardLogOrigin.Official, query, cursor = null)
     }
 
     /**
      * Reads older pages until one adds a row, at most [MAX_PAGES_AT_ONCE]: a page can fold completely into the last row,
-     * or hold nothing blocked, and the list would otherwise wait for a scroll that never comes (N5).
+     * or hold nothing that matches, and the list would otherwise wait for a scroll that never comes (N5).
      */
-    private suspend fun readOlder(key: Key, filter: AdGuardLogFilter): AdGuardLogMore {
+    private suspend fun readOlder(key: Key, open: OpenList): AdGuardLogMore {
         repeat(MAX_PAGES_AT_ONCE) {
-            val page = next ?: return AdGuardLogMore.End
-            val result = calls.page(key.account, key.serverId, page.origin, filter, page.cursor)
+            val cursor = open.next ?: return AdGuardLogMore.End
+            val result = calls.page(key.account, open.origin, open.query, cursor)
             if (result !is ApiResult.Success) return AdGuardLogMore.Failed
-            val before = _state.value.rows
-            show(key, before, result.value.entries, pages = _state.value.pages + 1)
+            val added = append(result.value.entries, replace = false)
             // Only now: were this cancelled (a refresh) before its rows were shown, the page would be lost.
-            next = result.value.nextCursor?.let { page.copy(cursor = it) }
-            if (_state.value.rows.size > before.size) return if (next == null) AdGuardLogMore.End else AdGuardLogMore.Idle
+            open.next = result.value.nextCursor
+            askNames(key, open.query, result.value.entries)
+            if (added) return if (open.next == null) AdGuardLogMore.End else AdGuardLogMore.Idle
         }
-        return if (next == null) AdGuardLogMore.End else AdGuardLogMore.Paused
+        return if (open.next == null) AdGuardLogMore.End else AdGuardLogMore.Paused
     }
 
-    private suspend fun show(key: Key, before: List<AdGuardLogRow>, entries: List<AdGuardLogEntry>, pages: Int) {
-        val rows = withContext(foldDispatcher) { before.plusLogEntries(entries) }
-        _state.update { it.copy(rows = rows, pages = pages) }
-        askNames(key, entries)
+    /** Puts [entries] under the rows, or in their place; says whether there are more rows than before. */
+    private suspend fun append(entries: List<AdGuardLogEntry>, replace: Boolean): Boolean = rowsLock.withLock {
+        val before = if (replace) emptyList() else _state.value.rows
+        val rows = withContext(foldDispatcher) { before.plusLogEntries(entries, _state.value.grouped) }
+        _state.update { it.copy(rows = rows, pages = if (replace) 1 else it.pages + 1) }
+        rows.size > before.size
     }
+
+    /** An empty, unfiltered log may only mean that logging is off: then the page says so. */
+    private fun checkLogging(key: Key) {
+        sideJobs += viewModelScope.launch {
+            val result = calls.isLoggingOn(key.account)
+            if (result is ApiResult.Success) _state.update { it.copy(loggingOff = result.value == false) }
+        }
+    }
+
+    // --- names ---
 
     /** Asks for the names the new entries need and nobody asked for yet; a failed read is tried again with a later page. */
-    private fun askNames(key: Key, entries: List<AdGuardLogEntry>) {
+    private fun askNames(key: Key, query: AdGuardLogQuery, entries: List<AdGuardLogEntry>) {
         if (entries.any { it.deviceId != null && it.deviceName == null }) {
-            askOnce(NameKind.Devices, { calls.devices(key.account, key.serverId) }) { names, list ->
+            askOnce(NameKind.Devices, { calls.devices(key.account, query.serverIds) }) { names, list ->
                 names.copy(devices = list.associate { it.id to it.name })
+            }
+        }
+        if (entries.any { it.serverId != null && it.serverName == null && it.serverId != key.serverId }) {
+            askOnce(NameKind.Servers, { calls.servers(key.account) }) { names, list ->
+                names.copy(servers = list.associate { it.id to it.name })
             }
         }
         if (entries.any { it.source == AdGuardLogSource.Blocklist }) {
@@ -308,7 +438,7 @@ class AdGuardLogsViewModel(
         store: (AdGuardLogNames, T) -> AdGuardLogNames,
     ) {
         if (!askedNames.add(kind)) return
-        nameJobs += viewModelScope.launch {
+        sideJobs += viewModelScope.launch {
             when (val result = read()) {
                 is ApiResult.Success -> _state.update { it.copy(names = store(it.names, result.value)) }
                 is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure ->
@@ -317,16 +447,22 @@ class AdGuardLogsViewModel(
         }
     }
 
-    /** Forget everything of the previous account or server; the chosen filter stays, it is the user's. */
+    /**
+     * Forget everything of the previous account or server. The status, the group switch and the interval stay, they are the
+     * user's way of reading; the other filters hold ids the next account doesn't have (F5).
+     */
     private fun reset() {
         pageJob?.cancel()
-        nameJobs.forEach(Job::cancel)
-        nameJobs.clear()
+        searchJob?.cancel()
+        sideJobs.forEach(Job::cancel)
+        sideJobs.clear()
         askedNames.clear()
         loadedFor = null
-        next = null
+        list = null
         websiteLogBroken = false
-        _state.update { AdGuardLogsUiState(filter = it.filter) }
+        _state.update {
+            AdGuardLogsUiState(filter = it.filter.forAnotherServer(), grouped = it.grouped, autoRefresh = it.autoRefresh)
+        }
     }
 
     private fun Account?.key(): Key? {
@@ -336,6 +472,10 @@ class AdGuardLogsViewModel(
 
     companion object {
         internal const val MAX_PAGES_AT_ONCE = 5
+        internal const val SEARCH_DELAY_MILLIS = 500L
+
+        /** Longer than any interval but well inside the 90 minutes for which AdGuard was seen to know every new request. */
+        internal const val NEWER_MAX_AGE_MILLIS = 45 * 60_000L
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -346,24 +486,4 @@ class AdGuardLogsViewModel(
             }
         }
     }
-}
-
-private fun productionLogCalls(): AdGuardLogCalls = object : AdGuardLogCalls {
-    override suspend fun page(
-        account: AccountId,
-        serverId: String,
-        origin: AdGuardLogOrigin,
-        filter: AdGuardLogFilter,
-        cursor: String?,
-    ) = when (origin) {
-        AdGuardLogOrigin.Website -> ApiClient.adGuardWebApiFor(account).logPage(serverId, filter, cursor)
-        AdGuardLogOrigin.Official -> ApiClient.adGuardApiFor(account).logPage(serverId, filter, cursor)
-    }
-
-    override suspend fun devices(account: AccountId, serverId: String) =
-        ApiClient.adGuardApiFor(account).devicesOf(serverId)
-
-    override suspend fun blocklists(account: AccountId) = ApiClient.adGuardApiFor(account).blocklistCatalog()
-
-    override suspend fun services(account: AccountId) = ApiClient.adGuardApiFor(account).webServiceCatalog()
 }

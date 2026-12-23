@@ -6,10 +6,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
 
 // The words of the Logs tab, shared by its rows and its details (plan 2026-12-23-adguard-logs, Task 6).
@@ -36,7 +38,8 @@ internal fun logReason(entry: AdGuardLogEntry, names: AdGuardLogNames): String? 
     AdGuardLogSource.SafeSearch -> stringResource(R.string.adguard_parental_safe_search)
     AdGuardLogSource.YouTube -> stringResource(R.string.adguard_parental_youtube)
     AdGuardLogSource.Adult -> stringResource(R.string.adguard_logs_source_adult)
-    AdGuardLogSource.Category -> stringResource(R.string.adguard_logs_source_category)
+    AdGuardLogSource.Category -> AdGuardParentalCategory.fromApi(entry.categoryId)?.let { stringResource(it.label()) }
+        ?: stringResource(R.string.adguard_logs_source_category)
     AdGuardLogSource.Schedule -> stringResource(R.string.adguard_logs_source_schedule)
     AdGuardLogSource.NewDomain -> stringResource(R.string.adguard_logs_source_new_domain)
     AdGuardLogSource.Typosquatting -> stringResource(R.string.adguard_security_typosquatting)
@@ -46,6 +49,12 @@ internal fun logReason(entry: AdGuardLogEntry, names: AdGuardLogNames): String? 
 /** The device's name; its id when the name isn't known (yet), so two devices never look the same. */
 internal fun logDevice(entry: AdGuardLogEntry, names: AdGuardLogNames): String? =
     entry.deviceName ?: names.devices[entry.deviceId] ?: entry.deviceId
+
+/** The server's name: the row's own, the one being configured, or the one asked for; its id when nobody knows a name. */
+internal fun logServer(entry: AdGuardLogEntry, names: AdGuardLogNames, account: Account?): String? = entry.serverName
+    ?: account?.profileName?.takeIf { entry.serverId == null || entry.serverId == account.profileId }
+    ?: names.servers[entry.serverId]
+    ?: entry.serverId
 
 /** The name the letter badge stands for: without `www.`, or half the list would be a "W". */
 internal fun logBadgeName(domain: String): String = domain.removePrefix("www.").ifEmpty { domain }

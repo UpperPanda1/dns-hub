@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-23, on Slice 10.1 with its review fixes]:** the gate passes: **950 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-23, on Slice 10.2]:** the gate passes: **1008 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -298,6 +298,9 @@ it, in its own commit.
   answered 500 yet applied).
 - **International names:** a rule or access entry is written with the ASCII name (`xn--…`); AdGuard stores a Unicode one but
   never matches it [live 2026-12-23]. The query log shows Unicode, so a lookalike must also be shown as `xn--…`.
+- **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to
+  the official log, never offer a company without a name; compare row counts live before adding a filter. `…/update` only knows recent
+  requests (AdGuard plan 10.2, `docs/API.md` §3.3).
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
   id; the next page is the entry after `current` (`docs/API.md` §3.3, AdGuard plan §0.16).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
@@ -531,5 +534,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
-        `2026-12-23-adguard-logs.md`). **Next: 10.2, the log's filters** (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
+        **Next: 10.3 Allow / Block from the log** (order: §0.16 and §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

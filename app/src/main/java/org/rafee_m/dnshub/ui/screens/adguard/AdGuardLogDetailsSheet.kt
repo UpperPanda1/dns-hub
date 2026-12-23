@@ -63,6 +63,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogClient
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
@@ -82,14 +83,14 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdGuardLogDetailsSheet(row: AdGuardLogRow, names: AdGuardLogNames, serverName: String?, onDismiss: () -> Unit) {
+fun AdGuardLogDetailsSheet(row: AdGuardLogRow, names: AdGuardLogNames, account: Account?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val copied = stringResource(R.string.copied_to_clipboard)
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         AdGuardLogDetails(
             row = row,
             names = names,
-            serverName = serverName,
+            serverName = logServer(row.newest, names, account),
             onCopy = { domain ->
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("domain", domain))
@@ -204,7 +205,7 @@ private fun FoldedRequests(row: AdGuardLogRow) {
     )
     row.entries.forEach { entry ->
         Text(
-            text = listOfNotNull(time(entry.timeMillis, locale), entry.requestType, adGuardResponseCode(entry.responseCode))
+            text = listOfNotNull(logTime(entry.timeMillis, locale), entry.requestType, adGuardResponseCode(entry.responseCode))
                 .joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -237,7 +238,8 @@ private fun Detail(icon: ImageVector, label: Int, value: String?) {
 private fun dateTime(millis: Long, locale: Locale): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
 
-private fun time(millis: Long, locale: Locale): String =
+/** The time of day with seconds, in the app's language and the phone's time zone. */
+internal fun logTime(millis: Long, locale: Locale): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
 
 // --- Previews (not seen on a phone) ---

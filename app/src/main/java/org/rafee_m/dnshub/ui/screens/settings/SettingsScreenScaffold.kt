@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -54,9 +55,9 @@ fun SettingsScreenScaffold(
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
     showTopBar: Boolean = true,
+    scrollState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit
 ) {
-    val scrollState = rememberLazyListState()
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {

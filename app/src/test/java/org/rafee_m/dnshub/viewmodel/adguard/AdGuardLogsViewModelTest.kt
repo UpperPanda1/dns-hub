@@ -1,10 +1,14 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -19,18 +23,26 @@ import org.junit.Test
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
-import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogFilter
+import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogOrigin
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogPage
+import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogUpdate
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogQuery
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
 
@@ -58,38 +70,64 @@ class AdGuardLogsViewModelTest {
             result = if (source == null) AdGuardLogResult.Processed else AdGuardLogResult.Blocked,
         )
 
-    private fun page(vararg entries: AdGuardLogEntry, next: String? = null): ApiResult<AdGuardLogPage> =
-        ApiResult.Success(AdGuardLogPage(entries.toList(), next), 200)
+    private fun page(vararg entries: AdGuardLogEntry, next: String? = null, newer: String? = null): ApiResult<AdGuardLogPage> =
+        ApiResult.Success(AdGuardLogPage(entries.toList(), next, newer), 200)
 
     private fun failure(status: Int): ApiResult<Nothing> = ApiResult.ServerFailure(status, emptyList())
     private val offline: ApiResult<Nothing> = ApiResult.NetworkFailure(IOException("offline"))
 
     private class FakeCalls : AdGuardLogCalls {
         /** Answers by cursor (`null` = the newest page); overridden per test. */
-        var pages: (AccountId, AdGuardLogOrigin, AdGuardLogFilter, String?) -> ApiResult<AdGuardLogPage> =
+        var pages: (AccountId, AdGuardLogOrigin, AdGuardLogQuery, String?) -> ApiResult<AdGuardLogPage> =
             { _, _, _, _ -> ApiResult.Success(AdGuardLogPage(emptyList(), null), 200) }
+        var newer: (String) -> ApiResult<AdGuardLogUpdate> = { ApiResult.Success(AdGuardLogUpdate(emptyList(), it, false), 200) }
         var gate: CompletableDeferred<Unit>? = null
+        var newerGate: CompletableDeferred<Unit>? = null
+        var choicesGate: CompletableDeferred<Unit>? = null
+        var servers: ApiResult<List<AdGuardServer>> = ApiResult.Success(emptyList(), 200)
         var devices: ApiResult<List<AdGuardDevice>> = ApiResult.Success(emptyList(), 200)
         var blocklists: ApiResult<List<AdGuardBlocklist>> = ApiResult.Success(emptyList(), 200)
         var services: ApiResult<List<AdGuardWebService>> = ApiResult.Success(emptyList(), 200)
+        var countries: ApiResult<List<AdGuardLogChoice>> = ApiResult.Success(listOf(AdGuardLogChoice("US", requests = 9)), 200)
+        var loggingOn: ApiResult<Boolean?> = ApiResult.Success(true, 200)
         val calls = mutableListOf<String>()
+        val queries = mutableListOf<AdGuardLogQuery>()
 
         override suspend fun page(
             account: AccountId,
-            serverId: String,
             origin: AdGuardLogOrigin,
-            filter: AdGuardLogFilter,
+            query: AdGuardLogQuery,
             cursor: String?,
         ): ApiResult<AdGuardLogPage> {
-            calls += "${account.value}:$serverId:$origin:$filter:$cursor"
-            val answer = pages(account, origin, filter, cursor)
+            calls += "${account.value}:${query.serverIds.joinToString("+")}:$origin:${query.status ?: "All"}:$cursor"
+            queries += query
+            val answer = pages(account, origin, query, cursor)
             gate?.await()
             return answer
         }
 
-        override suspend fun devices(account: AccountId, serverId: String) = devices.also { calls += "devices" }
+        override suspend fun newer(account: AccountId, query: AdGuardLogQuery, cursor: String): ApiResult<AdGuardLogUpdate> {
+            calls += "newer $cursor"
+            val answer = newer(cursor)
+            newerGate?.await()
+            return answer
+        }
+
+        override suspend fun servers(account: AccountId) = servers.also { calls += "servers" }
+        override suspend fun devices(account: AccountId, serverIds: List<String>) =
+            devices.also { calls += if (serverIds == listOf("s1")) "devices" else "devices of $serverIds" }
         override suspend fun blocklists(account: AccountId) = blocklists.also { calls += "blocklists" }
         override suspend fun services(account: AccountId) = services.also { calls += "services" }
+        override suspend fun countries(account: AccountId, serverIds: List<String>): ApiResult<List<AdGuardLogChoice>> {
+            calls += "countries of $serverIds"
+            choicesGate?.await()
+            return countries
+        }
+        override suspend fun contents(account: AccountId, serverIds: List<String>) =
+            ApiResult.Success(emptyList<AdGuardLogChoice>(), 200).also { calls += "contents" }
+        override suspend fun companies(account: AccountId, serverIds: List<String>) =
+            ApiResult.Success(emptyList<AdGuardLogChoice>(), 200).also { calls += "companies" }
+        override suspend fun isLoggingOn(account: AccountId) = loggingOn.also { calls += "logging" }
     }
 
     private val calls = FakeCalls()
@@ -105,10 +143,15 @@ class AdGuardLogsViewModelTest {
         if (server != null) setProfile(requireNotNull(active.value).id, server, "Default")
     }
 
-    private fun viewModel(accounts: AccountRepository) = AdGuardLogsViewModel(accounts, calls, foldDispatcher = dispatcher)
+    private fun viewModel(accounts: AccountRepository) =
+        AdGuardLogsViewModel(accounts, calls, foldDispatcher = dispatcher, clock = { time + dispatcher.scheduler.currentTime })
+
+    /** The wall clock at the test's start; it runs with the test's virtual time. */
+    private val time = 1_800_000_000_000L
 
     private fun AdGuardLogsViewModel.domains() = state.value.rows.map { it.newest.domain }
     private fun pageCalls() = calls.calls.filter { ":" in it }
+    private fun newerCalls() = calls.calls.filter { it.startsWith("newer") }
 
     // --- first page ---
 
@@ -300,7 +343,7 @@ class AdGuardLogsViewModelTest {
     fun `after five pages with nothing to show it waits for the user`() = runTest(dispatcher) {
         calls.pages = { _, _, _, cursor -> page(next = "after-$cursor") }
         val vm = viewModel(accounts())
-        vm.setFilter(AdGuardLogFilter.Blocked)
+        vm.setStatus(AdGuardLogResult.Blocked)
         vm.open()
         advanceUntilIdle()
 
@@ -449,9 +492,9 @@ class AdGuardLogsViewModelTest {
 
         calls.gate?.complete(Unit)
         calls.pages = { _, _, _, _ -> page() }
-        vm.setFilter(AdGuardLogFilter.Blocked)
+        vm.setStatus(AdGuardLogResult.Blocked)
         advanceUntilIdle()
-        assertEquals("only a finished read to the end says so", AdGuardLogFilter.Blocked, vm.state.value.empty)
+        assertEquals("only a finished read to the end says so", AdGuardLogEmpty.NothingBlocked, vm.state.value.empty)
     }
 
     // --- filter ---
@@ -460,18 +503,18 @@ class AdGuardLogsViewModelTest {
     fun `changing the filter during a load shows only the new filter's answer`() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         calls.gate = gate
-        calls.pages = { _, _, filter, _ -> page(entry("$filter.com")) }
+        calls.pages = { _, _, query, _ -> page(entry("${query.status}.com")) }
         val vm = viewModel(accounts())
         vm.open()
         advanceUntilIdle()
-        vm.setFilter(AdGuardLogFilter.Blocked)
+        vm.setStatus(AdGuardLogResult.Blocked)
         advanceUntilIdle()
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(AdGuardLogFilter.Blocked, vm.state.value.filter)
+        assertEquals(AdGuardLogResult.Blocked, vm.state.value.filter.status)
         assertEquals(listOf("Blocked.com"), vm.domains())
-        vm.setFilter(AdGuardLogFilter.Blocked)
+        vm.setStatus(AdGuardLogResult.Blocked)
         advanceUntilIdle()
         assertEquals("the same filter asks nothing", 2, pageCalls().size)
     }
@@ -558,7 +601,9 @@ class AdGuardLogsViewModelTest {
         }
         assertEquals(listOf("blocklists", "devices", "services"), calls.calls.filterNot { ":" in it }.sorted())
         assertEquals(
-            AdGuardLogNames(mapOf("d1" to "Pixel"), mapOf("f1" to "AdGuard DNS filter"), mapOf("tiktok" to "TikTok")),
+            AdGuardLogNames(
+                devices = mapOf("d1" to "Pixel"), blocklists = mapOf("f1" to "AdGuard DNS filter"), services = mapOf("tiktok" to "TikTok"),
+            ),
             vm.state.value.names,
         )
     }
@@ -588,5 +633,479 @@ class AdGuardLogsViewModelTest {
         vm.refresh()
         advanceUntilIdle()
         assertEquals(mapOf("d1" to "Renamed"), vm.state.value.names.devices)
+    }
+
+    // --- search ---
+
+    @Test
+    fun `typing asks once, half a second after the last letter`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        listOf("g", "go", "goo").forEach {
+            vm.setSearch(it)
+            advanceTimeBy(300)
+        }
+        assertEquals("shown while typing", "goo", vm.state.value.filter.search)
+        assertEquals(1, pageCalls().size)
+        advanceUntilIdle()
+
+        assertEquals(2, pageCalls().size)
+        assertEquals("goo", calls.queries.last().search)
+    }
+
+    @Test
+    fun `the keyboard's search key doesn't wait, and nothing is asked twice`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.setSearch("goo")
+        vm.searchNow()
+        advanceUntilIdle()
+        vm.searchNow()
+        advanceUntilIdle()
+        assertEquals(2, pageCalls().size)
+
+        vm.setSearch("goog")
+        vm.refresh() // pull-to-refresh right after typing uses the new text, once
+        advanceUntilIdle()
+        assertEquals(3, pageCalls().size)
+        assertEquals("goog", calls.queries.last().search)
+    }
+
+    // --- the Filters sheet ---
+
+    @Test
+    fun `the sheet changes a draft, closing it asks once`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.openFilters()
+        val draft = requireNotNull(vm.state.value.draft)
+        vm.changeDraft(draft.copy(countries = setOf("US")))
+        vm.changeDraft(draft.copy(countries = setOf("US", "SG"), period = AdGuardLogPeriod.Last(AdGuardLogRange.Days7)))
+        advanceUntilIdle()
+        assertEquals("not applied yet", 1, pageCalls().size)
+        assertEquals(AdGuardLogFilter(), vm.state.value.filter)
+
+        vm.closeFilters()
+        advanceUntilIdle()
+        assertNull(vm.state.value.draft)
+        assertEquals(2, pageCalls().size)
+        assertEquals(listOf("US", "SG"), calls.queries.last().countries)
+        assertEquals(time - 7 * 86_400_000L, calls.queries.last().fromMillis)
+
+        vm.openFilters()
+        vm.closeFilters()
+        advanceUntilIdle()
+        assertEquals("nothing changed, nothing asked", 2, pageCalls().size)
+    }
+
+    @Test
+    fun `older pages keep the period their list started with`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, cursor -> page(entry("$cursor.com"), next = "$cursor+") }
+        val vm = viewModel(accounts())
+        vm.setFilter(AdGuardLogFilter(period = AdGuardLogPeriod.Last(AdGuardLogRange.Hour1)))
+        vm.open()
+        advanceUntilIdle()
+        advanceTimeBy(600_000)
+        vm.loadMore()
+        advanceUntilIdle()
+        assertEquals("a moved start would skip or repeat requests", calls.queries[0], calls.queries[1])
+
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("a new list counts back from now", requireNotNull(calls.queries[0].fromMillis) + 600_000, calls.queries[2].fromMillis)
+    }
+
+    @Test
+    fun `choices are read when their page opens, once, and again after a failure`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        assertEquals("only in the open sheet", emptyList<String>(), calls.calls)
+        vm.openFilters()
+        calls.countries = offline
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        advanceUntilIdle()
+        assertEquals(AdGuardLogChoices.Failed, vm.state.value.choices[AdGuardLogChoiceKind.Countries])
+        assertEquals(1, calls.calls.size)
+
+        val us = listOf(AdGuardLogChoice("US", requests = 9))
+        calls.countries = ApiResult.Success(us, 200)
+        repeat(2) {
+            vm.loadChoices(AdGuardLogChoiceKind.Countries)
+            advanceUntilIdle()
+        }
+        assertEquals(AdGuardLogChoices.Ready(us), vm.state.value.choices[AdGuardLogChoiceKind.Countries])
+        assertEquals(2, calls.calls.size)
+    }
+
+    @Test
+    fun `other servers read their own choices, and a late answer for the old ones is dropped`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.openFilters()
+        val gate = CompletableDeferred<Unit>()
+        calls.choicesGate = gate
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        advanceUntilIdle()
+        val draft = requireNotNull(vm.state.value.draft).withServers(AdGuardLogServers.All)
+        vm.changeDraft(draft)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertNull("the old servers' countries", vm.state.value.choices[AdGuardLogChoiceKind.Countries])
+
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        advanceUntilIdle()
+        assertEquals("countries of []", calls.calls.last())
+        assertTrue(vm.state.value.choices[AdGuardLogChoiceKind.Countries] is AdGuardLogChoices.Ready)
+    }
+
+    @Test
+    fun `the old servers' countries never show as the new servers'`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.openFilters()
+        val old = CompletableDeferred<Unit>()
+        calls.choicesGate = old
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        advanceUntilIdle()
+        vm.changeDraft(requireNotNull(vm.state.value.draft).withServers(AdGuardLogServers.All))
+        calls.choicesGate = CompletableDeferred() // the new ones are still on their way
+        vm.loadChoices(AdGuardLogChoiceKind.Countries)
+        advanceUntilIdle()
+        old.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardLogChoices.Loading, vm.state.value.choices[AdGuardLogChoiceKind.Countries])
+    }
+
+    @Test
+    fun `all servers ask for every server's log and names`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com", device = "d1").copy(serverId = "s9")) }
+        calls.servers = ApiResult.Success(listOf(AdGuardServer("s9", "Work", false, 1, true)), 200)
+        val vm = viewModel(accounts(apiKey))
+        vm.setFilter(AdGuardLogFilter(servers = AdGuardLogServers.All))
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), calls.queries.single().serverIds)
+        assertTrue("devices of []" in calls.calls)
+        assertEquals(mapOf("s9" to "Work"), vm.state.value.names.servers)
+    }
+
+    @Test
+    fun `a filter only the website's log knows never falls back to the official one`() = runTest(dispatcher) {
+        // The official log ignores it and would show every request as if it matched (plan F7).
+        listOf(failure(400), failure(401), ApiResult.SerializationFailure(IllegalStateException())).forEach { broken ->
+            calls.calls.clear()
+            calls.pages = { _, _, _, _ -> broken }
+            val vm = viewModel(accounts())
+            vm.setFilter(AdGuardLogFilter(categories = setOf(AdGuardParentalCategory.Dating)))
+            vm.open()
+            advanceUntilIdle()
+            assertTrue(pageCalls().single().contains("Website"))
+            assertTrue(vm.state.value.error != null)
+            assertTrue("the website's log isn't given up for it", vm.state.value.websiteLog)
+        }
+    }
+
+    @Test
+    fun `another account starts with fresh filters but keeps the way of reading`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        vm.setFilter(AdGuardLogFilter(status = AdGuardLogResult.Blocked, search = "x", devices = mapOf("d1" to "Pixel")))
+        vm.setGrouped(false)
+        advanceUntilIdle()
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        advanceUntilIdle()
+
+        assertEquals(AdGuardLogFilter(status = AdGuardLogResult.Blocked), vm.state.value.filter)
+        assertFalse(vm.state.value.grouped)
+    }
+
+    // --- why it is empty ---
+
+    @Test
+    fun `an empty log says why`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardLogEmpty.NothingYet, vm.state.value.empty)
+        assertEquals(1, calls.calls.count { it == "logging" })
+
+        vm.setFilter(AdGuardLogFilter(countries = setOf("US")))
+        advanceUntilIdle()
+        assertEquals(AdGuardLogEmpty.NothingFound, vm.state.value.empty)
+        assertEquals("a filter explains it", 1, calls.calls.count { it == "logging" })
+
+        calls.loggingOn = ApiResult.Success(false, 200)
+        vm.setFilter(AdGuardLogFilter())
+        advanceUntilIdle()
+        assertEquals(AdGuardLogEmpty.LoggingOff, vm.state.value.empty)
+    }
+
+    @Test
+    fun `an API key never asks the website's settings`() = runTest(dispatcher) {
+        viewModel(accounts(apiKey)).open()
+        advanceUntilIdle()
+        assertFalse("logging" in calls.calls)
+    }
+
+    // --- grouping ---
+
+    @Test
+    fun `the group switch shows the same requests without asking`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com", apart = 100), entry("a.com", apart = 100), entry("b.com"), next = "c2") }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(listOf("a.com", "b.com"), vm.domains())
+        vm.setGrouped(false)
+        advanceUntilIdle()
+        assertEquals(listOf("a.com", "a.com", "b.com"), vm.domains())
+        vm.loadMore()
+        advanceUntilIdle()
+        assertEquals("older pages too", 6, vm.state.value.rows.size)
+        assertEquals(2, pageCalls().size)
+    }
+
+    // --- new requests ---
+
+    /** Runs the screen's loop until [block] is done, as long as the tab is visible. */
+    private suspend fun kotlinx.coroutines.test.TestScope.whileVisible(vm: AdGuardLogsViewModel, block: suspend () -> Unit) {
+        val loop = launch { vm.keepFresh() }
+        block()
+        loop.cancel()
+    }
+
+    private fun update(vararg entries: AdGuardLogEntry, cursor: String = "n2", more: Boolean = false): ApiResult<AdGuardLogUpdate> =
+        ApiResult.Success(AdGuardLogUpdate(entries.toList(), cursor, more), 200)
+
+    private fun newest(domain: String, millis: Long) = AdGuardLogEntry(timeMillis = 5_000_000L + millis, domain = domain)
+
+    @Test
+    fun `auto refresh is off until chosen and stops when the tab is hidden`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        whileVisible(vm) {
+            advanceTimeBy(120_000)
+            assertEquals("off by default", 0, newerCalls().size)
+            vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds30)
+            advanceTimeBy(65_000)
+            assertEquals(2, newerCalls().size)
+        }
+        advanceTimeBy(300_000)
+        assertEquals("hidden: nothing is asked", 2, newerCalls().size)
+        assertEquals("the newest page was read once", 1, pageCalls().size)
+    }
+
+    @Test
+    fun `new requests go on top, from the cursor of the last answer`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        calls.newer = { cursor ->
+            if (cursor == "n1") update(newest("new.com", 1)) else ApiResult.Success(AdGuardLogUpdate(emptyList(), cursor, false), 200)
+        }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        val readAt = vm.state.value.readAtMillis
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        whileVisible(vm) { advanceTimeBy(11_000) }
+
+        assertEquals(listOf("newer n1", "newer n2"), newerCalls())
+        assertEquals(listOf("new.com", "a.com"), vm.domains())
+        assertTrue(vm.state.value.unseen)
+        assertEquals("Last refreshed", requireNotNull(readAt) + 10_000, vm.state.value.readAtMillis)
+        vm.consumeUnseen()
+        assertFalse(vm.state.value.unseen)
+    }
+
+    @Test
+    fun `nothing new is nothing to look at`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        whileVisible(vm) { advanceTimeBy(6_000) }
+        assertEquals(1, newerCalls().size)
+        assertFalse(vm.state.value.unseen)
+    }
+
+    @Test
+    fun `more new requests than one answer holds come oldest first and are put in order`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        calls.newer = { cursor ->
+            if (cursor == "n1") update(newest("older.com", 1), more = true) else update(newest("newest.com", 60_000), cursor = "n3")
+        }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        whileVisible(vm) { advanceTimeBy(6_000) }
+        assertEquals(listOf("newest.com", "older.com", "a.com"), vm.domains())
+    }
+
+    @Test
+    fun `after a long pause, or far too many new requests, the newest page is read instead`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        val vm = viewModel(accounts())
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        vm.open()
+        advanceUntilIdle()
+        advanceTimeBy(2 * 3_600_000L) // the app was in the background: AdGuard would answer an old cursor with nothing
+        whileVisible(vm) { advanceTimeBy(6_000) }
+        assertEquals(0, newerCalls().size)
+        assertEquals(2, pageCalls().size)
+
+        var n = 0
+        calls.newer = { update(newest("x${n++}.com", n * 10_000L), cursor = "m$n", more = true) }
+        whileVisible(vm) { advanceTimeBy(6_000) }
+        assertEquals(5, newerCalls().size)
+        assertEquals(3, pageCalls().size)
+    }
+
+    @Test
+    fun `a failed look pauses auto refresh until the user refreshes`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        calls.newer = { failure(429) }
+        val vm = viewModel(accounts())
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        vm.open()
+        advanceUntilIdle()
+        whileVisible(vm) {
+            advanceTimeBy(60_000)
+            assertEquals("asked once, not every 5 seconds", 1, newerCalls().size)
+            assertTrue(vm.state.value.error != null)
+            assertEquals("the rows stay", listOf("a.com"), vm.domains())
+
+            calls.newer = { update(cursor = it) }
+            vm.refresh()
+            advanceTimeBy(6_000)
+            assertEquals(2, newerCalls().size)
+        }
+    }
+
+    @Test
+    fun `new requests of a replaced list are dropped`() = runTest(dispatcher) {
+        calls.pages = { _, _, query, _ -> page(entry("${query.status}.com"), newer = "n1") }
+        calls.newer = { update(newest("late.com", 1)) }
+        val vm = viewModel(accounts())
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        vm.open()
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        calls.newerGate = gate
+        val loop = launch { vm.keepFresh() }
+        advanceTimeBy(5_500)
+        assertEquals(1, newerCalls().size)
+        vm.refresh() // the same filter: the loop goes on, but its answer belongs to the list before
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+        assertEquals(listOf("null.com"), vm.domains())
+        loop.cancel()
+    }
+
+    /** Folding that waits until it is let go: the moment between an answer and its rows. */
+    private class HeldDispatcher : CoroutineDispatcher() {
+        var held = false
+        private val waiting = mutableListOf<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (held) waiting += block else block.run()
+        }
+        fun release() {
+            held = false
+            waiting.toList().also { waiting.clear() }.forEach(Runnable::run)
+        }
+    }
+
+    // The dangerous order in these three: the old answer is already queued on the main thread when the user taps, so it runs
+    // before the cancellation does. The next page is held back, so nothing covers up what the old answer did.
+
+    private fun heldFolding(accounts: AccountRepository, folding: HeldDispatcher): AdGuardLogsViewModel {
+        calls.pages = { _, _, query, _ -> page(entry("${query.status}.com"), newer = "n1") }
+        return AdGuardLogsViewModel(accounts, calls, folding, clock = { time + dispatcher.scheduler.currentTime })
+    }
+
+    @Test
+    fun `new requests folded just before another filter is chosen don't show under it`() = runTest(dispatcher) {
+        calls.newer = { update(newest("late.com", 1)) }
+        val folding = HeldDispatcher()
+        val vm = heldFolding(accounts(), folding)
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        vm.open()
+        advanceUntilIdle()
+        folding.held = true
+        val loop = launch { vm.keepFresh() }
+        advanceTimeBy(5_500)
+        calls.gate = CompletableDeferred()
+        folding.release()
+        vm.setStatus(AdGuardLogResult.Blocked)
+        testScheduler.runCurrent()
+        assertEquals(emptyList<String>(), vm.domains())
+        loop.cancel()
+    }
+
+    @Test
+    fun `a failure of the old list isn't shown as the new list's`() = runTest(dispatcher) {
+        calls.newer = { failure(500) }
+        val vm = heldFolding(accounts(), HeldDispatcher())
+        vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+        vm.open()
+        advanceUntilIdle()
+        val answer = CompletableDeferred<Unit>()
+        calls.newerGate = answer
+        val loop = launch { vm.keepFresh() }
+        advanceTimeBy(5_500)
+        calls.gate = CompletableDeferred()
+        answer.complete(Unit)
+        vm.setStatus(AdGuardLogResult.Blocked)
+        testScheduler.runCurrent()
+        assertNull(vm.state.value.error)
+        loop.cancel()
+    }
+
+    @Test
+    fun `rows regrouped just before another filter is chosen don't come back`() = runTest(dispatcher) {
+        val folding = HeldDispatcher()
+        val vm = heldFolding(accounts(), folding)
+        vm.open()
+        advanceUntilIdle()
+        folding.held = true
+        vm.setGrouped(false)
+        testScheduler.runCurrent()
+        calls.gate = CompletableDeferred()
+        folding.release()
+        vm.setStatus(AdGuardLogResult.Blocked)
+        testScheduler.runCurrent()
+        assertEquals(emptyList<String>(), vm.domains())
+    }
+
+    @Test
+    fun `a period with a fixed end, and an API key, have no auto refresh`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com"), newer = "n1") }
+        listOf(
+            accounts() to AdGuardLogFilter(period = AdGuardLogPeriod.Between(1, 2)),
+            accounts(apiKey) to AdGuardLogFilter(),
+        ).forEach { (accounts, filter) ->
+            val vm = viewModel(accounts)
+            vm.setAutoRefresh(AdGuardLogAutoRefresh.Seconds5)
+            vm.setFilter(filter)
+            vm.open()
+            advanceUntilIdle()
+            assertNull(vm.state.value.runningAutoRefresh)
+            whileVisible(vm) { advanceTimeBy(20_000) }
+        }
+        assertEquals(0, newerCalls().size)
     }
 }

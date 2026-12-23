@@ -783,4 +783,87 @@
     <string name="adguard_logs_network">Network</string> <!-- our wording -->
     <string name="adguard_logs_ip_address">IP address</string> <!-- our wording -->
     <string name="adguard_logs_copy_domain">Copy domain</string> <!-- our wording -->
+
+    <!-- AdGuard Logs: filters and new requests (Slice 10.2). The dashboard's wording with its key, or "our wording". -->
+    <string name="adguard_logs_search">Search domains</string> <!-- our wording; the website: "Search" -->
+    <string name="adguard_logs_filters">Filters</string> <!-- filters -->
+    <plurals name="adguard_logs_filters_set"> <!-- our wording: the filter button for TalkBack -->
+        <item quantity="one">Filters, %1$d set</item>
+        <item quantity="other">Filters, %1$d set</item>
+    </plurals>
+    <string name="adguard_logs_reset">Reset filters</string> <!-- reset_filters -->
+    <string name="adguard_logs_show">Show results</string> <!-- our wording -->
+    <string name="adguard_logs_clear_search">Clear search</string> <!-- our wording -->
+    <string name="adguard_logs_remove_filter">Remove filter: %1$s</string> <!-- our wording: a chip's cross for TalkBack -->
+    <string name="adguard_logs_and_more">%1$s +%2$d</string> <!-- our wording: "Pixel +2" -->
+    <string name="adguard_logs_back">Back to filters</string> <!-- our wording -->
+    <string name="adguard_logs_nothing_found">Nothing found with these filter settings</string> <!-- query_log_nothing_found -->
+    <string name="adguard_logs_logging_off">Nothing available. To collect logs, turn on “Log DNS requests” in the account settings on the AdGuard DNS website.</string> <!-- query_log_without_retention, shortened: the setting isn’t in the app yet -->
+    <string name="adguard_logs_website_only">Only after signing in with e-mail and password, not with an API key</string> <!-- our wording -->
+    <string name="adguard_logs_counts_note">Requests in the last 90 days</string> <!-- our wording -->
+    <string name="adguard_logs_choices_none">Nothing to choose from yet.</string> <!-- our wording -->
+    <string name="adguard_logs_period">Period</string> <!-- query_log_period -->
+    <string name="adguard_logs_period_any">Any time</string> <!-- our wording -->
+    <plurals name="adguard_logs_minutes"> <!-- query_log_minute_range -->
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="adguard_logs_hours"> <!-- query_log_hour_range -->
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="adguard_logs_days"> <!-- query_log_day_range -->
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="adguard_logs_period_custom">Or choose the dates</string> <!-- our wording -->
+    <string name="adguard_logs_start">Start date</string> <!-- query_log_start_date -->
+    <string name="adguard_logs_end">End date</string> <!-- query_log_end_date -->
+    <string name="adguard_logs_date_open">Not set</string> <!-- our wording -->
+    <string name="adguard_logs_date_clear">Reset date</string> <!-- query_log_reset_date -->
+    <string name="adguard_logs_date_apply">Apply</string> <!-- query_log_apply -->
+    <string name="adguard_logs_from">From %1$s</string> <!-- our wording; query_log_start_date_placeholder -->
+    <string name="adguard_logs_until">Until %1$s</string> <!-- our wording -->
+    <string name="adguard_logs_between">%1$s – %2$s</string> <!-- the website's form -->
+    <string name="adguard_logs_all_servers">All servers</string> <!-- all_servers -->
+    <string name="adguard_logs_all_countries">All countries</string> <!-- all_countries -->
+    <string name="adguard_logs_all_types">All types</string> <!-- all_types -->
+    <string name="adguard_logs_all_companies">All companies</string> <!-- all_companies -->
+    <string name="adguard_logs_all_categories">All categories</string> <!-- query log: "All categories" -->
+    <string name="adguard_logs_category">Parental category</string> <!-- our wording; the website: "Categories", which it also calls the request types -->
+    <string name="adguard_logs_group">Group requests</string> <!-- our wording -->
+    <string name="adguard_logs_group_description">Show the lookups of one visit as one row</string> <!-- our wording -->
+    <string name="adguard_logs_auto_refresh">Auto refresh</string> <!-- query_log_auto_refresh -->
+    <string name="adguard_logs_auto_refresh_off">Off</string> <!-- our wording -->
+    <string name="adguard_logs_auto_refresh_fixed">Not with an end date: nothing new can appear</string> <!-- our wording -->
+    <string name="adguard_logs_auto_refresh_note">Looks for new requests while this tab is open.</string> <!-- our wording -->
+    <string name="adguard_logs_seconds">%1$d s</string> <!-- query_log_auto_refresh_rate_seconds -->
+    <string name="adguard_logs_refreshed">Auto refresh: %1$s · Last refreshed: %2$s</string> <!-- query_log_auto_refresh, query_log_last_updated -->
+    <string name="adguard_logs_refresh_paused">Auto refresh is paused. Pull down to try again.</string> <!-- our wording -->
+    <string name="adguard_logs_new">New requests</string> <!-- our wording; query_log_new_event_available -->
+    <string name="adguard_category_adult">Adult content</string> <!-- parental_category_adult_content -->
+    <string name="adguard_category_drugs">Alcohol, tobacco, drugs</string> <!-- parental_category_alcohol_tobacco_drugs -->
+    <string name="adguard_category_anonymizers">Anonymizers, VPN, proxies</string> <!-- parental_category_anonymizers -->
+    <string name="adguard_category_audio">Audio</string> <!-- parental_category_audio -->
+    <string name="adguard_category_banking">Banking</string> <!-- parental_category_banking -->
+    <string name="adguard_category_blogs">Blogs</string> <!-- parental_category_blogs -->
+    <string name="adguard_category_forums">Chats, forums</string> <!-- parental_category_chats_forums -->
+    <string name="adguard_category_communication">Communication</string> <!-- parental_category_communication -->
+    <string name="adguard_category_dating">Dating</string> <!-- parental_category_dating -->
+    <string name="adguard_category_email">Email services</string> <!-- parental_category_email -->
+    <string name="adguard_category_finance">Finance</string> <!-- parental_category_finance -->
+    <string name="adguard_category_gambling">Gambling</string> <!-- parental_category_gambling -->
+    <string name="adguard_category_games">Games</string> <!-- parental_category_games -->
+    <string name="adguard_category_jobs">Job search</string> <!-- parental_category_job_search -->
+    <string name="adguard_category_news">News media</string> <!-- parental_category_news_media -->
+    <string name="adguard_category_profanity">Obscene content</string> <!-- parental_category_obscene_content -->
+    <string name="adguard_category_stores">Online stores</string> <!-- parental_category_online_stores -->
+    <string name="adguard_category_payment">Payment systems</string> <!-- parental_category_payment_systems -->
+    <string name="adguard_category_religion">Religion</string> <!-- parental_category_religion -->
+    <string name="adguard_category_search">Search platforms</string> <!-- parental_category_search_platforms -->
+    <string name="adguard_category_social">Social networks</string> <!-- parental_category_social_networks -->
+    <string name="adguard_category_software">Software</string> <!-- parental_category_software -->
+    <string name="adguard_category_video">Video</string> <!-- parental_category_video -->
+    <string name="adguard_category_violence">Violent content</string> <!-- parental_category_violent_content -->
+    <string name="adguard_category_weapons">Weapons, explosives, pyrotechnics</string> <!-- parental_category_weapons_explosives_pyrotechnics -->
 </resources>

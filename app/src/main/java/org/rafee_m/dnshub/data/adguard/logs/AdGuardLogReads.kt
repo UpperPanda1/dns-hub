@@ -11,6 +11,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogClient
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogQuery
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
 import org.rafee_m.dnshub.domain.adguard.adGuardLogResult
@@ -23,14 +24,16 @@ import org.rafee_m.dnshub.domain.adguard.adGuardLogResult
 /** Which of the two logs a page (and its cursor) belongs to: a cursor means nothing to the other one. */
 enum class AdGuardLogOrigin { Website, Official }
 
-/** What the list shows: every request, or only the blocked ones. */
-enum class AdGuardLogFilter { All, Blocked }
-
 /**
  * @param entries newest first. May be **empty although there is more** (every request of the page was filtered out here).
  * @param nextCursor for the next, older page; `null` at the end.
+ * @param newerCursor to ask for what comes after this page ([newerLogEntries]); `null` from the official log and for a
+ *   period with a fixed end.
  */
-data class AdGuardLogPage(val entries: List<AdGuardLogEntry>, val nextCursor: String?)
+data class AdGuardLogPage(val entries: List<AdGuardLogEntry>, val nextCursor: String?, val newerCursor: String? = null)
+
+/** @param hasMore more new requests are waiting: AdGuard hands out the **oldest** of them first. */
+data class AdGuardLogUpdate(val entries: List<AdGuardLogEntry>, val cursor: String, val hasMore: Boolean)
 
 /** 1–1000; 100 rows take about a second (live 2026-12-23) and fold into about 60. */
 private const val LOG_PAGE_SIZE = 100
@@ -39,38 +42,91 @@ private const val LOG_PAGE_SIZE = 100
 private const val LOG_TIMESPAN = "LAST_DAYS_90"
 
 /**
- * `MODIFIED` is asked for too, because sites stopped by "Block adult websites" are logged that way (N3); what turns out
- * not to be blocked is dropped after the answer.
+ * The statuses to ask for. `MODIFIED` belongs to Blocked too, because sites stopped by "Block adult websites" are logged that
+ * way (N3); what turns out to be something else is dropped after the answer ([matching]).
  */
-private val BLOCKED_STATUSES = listOf("REQUEST_BLOCKED", "RESPONSE_BLOCKED", "MODIFIED")
-
-private fun AdGuardLogFilter.statuses(): List<String>? = when (this) {
-    AdGuardLogFilter.All -> null
-    AdGuardLogFilter.Blocked -> BLOCKED_STATUSES
+private fun AdGuardLogQuery.statuses(): List<String>? = when (status) {
+    null -> null
+    AdGuardLogResult.Processed -> listOf("NONE", "UNKNOWN")
+    AdGuardLogResult.Blocked -> listOf("REQUEST_BLOCKED", "RESPONSE_BLOCKED", "MODIFIED")
+    AdGuardLogResult.Unblocked -> listOf("REQUEST_ALLOWED", "RESPONSE_ALLOWED")
+    AdGuardLogResult.Modified -> listOf("MODIFIED")
 }
 
-private fun List<AdGuardLogEntry>.matching(filter: AdGuardLogFilter): List<AdGuardLogEntry> = when (filter) {
-    AdGuardLogFilter.All -> this
-    AdGuardLogFilter.Blocked -> filter { it.result == AdGuardLogResult.Blocked }
-}
+private fun List<AdGuardLogEntry>.matching(query: AdGuardLogQuery): List<AdGuardLogEntry> =
+    if (query.status == null) this else filter { it.result == query.status }
 
-/** A page of server [serverId]'s log as the website reads it. */
-suspend fun AdGuardWebApi.logPage(
-    serverId: String,
-    filter: AdGuardLogFilter,
-    cursor: String? = null,
-): ApiResult<AdGuardLogPage> {
+/** Retrofit leaves a `null` parameter out; an empty list would do the same, but says less clearly that it means "all". */
+private fun List<String>.orAll(): List<String>? = takeIf { it.isNotEmpty() }
+
+/** A page of the log as the website reads it. */
+suspend fun AdGuardWebApi.logPage(query: AdGuardLogQuery, cursor: String? = null): ApiResult<AdGuardLogPage> {
     val result = adGuardApiCall {
-        getQueryLog(dnsServerIds = listOf(serverId), statuses = filter.statuses(), cursor = cursor, limit = LOG_PAGE_SIZE).toAdGuardResult()
+        getQueryLog(
+            timeFromMillis = query.fromMillis,
+            timeToMillis = query.toMillis,
+            dnsServerIds = query.serverIds.orAll(),
+            deviceIds = query.deviceIds.orAll(),
+            countries = query.countries.orAll(),
+            companies = query.companyIds.orAll(),
+            statuses = query.statuses(),
+            categories = query.contents.orAll(),
+            parentalCategories = query.categories.orAll(),
+            search = query.search,
+            cursor = cursor,
+            limit = LOG_PAGE_SIZE,
+        ).toAdGuardResult()
     }
     return when (result) {
         is ApiResult.Success -> {
             val items = result.value.items ?: return missingItems()
             ApiResult.Success(
                 AdGuardLogPage(
-                    entries = items.mapNotNull { it?.toEntry() }.matching(filter),
+                    entries = items.mapNotNull { it?.toEntry() }.matching(query),
                     nextCursor = result.value.olderDataCursor
                         ?.takeIf { result.value.hasOlderData == true && it.isNotBlank() && it != cursor },
+                    newerCursor = result.value.newerDataCursor?.takeIf(String::isNotBlank),
+                ),
+                result.status,
+            )
+        }
+        is ApiResult.ServerFailure -> result
+        is ApiResult.NetworkFailure -> result
+        is ApiResult.SerializationFailure -> result
+    }
+}
+
+/**
+ * The requests made since [cursor] (a page's `newerCursor`, or the last update's own), newest first. The period isn't sent, as
+ * on the website: what is new is in it, unless it has a fixed end, and then there is no cursor.
+ *
+ * AdGuard answers this only for a recent cursor: complete after 90 minutes, **empty without an error** after two days (live
+ * 2026-12-23). So after a longer pause the caller reads the newest page instead.
+ */
+suspend fun AdGuardWebApi.newerLogEntries(query: AdGuardLogQuery, cursor: String): ApiResult<AdGuardLogUpdate> {
+    val result = adGuardApiCall {
+        getNewerQueryLog(
+            cursor = cursor,
+            dnsServerIds = query.serverIds.orAll(),
+            deviceIds = query.deviceIds.orAll(),
+            countries = query.countries.orAll(),
+            companies = query.companyIds.orAll(),
+            statuses = query.statuses(),
+            categories = query.contents.orAll(),
+            parentalCategories = query.categories.orAll(),
+            search = query.search,
+            limit = LOG_PAGE_SIZE,
+        ).toAdGuardResult()
+    }
+    return when (result) {
+        is ApiResult.Success -> {
+            val items = result.value.items ?: return missingItems()
+            val next = result.value.newerDataCursor?.takeIf(String::isNotBlank)
+            ApiResult.Success(
+                AdGuardLogUpdate(
+                    entries = items.mapNotNull { it?.toEntry() }.matching(query),
+                    cursor = next ?: cursor,
+                    hasMore = result.value.hasNewerData == true && next != null && next != cursor,
                 ),
                 result.status,
             )
@@ -83,19 +139,28 @@ suspend fun AdGuardWebApi.logPage(
 
 /**
  * The same page from the official API. The period and the filters go **with** the cursor: a cursor alone is refused
- * (400, live 2026-12-23). `pages` is a sliding window around the current page, so the next one is the entry after it,
- * never the last.
+ * (400, live 2026-12-23), and so is a period with only one end. `pages` is a sliding window around the current page, so
+ * the next one is the entry after it, never the last.
+ *
+ * A query that needs the website's log is **not sent** (F7): this API ignores a parental category without a word and would
+ * answer with every request.
  */
-suspend fun AdGuardApi.logPage(
-    serverId: String,
-    filter: AdGuardLogFilter,
-    cursor: String? = null,
-): ApiResult<AdGuardLogPage> {
+suspend fun AdGuardApi.logPage(query: AdGuardLogQuery, cursor: String? = null): ApiResult<AdGuardLogPage> {
+    if (query.needsWebsite) {
+        return ApiResult.SerializationFailure(IllegalArgumentException("This filter needs the website's query log"))
+    }
+    val anyTime = query.fromMillis == null && query.toMillis == null
     val result = adGuardApiCall {
         getQueryLog(
-            timespan = LOG_TIMESPAN,
-            dnsServerIds = listOf(serverId),
-            statuses = filter.statuses(),
+            timespan = if (anyTime) LOG_TIMESPAN else null,
+            timeFromMillis = if (anyTime) null else query.fromMillis ?: 0L,
+            timeToMillis = if (anyTime) null else query.toMillis ?: query.nowMillis,
+            dnsServerIds = query.serverIds.orAll(),
+            deviceIds = query.deviceIds.orAll(),
+            countries = query.countries.orAll(),
+            statuses = query.statuses(),
+            categories = query.contents.orAll(),
+            search = query.search,
             limit = LOG_PAGE_SIZE,
             cursor = cursor,
         ).toAdGuardResult()
@@ -106,7 +171,7 @@ suspend fun AdGuardApi.logPage(
             val items: List<AdGuardQueryLogItemDto?> = result.value.items ?: return missingItems()
             ApiResult.Success(
                 AdGuardLogPage(
-                    entries = items.mapNotNull { it?.toEntry() }.matching(filter),
+                    entries = items.mapNotNull { it?.toEntry() }.matching(query),
                     nextCursor = result.value.pages.orEmpty().next(),
                 ),
                 result.status,
@@ -139,6 +204,8 @@ private fun AdGuardWebLogItemDto.toEntry(): AdGuardLogEntry? {
         source = source,
         deviceId = deviceId.clean() ?: device?.id.clean(),
         deviceName = device?.name.clean(),
+        serverId = server?.id.clean(),
+        serverName = server?.name.clean(),
         blocklistId = response?.filterId.clean(),
         rule = response?.filterRule.clean(),
         serviceId = response?.blockedServiceId.clean(),
@@ -169,6 +236,7 @@ private fun AdGuardQueryLogItemDto.toEntry(): AdGuardLogEntry? {
         result = adGuardLogResult(filtering?.status, source),
         source = source,
         deviceId = deviceId.clean(),
+        serverId = dnsServerId.clean(),
         blocklistId = filtering?.filterId.clean(),
         rule = filtering?.filterRule.clean(),
         serviceId = filtering?.blockedServiceId.clean(),

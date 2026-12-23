@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: all filters of the query log (Slice 10.2)
+
+**What.** The Logs tab gets a search field, chips for Blocked / Unblocked / Modified / Processed, and a **Filters** sheet: period (12 shortcuts or your own dates), DNS server, device,
+country, request type, company, parental category, "Group requests" and auto refresh. Set filters stand above the list as chips with a ✕. New requests appear
+on top without moving the row you read; a **New requests** button goes up.
+**Why.** One to one with the website (D23), and easier: several types at once, no 1,000-row limit, one request for all changes of the sheet.
+**How (for a beginner).** The sheet changes a *draft*; closing it applies the draft, so ten taps are one request. Auto refresh runs inside
+`repeatOnLifecycle`: Android cancels it when the app leaves the screen, so nothing is asked in the background. It is off until you turn it on. AdGuard's
+"what is new?" call silently knows nothing about older gaps, so after 45 minutes the newest page is read instead.
+**Verified.** Gate from a clean build [run 2026-12-23]: **1008 tests per flavor** (950 before), lint no new issues in either flavor, both release APKs, instrumented tests
+compile; R8 keeps every AdGuard answer class. 24 new ViewModel tests, 9 for the reads. 13 mutation checks (4 of them named in the entry below): 9 caught at once; four races survived at first,
+got tests in the dangerous order, and are caught now. The screens were rendered (light, dark, 200 % font) and driven on the JVM in a throwaway copy: choosing, rotation, Back, the
+date dialogs, auto refresh while reading and in the background. Live through the app's own code: 13 filters give the same requests from both
+logs. **Not verified:** on a phone, TalkBack; parental categories with data (the test account has none).
+**Size.** foss release APK 4,463,948 → **4,696,864** bytes (+232,916; clean builds).
+
+**What to test on your phone**
+Section P2 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — AdGuard log filters: rules and choices
 
 **What.** What the user chose (`AdGuardLogFilter`) and what is asked (`AdGuardLogQuery`); the unfolded list; new requests on top of a list; what the filters offer

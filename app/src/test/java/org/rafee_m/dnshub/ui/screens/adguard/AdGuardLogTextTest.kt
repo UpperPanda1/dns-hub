@@ -6,6 +6,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
 
@@ -47,5 +50,18 @@ class AdGuardLogTextTest {
         assertEquals("example.com", logBadgeName("www.example.com"))
         assertEquals("wwwhat.com", logBadgeName("wwwhat.com"))
         assertEquals("www.", logBadgeName("www."))
+    }
+
+    @Test
+    fun `a request's server is named, also when it isn't the one being configured`() {
+        val account = Account(AccountId("a"), DnsService.ADGUARD, null, "s1", "Main", signedIn = true)
+        val entry = AdGuardLogEntry(timeMillis = 1, domain = "a.com", serverId = "s1")
+        val names = AdGuardLogNames(servers = mapOf("s2" to "Kids"))
+
+        assertEquals("Main", logServer(entry, names, account))
+        assertEquals("Main", logServer(entry.copy(serverId = null), names, account))
+        assertEquals("Kids", logServer(entry.copy(serverId = "s2"), names, account))
+        assertEquals("never the wrong name", "s3", logServer(entry.copy(serverId = "s3"), names, account))
+        assertEquals("Now", logServer(entry.copy(serverId = "s2", serverName = "Now"), names, account))
     }
 }
