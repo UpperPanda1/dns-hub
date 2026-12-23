@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: fifth plan review (account parity), Slice 7c plan
+
+**What.** No app code. AdGuard plan §0.14: a review of how well AdGuard matches NextDNS and how several accounts are
+handled, with a new recommended order. New plan `docs/superpowers/plans/2026-12-23-account-parity.md` (Slice 7c,
+waiting for the owner's yes). `docs/API.md` §3.5 has the facts about AdGuard's Access settings; screens design §7.10
+said the opposite about "Allowed clients" and is corrected. Handoff, CLAUDE.md §9 and §15, PROJECT.md §8 and §10
+follow.
+**Why.** The account core is right for both services, but the app around it was still built for NextDNS: someone with
+only an AdGuard account can't finish first run without Shizuku/ADB, isn't told when the sign-in expires, and can't
+remove a signed-out account. That matters more than the next settings page.
+**How (for a beginner).** "Which account is active?" can change between two network calls. Code that asks twice can
+get two answers; code that asks once and carries the account along can't. The network layer already does the second;
+two NextDNS profile actions still do the first.
+**Verified.** Findings read in the code at `4ffe5cb`. Live [run 2026-12-23, throwaway account]: Access values written
+to a probe server and read back, DNS queries to a probe device with clients allowed and blocked, the website's Access
+page; server and device deleted, `Default` unchanged, API token revoked and refused afterwards. CI green on `4ffe5cb`.
+**Not verified:** the gate was not run (docs only, owner's request); the account findings were not reproduced on a
+device; the headless website session could not be signed out.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-19 — Docs: Slice 8.7 done; gate; live end-to-end check
 
 **What.** The Slice 8.7 plan marked done (with what changed from the plan), AdGuard plan §0.13 (8.7 done, next 8.4

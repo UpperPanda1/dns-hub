@@ -343,8 +343,11 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   `dns_servers/{id}/settings/parental` and P `settings/web_services` (groups) only in 8b.
 
 ### 7.10 Access — web: Access settings
-- **Shows:** explanation ("Your server only answers requests these rules allow. Refused requests aren't logged or
-  counted"); switch Block known scanners; three list sections: **Allowed clients**, **Disallowed clients** (IP, CIDR,
+- **Corrected 2026-12-23 (plan §0.14 L7, L8; after M1 if the owner agrees):** allowed clients are **exceptions** to the
+  disallowed ones, not an allow-list, so the page says under Allowed clients "These clients can always use the server,
+  even if a rule below disallows them". Before adding a disallowed `/0` range, a dialog warns that this phone loses
+  the server too. A bare number is written as `AS<number>`; blank and duplicate entries are refused.
+- **Shows:** explanation (the dashboard's `access_settings_desc`); switch Block known scanners; three list sections: **Allowed clients**, **Disallowed clients** (IP, CIDR,
   `AS1234`), **Disallowed domains** (domains, wildcards, rules); "Access rules added: 0 of 100"; add (FormDialog with
   the web's examples as hint), delete.
 - **Data:** O settings PUT `access_settings` (complete lists), validation `AccessClientValidation` (pure, tested).
@@ -445,7 +448,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 ## 9. Build order
 
-**Order: plan §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
+**Order: plan §0.14 (2026-12-23), then §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
 (settings snapshot and list-edit path) and builds the pages as 8.5, 8.6, 8.7, 8.4, 8.3, 8.2. §0.9: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
 M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's

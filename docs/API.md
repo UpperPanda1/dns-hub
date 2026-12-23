@@ -327,7 +327,7 @@ optional, extra limits in brackets):
 | `filter_lists_settings` | `{enabled, filter_list: [{filter_id, enabled}]}` | blocklists |
 | `user_rules_settings` | response `{enabled, rules[], rules_count}`; update `{enabled?, rules?: [string ≤ 1024]}` | custom rules (AdGuard syntax, e.g. `\|\|example.org^`, `@@\|\|example.org^`) |
 | `parental_control_settings` | response `{enabled, block_adult_websites_enabled, engines_safe_search_enabled, youtube_safe_search_enabled, blocked_services: [{id, enabled}], screen_time_schedule}`; update adds **`blocked_filtering_categories: [{id ≤ 64, enabled}]`** | parental control. **The official response has no `blocked_filtering_categories`** [live 2026-11-28]; the private `GET /api/v1/dns_servers/{id}/settings/parental` has it (25 `{id, enabled}`) plus `blocked_groups` (12 `{group_name, enabled}`) (§3.9) |
-| `access_settings` | `{enabled, allowed_clients[], blocked_clients[], blocked_domain_rules[≤1024], block_known_scanners}` | who may use the server: IPs, CIDRs, ASNs; `allowed_clients` wins over `blocked_clients` |
+| `access_settings` | `{enabled, allowed_clients[], blocked_clients[], blocked_domain_rules[≤1024], block_known_scanners}` | who may use the server: IPs, CIDRs, ASNs; `allowed_clients` are exceptions to `blocked_clients`, not an allow-list (§3.5) |
 | `blocking_mode_settings` | `{blocking_mode NONE/NULL_IP/REFUSED/NXDOMAIN/CUSTOM_IP, ipv4_blocking_address?, ipv6_blocking_address?}` | answer for blocked domains |
 | `block_ttl_seconds` | int (update 0–3600) | TTL of blocked answers |
 | `block_chrome_prefetch` | bool | Chrome private prefetch proxy |
@@ -436,6 +436,21 @@ nothing applied.
   `access_settings` is partial inside: writing `blocked_clients`, then `blocked_domain_rules`, kept both lists and
   `enabled`/`block_known_scanners`. Spec v1.17.4: list entries are `{filter_id|id, enabled}` with no other field, and
   a rule is at most 1024 characters.
+- **Access facts [live 2026-12-23, throwaway server, deleted afterwards; website read signed in]:**
+  - **Allowed is not an allow-list:** with `allowed_clients: ["10.0.0.9"]` and nothing blocked, another client's DoH
+    query was still answered. With `blocked_clients: ["0.0.0.0/0", "::/0"]` queries got HTTP 500, starting after about
+    4 s and mixed with normal answers for the ~13 s watched. The same entry in both lists is accepted; allowed wins
+    (AdGuard's knowledge base).
+  - **Clients are checked:** IPv4, IPv6 (any spelling, kept as sent), CIDR (host bits kept: `192.168.1.5/24`),
+    `AS1234`. **`1234` is stored as `AS1234`.** `as1234`, `AS 1234`, `ASN1234`, `AS0`, `AS4294967296`, `/33`, a zone id
+    (`fe80::1%eth0`), a domain, `""` and outer spaces → 400 `FIELD_WRONG_VALUE` on `access_settings.blocked_clients[i]`,
+    nothing applied. Duplicates are kept and counted.
+  - **Domains are not checked:** any text up to 1024 characters is stored verbatim, `""` and outer spaces included;
+    1025 → 400 `FIELD_WRONG_VALUE`.
+  - **Limit:** `account/limits.access_rules.used` = blocked clients + blocked domain rules, blank ones included; allowed
+    clients are free. 101 → 400 `FIELD_REACHED_LIMIT` on `access_settings.blocked_domain_rules`, nothing applied.
+  - A new server starts with `enabled` and `block_known_scanners` on. The website checks clients on the page
+    ("Invalid rule: bad value") and sends nothing while one is wrong.
 - **Rules facts [live 2026-12-18, throwaway server, deleted afterwards; website and bundle read signed in]:**
   - **No syntax check:** any text up to 1024 characters is stored (`not a rule at all !!`, `/(unclosed/` → 200).
     1025 → 400 `FIELD_WRONG_VALUE` on `user_rules_settings.rules[<index>]`, nothing applied. The app checks what it

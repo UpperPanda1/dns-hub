@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; recommended next: Slice 7c,
+plan `2026-12-23-account-parity.md`, waiting for the owner), then §0.13.**
 **Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
 Parental; the schedule is a replaced list; plan `2026-12-19-adguard-parental.md`), then §0.12. Slice 8.7 done the same
 day; next 8.4 Access.**
@@ -501,6 +503,53 @@ chips, blocking answer: 8b. **Done 2026-12-19** (gate 826 per flavor, independen
 6. After M1: (8.2,) 8.5b, 8.8, 8.9, 8b (categories, service-group chips, custom blocklists, Check a domain), 9 / 9b,
    10b, 12.
 
+### 0.14 Revision 2026-12-23: fifth critical review: parity and several accounts, new order
+
+**Why.** The owner asked three things: is AdGuard integrated as seamlessly as NextDNS, are several accounts handled
+correctly for both, and what comes next. Checked at `4ffe5cb` (GitHub: 66 commits ahead of `main`, 194 files; no
+open pull request; **CI green on the tip**, run 50468931959) by reading the account, sign-in, first-run,
+capability and settings code, plus live checks on the owner's throwaway account: a probe server and device, both
+deleted; API token revoked and checked (401, `invalid_grant`). The server `Default` was only read. No gate, no build
+(owner). Where §0.13 and this section disagree, **this section wins**.
+
+**Answers**
+
+- **Several accounts: the core is right for both services.** Each request is tagged with its account when it starts;
+  the key or token is looked up by that tag and sent only to the exact host; a late 401 expires only the credential it
+  was sent with; AdGuard refreshes once per account at a time; pages drop answers for an account or server no longer
+  shown; switching never writes Private DNS. The gaps are around the core: L2–L5.
+- **AdGuard as a native app: the settings pages are, the app around them isn't yet.** The seven areas built follow the
+  website closely. But first run doesn't know AdGuard (L1), an expired sign-in is silent (L2), and two of the four
+  tabs (Stats, Logs) are missing (L6).
+
+**Findings**
+
+| # | Finding | Evidence | Resolution |
+|---|---|---|---|
+| L1 | **An AdGuard-only user can't get into the app without Shizuku/ADB.** First run offers NextDNS sign-in, or a preset/custom hostname that needs the permission. A NextDNS user can choose "control-only"; an AdGuard user can't, and if the permission is lost later the Activation screen has no exit for them. §7 Slice 7 and §3.6 planned both; Slice 7 closed without them and no later slice had them | [src] `OnboardingFlow.selectProvider`; `controlOnlyEligible = capabilities.canManageNextDns` in `MainActivity` and `SettingsTabRouter` | **Slice 7c**, Tasks 5a, 5b, 6 |
+| L2 | **An expired AdGuard sign-in is silent.** After a refused refresh the open page closes and every AdGuard row disappears; NextDNS shows a dialog and keeps its row. The pages' own "Sign in" button is not reached on this path | [src] `SettingsTabRouter`: `adGuardAccount = … && it.signedIn` | 7c Task 4 |
+| L3 | **A signed-out account can't be removed**, for either service, and counts towards the 20 | [src] the only `signOut` callers are the two account pages, both closed to a signed-out account | 7c Task 3 |
+| L4 | **Two NextDNS profile actions can mix accounts**: create and remove make several calls on "the active account" without the generation check; a switch in between can show A's profiles under B | [src] `SettingsViewModel.createProfile`, `onProfileRemoved` | 7c Task 2 |
+| L5 | **A temporary Keystore failure can lose accounts**: an entry that can't be decrypted is left out, and the next write drops its id from `order`. Also, signing in to a still signed-in AdGuard account leaves the replaced token pair valid | [src] `AccountRepository.load`/`write`; `AdGuardSignInViewModel.finish`. Not reproduced on a device | 7c Tasks 1 and 4 |
+| L6 | **The order still puts rarely used settings before the missing tabs.** Access (8.4) says who may use a server; most home users never open it. Logs answers "why is this blocked? allow it" and Stats is the first thing users look for; both exist for NextDNS. All data for a first Stats tab is official | [live] `query_log` and seven of the eight `stats/*` reads answered 200 with data (parental categories: none yet) | **M1 changes (*owner*, D21):** in: 7c, 9a. Out, after M1: 8.4, 8.3, 8.2 (K11) |
+| L7 | **Access works differently from the design.** `allowed_clients` is **not** an allow-list: with one allowed client every other client is still answered; it is only the exception to `blocked_clients`. Blocking `0.0.0.0/0` + `::/0` does cut everybody off, this phone included | [live] DoH queries to the probe device: answered with `allowed_clients:["10.0.0.9"]`; HTTP 500 from about 4 s after blocking everything, mixed answers while it spread; [docs] adguard-dns.io/kb "access" | Screens design §7.10 corrected; 8.4 must warn before an entry that covers everyone |
+| L8 | **AdGuard rewrites a client:** `1234` is stored as `AS1234`, so `editServerList`'s check "is my entry in the re-read?" would report a successful save as failed. `as1234`, `AS 1234`, `AS0`, a zone id and outer spaces → 400. `blocked_domain_rules` are stored unchecked | [live] 18 client values, 11 domain values | Facts in `docs/API.md` §3.5; 8.4 writes `AS<n>` itself |
+| L9 | **Logs rows need grouping.** Of the latest 1,000 rows, 367 repeat the previous row's domain within 2 s (A, HTTPS and AAAA lookups of one visit). `network` can hold a street address | [live] 716 A, 258 HTTPS, 26 AAAA | 10.1 merges such rows; `network` stays behind "Show network details" (§4.5) |
+| L10 | **The phone run still hasn't happened** (G1, H1, I9, J9, K9). Slice 7c changes first run, which every new install goes through | handoff §1 | *Owner:* K9 stands. Recommended moment: right after 7c, on its CI APK, as one fresh install from first run |
+
+**Order from here** (replaces §0.13's list)
+
+0. *Owner:* yes/no to **Slice 7c** (P1–P5) and to the **new M1** (L6); still open: K9 phone run, H5 (D15), password
+   change, `CI_*` secrets.
+1. **Slice 7c account parity**, plan `2026-12-23-account-parity.md` → **phone run** (L10).
+2. **Slice 10** Logs: 10.1 list and detail (L9; the tab gate in `MainActivity` still asks for a NextDNS session) →
+   10.2 Allow / Block (I7) → 10.3 filters and Clear log.
+3. **Slice 9a** Stats tab from official calls: chart, domains, companies, destinations, request types, blocklists.
+4. **Slice 6** Home → **Slice 11** wording → **M1**: phone run, merge, test release.
+5. After M1: 8.4 Access (facts ready: L7, L8), 8.3, 8.2, 8.5b, 8.8, 8.9, 8b, 9 (private cards), 9b, 10b, 12.
+
+If the owner keeps D21 as it is: 7c → 8.4 → 8.3 → 10 → 6 → 11.
+
 ---
 
 ## 1. The app today
@@ -873,6 +922,8 @@ editor as §4.8). Body example: `{"safebrowsing_settings":{"block_nrd":true}}`.
 Master switch; "Allowed clients" and "Blocked clients" (IP, CIDR or ASN, one per row, validated by a pure
 `AccessClientValidation`: IPv4/IPv6, CIDR prefix ranges, `AS12345`/`12345` [verify the accepted ASN form]); "Blocked
 domains" (≤ 1024 chars each); "Block known scanners" toggle. Note text: "Allowed clients win over blocked clients".
+**Corrected 2026-12-23 (§0.14 L7, L8):** allowed clients are only exceptions to the blocked ones; the ASN form to write is
+`AS1234`.
 Limit: `account/limits.access_rules` counts blocked clients + blocked domain rules.
 
 ### 4.8 Advanced

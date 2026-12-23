@@ -289,7 +289,8 @@ it, in its own commit.
   stores rules verbatim (no trimming, duplicates kept) and checks only their length (≤ 1024), not their syntax
   [live 2026-12-18], so a page cleans and checks what the user typed before it calls. A rule switched off on the
   website is stored as `!rule<rule>`: show it as an off rule, never as a comment, and switch it with the same prefix
-  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
+  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Write Access clients in the
+  form AdGuard stores (`AS1234`, never `1234`), or `editServerList` reports a saved change as failed (§0.14 L8). Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
   answered 500 yet applied).
 - No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
 - The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
@@ -511,8 +512,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.13**, 2026-12-19). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        §0.x, now **§0.14**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
-        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`). **Next: 8.4 Access**, then
-        8.3, (8.2), 10, 6, 11 = milestone M1 (D21). Nothing run on a phone yet.
+        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`). **Next: 7c Account parity**
+        (plan `2026-12-23-account-parity.md`, waiting for the owner), then 10, 9a, 6, 11 = milestone M1 if the owner
+        agrees to change D21 (§0.14 L6). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

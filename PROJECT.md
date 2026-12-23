@@ -427,9 +427,9 @@ texts); release workflow (signing retested, builds reproducible).
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
-   8.5 (2026-12-18), 8.6 (2026-12-19). **Order from here: plan §0.13** (2026-12-19; D20, D21 decided 2026-12-17):
-   phone run (owner, K9) → 8.7 Parental (plan `2026-12-19-adguard-parental.md`) → 8.4, 8.3 (8.2 after M1 if the
-   owner agrees, K11) → 10 (Logs, as 10.1–10.3) → 6 (Home) → 11 = milestone M1; then 8.5b, 8.8, 8.9, 8b, 9, 10b, 12.
+   8.5 (2026-12-18), 8.6, 8.7 (2026-12-19). **Order from here: plan §0.14** (2026-12-23, waiting for the owner):
+   7c Account parity (plan `2026-12-23-account-parity.md`) → phone run → 10 (Logs, as 10.1–10.3) → 9a (Stats) → 6
+   (Home) → 11 = milestone M1; then 8.4, 8.3, 8.2, 8.5b, 8.8, 8.9, 8b, 9, 9b, 10b, 12.
    Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
 
@@ -458,6 +458,10 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - NextDNS API is beta; password login and several endpoints are **undocumented** (`docs/API.md` §2.3).
 - AdGuard: rate limits are **not stated** anywhere; free accounts, the device DoT hostname and the settings write
   semantics were checked live (`docs/API.md` §5).
+- **Known gaps around accounts** [src 2026-12-23], fixed by Slice 7c (plan `2026-12-23-account-parity.md`): first run
+  doesn't offer AdGuard sign-in, and dashboard-only mode needs a NextDNS account; an expired AdGuard sign-in isn't
+  announced; a signed-out account can't be removed; creating or removing a NextDNS profile while switching accounts
+  can show the wrong account's profiles; an entry that fails to decrypt once is lost at the next write.
 - AdGuard VIEWER access (read-only shared accounts): can't happen in this version. The app never sends
   `X-Account-Id` (D17), so it works on the login's own account, where the user is the owner; read-only pages come
   with team accounts (`docs/API.md` §3.5, AdGuard plan §0.10 H6). Not checked live (no VIEWER account).
