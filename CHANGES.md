@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: eighth plan review; plan for the Stats tab (9a)
+
+**What.** `docs/superpowers/plans/2026-12-23-adguard-stats.md` (Slice 9a), AdGuard plan §0.17 (findings U1–U7, its order table edited: Home split into 6.1 and 6.2, 9b
+proposed right after M1), `docs/API.md` §3.3 "Statistics, measured", corrections in the screens design (§7.3, §7.12), the inventory, PROJECT.md and CLAUDE.md; handoff §1
+shortened to the current state. No code.
+**Why.** The next step was described from the documentation. Trying it showed three mistakes: the website's Statistics page has no comparison with the previous
+period; that number exists only for the whole account; and the website's links to the log forget the chosen period.
+**How (for a beginner).** Two calls can have a field with the same name and still mean different things. `prev_overall_stats` is in both answers, but one always sends
+`null` and the other ignores the server filter without saying so. The way to notice is to ask the same question with and without the filter and compare the totals.
+**Verified.** Live, reads only, throwaway account [run 2026-12-23]: both sources in all five periods; filters by server, device and country, also unknown and combined; explicit
+time bounds; a device's number against its log rows (932 = 932); the website's page, its links and its dropdowns in headless Chromium. Token revoked and checked (401);
+the first try had answered 200 without revoking anything. CI green on `0cbcc60`; spec still v1.17.4. **Not run:** gate and build (docs only; the owner wants them after the
+implementation). **Not verified:** rows of "Top categories blocked" (none in this account); what AdGuard answers when statistics are switched off.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — Docs: Slice 10.3 done
 
 **What.** The 10.3 plan marked built with what changed, AdGuard plan §0.17 (next: 9a Stats), handoff (state, next task), CLAUDE.md §6, §12 (rendering dialogs) and §15.

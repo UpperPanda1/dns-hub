@@ -291,6 +291,19 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 
 `QueriesStats {queries, blocked, companies}` (`queries`, `blocked` are 64-bit since v1.9: use `Long`).
 
+**Statistics, measured** [live 2026-12-23, 17,032 requests of 90 days, official calls and the website's `stats/general`]
+- **Same numbers in both**, and in the log: a device's 932 requests of 7 days are 932 log rows. Exception **`LAST_HOUR_1`**: `stats/general` has 61
+  one-minute points (11 requests), every official call counts whole clock hours from the start of the one before (2 points, 20 requests).
+- **Points:** 24 h → 25 hours, 7 / 30 / 90 days → 8 / 31 / 91 days; the first one is cut at the period's start. A day starts at midnight in the
+  **account's** time zone (`account/settings.timezone`), not in UTC or the phone's.
+- **`stats/general`** needs `timespan` (no exact bounds: 400) and sends the first five rows of each list, `company_id` and `company_name`, clients as
+  `{asn, country, network, value}`, `queries_encrypted_stats {queries, queries_encrypted, queries_encrypted_percent}`, blocklists and parental categories as
+  `{filter_id | category, blocked, share}` (the category's shape from the website's code, not seen live). Official company rows have **no id**.
+- **Filters** take several values, repeated or comma-separated. Unknown server, device or country → zeros; an unknown parameter or an empty value is ignored.
+  **`countries=UNKNOWN_COUNTRY` alone is wrong in `stats/general`** (6,729 of 7,494 requests instead of 435); right with a second country and in the official calls.
+- **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The
+  official `stats/time` with exact bounds doesn't give the same number (buckets cut at day borders).
+
 **Query log**
 
 | Method + path | Lvl | Request | Response | Use |
@@ -616,7 +629,7 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 
 | Area | Operation (private) | Gives the app | Official alternative |
 |---|---|---|---|
-| Dashboard | `GET stats/dashboard?timespan` | totals + hourly/daily series for queries, blocked, companies, and **previous-period totals** (`prev_overall_stats`) | `stats/time` (no previous period) |
+| Dashboard | `GET stats/dashboard?timespan` (whole account: filters are ignored) | totals + hourly/daily series for queries, blocked, companies, and **previous-period totals** (`prev_overall_stats`) | `stats/time` (no previous period) |
 | Dashboard | `GET dashboard/dns_servers?timespan&limit&cursor&devices_per_server_limit` | servers with settings, activity, and their devices with activity in one call | `v2/dns_servers` + `v2/devices` + `stats/devices` |
 | Stats | `GET stats/general?timespan&dns_servers&devices&countries` | everything on the Statistics page: categories with %, companies (with description), countries, domains, **top clients (ASN, network)**, **encrypted share**, blocked parental categories, blocked filter lists | 7 official stats calls, no clients/encrypted |
 | Stats | `GET stats/companies?timespan&…&sort=QUERIES\|BLOCKED&limit&cursor` | company table with **blocked-first** sort and per-company request types | `stats/companies/detailed` (no sort) |

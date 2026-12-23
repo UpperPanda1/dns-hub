@@ -222,6 +222,8 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 - **Notes:** `ProviderId("adguard_account")` named apart from the public "AdGuard" preset (plan §0.7, Slice 7).
 
 ### 7.3 Home (AdGuard linked) — web: Dashboard
+**Corrected 2026-12-23** (AdGuard plan §0.17 U1, U4): the previous period exists only for the **whole account** (`stats/dashboard` ignores server filters), so the change
+must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switches).
 - **Shows** (below ADNS's switch and headline, D12):
   1. **Connected card** (`ExpressiveCard`): service badge · account label; "Server: Main · Device: Pixel 8"; "Last 24
      hours: 829 requests · 0 % blocked" (O `stats/time?timespan=LAST_HOUR_24&dns_servers=`) with the **change against
@@ -393,6 +395,8 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   Assign. Not seen on a phone.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
+**Corrected 2026-12-23:** plan `2026-12-23-adguard-stats.md` wins for the tab itself (9a): a row tap opens Logs directly with the same period and filters, no details sheet;
+no comparison with the previous period (that is Home's); "See all" comes with the Companies and Destinations pages (9b).
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being
   configured, changeable), Device, Country (sheets).
 - **Cards, in the web's order:** Requests chart (`TotalQueriesCard` + `WavyLineChart`: requests and blocked; "Blocked

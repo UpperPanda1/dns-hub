@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-23, seventh review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock). Next: 9a Stats (emulator job first, if the owner says yes).
+**Status (2026-12-23, eighth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock). Next: 9a Stats, plan `2026-12-23-adguard-stats.md` (T1–T3: yes; emulator job skipped by the owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -706,21 +706,35 @@ names (Q1), and the tasks missed what an unblocking rule switches off (Q2). Plan
 | Q9 | **Still nothing run on Android after 90 commits** (seventh time). Each slice adds screens nobody has seen on a device | handoff §1 | *Owner:* N10 (emulator job, one commit, no third-party action) is the cheapest first proof; recommended **before 9a**, so Stats and Home are built on something that has started once |
 | Q10 | AdGuard removes the deprecated v1 lists in **January 2027**, days away | changelog; [src] the app reads `/oapi/v2/` for servers, devices and blocklists, `AdGuardApiDeprecationTest` guards it | Nothing to do; re-read the spec at the first session in January |
 
+**Eighth review, 2026-12-23 (after 10.3, at `0cbcc60`).** GitHub: 96 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run
+51373661540); spec still v1.17.4. Statistics measured live, both sources, and the website's page used signed in. No gate, no build (owner). The next step stays **9a**; its
+description was wrong in three places. As Q8 asks, the table below is edited, no new section.
+
+| # | Finding | Resolution |
+|---|---|---|
+| U1 | **"Change against the previous period" isn't on the website's Statistics page** but on its Home, and its call (`stats/dashboard`) ignores server and device filters | Moved from 9a to 6. Slice 6 may show it **only beside the account's total**, never beside a server's (design §7.3 had them together) |
+| U2 | "A tap opens Logs filtered" copied 1:1 would lose the period: the website's links drop it | 9a takes it along |
+| U3 | Two traps in the private call: "Unknown destination" alone filters almost nothing; the official "Last hour" covers up to two | 9a plan, F4 and F6 |
+| U4 | **Slice 6 is two things**: reading (Connected card, usage, change) and writing (server and account protection switches). Switching protection off for a whole account is the riskiest button so far | Split into 6.1 and 6.2, each with its own plan and commits; M1 after both |
+| U5 | **9b so late (B6) leaves the Stats cards without "See all"** for five slices, and it reuses exactly what 9a builds | *Proposed:* 9b first after M1 (now B0) |
+| U6 | The shared parts need freeing first: `TotalQueriesCard` takes a NextDNS type, the Logs filter pages take the Logs state (507 lines) | Two refactor commits at the start of 9a; 6 and 9b need the same parts |
+| U7 | **Still nothing run on Android, now 96 commits** (eighth time). Reviews can't fix this, only a run can | The emulator job (N10) is **skipped** (owner, 2026-12-23). The phone run stays the only proof, at the latest at M1 |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
 |---|---|---|
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
-| E | CI | Emulator start-up job, if the owner says yes (N10, §0.16) |
-| **next:** A4 | 9a | Stats tab, both sources from the start: chart, change against the previous period, domains, companies, destinations, request types, blocklists, top clients, encrypted share; period and device filter; a tap opens Logs filtered |
-| A5 | 6 | Home: Connected card, usage, servers with switches, account protection switch |
+| **next:** A4 | 9a | Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
+| A5 | 6.1 | Home, reading: Connected card, usage, servers with their numbers, change against the previous period (account total only, U1) |
+| A6 | 6.2 | Home, switches: protection per server and for the account (U4) |
 | **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before) |
+| B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
 | B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8) |
 | B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device, "Set up another device", Setup ID |
 | B5 | 8.5b | User rules: import, export, text editor |
-| B6 | 9b | Companies and Destinations pages, with the blocked-first sort |
 | B7 | 8.3 | Server group: summaries and master switches |
 | C1 | 8b.1 | Parental categories and service groups |
 | C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |

@@ -447,8 +447,8 @@ texts); release workflow (signing retested, builds reproducible).
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
-   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~ done 2026-12-23 → Stats (9a) → Home (6) = checkpoint M1 (phone run, merge) →
-   the other official pages (8.4, 8.2, 8.8, 8.9, 8.5b, 9b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
+   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~ done 2026-12-23 → Stats (9a, plan `2026-12-23-adguard-stats.md`) → Home (6.1, 6.2) = checkpoint M1 (phone run, merge) →
+   the other official pages (9b, 8.4, 8.2, 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.

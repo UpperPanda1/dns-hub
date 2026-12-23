@@ -85,7 +85,8 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 - **Requests:** `stats/general?timespan&dns_servers&devices&countries`, the four `…_filter/selector` lists,
   `filters`, `filters/custom`.
 - **Native:** Stats tab for AdGuard. One P `stats/general` call feeds all cards (exact website numbers, one
-  request); O per-dimension endpoints (`stats/domains`, …) for "see all" lists with cursor paging. Filters as
+  request); O per-dimension endpoints (`stats/domains`, …) for "see all" lists with cursor paging. The page has **no** change against the
+  previous period, and its row links to the query log drop the period [site 2026-12-23]. Filters (each takes several values) as
   chips/sheets: period, server, device, country. Cards reuse `TotalQueriesCard`/`WavyLineChart`/list cards. Icons:
   **no remote icons** (P responses carry `icons.adguard.org` URLs; we never load them, plan §3.6): letter badges and
   flags. Numbers tap → Logs pre-filtered (as the website links to the query log).

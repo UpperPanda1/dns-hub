@@ -301,6 +301,9 @@ it, in its own commit.
 - **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to
   the official log, never offer a company without a name; compare row counts live before adding a filter. `…/update` only knows recent
   requests (AdGuard plan 10.2, `docs/API.md` §3.3).
+- **Statistics:** both sources give the same numbers, except "Last hour"; the change against the previous period exists only for the **whole account**
+  (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country goes to
+  the official calls (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
@@ -463,7 +466,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   **[run 2026-12-18]:** both answered (spec v1.17.4 and changelog read; no change since 2026-12-15). **[run 2026-12-19]:** both answered, and the
   dashboard's sign-in is a two-step form (e-mail, Enter, then password). Revoke a session's token with
   `POST /oapi/v1/revoke_token?refresh_token=…` and check that the token gets 401 **before** deleting it (that day a
-  wrong form answered 400 and the token was deleted unrevoked, AdGuard plan §0.13 K12). Later the same day both answered
+  wrong form answered 400 and the token was deleted unrevoked, AdGuard plan §0.13 K12). It answers **200 also for a token it doesn't know**: a newline at the
+  end of the value was enough to revoke nothing [run 2026-12-23]. Later the same day both answered
   again, and the signed-in web dashboard (User rules page, owner's throwaway account) and its public bundle
   (`st2.adguardcdn.com`) could be read with headless Chromium (AdGuard plan §0.11).
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
@@ -538,5 +542,5 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). **Next: 9a Stats** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). **Next: 9a Stats** (plan `2026-12-23-adguard-stats.md`; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.
