@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard Logs: the ViewModel
+
+**What.** `AdGuardLogsViewModel`: the newest page, older pages while scrolling, All / Blocked, refresh, names for devices,
+blocklists and services.
+**Why.** Everything that decides something on the Logs tab lives here, where it can be tested without a phone.
+**How (for a beginner).** Three traps it avoids. (1) A page can fold completely into the last row, so nothing new appears and a list that
+waits for "more rows" would wait forever: it reads on by itself, at most five pages, then offers "Load more". (2) When you change the
+account, the running request is *cancelled*: its coroutine never reaches the line that would show the old account's sites. (3) If
+the website's call stops working, the official log takes over; the two are never mixed in one list.
+**Verified.** `AdGuardLogsViewModelTest` (28). Mutation checks, each caught: rows kept after an account change; no cancelling; only
+one page at once; no official log after a 401; and four for the review's findings (next entry).
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — AdGuard query log: reading, reasons, folding
 
 **What.** The rules and reads behind the Logs tab: a page of the log from the website's call or the official one, both as
