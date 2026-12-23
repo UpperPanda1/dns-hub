@@ -235,13 +235,9 @@
     <string name="dns_disable_automatic">Użyj trybu automatycznego Androida</string>
     <string name="dns_disable_automatic_description">Android może używać szyfrowanego DNS, jeśli bieżąca sieć to obsługuje.</string>
     <string name="activation_required">Wymagana aktywacja</string>
-    <string name="control_only_mode">Tylko kontrola NextDNS</string>
-    <string name="control_only_mode_description">Zarządzaj NextDNS bez zmiany ustawień prywatnego DNS na tym urządzeniu.</string>
     <string name="activation_missing_description">DNS Hub nie ma już uprawnień do zmiany prywatnego DNS Androida. Udziel ponownie uprawnień, aby przywrócić kontrolę nad urządzeniem.</string>
     <string name="activation_active_description">DNS Hub ma uprawnienia do kontrolowania prywatnego DNS systemu Android na tym urządzeniu.</string>
-    <string name="activation_control_only_description">Ta aplikacja celowo zarządza profilami NextDNS bez zmiany prywatnego DNS w systemie Android.</string>
     <string name="copy_command">Kopiuj polecenie</string>
-    <string name="use_control_only">Użyj trybu tylko sterującego</string>
     <string name="switch_to_privileged_mode">Aktywuj sterowanie urządzeniem</string>
     <string name="manage_activation">Zarządzaj aktywacją aplikacji</string>
     <string name="choose_provider">Wybierz dostawcę</string>
@@ -267,7 +263,6 @@
     <string name="provider_preset_opendns_family_description">Blokuje treści dla dorosłych.</string>
     <string name="reactivate">Reaktywować</string>
     <string name="activation_status_active">PRYWATNA KONTROLA DNS AKTYWNA</string>
-    <string name="activation_status_control_only">NEXTDNS: Aktywny tylko tryb sterowania</string>
     <string name="activation_status_inactive">PRYWATNA KONTROLA DNS NIEAKTYWNA</string>
     <string name="system_level_dns_control">Kontrola DNS na poziomie systemu</string>
     <string name="system_level_dns_control_description">Kontroluj prywatną usługę DNS w systemie Android bez konieczności uruchamiania lokalnej sieci VPN.</string>

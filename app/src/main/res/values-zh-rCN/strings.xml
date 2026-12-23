@@ -260,13 +260,9 @@
     <string name="provider_preset_google_standard">标准</string>
     <string name="provider_preset_google_standard_description">Google 的标准公共解析器。</string>
     <string name="activation_required">需要激活</string>
-    <string name="control_only_mode">仅 NextDNS 控制</string>
-    <string name="control_only_mode_description">管理 NextDNS 而不修改设备私有 DNS 设置。</string>
     <string name="activation_missing_description">DNS Hub 已失去更改 Android 私有 DNS 的权限。请重新授予权限以恢复设备控制功能。</string>
     <string name="activation_active_description">DNS Hub 已获得此设备 Android 私有 DNS 的控制权限。</string>
-    <string name="activation_control_only_description">本应用专门管理 NextDNS 配置方案，但不会修改 Android 私有 DNS 设置。</string>
     <string name="copy_command">复制命令</string>
-    <string name="use_control_only">使用仅控制模式</string>
     <string name="switch_to_privileged_mode">激活设备控制</string>
     <string name="manage_activation">管理应用激活</string>
     <string name="choose_provider">选择服务商</string>
@@ -291,7 +287,6 @@
     <string name="provider_preset_opendns_family_description">拦截成人内容。</string>
     <string name="reactivate">重新激活</string>
     <string name="activation_status_active">私有 DNS 控制已启用</string>
-    <string name="activation_status_control_only">仅 NextDNS 控制已启用</string>
     <string name="activation_status_inactive">私有 DNS 控制未启用</string>
     <string name="system_level_dns_control">系统级 DNS 控制</string>
     <string name="system_level_dns_control_description">无需运行本地 VPN 即可控制 Android 私有 DNS。</string>

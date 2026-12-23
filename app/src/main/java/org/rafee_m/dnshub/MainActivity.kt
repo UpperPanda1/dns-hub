@@ -162,9 +162,9 @@ class MainActivity : AppCompatActivity() {
                         ActivationScreen(
                             state = activationState,
                             permissionAcquisitionState = permissionAcquisitionState,
-                            dashboardOnlyEligible = capabilities.canManageNextDns,
+                            dashboardOnlyEligible = capabilities.canUseDashboardOnly,
                             exitPolicy = forcedActivationExitPolicy(
-                                dashboardOnlyEligible = capabilities.canManageNextDns,
+                                dashboardOnlyEligible = capabilities.canUseDashboardOnly,
                             ),
                             onStartPermissionMonitoring =
                                 permissionViewModel::startPermissionCheck,
@@ -462,6 +462,7 @@ fun GreetingPreview() {
                 canControlPrivateDns = true,
                 canUseDnsToggleSurfaces = true,
                 canManageNextDns = false,
+                canUseDashboardOnly = false,
                 showNextDnsSettings = false,
                 showHome = true,
                 showStats = false,

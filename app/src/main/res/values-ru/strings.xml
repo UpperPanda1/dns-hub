@@ -244,13 +244,9 @@
     <string name="dns_disable_automatic">Использовать автоматический режим Android</string>
     <string name="dns_disable_automatic_description">Android может использовать зашифрованный DNS, если текущая сеть поддерживает его.</string>
     <string name="activation_required">Требуется активация</string>
-    <string name="control_only_mode">Только управление NextDNS</string>
-    <string name="control_only_mode_description">Управление NextDNS без изменения настроек частного DNS этого устройства.</string>
     <string name="activation_missing_description">DNS Hub больше не имеет разрешения на изменение частного DNS в Android. Предоставьте разрешение снова для восстановления управления устройством.</string>
     <string name="activation_active_description">DNS Hub имеет разрешение на управление частным DNS Android на этом устройстве.</string>
-    <string name="activation_control_only_description">Это приложение намеренно управляет профилями NextDNS без изменения частного DNS в Android.</string>
     <string name="copy_command">Скопировать команду</string>
-    <string name="use_control_only">Использовать режим «Только управление»</string>
     <string name="switch_to_privileged_mode">Активировать управление устройством</string>
     <string name="manage_activation">Управление активацией приложения</string>
     <string name="choose_provider">Выберите провайдера</string>
@@ -276,7 +272,6 @@
     <string name="provider_preset_opendns_family_description">Блокирует контент для взрослых.</string>
     <string name="reactivate">Повторно активировать</string>
     <string name="activation_status_active">УПРАВЛЕНИЕ ЧАСТНЫМ DNS АКТИВНО</string>
-    <string name="activation_status_control_only">РЕЖИМ ТОЛЬКО УПРАВЛЕНИЯ NEXTDNS АКТИВЕН</string>
     <string name="activation_status_inactive">УПРАВЛЕНИЕ ЧАСТНЫМ DNS НЕАКТИВНО</string>
     <string name="system_level_dns_control">Управление DNS на системном уровне</string>
     <string name="system_level_dns_control_description">Управляйте частным DNS Android без запуска локального VPN.</string>

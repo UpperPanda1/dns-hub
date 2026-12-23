@@ -252,13 +252,9 @@
     <string name="dns_disable_automatic">השתמש במצב אוטומטי של Android</string>
     <string name="dns_disable_automatic_description">Android עשויה להשתמש ב-DNS מוצפן כאשר הרשת הנוכחית תומכת בכך.</string>
     <string name="activation_required">נדרשת הפעלה</string>
-    <string name="control_only_mode">שליטה בלבד ב-NextDNS</string>
-    <string name="control_only_mode_description">נהל את NextDNS מבלי לשנות את הגדרות ה-Private DNS של המכשיר.</string>
     <string name="activation_missing_description">ל-DNS Hub אין יותר הרשאה לשנות את ה-Private DNS של Android. הענק את ההרשאה שוב כדי להחזיר את השליטה במכשיר.</string>
     <string name="activation_active_description">ל-DNS Hub יש הרשאה לשלוט ב-Private DNS של Android במכשיר זה.</string>
-    <string name="activation_control_only_description">אפליקציה זו מנהלת כרגע פרופילי NextDNS בלבד מבלי לשנות את ה-Private DNS של Android.</string>
     <string name="copy_command">העתק פקודה</string>
-    <string name="use_control_only">השתמש במצב שליטה בלבד</string>
     <string name="switch_to_privileged_mode">הפעל בקרת DNS במכשיר</string>
     <string name="manage_activation">נהל את הפעלת האפליקציה</string>
     <string name="choose_provider">בחר ספק</string>
@@ -284,7 +280,6 @@
     <string name="provider_preset_opendns_family_description">חוסם תוכן למבוגרים.</string>
     <string name="reactivate">הפעל מחדש</string>
     <string name="activation_status_active">בקרת PRIVATE DNS פעילה</string>
-    <string name="activation_status_control_only">שליטה בלבד ב-NEXTDNS פעילה</string>
     <string name="activation_status_inactive">בקרת PRIVATE DNS אינה פעילה</string>
     <string name="system_level_dns_control">בקרת DNS ברמת המערכת</string>
     <string name="system_level_dns_control_description">שלוט ב-Private DNS של Android מבלי להפעיל VPN מקומי.</string>

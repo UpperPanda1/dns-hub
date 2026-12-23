@@ -250,13 +250,9 @@
     <string name="dns_disable_automatic">Androidの自動モードを使用する</string>
     <string name="dns_disable_automatic_description">Androidは, 現在のネットワークが暗号化DNSをサポートしている場合, 暗号化DNSを使用する可能性があります。</string>
     <string name="activation_required">アクティベーションが必要です</string>
-    <string name="control_only_mode">NextDNSの制御専用</string>
-    <string name="control_only_mode_description">このデバイスのプライベートDNS設定を変更せずに, NextDNSを管理できます。</string>
     <string name="activation_missing_description">DNS HubはAndroidプライベートDNSを変更する権限を失いました。デバイスコントロールを復元するには, 再度権限を付与してください。</string>
     <string name="activation_active_description">DNS Hubは, このデバイス上のAndroidプライベートDNSを制御する権限を持っています。</string>
-    <string name="activation_control_only_description">このアプリは, AndroidのプライベートDNSを変更せずに, NextDNSプロファイルを意図的に管理します。</string>
     <string name="copy_command">コマンドをコピー</string>
-    <string name="use_control_only">コントロール専用モードを使用する</string>
     <string name="switch_to_privileged_mode">デバイスコントロールを有効にする</string>
     <string name="manage_activation">アプリの有効化を管理する</string>
     <string name="choose_provider">プロバイダーを選択してください</string>
@@ -282,7 +278,6 @@
     <string name="provider_preset_opendns_family_description">成人向けコンテンツをブロックします。</string>
     <string name="reactivate">再アクティブ化</string>
     <string name="activation_status_active">プライベートDNS制御有効</string>
-    <string name="activation_status_control_only">NEXTDNS コントロールのみ アクティブ</string>
     <string name="activation_status_inactive">プライベートDNS制御無効</string>
     <string name="system_level_dns_control">システムレベルのDNS制御</string>
     <string name="system_level_dns_control_description">ローカルVPNを実行せずにAndroidのプライベートDNSを制御する。</string>

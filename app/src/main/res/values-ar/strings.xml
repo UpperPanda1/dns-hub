@@ -250,13 +250,9 @@
     <string name="dns_disable_automatic">إستعمل نظام أندرويد التلقائي</string>
     <string name="dns_disable_automatic_description">أندرويد ربما يستخدم نظام أسماءالنطاقات (DNS) مشفر عندما تدعمه الشبكة الحالية.</string>
     <string name="activation_required">يجب التفعيل</string>
-    <string name="control_only_mode">التحكم فقط NextDNS</string>
-    <string name="control_only_mode_description">أدر NextDNS بدون تغيير إعدادات نظام أسماء النطاقات الخاص (DNS) لهذا الجهاز.</string>
     <string name="activation_missing_description">لم يعد لدى DNS Hub إذن لتغيير إعدادات نظام أسماء النطاقات (DNS) الخاص في Android. امنح الإذن مجدداً لاستعادة التحكم في الجهاز.</string>
     <string name="activation_active_description">لدى DNS Hub الإذن للتحكم في نظام أسماء النطاقات الخاص (DNS) لهذا الجهاز.</string>
-    <string name="activation_control_only_description">يقوم هذا التطبيق بإدارة الملفات الشخصية لـ NextDNS بدون تبديل نظام أسماء النطاقات الخاص (DNS) على أندرويد.</string>
     <string name="copy_command">نسخ الأمر</string>
-    <string name="use_control_only">إستخدم وضع التحكم فقط</string>
     <string name="switch_to_privileged_mode">تفعيل التحكم بالأجهزة</string>
     <string name="manage_activation">إدارة تفعيل التطبيق</string>
     <string name="choose_provider">إختر مزود</string>
@@ -284,7 +280,6 @@
     <string name="provider_preset_opendns_family_description">حظر المحتوى الإباحي.</string>
     <string name="reactivate">إعادة التفعيل</string>
     <string name="activation_status_active">التحكم في نظام أسماء النطاقات الخاص (DNS) مفعل</string>
-    <string name="activation_status_control_only">NextDNS التحكم فقط مفعل</string>
     <string name="activation_status_inactive">التحكم في نظام أسماء النطاقات الخاص (DNS) غير مفعل</string>
     <string name="system_level_dns_control">تحكم في نظام أسماء النطاقات (DNS) على مستوى النظام</string>
     <string name="system_level_dns_control_description">التحكم بنظام أسماء النطاقات الخاص (DNS) بدون تشغيل VPN محلي.</string>

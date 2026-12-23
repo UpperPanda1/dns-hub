@@ -244,13 +244,9 @@
     <string name="dns_disable_automatic">অ্যান্ড্রয়েডের অটোমেটিক মোড ব্যবহার করুন</string>
     <string name="dns_disable_automatic_description">বর্তমান নেটওয়ার্ক সাপোর্ট করলে অ্যান্ড্রয়েড এনক্রিপ্টেড DNS ব্যবহার করতে পারে।</string>
     <string name="activation_required">অ্যাক্টিভেশন প্রয়োজন</string>
-    <string name="control_only_mode">NextDNS শুধু-নিয়ন্ত্রণ</string>
-    <string name="control_only_mode_description">এই ডিভাইসের প্রাইভেট DNS সেটিংস পরিবর্তন না করেই NextDNS ম্যানেজ করুন।</string>
     <string name="activation_missing_description">অ্যান্ড্রয়েড প্রাইভেট DNS পরিবর্তন করার অনুমতি DNS Hub-এর আর নেই। ডিভাইসের নিয়ন্ত্রণ ফিরিয়ে আনতে আবার অনুমতি প্রদান করুন।</string>
     <string name="activation_active_description">এই ডিভাইসে অ্যান্ড্রয়েড প্রাইভেট DNS নিয়ন্ত্রণ করার অনুমতি DNS Hub-এর রয়েছে।</string>
-    <string name="activation_control_only_description">এই অ্যাপটি অ্যান্ড্রয়েড প্রাইভেট DNS পরিবর্তন না করেই ইচ্ছাকৃতভাবে NextDNS প্রোফাইল ম্যানেজ করছে।</string>
     <string name="copy_command">কমান্ড কপি করুন</string>
-    <string name="use_control_only">শুধু-নিয়ন্ত্রণ মোড ব্যবহার করুন</string>
     <string name="switch_to_privileged_mode">ডিভাইস নিয়ন্ত্রণ সক্রিয় করুন</string>
     <string name="manage_activation">অ্যাপ এর অ্যাক্টিভেশন নিয়ন্ত্রণ করুন</string>
     <string name="choose_provider">একটি প্রোভাইডার বেছে নিন</string>
@@ -276,7 +272,6 @@
     <string name="provider_preset_opendns_family_description">অ্যাডাল্ট কন্টেন্ট ব্লক করে।</string>
     <string name="reactivate">পুনরায় সক্রিয় করুন</string>
     <string name="activation_status_active">প্রাইভেট DNS নিয়ন্ত্রণ সক্রিয় রয়েছে</string>
-    <string name="activation_status_control_only">NEXTDNS শুধুমাত্র-নিয়ন্ত্রণ মোড সক্রিয় রয়েছে</string>
     <string name="activation_status_inactive">প্রাইভেট DNS নিয়ন্ত্রণ নিষ্ক্রিয় রয়েছে</string>
     <string name="system_level_dns_control">সিস্টেম-লেভেল DNS নিয়ন্ত্রণ</string>
     <string name="system_level_dns_control_description">লোকাল VPN চালু না করেই অ্যান্ড্রয়েড প্রাইভেট DNS নিয়ন্ত্রণ করুন।</string>

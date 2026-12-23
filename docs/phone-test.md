@@ -301,6 +301,11 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
 6. Choose a second AdGuard server ("Server") first, then let the sign-in expire as in 5 and tap **Sign in** (or the row).
    *Expected:* the e-mail is filled in; after the password the sign-in closes by itself; the same server is still chosen
    (not the default one).
+7. AdGuard account in use, permission taken away (`adb shell pm revoke org.rafee_m.dnshub
+   android.permission.WRITE_SECURE_SETTINGS`), app restarted. *Expected:* "Activation required" offers **Use dashboard
+   only**; after it the app opens on Settings with the AdGuard pages, without Home.
+8. In dashboard-only mode, log out of the only account and restart the app. *Expected:* it opens on Settings, not on
+   Activation, and Change Account → Add account works.
 
 ## Left out, and why
 

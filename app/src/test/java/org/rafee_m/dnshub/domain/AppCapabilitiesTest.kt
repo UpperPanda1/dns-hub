@@ -3,9 +3,6 @@ package org.rafee_m.dnshub.domain
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationState
 import org.rafee_m.dnshub.data.activation.PermissionState
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
-import org.rafee_m.dnshub.data.provider.ProviderId
-import org.rafee_m.dnshub.data.provider.ResolverPresetId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +19,6 @@ class AppCapabilitiesTest {
                     mode = ActivationMode.PrivilegedDnsControl,
                     permission = PermissionState.Granted,
                 ),
-                provider = standardProvider,
                 nextDnsSessionActive = false,
                 nextDnsProfileSelected = false,
             )
@@ -46,7 +42,6 @@ class AppCapabilitiesTest {
                     mode = ActivationMode.PrivilegedDnsControl,
                     permission = PermissionState.Missing,
                 ),
-                provider = standardProvider,
                 nextDnsSessionActive = false,
                 nextDnsProfileSelected = false,
             )
@@ -67,7 +62,6 @@ class AppCapabilitiesTest {
                     mode = ActivationMode.DashboardOnly,
                     permission = PermissionState.Missing,
                 ),
-                provider = DnsProviderSelection.Enhanced(ProviderId("nextdns")),
                 nextDnsSessionActive = true,
                 nextDnsProfileSelected = true,
             )
@@ -91,7 +85,6 @@ class AppCapabilitiesTest {
 
     private fun inputs(
         mode: ActivationMode = ActivationMode.PrivilegedDnsControl,
-        provider: DnsProviderSelection = standardProvider,
         service: DnsService?,
         session: Boolean,
         profile: Boolean,
@@ -101,14 +94,13 @@ class AppCapabilitiesTest {
             mode = mode,
             permission = if (mode == ActivationMode.PrivilegedDnsControl) PermissionState.Granted else PermissionState.Missing,
         ),
-        provider = provider,
         nextDnsSessionActive = session,
         nextDnsProfileSelected = profile,
         activeService = service,
     )
 
     @Test
-    fun `stats and logs follow the active account whatever the provider`() {
+    fun `stats and logs follow the active account`() {
         val capabilities = deriveAppCapabilities(inputs(service = DnsService.NEXTDNS, session = true, profile = true))
 
         assertTrue(capabilities.canManageNextDns)
@@ -135,16 +127,7 @@ class AppCapabilitiesTest {
     }
 
     @Test
-    fun `dashboard-only stays available with the NextDNS provider and no account`() {
-        val capabilities = deriveAppCapabilities(
-            inputs(mode = ActivationMode.DashboardOnly, provider = nextDnsProvider, service = null, session = false, profile = false),
-        )
-
-        assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
-    }
-
-    @Test
-    fun `dashboard-only with another provider is fine once an account is active`() {
+    fun `dashboard-only opens on Settings with an active account`() {
         val capabilities = deriveAppCapabilities(
             inputs(mode = ActivationMode.DashboardOnly, service = DnsService.NEXTDNS, session = true, profile = true),
         )
@@ -154,12 +137,31 @@ class AppCapabilitiesTest {
     }
 
     @Test
-    fun `dashboard-only with another provider and no account still asks to activate`() {
+    fun `dashboard-only without any account opens Settings, where an account can be added`() {
+        // Until 2026-12-23 this forced the Activation screen, which has no way out without an account or the
+        // permission: signing out of the last AdGuard account locked the user out of the app (Slice 7c).
         val capabilities = deriveAppCapabilities(
             inputs(mode = ActivationMode.DashboardOnly, service = null, session = false, profile = false),
         )
 
+        assertEquals(AppDestination.Main(MainTab.Settings), capabilities.startupDestination)
+        assertFalse(capabilities.showActivationWarning)
+    }
+
+    @Test
+    fun `a missing permission still asks to activate outside dashboard-only mode`() {
+        val capabilities = deriveAppCapabilities(
+            AppCapabilityInputs(
+                activation = ActivationState(true, ActivationMode.PrivilegedDnsControl, PermissionState.Missing),
+                nextDnsSessionActive = false,
+                nextDnsProfileSelected = false,
+                activeService = DnsService.ADGUARD,
+                activeAccountReady = true,
+            ),
+        )
+
         assertEquals(AppDestination.Activation, capabilities.startupDestination)
+        assertTrue("and an AdGuard account offers the way out", capabilities.canUseDashboardOnly)
     }
 
     @Test
@@ -171,7 +173,6 @@ class AppCapabilitiesTest {
                     mode = null,
                     permission = PermissionState.Missing,
                 ),
-                provider = standardProvider,
                 nextDnsSessionActive = false,
                 nextDnsProfileSelected = false,
             )
@@ -189,7 +190,6 @@ class AppCapabilitiesTest {
                     mode = ActivationMode.DashboardOnly,
                     permission = PermissionState.Missing,
                 ),
-                provider = DnsProviderSelection.Enhanced(ProviderId("nextdns")),
                 nextDnsSessionActive = true,
                 nextDnsProfileSelected = true,
             )
@@ -203,13 +203,5 @@ class AppCapabilitiesTest {
             MainTab.Stats,
             resolveAvailableMainTab(MainTab.Stats, capabilities),
         )
-    }
-
-    private companion object {
-        val standardProvider = DnsProviderSelection.Standard(
-            ProviderId("adguard"),
-            ResolverPresetId("default"),
-        )
-        val nextDnsProvider = DnsProviderSelection.Enhanced(ProviderId("nextdns"))
     }
 }

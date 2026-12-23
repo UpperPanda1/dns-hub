@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-23 — "Dashboard only" works with an AdGuard account (Slice 7c Task 5b)
+
+**What.** Using DNS Hub without Shizuku/ADB, until now "NextDNS control-only", is called **Dashboard only** and is offered
+to every signed-in account with a profile or server. Without any account the app opens on Settings in this mode instead
+of on the Activation screen.
+**Why.** An AdGuard user whose permission was missing stood in front of the Activation screen with no way past it. And
+the old rule had a trap this change would have opened: in dashboard-only mode, signing out of the last AdGuard account
+forced that same screen, so no account could be added again.
+**How (for a beginner).** `deriveAppCapabilities` is one pure function that decides which tabs and screens exist. The
+phone's DNS provider no longer decides anything there, so it isn't an input any more.
+**Strings.** Five new texts replace the five NextDNS ones, which were translated in 20 languages; those show English
+until translated again.
+**Verified.** `AppCapabilitiesTest`, `AppCapabilityRepositoryTest`: both services × signed in × chosen, no account, missing
+permission. One test was changed because it pinned the old forced Activation, one removed because it became the same
+check. Mutation: the NextDNS-only rule fails 2 tests. All unit tests pass (855, foss). **Not verified:** not seen on a
+phone.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, items 7–8.
+
+---
+
 ## 2026-12-23 — Rename "NextDNS control-only" to "dashboard only" in the code (refactor, Slice 7c Task 5a)
 
 **What.** No visible change. `ActivationMode.NextDnsControlOnly` is now `DashboardOnly`, and every name built from it

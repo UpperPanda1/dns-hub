@@ -244,13 +244,9 @@
     <string name="dns_disable_automatic">Använd Androids automatiska läge</string>
     <string name="dns_disable_automatic_description">Android kan använda krypterad DNS när det aktuella nätverket har stöd för det.</string>
     <string name="activation_required">Aktivering krävs</string>
-    <string name="control_only_mode">Endast NextDNS-kontroll</string>
-    <string name="control_only_mode_description">Hantera NextDNS utan att ändra enhetens inställningar för Privat DNS.</string>
     <string name="activation_missing_description">DNS Hub har inte längre behörighet att ändra Androids Privata DNS. Ge behörigheten igen för att återställa enhetskontrollerna.</string>
     <string name="activation_active_description">DNS Hub har behörighet att styra Androids Privata DNS på den här enheten.</string>
-    <string name="activation_control_only_description">Appen hanterar avsiktligt NextDNS-profiler utan att ändra Androids Privata DNS.</string>
     <string name="copy_command">Kopiera kommando</string>
-    <string name="use_control_only">Använd läget med enbart kontroll</string>
     <string name="switch_to_privileged_mode">Aktivera enhetskontroller</string>
     <string name="manage_activation">Hantera appaktivering</string>
     <string name="choose_provider">Välj en leverantör</string>
@@ -276,7 +272,6 @@
     <string name="provider_preset_opendns_family_description">Blockerar vuxeninnehåll.</string>
     <string name="reactivate">Återaktivera</string>
     <string name="activation_status_active">STYRNING AV PRIVAT DNS ÄR AKTIV</string>
-    <string name="activation_status_control_only">ENBART NEXTDNS-KONTROLL ÄR AKTIV</string>
     <string name="activation_status_inactive">STYRNING AV PRIVAT DNS ÄR INAKTIV</string>
     <string name="system_level_dns_control">DNS-styrning på systemnivå</string>
     <string name="system_level_dns_control_description">Styr Androids Privata DNS utan att köra ett lokalt VPN.</string>

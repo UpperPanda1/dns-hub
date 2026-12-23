@@ -212,8 +212,9 @@ notes; pushing a change to it on `master` releases).
 - Tabs and settings pages follow the **active account**, not the phone's Private DNS (Slice 5, owner 2026-12-01):
   Stats/Logs exist while the active NextDNS account is signed in and has a profile; "NextDNS settings" and its
   pages while the active account is a NextDNS account (`AppCapabilities.showNextDnsSettings`); Change Account is
-  always shown. `DashboardOnly` forces Activation only when the provider isn't NextDNS **and**
-  there is no account (`deriveAppCapabilities`).
+  always shown. `DashboardOnly` is offered for a signed-in account of **either** service with a profile or server chosen
+  (`AppCapabilities.canUseDashboardOnly`) and never forces the Activation screen, even without an account
+  (`deriveAppCapabilities`, 2026-12-23).
 
 ### 5.3 Several accounts (NextDNS built 2026-11-28; design `docs/superpowers/specs/2026-11-28-several-accounts-design.md`)
 

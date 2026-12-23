@@ -197,7 +197,7 @@ fun SettingsTabRouter(
                 ActivationScreen(
                     state = activationState,
                     permissionAcquisitionState = permissionAcquisitionState,
-                    dashboardOnlyEligible = capabilities.canManageNextDns,
+                    dashboardOnlyEligible = capabilities.canUseDashboardOnly,
                     exitPolicy = ActivationExitPolicy.Allowed,
                     onStartPermissionMonitoring =
                         permissionViewModel::startPermissionCheck,

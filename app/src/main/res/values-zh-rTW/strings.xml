@@ -248,13 +248,9 @@
     <string name="dns_disable_automatic_description">在目前網路支援時，Android 可能會使用加密 DNS。</string>
     <string name="filter_the_logs_to_a_certain_device">依特定設備篩選紀錄</string>
     <string name="activation_required">需要啟動</string>
-    <string name="control_only_mode">僅 NextDNS 控制</string>
-    <string name="control_only_mode_description">管理 NextDNS 但不更動此裝置的私人 DNS 設定。</string>
     <string name="activation_missing_description">DNS Hub 已失去更改 Android 私人 DNS 的權限。請重新授權以恢復裝置控制功能。</string>
     <string name="activation_active_description">DNS Hub 已取得此裝置 Android 私人 DNS 的控制權限。</string>
-    <string name="activation_control_only_description">此應用程式專門在不更動 Android 私人 DNS 設定的情況下管理 NextDNS。</string>
     <string name="copy_command">複製指令</string>
-    <string name="use_control_only">使用僅限控制模式</string>
     <string name="switch_to_privileged_mode">啟動裝置控制</string>
     <string name="manage_activation">管理應用程式啟動狀態</string>
     <string name="choose_provider">選擇供應者</string>
@@ -280,7 +276,6 @@
     <string name="provider_preset_opendns_family_description">阻擋成人內容。</string>
     <string name="reactivate">重新啟動</string>
     <string name="activation_status_active">私人 DNS 控制已啟動</string>
-    <string name="activation_status_control_only">僅控制 NextDNS 已啟動</string>
     <string name="activation_status_inactive">私人 DNS 控制未啟動</string>
     <string name="system_level_dns_control">系統層級 DNS 控制</string>
     <string name="system_level_dns_control_description">在不使用本機 VPN 之下控制 Android 私人 DNS。</string>

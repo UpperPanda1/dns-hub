@@ -247,12 +247,8 @@
     <string name="provider_preset_cloudflare_family_description">Bloque les domaines connus pour héberger des logiciels malveillants et du contenu pour adultes.</string>
     <string name="dns_disable_automatic_description">Android peut utiliser le DNS chiffré lorsque le réseau actuel le prend en charge.</string>
     <string name="dns_toggling_mode">Mode de basculement</string>
-    <string name="control_only_mode_description">Gérez NextDNS sans modifier les paramètres DNS privés de cet appareil.</string>
     <string name="switch_to_privileged_mode">Activer les contrôles de l\'appareil</string>
-    <string name="activation_control_only_description">Cette application gère intentionnellement les profils NextDNS sans modifier le DNS privé Android.</string>
     <string name="manage_activation">Gérer l\'activation de l\'application</string>
-    <string name="control_only_mode">NextDNS : contrôle uniquement</string>
-    <string name="use_control_only">Utiliser le mode « contrôle uniquement »</string>
     <string name="activation_missing_description">DNS Hub ne dispose plus de l\'autorisation de modifier le DNS privé d\'Android. Accordez à nouveau cette autorisation pour rétablir les contrôles de l\'appareil.</string>
     <string name="choose_preset">Choisir un mode de protection</string>
     <string name="activation_active_description">DNS Hub dispose de l\'autorisation de contrôler le DNS privé Android sur cet appareil.</string>
@@ -279,7 +275,6 @@
     <string name="provider_preset_opendns_standard">Standard</string>
     <string name="activation_status_active">CONTRÔLE DNS PRIVÉ ACTIF</string>
     <string name="provider_preset_opendns_family_description">Bloque les contenus pour adultes.</string>
-    <string name="activation_status_control_only">CONTRÔLE NEXTDNS UNIQUEMENT ACTIF</string>
     <string name="standard_dns_resolution">Résolution DNS standard</string>
     <string name="provider_preset_opendns_standard_description">Résolveur public standard OpenDNS.</string>
     <string name="runtime_notification_channel_description">Affiche l\'état du DNS privé d\'DNS Hub et maintient l\'exécution des règles Wi-Fi activées.</string>

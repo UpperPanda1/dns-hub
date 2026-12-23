@@ -258,13 +258,9 @@
     <string name="dns_disable_automatic">Користи автоматски режим на Android</string>
     <string name="dns_disable_automatic_description">Android може да користи шифриран DNS кога тековната мрежа го поддржува.</string>
     <string name="activation_required">Потребна е активација</string>
-    <string name="control_only_mode">Само контрола на NextDNS</string>
-    <string name="control_only_mode_description">Управувај со NextDNS без да ги менуваш поставките за приватен DNS на овој уред.</string>
     <string name="activation_missing_description">DNS Hub повеќе нема дозвола да го менува приватниот DNS на Android. Доделете ја дозволата повторно за да ги вратите контролите на уредот.</string>
     <string name="activation_active_description">DNS Hub има дозвола да го контролира приватниот DNS на Android на овој уред.</string>
-    <string name="activation_control_only_description">Оваа апликација намерно управува со NextDNS профили без да го менува приватниот DNS на Android.</string>
     <string name="copy_command">Копирај команда</string>
-    <string name="use_control_only">Користи режим само контрола</string>
     <string name="switch_to_privileged_mode">Активирај контроли на уредот</string>
     <string name="manage_activation">Управувај со активацијата на апликацијата</string>
     <string name="choose_provider">Изберете провајдер</string>
@@ -288,7 +284,6 @@
     <string name="provider_preset_opendns_family_description">Блокира содржина за возрасни.</string>
     <string name="reactivate">Реактивирај</string>
     <string name="activation_status_active">КОНТРОЛАТА НА ПРИВАТЕН DNS Е АКТИВНА</string>
-    <string name="activation_status_control_only">РЕЖИМ САМО КОНТРОЛА НА NEXTDNS Е АКТИВЕН</string>
     <string name="activation_status_inactive">КОНТРОЛАТА НА ПРИВАТЕН DNS Е НЕАКТИВНА</string>
     <string name="system_level_dns_control">Контрола на DNS на системско ниво</string>
     <string name="system_level_dns_control_description">Контролирај го приватниот DNS на Android без да работи локален VPN.</string>

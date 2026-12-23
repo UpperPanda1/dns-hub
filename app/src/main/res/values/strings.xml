@@ -275,13 +275,13 @@
     <string name="dns_disable_automatic">Use Android automatic mode</string>
     <string name="dns_disable_automatic_description">Android may use encrypted DNS when the current network supports it.</string>
     <string name="activation_required">Activation required</string>
-    <string name="control_only_mode">NextDNS control-only</string>
-    <string name="control_only_mode_description">Manage NextDNS without changing this device’s Private DNS settings.</string>
+    <string name="dashboard_only_mode">Dashboard only</string>
+    <string name="dashboard_only_mode_description">Manage your accounts without changing this phone’s Private DNS.</string>
     <string name="activation_missing_description">DNS Hub no longer has permission to change Android Private DNS. Grant the permission again to restore device controls.</string>
     <string name="activation_active_description">DNS Hub has permission to control Android Private DNS on this device.</string>
-    <string name="activation_control_only_description">This app is intentionally managing NextDNS profiles without changing Android Private DNS.</string>
+    <string name="activation_dashboard_only_description">DNS Hub manages your accounts and never changes this phone’s Private DNS.</string>
     <string name="copy_command">Copy command</string>
-    <string name="use_control_only">Use control-only mode</string>
+    <string name="use_dashboard_only">Use dashboard only</string>
     <string name="switch_to_privileged_mode">Activate device controls</string>
     <string name="manage_activation">Manage app activation</string>
     <string name="choose_provider">Choose a provider</string>
@@ -327,7 +327,7 @@
     <string name="provider_preset_hagezi_ctif_description">Blocks phishing, malware, and scam domains without blocking ads or trackers (hosted in Nuremberg, Germany).</string>
     <string name="reactivate">Reactivate</string>
     <string name="activation_status_active">PRIVATE DNS CONTROL ACTIVE</string>
-    <string name="activation_status_control_only">NEXTDNS CONTROL-ONLY ACTIVE</string>
+    <string name="activation_status_dashboard_only">DASHBOARD ONLY</string>
     <string name="activation_status_inactive">PRIVATE DNS CONTROL INACTIVE</string>
     <string name="system_level_dns_control">System-level DNS control</string>
     <string name="system_level_dns_control_description">Control Android Private DNS without running a local VPN.</string>

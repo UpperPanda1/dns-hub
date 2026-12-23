@@ -252,13 +252,9 @@
     <string name="dns_disable_automatic">Utilizza la modalità automatica di Android</string>
     <string name="dns_disable_automatic_description">Android potrebbe usare il DNS crittografato se la rete attuale lo supporta.</string>
     <string name="activation_required">Attivazione richiesta</string>
-    <string name="control_only_mode">Solo controllo NextDNS</string>
-    <string name="control_only_mode_description">Gestisci NextDNS senza cambiare le impostazioni del DNS privato di questo dispositivo.</string>
     <string name="activation_missing_description">DNS Hub non ha più l\'autorizzazione per modificare il DNS privato di Android. Concedi nuovamente l\'autorizzazione per ripristinare il controllo del dispositivo.</string>
     <string name="activation_active_description">DNS Hub ha l\'autorizzazione per controllare il DNS privato di Android su questo dispositivo.</string>
-    <string name="activation_control_only_description">Questa app è progettata per gestire i profili NextDNS senza modificare il DNS privato di Android.</string>
     <string name="copy_command">Copia comando</string>
-    <string name="use_control_only">Utilizza modalità solo controllo</string>
     <string name="switch_to_privileged_mode">Attiva controlli del dispositivo</string>
     <string name="manage_activation">Gestisci attivazione dell\'app</string>
     <string name="choose_provider">Scegli un provider</string>
@@ -284,7 +280,6 @@
     <string name="provider_preset_opendns_family_description">Blocca contenuti per adulti.</string>
     <string name="reactivate">Reattivo</string>
     <string name="activation_status_active">CONTROLLO DNS PRIVATO ATTIVO</string>
-    <string name="activation_status_control_only">SOLO CONTROLLO NEXTDNS ATTIVO</string>
     <string name="activation_status_inactive">CONTROLLO DNS PRIVATO NON ATTIVO</string>
     <string name="system_level_dns_control">Controllo DNS a livello di sistema</string>
     <string name="system_level_dns_control_description">Controlla il DNS privato di Android senza eseguire una VPN locale.</string>

@@ -244,13 +244,9 @@
     <string name="dns_disable_automatic">Android otomatik modunu kullan</string>
     <string name="dns_disable_automatic_description">Mevcut ağ desteklediğinde Android şifrelenmiş DNS kullanabilir.</string>
     <string name="activation_required">Aktivasyon gerekli</string>
-    <string name="control_only_mode">Yalnızca NextDNS kontrolü</string>
-    <string name="control_only_mode_description">Bu cihazın Özel DNS ayarlarını değiştirmeden NextDNS\'i yönetin.</string>
     <string name="activation_missing_description">DNS Hub artık Android Özel DNS\'i değiştirme iznine sahip değil. Cihaz kontrollerini geri yüklemek için izni tekrar verin.</string>
     <string name="activation_active_description">DNS Hub bu cihazda Android Özel DNS\'i kontrol etme iznine sahip.</string>
-    <string name="activation_control_only_description">Bu uygulama bilinçli olarak Android Özel DNS\'i değiştirmeden NextDNS profillerini yönetiyor.</string>
     <string name="copy_command">Komutu kopyala</string>
-    <string name="use_control_only">Yalnızca kontrol modunu kullan</string>
     <string name="switch_to_privileged_mode">Cihaz kontrollerini etkinleştir</string>
     <string name="manage_activation">Uygulama aktivasyonunu yönet</string>
     <string name="choose_provider">Bir sağlayıcı seçin</string>
@@ -276,7 +272,6 @@
     <string name="provider_preset_opendns_family_description">Yetişkin içerikleri engeller.</string>
     <string name="reactivate">Yeniden etkinleştir</string>
     <string name="activation_status_active">ÖZEL DNS KONTROLÜ ETKİN</string>
-    <string name="activation_status_control_only">YALNIZCA NEXTDNS KONTROLÜ ETKİN</string>
     <string name="activation_status_inactive">ÖZEL DNS KONTROLÜ ETKİN DEĞİL</string>
     <string name="system_level_dns_control">Sistem düzeyinde DNS kontrolü</string>
     <string name="system_level_dns_control_description">Yerel VPN çalıştırmadan Android Özel DNS\'i kontrol edin.</string>

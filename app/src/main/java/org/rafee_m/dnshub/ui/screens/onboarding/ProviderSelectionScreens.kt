@@ -199,8 +199,8 @@ fun OnboardingActivationModeScreen(
             item {
                 val isSelected = selected == ActivationMode.DashboardOnly
                 RadioSettingRow(
-                    title = stringResource(R.string.control_only_mode),
-                    description = stringResource(R.string.control_only_mode_description),
+                    title = stringResource(R.string.dashboard_only_mode),
+                    description = stringResource(R.string.dashboard_only_mode_description),
                     selected = isSelected,
                     onClick = { selected = ActivationMode.DashboardOnly },
                     radio = { _, onClick ->

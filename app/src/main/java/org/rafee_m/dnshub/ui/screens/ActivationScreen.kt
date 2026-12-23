@@ -313,7 +313,7 @@ private fun ActivationOverview(
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(
-                        stringResource(R.string.use_control_only),
+                        stringResource(R.string.use_dashboard_only),
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -344,14 +344,14 @@ private fun StatusCard(state: ActivationState) {
     val title = stringResource(
         when {
             isActivated -> R.string.activation_status_active
-            isDashboardOnly -> R.string.activation_status_control_only
+            isDashboardOnly -> R.string.activation_status_dashboard_only
             else -> R.string.activation_status_inactive
         }
     )
     val description = stringResource(
         when {
             isActivated -> R.string.activation_active_description
-            isDashboardOnly -> R.string.activation_control_only_description
+            isDashboardOnly -> R.string.activation_dashboard_only_description
             else -> R.string.activation_missing_description
         }
     )

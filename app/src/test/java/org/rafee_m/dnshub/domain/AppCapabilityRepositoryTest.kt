@@ -4,9 +4,6 @@ import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationState
 import org.rafee_m.dnshub.data.activation.PermissionState
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsManagementSession
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
-import org.rafee_m.dnshub.data.provider.ProviderId
-import org.rafee_m.dnshub.data.provider.ResolverPresetId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -30,16 +27,12 @@ class AppCapabilityRepositoryTest {
                 permission = PermissionState.Missing,
             )
         )
-        val provider = MutableStateFlow<DnsProviderSelection>(
-            DnsProviderSelection.Enhanced(ProviderId("nextdns"))
-        )
         val activeAccount = MutableStateFlow<Account?>(nextDnsAccount(profileId = "abc123"))
         val session = MutableStateFlow<NextDnsManagementSession>(
             NextDnsManagementSession.Active
         )
         val repository = AppCapabilityRepository(
             activation = activation,
-            provider = provider,
             activeAccount = activeAccount,
             nextDnsSession = session,
             scope = backgroundScope,
@@ -68,7 +61,6 @@ class AppCapabilityRepositoryTest {
                     permission = PermissionState.Granted,
                 )
             ),
-            provider = MutableStateFlow(DnsProviderSelection.Enhanced(ProviderId("nextdns"))),
             activeAccount = activeAccount,
             nextDnsSession = MutableStateFlow(NextDnsManagementSession.Active),
             scope = backgroundScope,
@@ -85,7 +77,7 @@ class AppCapabilityRepositoryTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `stats follow the active account's profile with a standard provider`() = runTest {
+    fun `stats follow the active account's profile`() = runTest {
         val repository = AppCapabilityRepository(
             activation = MutableStateFlow(
                 ActivationState(
@@ -94,7 +86,6 @@ class AppCapabilityRepositoryTest {
                     permission = PermissionState.Granted,
                 )
             ),
-            provider = MutableStateFlow(DnsProviderSelection.Standard(ProviderId("cloudflare"), ResolverPresetId("default"))),
             activeAccount = MutableStateFlow(nextDnsAccount(profileId = "abc123")),
             nextDnsSession = MutableStateFlow(NextDnsManagementSession.Active),
             scope = backgroundScope,
@@ -103,6 +94,32 @@ class AppCapabilityRepositoryTest {
 
         assertTrue(repository.state.value.showStats)
         assertTrue(repository.state.value.showNextDnsSettings)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `dashboard-only is offered for a signed-in account of either service with something chosen`() = runTest {
+        val activeAccount = MutableStateFlow<Account?>(null)
+        val repository = AppCapabilityRepository(
+            activation = MutableStateFlow(ActivationState(true, ActivationMode.PrivilegedDnsControl, PermissionState.Missing)),
+            activeAccount = activeAccount,
+            nextDnsSession = MutableStateFlow(NextDnsManagementSession.SignedOut),
+            scope = backgroundScope,
+        )
+        fun offeredFor(account: Account?): Boolean {
+            activeAccount.value = account
+            runCurrent()
+            assertEquals(repository.current(), repository.state.value)
+            return repository.state.value.canUseDashboardOnly
+        }
+
+        for (service in DnsService.entries) {
+            val account = nextDnsAccount(profileId = "chosen").copy(service = service)
+            assertTrue("$service", offeredFor(account))
+            assertFalse("$service, signed out", offeredFor(account.copy(signedIn = false)))
+            assertFalse("$service, nothing chosen", offeredFor(account.copy(profileId = null)))
+        }
+        assertFalse("no account", offeredFor(null))
     }
 
     private fun nextDnsAccount(profileId: String?) = Account(
