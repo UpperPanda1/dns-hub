@@ -4,6 +4,16 @@
 > gate once after the implementation (owner, 2026-12-23).
 >
 > **Status: written 2026-12-23 (AdGuard plan §0.17). R1 and R2: yes, build it (owner, 2026-12-23).**
+>
+> **Built 2026-12-23.** Found and changed while building:
+> - A log row decided by an own rule that is gone turns round: "The rule that decided this request is no longer active", and the button is the opposite one.
+> - While user rules are off, only **Enable** and **Create rule** are offered: no other button would do what it says. After Enable the right one appears.
+> - An `…$important` block rule beats exceptions, so "Unblock domain" isn't offered under one.
+> - The details are split: what happened, the buttons, then the rest, so the main button is in sight in the half-open sheet, always at the same place.
+> - The message has its own place: the scaffold's is behind the tab bar on this tab. It waits while other details are open and survives a rotation.
+> - "Create rule" asks about a dangerous site too (R2). Undo works from the difference the change made, so it keeps what was changed elsewhere meanwhile.
+> - A second, independent review found seven more defects; all fixed, four of them with a test that failed first (CHANGES).
+> - Categories: an unblocking rule beats them too (measured with and without the rule).
 
 **Goal:** from a request's details, block or unblock the site with one tap, see which of your own rules decides about it, remove
 that rule, or create a rule with another domain level; every change can be undone.
@@ -48,6 +58,7 @@ key too).
 | S3 | On success the sheet closes and a message with **Undo** appears; on failure it stays open and says why | the website's order; nothing to look for after a mistake |
 | S4 | A rule switched off (`!rule…`) that would do the job is switched on, not added a second time | I7; the limit is 100 rules for the whole account |
 | S5 | **Every** copy of a rule is removed | the website itself makes duplicates; one left over would go on blocking |
+| S7 | No button while user rules are off, only Enable and Create rule | any other would promise something that doesn't happen |
 | S6 | A row's status isn't changed after a tap | it says what happened then |
 
 ## What is offered
@@ -110,57 +121,57 @@ fun unblockDomainEdit(domain: String): (List<String>) -> List<String>?
 fun domainLevels(domain: String, isPublicSuffix: (String) -> Boolean): List<String>
 ```
 
-- [ ] A rule covers `x` and everything ending in `.x`, never `notx`; compared lower-case and in ASCII (`xn--`).
-- [ ] The table above, one test per line; plus: allow beats block (parent allow over exact block); an off rule and a comment never decide; the
+- [x] A rule covers `x` and everything ending in `.x`, never `notx`; compared lower-case and in ASCII (`xn--`).
+- [x] The table above, one test per line; plus: allow beats block (parent allow over exact block); an off rule and a comment never decide; the
       log's rule only while it is still stored; `RESPONSE_BLOCKED` by a rule for another name.
-- [ ] Edits: nothing to do → the same list (nothing is sent); an off twin is switched on; block under a parent unblocking rule → `null`
+- [x] Edits: nothing to do → the same list (nothing is sent); an off twin is switched on; block under a parent unblocking rule → `null`
       (refused); a rule added elsewhere meanwhile survives.
-- [ ] `domainLevels`: `www.bbc.co.uk` → itself, `bbc.co.uk`; `a.b.example.com` → 3 levels; one label → itself; an unreadable suffix list → every level
+- [x] `domainLevels`: `www.bbc.co.uk` → itself, `bbc.co.uk`; `a.b.example.com` → 3 levels; one label → itself; an unreadable suffix list → every level
       with a dot. An IP address has none.
-- [ ] Warnings: Security, Typosquatting, Homoglyph → dangerous (asks, R2); Adult, Service, Category, Schedule, NewDomain, SafeSearch, YouTube → a line.
-- [ ] Mutations: `endsWith(x)` without the dot; block before allow; off rule counts as active; remove one copy only.
+- [x] Warnings: Security, Typosquatting, Homoglyph → dangerous (asks, R2); Adult, Service, Category, Schedule, NewDomain, SafeSearch, YouTube → a line.
+- [x] Mutations: `endsWith(x)` without the dot; block before allow; off rule counts as active; remove one copy only.
 
 ### Task 2 — ViewModel
 
 **Files:** `viewmodel/adguard/AdGuardLogRuleViewModel.kt`, test. Constructor: `accounts`, `AdGuardServerSettingsCalls`, the shared
 `ApiClient.adGuardServerWrites`.
 
-- [ ] `open(entry)`: reads the settings of `entry.serverId` for the account in use (named once, CLAUDE.md §8); `close()` cancels the read, **never a
+- [x] `open(entry)`: reads the settings of `entry.serverId` for the account in use (named once, CLAUDE.md §8); `close()` cancels the read, **never a
       write**. No server id → no buttons.
-- [ ] `act()`, `removeRule()`, `create(type, text)`, `enableRules()`, `undo()`; one at a time; a second tap while saving does nothing.
-- [ ] The answer is the re-read (`applied`), not the status. `Refused` → read again, "changed elsewhere". 100 rules reached →
+- [x] `act()`, `removeRule()`, `create(type, text)`, `enableRules()`, `undo()`; one at a time; a second tap while saving does nothing.
+- [x] The answer is the re-read (`applied`), not the status. `Refused` → read again, "changed elsewhere". 100 rules reached →
       the existing "Rule limit reached" text. Expired sign-in → the existing "Sign in".
-- [ ] `undo()` is one more `editServerList` on the same account and server: an added rule is removed, a removed one comes back, a switched-on one goes off
+- [x] `undo()` is one more `editServerList` on the same account and server: an added rule is removed, a removed one comes back, a switched-on one goes off
       again. It is gone once another account is in use.
-- [ ] Tests: opening sends one GET and no write; account changed during the read and during the write; offline; 400 limit; 401; write 500 but
+- [x] Tests: opening sends one GET and no write; account changed during the read and during the write; offline; 400 limit; 401; write 500 but
       applied; close during a write; two quick taps; undo after a change on the website. Mutation: use the configured server instead of the row's.
 
 ### Task 3 — Details: card, buttons, message
 
 **Files:** `AdGuardLogRuleCard.kt` (new), `AdGuardLogDetailsSheet.kt`, `AdGuardLogsScreen.kt`, `strings.xml`.
 
-- [ ] First `ui-consistency:finding-patterns` / `adjusting` for the sheet; `ExpressiveCard`, `AdGuardNoticeCard`, `ConfirmationDialog` reused.
-- [ ] Website wording with its key: `related_rules`, `query_log_table_block_domain`, `query_log_table_unblock_domain`, `create_rule`,
+- [x] First `ui-consistency:finding-patterns` / `adjusting` for the sheet; `ExpressiveCard`, `AdGuardNoticeCard`, `ConfirmationDialog` reused.
+- [x] Website wording with its key: `related_rules`, `query_log_table_block_domain`, `query_log_table_unblock_domain`, `create_rule`,
       `query_log_rule_modal_title`, `query_log_rule_modal_checkbox_label`, `query_log_table_modal_filter_rule_blocked` / `_unblocked`, `user_rules_disabled`.
-- [ ] The message is on the tab, not in the sheet (a sheet covers it); it sits above the tab bar and stays long enough for TalkBack.
-- [ ] Buttons stay in reach on a small phone: they come right after the status card, before the folded requests and the network.
-- [ ] Previews light, dark, 200 % font: each line of the table, saving, failed, rules off.
+- [x] The message is on the tab, not in the sheet (a sheet covers it); it sits above the tab bar and stays long enough for TalkBack.
+- [x] Buttons stay in reach on a small phone: they come right after the status card, before the folded requests and the network.
+- [x] Previews light, dark, 200 % font: each line of the table, saving, failed, rules off.
 
 ### Task 4 — Create rule
 
 **Files:** `AdGuardUserRuleDialog.kt` (optional start values and levels; the User rules page unchanged), the suffix check in `data/adguard/settings/`.
 
-- [ ] Suffix check: OkHttp's `HttpUrl.topPrivateDomain()` on the IO dispatcher (its list is 133 KB in the APK already, `assets/PublicSuffixDatabase.list` in
+- [x] Suffix check: OkHttp's `HttpUrl.topPrivateDomain()` on the IO dispatcher (its list is 133 KB in the APK already, `assets/PublicSuffixDatabase.list` in
       OkHttp 5.4.0's AAR); any failure → levels without the check. Whether the list loads in the release build is checked in Task 5.
-- [ ] A duplicate, an empty field and an invalid name are refused by the existing check, against the row's server.
+- [x] A duplicate, an empty field and an invalid name are refused by the existing check, against the row's server.
 
 ### Task 5 — Close
 
-- [ ] Render the sheet and the dialog on the JVM in a throwaway copy (CLAUDE.md §12) and look at them; drive block → message → undo.
-- [ ] Re-read the diff adversarially; CLAUDE.md §11 (no domain or rule in logs or `toString()`).
-- [ ] Live through the app's own code on a throwaway device: block, undo, unblock a blocklist hit, exception under a parent rule, CNAME hit, limit; a category with and without the rule; what
+- [x] Render the sheet and the dialog on the JVM in a throwaway copy (CLAUDE.md §12) and look at them; drive block → message → undo.
+- [x] Re-read the diff adversarially; CLAUDE.md §11 (no domain or rule in logs or `toString()`).
+- [x] Live through the app's own code on a throwaway device: block, undo, unblock a blocklist hit, exception under a parent rule, CNAME hit, limit; a category with and without the rule; what
       the log's `filter_rule` looks like for an `xn--` rule. Settings compared before and after; token revoked.
-- [ ] The gate from a clean build; APK size; `CHANGES.md`, `docs/phone-test.md` section P3, handoff, this status.
+- [x] The gate from a clean build; APK size; `CHANGES.md`, `docs/phone-test.md` section P3, handoff, this status.
 
 **Commits:** 1 · 2 · 3 · 4 · 5 (docs). Each compiles and passes the unit tests; the buttons appear only with Task 3.
 

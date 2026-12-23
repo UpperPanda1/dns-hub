@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: Slice 10.3 done
+
+**What.** The 10.3 plan marked built with what changed, AdGuard plan §0.17 (next: 9a Stats), handoff (state, next task), CLAUDE.md §6, §12 (rendering dialogs) and §15.
+**Verified.** Numbers from the full gate on the finished slice (previous entry). The three commits before it were each checked with the foss unit tests in a separate clone, not
+with the full gate.
+**Size.** no code change.
+
+**What to test on your phone**
+Section P3 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — AdGuard Logs: block and unblock from a request (Slice 10.3)
 
 **What.** A request's details now show **Related rules** (your own rule that decides about the site, with **Remove rule**), **Block domain** or **Unblock domain**, and **Create rule**. Each says which rule it adds, to

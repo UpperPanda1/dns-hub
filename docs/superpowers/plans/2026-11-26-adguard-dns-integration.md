@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-23, seventh review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1 and 10.2 (Logs, filters). Next: 10.3, plan `2026-12-23-adguard-log-rules.md` (approved 2026-12-23).
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock). Next: 9a Stats (emulator job first, if the owner says yes).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -695,8 +695,8 @@ names (Q1), and the tasks missed what an unblocking rule switches off (Q2). Plan
 
 | # | Finding | Evidence | Resolution |
 |---|---|---|---|
-| Q1 | **The website's button deletes whatever own rule matches**, a parent's too. "Unblock domain" on `store.steampowered.com` removed `\|\|steampowered.com^` | [live] | The rule is shown with "Remove rule"; "Unblock domain" touches this site only (*owner:* R1 of the plan) |
-| Q2 | **An unblocking rule beats every protection tried**: a blocklist, adult sites, a blocked service, safe search, YouTube's restricted mode. So one tap in the log can undo parental control for a site | [live] | One line says what stops applying; dangerous sites ask first (*owner:* R2) |
+| Q1 | **The website's button deletes whatever own rule matches**, a parent's too. "Unblock domain" on `store.steampowered.com` removed `\|\|steampowered.com^` | [live] | The rule is shown with "Remove rule"; "Unblock domain" touches this site only (R1: yes) |
+| Q2 | **An unblocking rule beats every protection tried**: a blocklist, adult sites, a blocked service, safe search, YouTube's restricted mode. So one tap in the log can undo parental control for a site | [live] | One line says what stops applying; dangerous sites ask first (R2: yes) |
 | Q3 | **A block rule under an own unblocking rule does nothing**, also when it is more exact | [live] | "Block domain" isn't offered there, "Remove rule" is |
 | Q4 | **"Select domain level" offers `co.uk`** for a British site | [bundle] it only drops the last label | Public suffixes left out, with the list OkHttp already ships |
 | Q5 | **The website's log page can add duplicates and lose rules**: it writes the list from its memory and re-reads before its write is done | [live] row unchanged after a successful block; [bundle] `updateServerRule` | `editServerList` already avoids it. Remove **all** copies of a rule |
@@ -710,9 +710,9 @@ names (Q1), and the tasks missed what an unblocking rule switches off (Q2). Plan
 
 | Step | Slice | What |
 |---|---|---|
-| **now** | 10.3 | Logs: block, unblock, remove rule, create rule, undo (plan approved, R1 and R2 yes) |
+| ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
 | E | CI | Emulator start-up job, if the owner says yes (N10, §0.16) |
-| A4 | 9a | Stats tab, both sources from the start: chart, change against the previous period, domains, companies, destinations, request types, blocklists, top clients, encrypted share; period and device filter; a tap opens Logs filtered |
+| **next:** A4 | 9a | Stats tab, both sources from the start: chart, change against the previous period, domains, companies, destinations, request types, blocklists, top clients, encrypted share; period and device filter; a tap opens Logs filtered |
 | A5 | 6 | Home: Connected card, usage, servers with switches, account protection switch |
 | **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |

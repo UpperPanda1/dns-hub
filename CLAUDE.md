@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-23, on Slice 10.2]:** the gate passes: **1008 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-23, on Slice 10.3]:** the gate passes: **1079 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -473,7 +473,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   repository) Robolectric 4.16 and Roborazzi 1.50.0 as test libraries, `isIncludeAndroidResources`, the system properties
   `roborazzi.test.record=true` and `robolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2`, and
   render the `…Content` composables with `captureRoboImage` (`@GraphicsMode(NATIVE)`, SDK 34). `createComposeRule` runs taps,
-  scrolling and rotation. An endless animation (a spinner) hangs the capture. It found five problems in the Logs tab.
+  scrolling and rotation. An endless animation (a spinner) or a dialog with a text field hangs the capture
+  (then: `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
@@ -537,5 +538,5 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        **Next: 10.3 block / unblock from the log** (plan `2026-12-23-adguard-log-rules.md`, approved; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). **Next: 9a Stats** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.
