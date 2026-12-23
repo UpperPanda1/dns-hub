@@ -34,6 +34,10 @@
     <string name="phone_uses_other_profile">This phone uses another profile.</string>
     <string name="use_on_this_phone">Use on this phone</string>
     <string name="account_signed_out">Signed out · tap to sign in</string>
+    <string name="account_remove">Remove account</string>
+    <string name="account_remove_named">Remove account, %1$s</string> <!-- the bin icon's label for TalkBack -->
+    <string name="account_remove_title">Remove account?</string>
+    <string name="account_remove_message">%1$s is removed from DNS Hub. Nothing changes at %2$s, and this phone\'s Private DNS stays as it is.</string>
     <string name="account_service_and_profile">%1$s · %2$s</string>
     <string name="account_no_profile">No profile chosen</string>
     <string name="adguard_dns_service_name" translatable="false">AdGuard DNS</string>

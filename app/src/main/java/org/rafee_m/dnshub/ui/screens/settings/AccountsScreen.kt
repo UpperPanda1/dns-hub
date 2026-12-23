@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -38,6 +42,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
+import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
@@ -66,6 +71,8 @@ fun AccountsScreen(
     // Whether the "which service?" dialog is open: UI state only, so plain `remember` (it closes on rotation, which
     // loses nothing: nothing was chosen yet).
     var choosingService by remember { mutableStateOf(false) }
+    // The signed-out account whose removal is being confirmed; also UI state only.
+    var removing by remember { mutableStateOf<Account?>(null) }
 
     // A one-off event, collected once per ViewModel (keyed on it), not on every recomposition.
     LaunchedEffect(viewModel) {
@@ -80,6 +87,7 @@ fun AccountsScreen(
         state = state,
         onSelect = viewModel::select,
         onAddAccount = { choosingService = true },
+        onRemove = { removing = it },
         onBack = onBack,
         modifier = modifier,
     )
@@ -93,6 +101,33 @@ fun AccountsScreen(
             onDismiss = { choosingService = false },
         )
     }
+
+    removing?.let { account ->
+        RemoveAccountDialog(
+            account = account,
+            onConfirm = {
+                viewModel.remove(account.id)
+                removing = null
+            },
+            onDismiss = { removing = null },
+        )
+    }
+}
+
+/** Says what stays as it is: the account at the service, and this phone's Private DNS. */
+@Composable
+internal fun RemoveAccountDialog(account: Account, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    DestructiveConfirmationDialog(
+        title = stringResource(R.string.account_remove_title),
+        body = stringResource(
+            R.string.account_remove_message,
+            accountName(account),
+            stringResource(serviceName(account.service)),
+        ),
+        confirmLabel = stringResource(R.string.account_remove),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 /**
@@ -140,6 +175,7 @@ fun AccountsContent(
     onAddAccount: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRemove: (Account) -> Unit = {},
 ) {
     SettingsScreenLayout(
         title = stringResource(R.string.accounts),
@@ -173,11 +209,15 @@ fun AccountsContent(
             itemsIndexed(state.accounts, key = { _, account -> account.id.value }) { index, account ->
                 val selected = account.id == state.activeId
                 ResourceSettingRow(
-                    title = account.email ?: stringResource(R.string.api_key_account),
+                    title = accountName(account),
                     description = accountDescription(account),
                     selected = selected,
                     onClick = { onSelect(account.id) },
                     leading = { RadioButton(selected = selected, onClick = null) },
+                    // Only a signed-out account: a signed-in one has Logout on its own page.
+                    trailing = if (account.signedIn) null else {
+                        { RemoveAccountButton(account, onClick = { onRemove(account) }) }
+                    },
                     position = segmentPosition(index, state.accounts.size),
                     alignment = Alignment.CenterVertically,
                 )
@@ -189,16 +229,30 @@ fun AccountsContent(
     }
 }
 
+/** The bin on a signed-out row, with the account's name in its TalkBack label ([IconButton] is 48 dp). */
+@Composable
+private fun RemoveAccountButton(account: Account, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            Icons.Filled.Delete,
+            contentDescription = stringResource(R.string.account_remove_named, accountName(account)),
+        )
+    }
+}
+
+@Composable
+private fun accountName(account: Account): String = account.email ?: stringResource(R.string.api_key_account)
+
+private fun serviceName(service: DnsService): Int = when (service) {
+    DnsService.NEXTDNS -> R.string.nextdns_name
+    DnsService.ADGUARD -> R.string.adguard_dns_service_name
+}
+
 /** "NextDNS · Home", "NextDNS · No profile chosen", or "Signed out · tap to sign in". */
 @Composable
 private fun accountDescription(account: Account): String {
     if (!account.signedIn) return stringResource(R.string.account_signed_out)
-    val service = stringResource(
-        when (account.service) {
-            DnsService.NEXTDNS -> R.string.nextdns_name
-            DnsService.ADGUARD -> R.string.adguard_dns_service_name
-        },
-    )
+    val service = stringResource(serviceName(account.service))
     val profile = account.profileName ?: account.profileId ?: stringResource(R.string.account_no_profile)
     return stringResource(R.string.account_service_and_profile, service, profile)
 }
@@ -264,6 +318,23 @@ private fun AccountsContentLimitPreview() {
             onAddAccount = {},
             onBack = {},
         )
+    }
+}
+
+@Preview(name = "Remove account · light", showBackground = true)
+@Preview(name = "Remove account · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun RemoveAccountDialogPreview() {
+    AdnsTheme {
+        RemoveAccountDialog(previewState.accounts.first { !it.signedIn }, onConfirm = {}, onDismiss = {})
+    }
+}
+
+@Preview(name = "Accounts · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun AccountsContentLargeFontPreview() {
+    AdnsTheme {
+        AccountsContent(state = previewState, onSelect = {}, onAddAccount = {}, onBack = {})
     }
 }
 

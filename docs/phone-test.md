@@ -289,6 +289,11 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
    is there.
 2. Delete the profile the first account configures, and switch accounts at once. *Expected:* the second account's
    profile is unchanged; the first now shows one of its remaining profiles.
+3. Make an account "Signed out": delete its API key on my.nextdns.io (or change the AdGuard password on the website), then
+   open one of its pages. Change Account → that account shows a bin; signed-in accounts don't. TalkBack reads "Remove
+   account, <e-mail>".
+4. Tap the bin → the dialog names the account and says that Private DNS stays → **Remove account**. *Expected:* it leaves
+   the list; if it was the active one, the next account becomes active; Home and Private DNS are unchanged.
 
 ## Left out, and why
 

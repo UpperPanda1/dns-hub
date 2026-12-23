@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23 — Change Account: remove a signed-out account (Slice 7c Task 3)
+
+**What.** An account whose sign-in ended ("Signed out · tap to sign in") now has a bin icon in Change Account. After a
+confirmation it is removed from the phone. Signed-in accounts have no bin: they keep Logout on their own page.
+**Why.** Both services' account pages need a working sign-in, and Logout is only there. So an account you couldn't sign
+in to any more stayed in the list for good and counted towards the 20.
+**How (for a beginner).** The rule "only signed-out accounts" is in `AccountsViewModel.remove`, not in the button, so no
+screen can get it wrong. A signed-out account has no key or token left, so nothing has to be ended at the service.
+**Verified.** `AccountsViewModelTest` +2 (removal, and the next account becomes active: failed first; a signed-in or
+unknown id is refused). Mutation: without the signed-out rule the second fails. Previews (list, dialog, 200 % font;
+light and dark) compile. **Not verified:** not seen on a phone; TalkBack label set, not heard.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, items 3–4.
+
+---
+
 ## 2026-12-23 — Fix: creating or removing a NextDNS profile stays with its account (Slice 7c Task 2)
 
 **What.** If you switch accounts while a profile is being created or removed, the other account is no longer affected:

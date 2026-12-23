@@ -112,6 +112,35 @@ class AccountsViewModelTest {
     }
 
     @Test
+    fun `a signed-out account can be removed and the next one becomes active`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply {
+            add("alice@example.com")
+            add("bob@example.com")
+            expireBlocking(a, nextDnsKey("key-alice@example.com"))
+        }
+        val vm = viewModel(accounts)
+
+        vm.remove(a)
+        advanceUntilIdle()
+
+        assertEquals(listOf(b), vm.state.value.accounts.map { it.id })
+        assertEquals(b, vm.state.value.activeId)
+    }
+
+    @Test
+    fun `a signed-in account is never removed from the list`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher).apply { add("alice@example.com") }
+        val vm = viewModel(accounts)
+
+        vm.remove(a)
+        vm.remove(AccountId("unknown"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(a), vm.state.value.accounts.map { it.id })
+        assertEquals("the key is still there", "key-alice@example.com", accounts.nextDnsKey(a))
+    }
+
+    @Test
     fun `adding an account is offered until 20 accounts exist`() = runTest(dispatcher) {
         val accounts = repository(ioDispatcher = dispatcher).apply { repeat(19) { add("user$it@example.com") } }
         val vm = viewModel(accounts)

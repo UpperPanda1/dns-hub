@@ -70,6 +70,16 @@ class AccountsViewModel(private val accounts: AccountRepository) : ViewModel() {
         }
     }
 
+    /**
+     * Removes a **signed-out** account from this phone. Its secret is already gone, so there is nothing to end at the
+     * service; Private DNS stays as it is. A signed-in account is refused: it is signed out on its own page, which
+     * also ends its sign-in at AdGuard.
+     */
+    fun remove(id: AccountId) {
+        if (accounts.accounts.value.firstOrNull { it.id == id }?.signedIn != false) return
+        viewModelScope.launch { accounts.signOut(id) }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
