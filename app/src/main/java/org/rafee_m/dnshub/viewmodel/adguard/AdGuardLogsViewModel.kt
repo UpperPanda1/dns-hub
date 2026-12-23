@@ -44,7 +44,7 @@ import org.rafee_m.dnshub.domain.adguard.withNewerLogEntries
  * 2026-12-23-adguard-logs and 2026-12-23-adguard-log-filters).
  *
  * **Where the log comes from (D23):** the website's own call for a password sign-in, the official one for an API key and
- * when the first fails ([logFallback]). A list never mixes them, because their page cursors differ. A filter only the
+ * when the first fails ([webFallback]). A list never mixes them, because their page cursors differ. A filter only the
  * website's log knows never falls back: the official one would ignore it and show every request (F7).
  *
  * **Filters:** the search and the status act on the list at once; everything in the Filters sheet changes a **draft**, which is
@@ -137,6 +137,27 @@ class AdGuardLogsViewModel(
         }
     }
 
+    /**
+     * Shows exactly these requests: a number tapped in the Stats tab. Reads at once, so the list is on its way when the tab appears;
+     * its [open] then finds it loading and doesn't ask again.
+     */
+    fun show(filter: AdGuardLogFilter) {
+        val account = accounts.active.value
+        val key = account.key() ?: return
+        // First forget another account's or server's list: `reset` would also forget the new filter.
+        if (loadedFor != null && key != loadedFor) reset()
+        loadedFor = key
+        _state.update {
+            it.copy(
+                account = account,
+                websiteLog = account?.hasAdGuardWebApi == true && !websiteLogBroken,
+                filter = filter,
+                draft = null,
+            )
+        }
+        startOver()
+    }
+
     /** Pull-to-refresh, and "Retry" after a failed first page: the newest page again; the rows stay until it is there. */
     fun refresh() {
         val key = loadedFor ?: return
@@ -224,11 +245,6 @@ class AdGuardLogsViewModel(
                 if (current) state.copy(choices = state.choices + (kind to result)) else state
             }
         }
-    }
-
-    private fun <T> ApiResult<List<T>>.toChoices(read: (T) -> AdGuardLogChoice): AdGuardLogChoices = when (this) {
-        is ApiResult.Success -> AdGuardLogChoices.Ready(value.map(read))
-        is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> AdGuardLogChoices.Failed
     }
 
     /** "Group requests": the same requests, shown differently, so nothing is asked. */
@@ -357,13 +373,15 @@ class AdGuardLogsViewModel(
 
     /** The newest page, from the website's log where possible, and which log it came from. */
     private suspend fun firstPage(key: Key, query: AdGuardLogQuery): Pair<AdGuardLogOrigin, ApiResult<AdGuardLogPage>> {
-        if (_state.value.websiteLog) {
+        // Only the website's log can answer some questions. The sheet doesn't offer those once it has failed, but Stats leads to
+        // them: then it is worth another try, because the official log refuses.
+        if (_state.value.websiteLog || (query.needsWebsite && accounts.active.value?.hasAdGuardWebApi == true)) {
             val result = calls.page(key.account, AdGuardLogOrigin.Website, query, cursor = null)
             if (query.needsWebsite) return AdGuardLogOrigin.Website to result
-            when (result.logFallback()) {
-                AdGuardLogFallback.None -> return AdGuardLogOrigin.Website to result
-                AdGuardLogFallback.Once -> Unit
-                AdGuardLogFallback.Always -> {
+            when (result.webFallback()) {
+                AdGuardWebFallback.None -> return AdGuardLogOrigin.Website to result
+                AdGuardWebFallback.Once -> Unit
+                AdGuardWebFallback.Always -> {
                     websiteLogBroken = true
                     _state.update { it.copy(websiteLog = false) }
                 }

@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard Stats: the ViewModel, and the way to Logs (Slice 9a Task 4)
+
+**What.** `AdGuardStatsViewModel` reads what the tab asks and keeps the answers of this visit; `AdGuardLogsViewModel.show(filter)` shows exactly the requests of a tapped number.
+**Why.** Going back to a period should be instant, and numbers of one period or account must never stand under another.
+**How (for a beginner).** Each new question cancels the coroutine of the one before. So a slow old answer can't arrive later and overwrite the new one.
+**Verified.** `AdGuardStatsViewModelTest` and five new tests in `AdGuardLogsViewModelTest`; eleven mutation checks, all caught (among them: old read not cancelled, `show` without forgetting the other account, API key asking the website). **Not verified:** on a phone; what AdGuard answers once statistics are switched off (`NONE` is from the website's code).
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — AdGuard statistics: both sources, and where a tap leads (Slice 9a Task 3)
 
 **What.** `stats()` reads the website's Statistics page in one call, or seven official calls at the same time; both become one `AdGuardStats`. `forStatsPick` says which log filter shows the requests behind a number.

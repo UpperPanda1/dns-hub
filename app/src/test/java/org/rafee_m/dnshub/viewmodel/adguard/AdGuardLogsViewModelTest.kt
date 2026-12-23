@@ -1108,4 +1108,74 @@ class AdGuardLogsViewModelTest {
         }
         assertEquals(0, newerCalls().size)
     }
+
+    // --- a number tapped in Stats (plan 2026-12-23-adguard-stats) ---
+
+    private val fromStats = AdGuardLogFilter(search = "a.com", period = AdGuardLogPeriod.Last(AdGuardLogRange.Days7))
+
+    @Test
+    fun `a tap in Stats shows those requests, asked once although the tab then opens`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("a.com")) }
+        val vm = viewModel(accounts())
+        vm.show(fromStats)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(fromStats, vm.state.value.filter)
+        assertEquals("a.com", calls.queries.single().search)
+        assertEquals(listOf("a.com"), vm.domains())
+    }
+
+    @Test
+    fun `it replaces what the tab showed before, also a search still waiting`() = runTest(dispatcher) {
+        calls.pages = { _, _, _, _ -> page(entry("old.com")) }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.setSearch("typed")
+        vm.openFilters()
+        vm.show(fromStats)
+        assertEquals("the old rows would be wrong under it", emptyList<String>(), vm.domains())
+        assertNull(vm.state.value.draft)
+        advanceUntilIdle()
+        assertEquals(listOf(null, "a.com"), calls.queries.map { it.search })
+    }
+
+    @Test
+    fun `it survives that the tab last showed another account`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE), "s2")
+        // Before the ViewModel has noticed the change: `show` must forget the old list itself, and not the new filter.
+        vm.show(fromStats)
+        advanceUntilIdle()
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(fromStats, vm.state.value.filter)
+        assertEquals("id-2:s2:Website:All:null", pageCalls().last { "s2" in it })
+        assertEquals("a.com", calls.queries.last().search)
+    }
+
+    @Test
+    fun `without an AdGuard account a tap does nothing`() = runTest(dispatcher) {
+        val vm = viewModel(repository(ioDispatcher = dispatcher))
+        vm.show(fromStats)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), calls.calls)
+    }
+
+    @Test
+    fun `a company tapped in Stats is asked of the website although its log failed before`() = runTest(dispatcher) {
+        calls.pages = { _, origin, _, _ -> if (origin == AdGuardLogOrigin.Website) failure(404) else page(entry("a.com")) }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.websiteLog)
+
+        calls.pages = { _, origin, _, _ -> if (origin == AdGuardLogOrigin.Website) page(entry("google.com")) else failure(400) }
+        vm.show(AdGuardLogFilter(companies = mapOf("google" to "Google")))
+        advanceUntilIdle()
+        assertEquals("the official log can't answer it", listOf("google.com"), vm.domains())
+    }
 }

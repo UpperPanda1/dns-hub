@@ -88,6 +88,11 @@ sealed interface AdGuardLogChoices {
     data class Ready(val list: List<AdGuardLogChoice>) : AdGuardLogChoices
 }
 
+internal fun <T> ApiResult<List<T>>.toChoices(read: (T) -> AdGuardLogChoice): AdGuardLogChoices = when (this) {
+    is ApiResult.Success -> AdGuardLogChoices.Ready(value.map(read))
+    is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> AdGuardLogChoices.Failed
+}
+
 /** The website's seven intervals. */
 enum class AdGuardLogAutoRefresh(val millis: Long) {
     Seconds5(5_000L),
@@ -150,8 +155,8 @@ data class AdGuardLogsUiState(
         get() = autoRefresh.takeIf { websiteLog && loaded && canGrow && error == null }
 }
 
-/** What a failed **first** page of the website's log means for the official one (plan 2026-12-23-adguard-logs, Task 1b). */
-internal enum class AdGuardLogFallback { None, Once, Always }
+/** What a failed answer of the website's call means for the official one (plan 2026-12-23-adguard-logs, Task 1b); also used by Stats. */
+internal enum class AdGuardWebFallback { None, Once, Always }
 
 /**
  * - An answer the app can't use (400, 404, unreadable) means the private call changed: use the official log from now on.
@@ -159,13 +164,13 @@ internal enum class AdGuardLogFallback { None, Once, Always }
  *   official call does, so it is tried once; the next first page asks the website again.
  * - Anything else (offline, 403, 429, server error) would fail there too, or must not be asked twice.
  */
-internal fun ApiResult<*>.logFallback(): AdGuardLogFallback = when (this) {
-    is ApiResult.Success, is ApiResult.NetworkFailure -> AdGuardLogFallback.None
-    is ApiResult.SerializationFailure -> AdGuardLogFallback.Always
+internal fun ApiResult<*>.webFallback(): AdGuardWebFallback = when (this) {
+    is ApiResult.Success, is ApiResult.NetworkFailure -> AdGuardWebFallback.None
+    is ApiResult.SerializationFailure -> AdGuardWebFallback.Always
     is ApiResult.ServerFailure -> when (status) {
-        400, 404 -> AdGuardLogFallback.Always
-        401 -> AdGuardLogFallback.Once
-        else -> AdGuardLogFallback.None
+        400, 404 -> AdGuardWebFallback.Always
+        401 -> AdGuardWebFallback.Once
+        else -> AdGuardWebFallback.None
     }
 }
 
