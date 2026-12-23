@@ -178,7 +178,7 @@ class AccountRepositoryTest {
 
         val result = repository.signIn("ALICE@example.com", "new-key")
 
-        assertEquals(SaveSignInResult.Saved(a), result)
+        assertEquals(SaveSignInResult.Saved(a, replaced = nextDnsKey("old-key")), result)
         assertEquals(1, repository.accounts.value.size)
         assertEquals("new-key", repository.nextDnsKey(a))
     }

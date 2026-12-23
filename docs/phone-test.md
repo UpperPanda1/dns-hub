@@ -298,6 +298,9 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
    sign-in is refused (up to 7 days, or revoke it), pull to refresh. *Expected:* Settings opens with the dialog "AdGuard DNS
    session expired". **Cancel** → the "AdGuard DNS settings" row stays and says "Signed out · tap to sign in"; the server
    group is gone. The dialog doesn't come back by itself.
+6. Choose a second AdGuard server ("Server") first, then let the sign-in expire as in 5 and tap **Sign in** (or the row).
+   *Expected:* the e-mail is filled in; after the password the sign-in closes by itself; the same server is still chosen
+   (not the default one).
 
 ## Left out, and why
 

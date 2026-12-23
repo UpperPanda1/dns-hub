@@ -8,6 +8,7 @@ import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardSignInOutcome
 import org.rafee_m.dnshub.data.network.FixedAdGuardCredentialSource
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 
@@ -23,6 +24,9 @@ interface AdGuardSignInAuth {
 
 /** Where a finished sign-in is kept (implemented by `AccountRepository`). */
 interface AdGuardAccountStore {
+    /** An account already on this phone (its e-mail and the server it configures), or `null`. */
+    fun account(id: AccountId): Account?
+
     fun admission(service: DnsService, email: String?, credential: AccountCredential?, target: AccountId?): AccountAdmission
 
     suspend fun saveSignIn(

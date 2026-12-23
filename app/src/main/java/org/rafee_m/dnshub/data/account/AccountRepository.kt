@@ -17,7 +17,11 @@ import org.rafee_m.dnshub.domain.account.DnsService
 
 /** How saving a finished sign-in ended. */
 sealed interface SaveSignInResult {
-    data class Saved(val id: AccountId) : SaveSignInResult
+    /**
+     * @param replaced the credential this account had until now, or `null` (a new or a signed-out account). An AdGuard
+     *   token pair in it still works at AdGuard and must be ended by the caller; its `toString()` hides the secret.
+     */
+    data class Saved(val id: AccountId, val replaced: AccountCredential? = null) : SaveSignInResult
 
     /** 20 accounts exist and this sign-in matches none of them. */
     data object LimitReached : SaveSignInResult
@@ -105,6 +109,8 @@ class AccountRepository internal constructor(
 
     fun activeId(): AccountId? = snapshot.activeId
 
+    override fun account(id: AccountId): Account? = snapshot.find(id)?.toAccount()
+
     fun credential(id: AccountId): AccountCredential? = snapshot.find(id)?.credential
 
     /** The `X-Account-Id` for an AdGuard account reached through another login; `null` otherwise. */
@@ -165,7 +171,7 @@ class AccountRepository internal constructor(
                 activeId = if (activate || current.activeId == null) account.id else current.activeId,
             )
             if (commit(next, changed = listOf(account))) {
-                SaveSignInResult.Saved(account.id)
+                SaveSignInResult.Saved(account.id, replaced = current.find(account.id)?.credential)
             } else {
                 SaveSignInResult.StorageFailed
             }

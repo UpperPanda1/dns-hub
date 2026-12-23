@@ -31,6 +31,7 @@ import org.rafee_m.dnshub.data.adguard.account.AdGuardSignInProbe
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardSignInOutcome
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 
@@ -89,9 +90,12 @@ class AdGuardSignInViewModelTest {
 
     private class FakeStore : AdGuardAccountStore {
         var admission: AccountAdmission = AccountAdmission.New
+        val known = mutableMapOf<AccountId, Account>()
         var saveResult: SaveSignInResult = SaveSignInResult.Saved(AccountId("new"))
         val saved = mutableListOf<Pair<String?, AccountCredential>>()
         val profiles = mutableListOf<Triple<AccountId, String?, String?>>()
+
+        override fun account(id: AccountId): Account? = known[id]
 
         override fun admission(
             service: DnsService,
@@ -352,6 +356,107 @@ class AdGuardSignInViewModelTest {
 
         vm.cancel()
         advanceUntilIdle()
+
+        assertTrue(auth.revoked.isEmpty())
+    }
+
+    // --- Signing in again (Slice 7c, Task 4b): nothing the account had chosen is lost ---
+
+    private val old = AccountId("old")
+
+    /** A signed-out account that configured the server "Kids". */
+    private fun knownAccount(server: String? = "s2") {
+        store.known[old] = Account(old, DnsService.ADGUARD, "me@example.com", server, "Kids", signedIn = false)
+        store.admission = AccountAdmission.Existing(old)
+        store.saveResult = SaveSignInResult.Saved(old)
+        auth.outcomes += AdGuardSignInOutcome.Success(oauth)
+    }
+
+    @Test
+    fun `signing in again fills in the e-mail and keeps the server without asking`() = runTest(dispatcher) {
+        knownAccount()
+        val vm = viewModel(target = old)
+        val events = mutableListOf<AdGuardSignInEvent>()
+        outerScope.launch { vm.events.collect { events += it } }
+        assertEquals("me@example.com", vm.state.value.email)
+
+        vm.onPasswordChanged("pw")
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(listOf(Triple<AccountId, String?, String?>(old, "s2", "Kids")), store.profiles)
+        assertEquals(listOf<AdGuardSignInEvent>(AdGuardSignInEvent.Finished), events)
+    }
+
+    @Test
+    fun `signing in again asks for a server when the old one is gone`() = runTest(dispatcher) {
+        knownAccount(server = "deleted")
+        val vm = viewModel(target = old)
+
+        vm.onPasswordChanged("pw")
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardSignInStep.Server, vm.state.value.step)
+        assertEquals("the default server", "s1", vm.state.value.selectedServerId)
+        assertTrue(store.saved.isEmpty())
+    }
+
+    @Test
+    fun `adding an account that is already there preselects its server but still asks`() = runTest(dispatcher) {
+        knownAccount()
+        val vm = viewModel()
+
+        vm.typePassword()
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals("s2", vm.state.value.selectedServerId)
+        assertTrue(store.saved.isEmpty())
+    }
+
+    @Test
+    fun `signing in as somebody else instead asks for a server`() = runTest(dispatcher) {
+        knownAccount()
+        store.admission = AccountAdmission.New
+        val vm = viewModel(target = old)
+
+        vm.typePassword(email = "other@example.com")
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals("s1", vm.state.value.selectedServerId)
+        assertTrue(store.saved.isEmpty())
+    }
+
+    @Test
+    fun `the token pair a new sign-in replaced is ended after the new one is saved`() = runTest(dispatcher) {
+        knownAccount()
+        val replaced = AdGuardCredential.OAuth("access-0", "refresh-0", 1_000L)
+        store.saveResult = SaveSignInResult.StorageFailed
+        val vm = viewModel(target = old)
+        vm.onPasswordChanged("pw")
+        vm.submit()
+        advanceUntilIdle()
+        assertTrue("nothing was replaced", auth.revoked.isEmpty())
+
+        store.saveResult = SaveSignInResult.Saved(old, replaced = AccountCredential.AdGuard(replaced))
+        vm.finish()
+        advanceUntilIdle()
+
+        assertEquals(listOf("refresh-0"), auth.revoked)
+    }
+
+    @Test
+    fun `a replaced API key or the same token pair is never revoked`() = runTest(dispatcher) {
+        for (replaced in listOf(AdGuardCredential.ApiKey("mine"), oauth.copy(accessToken = "older"))) {
+            knownAccount()
+            store.saveResult = SaveSignInResult.Saved(old, replaced = AccountCredential.AdGuard(replaced))
+            val vm = viewModel(target = old)
+            vm.onPasswordChanged("pw")
+            vm.submit()
+            advanceUntilIdle()
+        }
 
         assertTrue(auth.revoked.isEmpty())
     }

@@ -29,6 +29,7 @@ import org.rafee_m.dnshub.data.adguard.auth.AdGuardSignInOutcome
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.network.FixedAdGuardCredentialSource
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 
@@ -114,7 +115,10 @@ class AdGuardSignInViewModel(
     private val target: AccountId?,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AdGuardSignInUiState())
+    /** Signing in again starts with the account's e-mail, so the user only types the password (as for NextDNS). */
+    private val _state = MutableStateFlow(
+        AdGuardSignInUiState(email = target?.let(store::account)?.email.orEmpty()),
+    )
     val state: StateFlow<AdGuardSignInUiState> = _state.asStateFlow()
 
     private val _events = MutableSharedFlow<AdGuardSignInEvent>(extraBufferCapacity = 1)
@@ -123,7 +127,8 @@ class AdGuardSignInViewModel(
     /** The checked, not yet stored sign-in while the server page is open. */
     private var pending: Pending? = null
 
-    private class Pending(val probe: AdGuardSignInProbe, val email: String?)
+    /** @param known the account on this phone that this sign-in belongs to, if there is one. */
+    private class Pending(val probe: AdGuardSignInProbe, val email: String?, val known: Account?)
 
     fun setMode(mode: AdGuardSignInMode) = _state.update { it.copy(mode = mode, error = null, needsCode = false, code = "") }
 
@@ -203,14 +208,15 @@ class AdGuardSignInViewModel(
             }
         }
         val stored = AccountCredential.AdGuard(probe.credential() ?: credential)
-        when (store.admission(DnsService.ADGUARD, email, stored, target)) {
+        val known = when (val admission = store.admission(DnsService.ADGUARD, email, stored, target)) {
             AccountAdmission.LimitReached -> {
                 revoke(credential)
                 return failForm(AdGuardSignInError.LimitReached)
             }
-            AccountAdmission.New, is AccountAdmission.Existing -> Unit
+            AccountAdmission.New -> null
+            is AccountAdmission.Existing -> store.account(admission.id)
         }
-        pending = Pending(probe, email)
+        pending = Pending(probe, email, known)
         _state.update {
             it.copy(step = AdGuardSignInStep.Server, password = "", code = "", needsCode = false, apiKey = "")
         }
@@ -227,15 +233,24 @@ class AdGuardSignInViewModel(
 
     private suspend fun loadServers(probe: AdGuardSignInProbe) {
         when (val result = probe.servers()) {
-            is ApiResult.Success -> _state.update { state ->
+            is ApiResult.Success -> {
                 val servers = result.value
-                state.copy(
-                    submitting = false,
-                    servers = servers,
-                    // The default server first (the list is sorted so), as AdGuard's own dashboard does.
-                    selectedServerId = servers.firstOrNull { it.isDefault }?.id ?: servers.firstOrNull()?.id,
-                    error = if (servers.isEmpty()) AdGuardSignInError.NoServers else null,
-                )
+                val known = pending?.known
+                // The server this account configured before, if it still exists: signing in again must not change it.
+                val remembered = servers.firstOrNull { it.id == known?.profileId }?.id
+                _state.update { state ->
+                    state.copy(
+                        submitting = false,
+                        servers = servers,
+                        // Else the default server (the list is sorted so), as AdGuard's own dashboard does.
+                        selectedServerId = remembered
+                            ?: servers.firstOrNull { it.isDefault }?.id
+                            ?: servers.firstOrNull()?.id,
+                        error = if (servers.isEmpty()) AdGuardSignInError.NoServers else null,
+                    )
+                }
+                // "Sign in again" with nothing left to choose is done, as for NextDNS (`ProviderLoginFlow`).
+                if (remembered != null && known?.id == target) finish()
             }
             is ApiResult.NetworkFailure ->
                 _state.update { it.copy(submitting = false, error = AdGuardSignInError.Offline) }
@@ -268,6 +283,7 @@ class AdGuardSignInViewModel(
             when (result) {
                 is SaveSignInResult.Saved -> {
                     this@AdGuardSignInViewModel.pending = null
+                    revokeReplaced(result.replaced, credential)
                     store.setProfile(result.id, server.id, server.name)
                     _state.update { it.copy(submitting = false) }
                     _events.tryEmit(AdGuardSignInEvent.Finished)
@@ -308,6 +324,15 @@ class AdGuardSignInViewModel(
     private fun revoke(credential: AdGuardCredential) {
         if (credential !is AdGuardCredential.OAuth) return
         appScope.launch { auth.revoke(credential.refreshToken) }
+    }
+
+    /**
+     * The account was still signed in: its old token pair would keep working at AdGuard for days. Ended only now that
+     * the new one is stored. Not when both are the same pair (a refresh keeps the refresh token).
+     */
+    private fun revokeReplaced(replaced: AccountCredential?, new: AdGuardCredential) {
+        val old = (replaced as? AccountCredential.AdGuard)?.value as? AdGuardCredential.OAuth ?: return
+        if (old.refreshToken != (new as? AdGuardCredential.OAuth)?.refreshToken) revoke(old)
     }
 
     /** The system destroys the ViewModel (screen closed, not rotated): don't leave an unused token behind. */

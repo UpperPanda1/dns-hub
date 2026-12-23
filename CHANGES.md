@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard: signing in again keeps the server, ends the old sign-in (Slice 7c Task 4b)
+
+**What.** "Sign in again" for an AdGuard account fills in its e-mail and, if the server you were configuring still
+exists, finishes without asking for one. Adding an account that is already on the phone preselects its server. If the
+account was still signed in, its old token pair is ended at AdGuard once the new one is saved.
+**Why.** Found while checking the plan: the sign-in always preselected the *default* server, so signing in again and
+tapping Finish silently switched your settings pages to another server. NextDNS keeps the profile. And a replaced token
+pair kept working at AdGuard for up to a week.
+**How (for a beginner).** Order matters for the old token: save the new one first, then end the old one. If saving
+fails, the old sign-in still works. AdGuard's other token pairs aren't affected by ending one (docs/API.md §3.2).
+**Verified.** `AdGuardSignInViewModelTest` +6: e-mail and server kept; server gone → asks; adding again → asks with the
+right preselection; another person's sign-in → default; old pair ended only after a successful save; never an API key
+or the same pair. Mutations: forgetting the server (2 fail), always ending the old pair (1 fails). All unit tests pass.
+**Not verified:** on a phone; the revoke of a replaced pair was not tried live (the call itself was, 2026-12-23).
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, item 6.
+
+---
+
 ## 2026-12-23 — AdGuard: say when the sign-in expired (Slice 7c Task 4a)
 
 **What.** When AdGuard refuses the sign-in of the account in use, a dialog says "AdGuard DNS session expired" with
