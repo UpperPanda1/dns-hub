@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard log: block, unblock, remove, undo (ViewModel, Slice 10.3 Task 2)
+
+**What.** `AdGuardLogRuleViewModel`: reads the rules of the **request's** server when its details open, makes one change at a time through `editServerList`, and can undo the last
+one. `isPublicSuffix` asks the list that OkHttp ships anyway (no new library).
+**Why.** With the filter "All servers" a row can belong to another server than the one being configured; the shared settings page only knows that one.
+**How (for a beginner).** Closing the details cancels the *read* but never the *write*: you asked for the change, so it ends and the tab tells you how.
+**Verified.** `AdGuardLogRuleViewModelTest` (32), running the real `editList` against a fake server. Eight mutation checks: seven caught at once (among them: the configured server used instead of the
+row's; a second tap allowed; the status code trusted over the re-read); "undo survives an account change" survived at first and got a test. `co.uk` and `github.io` are recognised in a throwaway Robolectric copy;
+the gate's own test covers only a list that can't be read. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — AdGuard log: which rule decides, and what to offer (rules, Slice 10.3 Task 1)
 
 **What.** Pure rules in `domain/adguard/AdGuardLogRules.kt`: which of the server's own rules decides about a site now; whether "Block domain" or "Unblock domain" would
