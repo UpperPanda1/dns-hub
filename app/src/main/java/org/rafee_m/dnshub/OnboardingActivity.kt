@@ -1,10 +1,11 @@
 package org.rafee_m.dnshub
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -39,12 +40,14 @@ import org.rafee_m.dnshub.ui.screens.onboarding.WelcomeScreen
 import org.rafee_m.dnshub.ui.screens.providerLogin.Login
 import org.rafee_m.dnshub.ui.screens.providerLogin.ProfileOptionPage
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.AfterOnboarding
 import org.rafee_m.dnshub.viewmodel.OnboardingIntent
 import org.rafee_m.dnshub.viewmodel.OnboardingStep
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
 import org.rafee_m.dnshub.viewmodel.PrivilegedMethod
 import org.rafee_m.dnshub.viewmodel.ProviderLoginStep
 import org.rafee_m.dnshub.viewmodel.ProviderLoginViewModel
+import org.rafee_m.dnshub.viewmodel.afterOnboarding
 
 class OnboardingActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,9 +61,20 @@ class OnboardingActivity : AppCompatActivity() {
             val permissionState by onboardingViewModel.permissionState.collectAsState()
             val providerLoginState by providerLoginViewModel.flowState.collectAsState()
 
+            // The result API outlives rotation and a killed process: the answer arrives at the new activity.
+            // https://developer.android.com/training/basics/intents/result
+            val adGuardSignIn = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
+                if (result.resultCode == RESULT_OK) onboardingViewModel.adGuardSignedIn()
+            }
+
             LaunchedEffect(onboardingViewModel) {
-                onboardingViewModel.completion.collect {
-                    startActivity(Intent(this@OnboardingActivity, MainActivity::class.java))
+                onboardingViewModel.completion.collect { next ->
+                    startActivity(
+                        MainActivity.intent(
+                            this@OnboardingActivity,
+                            openAdGuardDevices = next == AfterOnboarding.AdGuardDevices,
+                        ),
+                    )
                     finish()
                 }
             }
@@ -126,7 +140,15 @@ class OnboardingActivity : AppCompatActivity() {
                                 BackHandler(onBack = back)
                                 OnboardingProviderScreen(
                                     currentSelection = onboardingState.draft.providerSelection,
+                                    adGuardAccountSelected = onboardingState.draft.adGuardAccount,
                                     onBack = back,
+                                    onAdGuardAccount = {
+                                        if (!onboardingViewModel.resumeAdGuardAccount()) {
+                                            adGuardSignIn.launch(
+                                                AdGuardSignInActivity.intent(this@OnboardingActivity),
+                                            )
+                                        }
+                                    },
                                     onSelected = { selection ->
                                         onboardingViewModel.dispatch(
                                             OnboardingIntent.ProviderSelected(selection)
@@ -235,7 +257,11 @@ class OnboardingActivity : AppCompatActivity() {
 
                             OnboardingStep.Success -> {
                                 BackHandler(onBack = back)
-                                SuccessScreen(onFinishClicked = onboardingViewModel::finish)
+                                SuccessScreen(
+                                    onFinishClicked = onboardingViewModel::finish,
+                                    chooseDeviceNext = onboardingState.draft.afterOnboarding() ==
+                                        AfterOnboarding.AdGuardDevices,
+                                )
                             }
                         }
                     }

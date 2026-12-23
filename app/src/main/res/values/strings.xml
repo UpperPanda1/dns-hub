@@ -477,6 +477,9 @@
     <string name="add_account_adguard_description">Sign in with your AdGuard DNS account.</string>
     <!-- AdGuard account and servers pages (screens design §7.4, §7.14) -->
     <string name="adguard_account_title">AdGuard DNS account</string>
+    <!-- First run (our wording): the row below NextDNS, and the last page when this phone's device is chosen next -->
+    <string name="setup_adguard_account_description">Sign in to manage your servers and devices.</string>
+    <string name="setup_adguard_choose_device">One step is left: open the device this phone should use, or add one, and tap “Use on this phone”.</string>
     <string name="adguard_account_section">Account</string>
     <string name="adguard_sign_in_method_password">Signed in with e-mail and password</string>
     <string name="adguard_sign_in_method_api_key">Signed in with an API key</string>

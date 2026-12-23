@@ -165,4 +165,79 @@ class OnboardingFlowTest {
         assertEquals(original.state.value, restored.state.value)
         assertEquals(OnboardingStep.ActivationMode, restored.state.value.step)
     }
+
+    // --- First run with an AdGuard DNS account (Slice 7c, Task 6) ---
+
+    private fun signedInWithAdGuard() = OnboardingFlow(DnsProviderCatalog.default).apply {
+        dispatch(OnboardingIntent.Continue)
+        dispatch(OnboardingIntent.AdGuardSignInCompleted)
+    }
+
+    @Test
+    fun `after the AdGuard sign-in the user chooses how to use the app`() {
+        val flow = signedInWithAdGuard()
+
+        assertEquals(OnboardingStep.ActivationMode, flow.state.value.step)
+        assertTrue(flow.state.value.dashboardOnlyEligible)
+        assertEquals("no Private DNS provider is chosen for the user", null, flow.state.value.draft.providerSelection)
+    }
+
+    @Test
+    fun `an AdGuard account works without the permission`() {
+        val flow = signedInWithAdGuard()
+
+        flow.dispatch(OnboardingIntent.ModeSelected(ActivationMode.DashboardOnly))
+
+        assertEquals(OnboardingStep.Success, flow.state.value.step)
+        assertEquals(AfterOnboarding.Home, flow.state.value.draft.afterOnboarding())
+    }
+
+    @Test
+    fun `with the permission set-up ends on the devices page to choose this phone's device`() {
+        val flow = signedInWithAdGuard()
+
+        flow.dispatch(OnboardingIntent.ModeSelected(ActivationMode.PrivilegedDnsControl))
+        flow.dispatch(OnboardingIntent.ActivationMethodSelected(PrivilegedMethod.Shizuku))
+        flow.dispatch(OnboardingIntent.ActivationGranted)
+
+        assertEquals(OnboardingStep.Success, flow.state.value.step)
+        assertEquals(AfterOnboarding.AdGuardDevices, flow.state.value.draft.afterOnboarding())
+    }
+
+    @Test
+    fun `back from an AdGuard set-up returns to the provider list`() {
+        val flow = signedInWithAdGuard()
+        flow.dispatch(OnboardingIntent.ModeSelected(ActivationMode.PrivilegedDnsControl))
+
+        flow.dispatch(OnboardingIntent.Back)
+        assertEquals(OnboardingStep.ActivationMode, flow.state.value.step)
+        flow.dispatch(OnboardingIntent.Back)
+        assertEquals(OnboardingStep.Provider, flow.state.value.step)
+    }
+
+    @Test
+    fun `choosing another provider after all leaves nothing of the AdGuard choice`() {
+        val flow = signedInWithAdGuard()
+        flow.dispatch(OnboardingIntent.Back)
+
+        flow.dispatch(OnboardingIntent.ProviderSelected(DnsProviderSelection.Custom("dns.example")))
+
+        assertFalse(flow.state.value.draft.adGuardAccount)
+        assertFalse(flow.state.value.dashboardOnlyEligible)
+        assertEquals(OnboardingStep.ActivationMethod, flow.state.value.step)
+    }
+
+    @Test
+    fun `an AdGuard sign-in counts only on the provider step`() {
+        val flow = OnboardingFlow(DnsProviderCatalog.default)
+
+        flow.dispatch(OnboardingIntent.AdGuardSignInCompleted)
+
+        assertEquals(OnboardingFlowState(), flow.state.value)
+    }
+
+    @Test
+    fun `other set-ups end on Home`() {
+        assertEquals(AfterOnboarding.Home, OnboardingDraft(mode = ActivationMode.PrivilegedDnsControl).afterOnboarding())
+    }
 }

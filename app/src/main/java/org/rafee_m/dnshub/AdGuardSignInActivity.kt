@@ -31,7 +31,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInViewModel
 
 /**
  * Adds an AdGuard DNS account, or signs a signed-out one in again (screens design §7.2). Not exported: only DNS Hub
- * opens it (Settings → Change Account).
+ * opens it (Settings → Change Account, the "session expired" dialog, and the first-run set-up).
  *
  * The activity only connects [AdGuardSignInViewModel] to the two stateless pages; all decisions live in the
  * ViewModel (CLAUDE.md §8). The ViewModel survives rotation; the password stays in its memory only, so after the
@@ -53,7 +53,12 @@ class AdGuardSignInActivity : AppCompatActivity() {
             LaunchedEffect(viewModel) {
                 viewModel.events.collect { event ->
                     when (event) {
-                        AdGuardSignInEvent.Finished, AdGuardSignInEvent.Cancelled -> finish()
+                        AdGuardSignInEvent.Finished -> {
+                            // Only the first-run set-up asks for the result; without it the default is "cancelled".
+                            setResult(RESULT_OK)
+                            finish()
+                        }
+                        AdGuardSignInEvent.Cancelled -> finish()
                     }
                 }
             }

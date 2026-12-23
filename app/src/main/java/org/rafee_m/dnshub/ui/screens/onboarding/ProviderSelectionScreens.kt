@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.onboarding
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.activation.ActivationMode
@@ -28,6 +30,7 @@ import org.rafee_m.dnshub.ui.components.StandardBottomBar
 import org.rafee_m.dnshub.ui.components.settings.ProviderPresetSelection
 import org.rafee_m.dnshub.ui.components.settings.ProviderSelection
 import org.rafee_m.dnshub.ui.components.settings.ProviderSelectionAction
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
 
 @Composable
@@ -35,6 +38,8 @@ fun OnboardingProviderScreen(
     currentSelection: DnsProviderSelection?,
     onBack: () -> Unit,
     onSelected: (DnsProviderSelection) -> Unit,
+    onAdGuardAccount: () -> Unit = {},
+    adGuardAccountSelected: Boolean = false,
 ) {
     val catalog = remember { DnsProviderCatalog.default }
     var isCustomSelected by remember(currentSelection) {
@@ -105,6 +110,11 @@ fun OnboardingProviderScreen(
                 },
                 isCustomHostnameValid = normalizedCustom != null,
                 showCustomConfirmButton = false,
+                onAdGuardAccountClick = {
+                    isCustomSelected = false
+                    onAdGuardAccount()
+                },
+                adGuardAccountSelected = adGuardAccountSelected,
             )
         }
     }
@@ -211,4 +221,19 @@ fun OnboardingActivationModeScreen(
             }
         }
     }
+}
+
+@Preview(name = "Providers · light", showBackground = true)
+@Preview(name = "Providers · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Providers · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun OnboardingProviderScreenPreview() {
+    AdnsTheme { OnboardingProviderScreen(currentSelection = null, onBack = {}, onSelected = {}) }
+}
+
+@Preview(name = "Mode · light", showBackground = true)
+@Preview(name = "Mode · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun OnboardingActivationModeScreenPreview() {
+    AdnsTheme { OnboardingActivationModeScreen(ActivationMode.DashboardOnly, onBack = {}, onSelected = {}) }
 }

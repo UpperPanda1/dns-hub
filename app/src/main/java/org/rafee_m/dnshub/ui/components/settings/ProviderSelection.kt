@@ -42,13 +42,17 @@ fun LazyListScope.ProviderSelection(
     onCustomConfirm: () -> Unit,
     isCustomHostnameValid: Boolean,
     showCustomConfirmButton: Boolean = true,
+    /** First run only: a row below NextDNS that signs in to an AdGuard DNS account; `null` leaves it out. */
+    onAdGuardAccountClick: (() -> Unit)? = null,
+    adGuardAccountSelected: Boolean = false,
 ) {
     // The AdGuard device this phone uses (D19) is never offered in the list, but when it is the current choice it is
     // shown on top as selected, so the page never looks as if nothing were chosen. Choosing it again happens on the
     // device's page; any row below switches away from it.
     val unlisted = currentUnlistedProvider(catalog, currentSelection)
     val offset = if (unlisted != null) 1 else 0
-    val total = offset + catalog.listedProviders.size + 1
+    val total = offset + catalog.listedProviders.size + 1 + if (onAdGuardAccountClick != null) 1 else 0
+    val nextDnsIndex = catalog.listedProviders.indexOfFirst { it.id == DnsProviderCatalog.NEXTDNS }
     unlisted?.let { provider ->
         item(key = provider.id.value) {
             ResourceSettingRow(
@@ -64,6 +68,7 @@ fun LazyListScope.ProviderSelection(
 
     catalog.listedProviders.forEachIndexed { index, provider ->
         val selected = currentSelection?.providerId == provider.id && !isCustomSelected
+        val rowsAbove = offset + if (onAdGuardAccountClick != null && index > nextDnsIndex) 1 else 0
         item(key = provider.id.value) {
             ResourceSettingRow(
                 title = stringResource(provider.titleRes) +
@@ -95,9 +100,24 @@ fun LazyListScope.ProviderSelection(
                 } else {
                     null
                 },
-                position = segmentPosition(index + offset, total),
+                position = segmentPosition(index + rowsAbove, total),
                 alignment = Alignment.CenterVertically
             )
+        }
+        if (onAdGuardAccountClick != null && index == nextDnsIndex) {
+            item(key = DnsProviderCatalog.ADGUARD_ACCOUNT.value) {
+                ResourceSettingRow(
+                    title = stringResource(R.string.adguard_account_title),
+                    description = stringResource(R.string.setup_adguard_account_description),
+                    selected = adGuardAccountSelected && !isCustomSelected,
+                    onClick = onAdGuardAccountClick,
+                    leading = {
+                        RadioButton(selected = adGuardAccountSelected && !isCustomSelected, onClick = null)
+                    },
+                    position = segmentPosition(index + offset + 1, total),
+                    alignment = Alignment.CenterVertically,
+                )
+            }
         }
     }
 

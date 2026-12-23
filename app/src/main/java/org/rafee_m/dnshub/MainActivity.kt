@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
@@ -128,6 +129,12 @@ class MainActivity : AppCompatActivity() {
         }
         enableEdgeToEdge()
 
+        // Right after an AdGuard set-up: Settings → Devices, where this phone's device is chosen. Only on the first
+        // start, not when Android recreates the activity: the user may have moved on.
+        val openAdGuardDevices =
+            savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_ADGUARD_DEVICES, false)
+        if (openAdGuardDevices) settingsViewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICES)
+
         setContent {
             AdnsTheme {
                 val isEnabled by viewModel.adBlockingState.collectAsState()
@@ -197,6 +204,7 @@ class MainActivity : AppCompatActivity() {
                             checkForUpdate = viewModel::checkForUpdate,
                             settingsPage = settingsPage,
                             capabilities = capabilities,
+                            initialTab = if (openAdGuardDevices) MainTab.Settings else null,
                         )
                     }
                 }
@@ -205,7 +213,18 @@ class MainActivity : AppCompatActivity() {
         }
 
     }
+
+    companion object {
+        fun intent(context: Context, openAdGuardDevices: Boolean = false): Intent =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_ADGUARD_DEVICES, openAdGuardDevices)
+    }
 }
+
+/**
+ * Opens the app after the first-run set-up. [MainActivity] is exported, so another app could send this extra too: it
+ * only chooses which of the user's own pages is shown first and changes nothing (CLAUDE.md §11).
+ */
+private const val EXTRA_OPEN_ADGUARD_DEVICES = "org.rafee_m.dnshub.extra.OPEN_ADGUARD_DEVICES"
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -219,12 +238,13 @@ fun Greeting(
     checkForUpdate: ((String?) -> Unit) -> Unit = {},
     settingsPage: SettingsViewModel.Page = SettingsViewModel.Page.MAIN,
     capabilities: AppCapabilities,
+    initialTab: MainTab? = null,
 ) {
     val settingsViewModel: SettingsViewModel = viewModel()
     val profileSession by settingsViewModel.profileSessionState.collectAsState()
 
     var selectedItem by rememberSaveable(inputs = arrayOf(capabilities.defaultTab)) {
-        mutableStateOf(capabilities.defaultTab)
+        mutableStateOf(initialTab ?: capabilities.defaultTab)
     }
     val homeTab = stringResource(R.string.home)
     val statsTab = stringResource(R.string.stats)

@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-12-23 — First run offers "AdGuard DNS account" (Slice 7c Task 6)
+
+**What.** The first-run provider list has a new row right below NextDNS: **AdGuard DNS account**. It opens the AdGuard
+sign-in; after it the user chooses **Device DNS control** (Shizuku or ADB) or **Dashboard only**. With device control the
+set-up ends on Settings → Devices, where "Use on this phone" and "Add device" are, and the last page says so.
+**Why.** Someone with only an AdGuard account couldn't get into the app without Shizuku/ADB, and with them had to choose
+some other provider first.
+**How (for a beginner).** The sign-in is a separate activity (its own screen with its own lifecycle). The set-up starts it
+with Android's *activity result* API and goes on when it answers "OK"; that answer arrives even if the phone was rotated
+or Android killed the app meanwhile. The set-up never picks a device or a Private DNS provider by itself (owner, P2).
+`MainActivity` gets the wish "open Devices" as an intent extra. Any app could send that extra to an exported activity,
+so it only chooses which page is shown first and changes nothing.
+**Verified.** `OnboardingFlowTest` +7, `OnboardingStateCodecTest` +2 (6 failed first): forward, back, both modes, choosing
+another provider after all, process death, a state saved by the old version. Mutations: wrong way back, everyone sent to
+Devices: 3 fail. All unit tests pass (864, foss); lint no new issues. Previews (list, mode, last page; light, dark,
+200 % font) compile. **Not verified:** nothing seen or run on a phone; the activities' wiring and "no provider is
+written" (`OnboardingViewModel.finish`) were only read.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, items 9–13.
+
+---
+
 ## 2026-12-23 — "Dashboard only" works with an AdGuard account (Slice 7c Task 5b)
 
 **What.** Using DNS Hub without Shizuku/ADB, until now "NextDNS control-only", is called **Dashboard only** and is offered

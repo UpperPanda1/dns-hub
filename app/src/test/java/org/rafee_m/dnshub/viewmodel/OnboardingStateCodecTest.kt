@@ -21,4 +21,24 @@ class OnboardingStateCodecTest {
 
         assertEquals(state, OnboardingStateCodec.decode(OnboardingStateCodec.encode(state)))
     }
+
+    @Test
+    fun `an AdGuard set-up survives process death`() {
+        val state = OnboardingFlowState(
+            step = OnboardingStep.ActivationMethod,
+            draft = OnboardingDraft(mode = ActivationMode.PrivilegedDnsControl, adGuardAccount = true),
+        )
+
+        assertEquals(state, OnboardingStateCodec.decode(OnboardingStateCodec.encode(state)))
+    }
+
+    @Test
+    fun `a state saved before AdGuard set-up existed still loads`() {
+        val state = OnboardingFlowState(
+            step = OnboardingStep.ActivationMethod,
+            draft = OnboardingDraft(mode = ActivationMode.PrivilegedDnsControl),
+        )
+
+        assertEquals(state, OnboardingStateCodec.decode(OnboardingStateCodec.encode(state) - "adguard_account"))
+    }
 }

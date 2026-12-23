@@ -31,15 +31,40 @@ data class OnboardingDraft(
     val mode: ActivationMode? = null,
     val privilegedMethod: PrivilegedMethod? = null,
     val nextDnsProfileId: String? = null,
+    /**
+     * The user signed in to an AdGuard DNS account. No [providerSelection] goes with it: which AdGuard device this phone
+     * uses is chosen on the device's own page afterwards (Slice 7c, P2).
+     */
+    val adGuardAccount: Boolean = false,
 )
+
+/** Where the app opens after the set-up. */
+enum class AfterOnboarding {
+    /** The app's normal first tab. */
+    Home,
+
+    /** Settings → Devices, where "Use on this phone" and "Add device" are. */
+    AdGuardDevices,
+}
+
+/**
+ * With an AdGuard account and the permission, one choice is left: the device this phone uses. Without the permission
+ * there is nothing to put on the phone, so the app simply opens.
+ */
+fun OnboardingDraft.afterOnboarding(): AfterOnboarding =
+    if (adGuardAccount && mode == ActivationMode.PrivilegedDnsControl) {
+        AfterOnboarding.AdGuardDevices
+    } else {
+        AfterOnboarding.Home
+    }
 
 data class OnboardingFlowState(
     val step: OnboardingStep = OnboardingStep.Welcome,
     val draft: OnboardingDraft = OnboardingDraft(),
 ) {
     val dashboardOnlyEligible: Boolean
-        get() = draft.providerSelection is DnsProviderSelection.Enhanced &&
-            draft.nextDnsProfileId != null
+        get() = draft.adGuardAccount ||
+            (draft.providerSelection is DnsProviderSelection.Enhanced && draft.nextDnsProfileId != null)
 }
 
 sealed interface OnboardingIntent {
@@ -47,6 +72,8 @@ sealed interface OnboardingIntent {
     data class ProviderSelected(val selection: DnsProviderSelection) : OnboardingIntent
     data class PresetSelected(val selection: DnsProviderSelection.Standard) : OnboardingIntent
     data class ProviderLoginCompleted(val profileId: String) : OnboardingIntent
+    /** The AdGuard sign-in stored an account and its server. */
+    data object AdGuardSignInCompleted : OnboardingIntent
     data class ModeSelected(val mode: ActivationMode) : OnboardingIntent
     data class ActivationMethodSelected(val method: PrivilegedMethod) : OnboardingIntent
     data object ActivationGranted : OnboardingIntent
@@ -66,6 +93,7 @@ class OnboardingFlow(
             is OnboardingIntent.ProviderSelected -> selectProvider(intent.selection)
             is OnboardingIntent.PresetSelected -> selectPreset(intent.selection)
             is OnboardingIntent.ProviderLoginCompleted -> completeProviderLogin(intent.profileId)
+            OnboardingIntent.AdGuardSignInCompleted -> completeAdGuardSignIn()
             is OnboardingIntent.ModeSelected -> selectMode(intent.mode)
             is OnboardingIntent.ActivationMethodSelected -> selectActivationMethod(intent.method)
             OnboardingIntent.ActivationGranted -> activationGranted()
@@ -149,6 +177,14 @@ class OnboardingFlow(
         )
     }
 
+    private fun completeAdGuardSignIn() {
+        if (_state.value.step != OnboardingStep.Provider) return
+        _state.value = OnboardingFlowState(
+            step = OnboardingStep.ActivationMode,
+            draft = OnboardingDraft(adGuardAccount = true),
+        )
+    }
+
     private fun selectMode(mode: ActivationMode) {
         if (_state.value.step != OnboardingStep.ActivationMode) return
         if (mode == ActivationMode.DashboardOnly && !_state.value.dashboardOnlyEligible) return
@@ -194,7 +230,9 @@ class OnboardingFlow(
             OnboardingStep.Provider -> OnboardingStep.Welcome
             OnboardingStep.Preset -> OnboardingStep.Provider
             OnboardingStep.ProviderLogin -> OnboardingStep.Provider
-            OnboardingStep.ActivationMode -> OnboardingStep.ProviderLogin
+            // The AdGuard sign-in is its own activity, not a step: back goes to the list it was opened from.
+            OnboardingStep.ActivationMode ->
+                if (current.draft.adGuardAccount) OnboardingStep.Provider else OnboardingStep.ProviderLogin
             OnboardingStep.ActivationMethod -> previousBeforeActivation(current.draft)
             OnboardingStep.Adb,
             OnboardingStep.Shizuku,
@@ -212,7 +250,7 @@ class OnboardingFlow(
     }
 
     private fun previousBeforeActivation(draft: OnboardingDraft): OnboardingStep {
-        if (draft.providerSelection is DnsProviderSelection.Enhanced) {
+        if (draft.adGuardAccount || draft.providerSelection is DnsProviderSelection.Enhanced) {
             return OnboardingStep.ActivationMode
         }
         val standard = draft.providerSelection as? DnsProviderSelection.Standard

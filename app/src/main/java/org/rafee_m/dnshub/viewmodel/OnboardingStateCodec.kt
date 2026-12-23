@@ -14,6 +14,7 @@ object OnboardingStateCodec {
     private const val MODE = "mode"
     private const val METHOD = "method"
     private const val PROFILE_ID = "profile_id"
+    private const val ADGUARD_ACCOUNT = "adguard_account"
 
     fun encode(state: OnboardingFlowState): Map<String, String?> {
         val selection = state.draft.providerSelection
@@ -37,6 +38,7 @@ object OnboardingStateCodec {
             MODE to state.draft.mode?.storageValue,
             METHOD to state.draft.privilegedMethod?.name,
             PROFILE_ID to state.draft.nextDnsProfileId,
+            ADGUARD_ACCOUNT to state.draft.adGuardAccount.toString(),
         )
     }
 
@@ -70,6 +72,7 @@ object OnboardingStateCodec {
                     it.name == values[METHOD]
                 },
                 nextDnsProfileId = values[PROFILE_ID],
+                adGuardAccount = values[ADGUARD_ACCOUNT].toBoolean(),
             ),
         )
     }

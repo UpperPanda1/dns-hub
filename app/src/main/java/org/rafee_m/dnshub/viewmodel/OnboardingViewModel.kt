@@ -14,6 +14,7 @@ import org.rafee_m.dnshub.BuildConfig
 import org.rafee_m.dnshub.IPrivilegedService
 import org.rafee_m.dnshub.PrivilegedService
 import org.rafee_m.dnshub.data.DnsRepository
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.activation.PermissionState
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.rafee_m.dnshub.domain.account.DnsService
 import rikka.shizuku.Shizuku
 
 sealed interface PermissionAcquisitionState {
@@ -75,7 +77,7 @@ class OnboardingViewModel(
         PermissionAcquisitionState.Idle
     )
     val permissionState = _permissionState.asStateFlow()
-    private val _completion = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val _completion = MutableSharedFlow<AfterOnboarding>(extraBufferCapacity = 1)
     val completion = _completion.asSharedFlow()
 
     private var permissionCheckJob: Job? = null
@@ -123,6 +125,20 @@ class OnboardingViewModel(
 
     fun selectNextDnsProfile(profile: NextDnsProfile) {
         dispatch(OnboardingIntent.ProviderLoginCompleted(profile.id))
+    }
+
+    /** The AdGuard sign-in came back with a stored account. */
+    fun adGuardSignedIn() = dispatch(OnboardingIntent.AdGuardSignInCompleted)
+
+    /**
+     * Goes on with an AdGuard account that is already signed in (the user went back, or set-up was interrupted), as the
+     * NextDNS set-up does. False when there is none: the sign-in has to open.
+     */
+    fun resumeAdGuardAccount(): Boolean {
+        val account = AccountRepositories.getInstance(getApplication()).active.value
+        val ready = account?.service == DnsService.ADGUARD && account.signedIn && account.profileId != null
+        if (ready) adGuardSignedIn()
+        return ready
     }
 
     fun startPermissionCheck() {
@@ -186,7 +202,8 @@ class OnboardingViewModel(
     fun finish() {
         val draft = state.value.draft
         val mode = draft.mode ?: return
-        val selection = draft.providerSelection ?: return
+        val selection = draft.providerSelection
+        if (selection == null && !draft.adGuardAccount) return
         if (
             mode == org.rafee_m.dnshub.data.activation.ActivationMode.PrivilegedDnsControl &&
             activationRepository.state.value.permission != PermissionState.Granted
@@ -203,10 +220,13 @@ class OnboardingViewModel(
                 is DnsProviderSelection.Standard,
                 is DnsProviderSelection.Custom,
                 -> dnsRepository.stageSelection(selection)
+
+                // An AdGuard account: this phone's device is chosen on the devices page, never guessed here (P2).
+                null -> Unit
             }
             activationRepository.completeOnboarding(mode)
             clearSavedState()
-            _completion.emit(Unit)
+            _completion.emit(draft.afterOnboarding())
         }
     }
 

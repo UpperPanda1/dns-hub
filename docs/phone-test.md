@@ -306,6 +306,19 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
    only**; after it the app opens on Settings with the AdGuard pages, without Home.
 8. In dashboard-only mode, log out of the only account and restart the app. *Expected:* it opens on Settings, not on
    Activation, and Change Account → Add account works.
+9. **Fresh install, AdGuard only, no Shizuku/ADB.** Welcome → "AdGuard DNS account" (right below NextDNS) → sign in,
+   choose a server → "Choose how to use DNS Hub" → **Dashboard only** → Finish. *Expected:* the app opens on Settings
+   with "AdGuard DNS settings" and the server's pages; no Home tab; Android's Private DNS is unchanged.
+10. **Fresh install, AdGuard with Shizuku or ADB.** The same, with **Device DNS control**. *Expected:* the last page says
+    that the device is chosen next; **Finish** opens Settings → Devices; a device's page → **Use on this phone** → Home
+    shows its hostname. Back from Devices goes to Settings. Rotate on Devices: the page stays.
+11. On the provider list, open the AdGuard sign-in and go back. *Expected:* the list, nothing chosen. Sign in, go back
+    twice to the list, tap the row again: it goes on without a second sign-in. Then choose Cloudflare instead: normal
+    set-up.
+12. Rotate on the AdGuard sign-in opened from set-up, then finish it. *Expected:* set-up goes on to "Choose how to use DNS
+    Hub".
+13. If you skip choosing a device in 10, Home's switch turns on the *public* AdGuard server (its name is shown on Home),
+    not your account. Say whether that is confusing.
 
 ## Left out, and why
 

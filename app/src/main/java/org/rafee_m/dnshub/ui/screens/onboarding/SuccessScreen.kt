@@ -18,12 +18,15 @@ import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.ui.components.IconVisual
 import org.rafee_m.dnshub.ui.components.OnboardingTemplate
 import org.rafee_m.dnshub.ui.components.StandardBottomBar
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
 
 @Preview
 @Composable
 fun SuccessScreen(
-    onFinishClicked: () -> Unit = {}
+    onFinishClicked: () -> Unit = {},
+    /** An AdGuard set-up: the devices page opens next, so the user knows what to do there. */
+    chooseDeviceNext: Boolean = false,
 ) {
     OnboardingTemplate(
         bottomBarContent = {
@@ -51,8 +54,21 @@ fun SuccessScreen(
                     text = stringResource(R.string.application_activated_successfully),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (chooseDeviceNext) {
+                    Text(
+                        text = stringResource(R.string.setup_adguard_choose_device),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconVisual(Icons.Filled.CheckCircle)
             }
         }
     )
+}
+
+@Preview(name = "Success · AdGuard, device next", showBackground = true)
+@Preview(name = "Success · AdGuard, 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun SuccessScreenAdGuardPreview() {
+    AdnsTheme { SuccessScreen(chooseDeviceNext = true) }
 }
