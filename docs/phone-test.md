@@ -379,6 +379,30 @@ Same account and server as in P; keep the website's Query log open and set the s
 13. Light, dark, OLED, largest font. TalkBack: "Filters, 2 set", "Remove filter: 7 days", ticks say checked, grey rows say disabled.
 14. *Optional:* turn off "Log DNS requests" on the website and use a new server: the empty log says so.
 
+### P3. Block, unblock, rules (added 2026-12-23, Slice 10.3)
+
+Same account and server as in P; keep the website's **User rules** page of that server open. A new rule needs up to 15 seconds, and a browser keeps old answers
+for a while: use another site or a private tab if a change doesn't show.
+
+1. Tap a processed site (e.g. `example.com`, open it in the browser first). *Expected:* status, then a red **Block domain** with the rule it adds and the server's name, then
+   Create rule, then the rest of the details.
+2. **Block domain**. *Expected:* the sheet slides away, "A new blocking rule was added to User rules" with **Undo** just above the tab bar; the rule is on the website; the site
+   stops opening on every device of the server.
+3. Tap the same row again. *Expected:* "Related rules – Blocked by: User rule" with the rule, only **Remove rule** (and Create rule). Remove it: "Rule was deleted…".
+4. Block again, then **Undo**. *Expected:* "The change was undone"; the rule is gone on the website.
+5. Tap a site a blocklist stopped → **Unblock domain**. *Expected:* it opens after a few seconds; the newest requests say Unblocked · User rule.
+6. On the website add `||wikipedia.org^`, open `en.wikipedia.org`, find it in the log. *Expected:* the rule with "This rule covers all of wikipedia.org." **Unblock domain** adds
+   `@@||en.wikipedia.org^` and leaves the other rule; **Remove rule** takes the other one away.
+7. A site stopped by Block adult websites, a blocked service or a category. *Expected:* under the button "Parental control will no longer apply to this site."
+8. *Optional:* a site Security calls dangerous (`Reason: Browsing Security`). *Expected:* it asks "Unblock a dangerous site?" first, **in front of** the sheet; Create rule → Unblock domain asks too.
+9. **Create rule** on `www.bbc.co.uk`. *Expected:* levels `www.bbc.co.uk` and `bbc.co.uk`, **not** `co.uk`; the rule below the field changes with the choice; "Add custom rule" starts with
+   that rule.
+10. Turn User rules off for the server, tap a site. *Expected:* "User rules are disabled on this server" with **Enable** and no red or blue button; after Enable the right one appears without leaving the sheet.
+11. Filter → All servers, tap a row of the server that isn't being configured. *Expected:* its name under the button; the rule lands on **that** server.
+12. Airplane mode, tap a row; then with the sheet open tap Block. *Expected:* a message with Retry; an error above the button, nothing lost.
+13. Rotate with the sheet open and while the message shows. *Expected:* the sheet stays; the message shows again with **Undo**; nothing is sent twice.
+14. Light, dark, OLED, largest font, TalkBack: buttons read as buttons; an error is read out when it appears; the message stays long enough to reach Undo.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

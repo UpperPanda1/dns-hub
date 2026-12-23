@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard Logs: block and unblock from a request (Slice 10.3)
+
+**What.** A request's details now show **Related rules** (your own rule that decides about the site, with **Remove rule**), **Block domain** or **Unblock domain**, and **Create rule**. Each says which rule it adds, to
+which server, and what stops applying ("Parental control will no longer apply to this site."). After a change the sheet slides away and a message offers **Undo**. A site AdGuard calls dangerous is asked about first.
+**Why.** "Why is this blocked? Let it through" is what the log is opened for.
+**Different from the website, on purpose** (plan, R1 and R2): its "Unblock domain" deletes a rule for the whole site family; ours opens only this site, and "Remove rule" stands beside it. It offers `co.uk` as a level; ours
+doesn't. While user rules are off, only "Enable" and "Create rule" are offered.
+**How (for a beginner).** Which details are open is kept in the ViewModel, not in the screen, so a rotation doesn't close them. The message has its own place above the tab bar, because this tab draws under the bar.
+**Verified.** Gate from a clean build [run 2026-12-23]: **1079 tests per flavor** (1008 before), lint no new issues in either flavor, both release APKs, instrumented tests compile. The screens were rendered (light, dark, 200 % font) and driven on
+the JVM in a throwaway copy: unblock → message → undo → remove, the dangerous question, rules off → Enable, details opened again while sliding away, account change, a message that waits for other details. **Live through the
+app's own code** on a throwaway device: block, undo, unblock, a custom rule, `münchen.de`, a rule that hit the name behind a site, the 101st rule; settings compared equal afterwards, device deleted, token revoked (401).
+**Second review** (a separate reviewer, owner's request): no critical finding; seven defects fixed, four with a test that failed first: buttons without effect while rules are off; undo losing a rule with a switched-off twin; the dangerous question
+missing in Create rule and under an own rule; a message lost behind other details or on rotation; the progress on the wrong button; an undo of an older change after a failed Enable. **Not verified:** on a phone, TalkBack; that the question stands in front of the sheet
+(both are windows of the same kind and it opens later, so it should; the renderer draws them the other way round).
+**Size.** foss release APK 4,696,864 → **4,725,236** bytes (+28,372; clean builds).
+
+**What to test on your phone**
+Section P3 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-23 — User rule dialog can start from a logged site (Slice 10.3 Task 4)
 
 **What.** `AdGuardUserRuleDialog` takes an optional start: a site filled in, the website's "Select domain level", the rule as it will be stored, and a note (e.g. "Your rule … wins over this one"). The User

@@ -414,7 +414,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 **Built 2026-12-23 (10.1 list and details, 10.2 all filters: plan `2026-12-23-adguard-log-filters.md`); corrected the same day** (plan §0.16; `2026-12-23-adguard-logs.md` wins): no 24-hour default; adult sites and threats
 that AdGuard logs as "Modified" show as **Blocked**; lookups of one visit are one row; All / Blocked chips with the list
 (10.1), search, device and period next (10.2), then Block / Unblock (10.3); Clear log with the destructive actions (C4).
-**10.3 (planned 2026-12-23):** plan `2026-12-23-adguard-log-rules.md` wins over the actions below: "Related rules" with **Remove rule**, **Block** / **Unblock
+**10.3 (built 2026-12-23):** plan `2026-12-23-adguard-log-rules.md` wins over the actions below: "Related rules" with **Remove rule**, **Block** / **Unblock
 domain** for this site only, **Create rule** with the domain level, Undo.
 
 - **List:** status icon (blocked / allowed by rule / modified / processed), domain, time, device, reason line

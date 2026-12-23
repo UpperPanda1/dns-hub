@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Rule
@@ -33,16 +31,15 @@ import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +51,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -66,6 +62,7 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogClient
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
 import org.rafee_m.dnshub.domain.adguard.adGuardAsciiDomain
@@ -76,21 +73,48 @@ import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.LetterBadge
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleUiState
 
 /**
- * Everything about one row, in the order of the website's "Request details" (plan 2026-12-23-adguard-logs, Task 6). What the
- * folded lookups share is shown once; what differs (time, type, answer) is listed for each.
+ * Everything about one row (plan 2026-12-23-adguard-logs, Task 6): what happened and why, what to do about it
+ * ([AdGuardLogRuleSection]), then the rest in the order of the website's "Request details". What the folded lookups share is
+ * shown once; what differs (time, type, answer) is listed for each. Open while [state] has a row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdGuardLogDetailsSheet(row: AdGuardLogRow, names: AdGuardLogNames, account: Account?, onDismiss: () -> Unit) {
+fun AdGuardLogDetailsSheet(
+    state: AdGuardLogRuleUiState,
+    names: AdGuardLogNames,
+    account: Account?,
+    actions: AdGuardLogRuleActions,
+    onDismiss: () -> Unit,
+) {
+    val open = state.row != null
+    val sheetState = rememberModalBottomSheetState()
+    // After a change the ViewModel closes the details at once; the sheet still slides away, showing what it showed last.
+    var visible by remember { mutableStateOf(open) }
+    var last by remember { mutableStateOf(state) }
+    LaunchedEffect(state) { if (state.row != null) last = state }
+    LaunchedEffect(open) {
+        when {
+            !open -> sheetState.hide()
+            // Opened again while it was still sliding away: the sheet shows itself only when it is new.
+            visible -> sheetState.show()
+        }
+        visible = open
+    }
+    if (!open && !visible) return
+    val shown = if (open) state else last
+    val row = shown.row ?: return
     val context = LocalContext.current
     val copied = stringResource(R.string.copied_to_clipboard)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         AdGuardLogDetails(
             row = row,
             names = names,
             serverName = logServer(row.newest, names, account),
+            rule = shown,
+            actions = actions,
             onCopy = { domain ->
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("domain", domain))
@@ -101,7 +125,14 @@ fun AdGuardLogDetailsSheet(row: AdGuardLogRow, names: AdGuardLogNames, account: 
 }
 
 @Composable
-internal fun AdGuardLogDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverName: String?, onCopy: (String) -> Unit) {
+internal fun AdGuardLogDetails(
+    row: AdGuardLogRow,
+    names: AdGuardLogNames,
+    serverName: String?,
+    rule: AdGuardLogRuleUiState,
+    actions: AdGuardLogRuleActions,
+    onCopy: (String) -> Unit,
+) {
     val entry = row.newest
     val realName = remember(entry.domain) { adGuardAsciiDomain(entry.domain) }
     // Asked for each time a sheet opens: whose network it was is personal data (screens design §4.5).
@@ -125,7 +156,10 @@ internal fun AdGuardLogDetails(row: AdGuardLogRow, names: AdGuardLogNames, serve
                 modifier = Modifier.weight(1f),
             )
         }
-        DetailsCard { RequestDetails(row, names, serverName, realName) }
+        // What happened and what to do about it come first: they fit the sheet while it is half open.
+        DetailsCard { OutcomeDetails(entry, names, realName) }
+        AdGuardLogRuleSection(rule, serverName, actions)
+        DetailsCard { RequestDetails(row, names, serverName) }
         if (row.entries.size > 1) DetailsCard { FoldedRequests(row) }
         if (!entry.client.isEmpty) {
             if (networkShown) {
@@ -136,37 +170,25 @@ internal fun AdGuardLogDetails(row: AdGuardLogRow, names: AdGuardLogNames, serve
                 }
             }
         }
-        Button(
+        LogSheetButton(
+            text = stringResource(R.string.adguard_logs_copy_domain),
+            icon = Icons.Outlined.ContentCopy,
             // The form that works everywhere; a lookalike name pasted as shown would keep looking like the real one.
             onClick = { onCopy(realName ?: entry.domain) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
-        ) {
-            Icon(Icons.Outlined.ContentCopy, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.adguard_logs_copy_domain),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            )
-        }
+        )
     }
 }
 
 @Composable
-private fun DetailsCard(content: @Composable () -> Unit) {
+internal fun DetailsCard(content: @Composable () -> Unit) {
     ExpressiveCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }
 
+/** What happened and why. */
 @Composable
-private fun RequestDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverName: String?, realName: String?) {
-    val entry = row.newest
-    val locale = LocalConfiguration.current.locales[0]
+private fun OutcomeDetails(entry: AdGuardLogEntry, names: AdGuardLogNames, realName: String?) {
     BottomSheetDetailRow(
         icon = Icons.Outlined.Shield,
         label = "${stringResource(R.string.adguard_logs_status)}:",
@@ -177,6 +199,12 @@ private fun RequestDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverNam
     // For adult sites, safe search and YouTube the "rule" is only the name again (docs/API.md §3.3).
     Detail(Icons.Outlined.Code, R.string.adguard_logs_rule, entry.rule?.takeIf { it != entry.domain })
     Detail(Icons.Outlined.Language, R.string.adguard_logs_real_name, realName?.takeIf { it != entry.domain })
+}
+
+@Composable
+private fun RequestDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverName: String?) {
+    val entry = row.newest
+    val locale = LocalConfiguration.current.locales[0]
     Detail(Icons.Outlined.Schedule, R.string.adguard_logs_date, dateTime(entry.timeMillis, locale))
     Detail(Icons.Filled.Devices, R.string.device, logDevice(entry, names))
     Detail(Icons.Outlined.Dns, R.string.adguard_logs_dns_server, serverName)
@@ -245,9 +273,16 @@ internal fun logTime(millis: Long, locale: Locale): String =
 // --- Previews (not seen on a phone) ---
 
 @Composable
-private fun PreviewDetails(row: AdGuardLogRow) = AdnsTheme {
+private fun PreviewDetails(row: AdGuardLogRow, rules: List<String> = emptyList()) = AdnsTheme {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AdGuardLogDetails(row = row, names = previewLogNames, serverName = "Default", onCopy = {})
+        AdGuardLogDetails(
+            row = row,
+            names = previewLogNames,
+            serverName = "Default",
+            rule = previewLogRuleState(row, rules),
+            actions = AdGuardLogRuleActions(),
+            onCopy = {},
+        )
     }
 }
 

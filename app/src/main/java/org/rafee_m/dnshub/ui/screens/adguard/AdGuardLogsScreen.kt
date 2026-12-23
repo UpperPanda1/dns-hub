@@ -8,10 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,6 +32,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +83,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogAutoRefresh
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogEmpty
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogMore
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 
@@ -93,7 +102,8 @@ fun AdGuardLogsScreen(
 ) {
     val viewModel: AdGuardLogsViewModel = viewModel(key = "adguard-logs", factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
-    var selected by remember { mutableStateOf<AdGuardLogRow?>(null) }
+    val rules: AdGuardLogRuleViewModel = viewModel(key = "adguard-log-rule", factory = AdGuardLogRuleViewModel.Factory)
+    val snackbarHostState = remember { SnackbarHostState() }
     // Saved over a rotation, forgotten when the tab is left: that tells the two apart, as the list's own place does.
     var shown by rememberSaveable { mutableStateOf(false) }
     // Another account or server while this tab stays open (the error card's "Sign in"): its rows aren't there yet, so this
@@ -126,7 +136,8 @@ fun AdGuardLogsScreen(
         onSignInAgain = { state.account?.id?.let(onSignInAgain) },
         onLoadMore = viewModel::loadMore,
         onSeen = viewModel::consumeUnseen,
-        onOpen = { selected = it },
+        onOpen = rules::open,
+        snackbarHostState = snackbarHostState,
         innerPadding = innerPadding,
         onScrollVisibilityChange = onScrollVisibilityChange,
     )
@@ -144,9 +155,7 @@ fun AdGuardLogsScreen(
             },
         )
     }
-    selected?.let { row ->
-        AdGuardLogDetailsSheet(row = row, names = state.names, account = state.account, onDismiss = { selected = null })
-    }
+    AdGuardLogRuleHost(rules, state.names, state.account, snackbarHostState)
 }
 
 @Composable
@@ -158,6 +167,7 @@ internal fun AdGuardLogsContent(
     onLoadMore: () -> Unit,
     onSeen: () -> Unit,
     onOpen: (AdGuardLogRow) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 ) {
@@ -205,6 +215,14 @@ internal fun AdGuardLogsContent(
             visible = state.unseen && !atTop,
             listState = listState,
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp),
+        )
+        // Not the scaffold's own place for it: that is behind the tab bar, which this tab draws under.
+        SnackbarHost(
+            hostState = snackbarHostState,
+            // Above the tab bar, whose height includes the system's navigation bar; while it is hidden, above that one.
+            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(
+                WindowInsets.navigationBars.union(WindowInsets(bottom = innerPadding.calculateBottomPadding())).only(WindowInsetsSides.Bottom),
+            ),
         )
     }
 }
