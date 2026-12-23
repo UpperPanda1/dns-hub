@@ -100,7 +100,7 @@ class AccountRepositoryTest {
 
         broken.signIn("carol@example.com", "key-c")
 
-        assertEquals("only the readable account is listed", listOf(AccountId("id-3")), broken.accounts.value.map { it.id })
+        assertEquals("listed again at once", listOf(a, b, AccountId("id-3")), broken.accounts.value.map { it.id })
         val reloaded = repository(storage)
         assertEquals(listOf(a, b, AccountId("id-3")), reloaded.accounts.value.map { it.id })
         assertEquals("key-b", reloaded.nextDnsKey(b))
@@ -124,6 +124,26 @@ class AccountRepositoryTest {
 
         storage.values["entry.id-2"] = bobsEntry
         assertEquals(listOf(a, b), repository(storage).accounts.value.map { it.id })
+    }
+
+    @Test
+    fun `signing in again to an account that was unreadable at start replaces it and never doubles it`() = runTest {
+        val storage = FakeStorage()
+        repository(storage).apply {
+            signIn("alice@example.com", "key-a")
+            setProfile(a, "abc123", "Home")
+        }
+        val cipher = FakeCipher().apply { failAll = true }
+        val broken = repository(storage, cipher, newId = { "id-3" })
+        cipher.failAll = false
+
+        broken.signIn("alice@example.com", "new-key")
+        assertEquals(listOf(a), broken.accounts.value.map { it.id })
+        assertEquals("new-key", broken.nextDnsKey(a))
+        assertEquals("abc123", broken.active.value?.profileId)
+
+        broken.signOut(a)
+        assertTrue("signed out stays signed out", repository(storage).accounts.value.isEmpty())
     }
 
     @Test

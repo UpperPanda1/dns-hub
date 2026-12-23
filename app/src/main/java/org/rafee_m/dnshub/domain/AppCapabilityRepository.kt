@@ -27,7 +27,6 @@ class AppCapabilityRepository(
                 nextDnsSessionActive = session == NextDnsManagementSession.Active,
                 nextDnsProfileSelected = hasNextDnsProfile(account),
                 activeService = account?.service,
-                activeAccountReady = isReady(account),
             )
         )
     }.stateIn(
@@ -42,7 +41,6 @@ class AppCapabilityRepository(
             nextDnsSessionActive = nextDnsSession.value == NextDnsManagementSession.Active,
             nextDnsProfileSelected = hasNextDnsProfile(activeAccount.value),
             activeService = activeAccount.value?.service,
-            activeAccountReady = isReady(activeAccount.value),
         )
     )
 }
@@ -53,5 +51,3 @@ class AppCapabilityRepository(
  */
 private fun hasNextDnsProfile(account: Account?): Boolean =
     account?.service == DnsService.NEXTDNS && account.profileId != null
-
-private fun isReady(account: Account?): Boolean = account != null && account.signedIn && account.profileId != null

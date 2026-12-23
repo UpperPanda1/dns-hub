@@ -91,6 +91,7 @@ class AdGuardSignInViewModelTest {
     private class FakeStore : AdGuardAccountStore {
         var admission: AccountAdmission = AccountAdmission.New
         val known = mutableMapOf<AccountId, Account>()
+        var saveGate: CompletableDeferred<Unit>? = null
         var saveResult: SaveSignInResult = SaveSignInResult.Saved(AccountId("new"))
         val saved = mutableListOf<Pair<String?, AccountCredential>>()
         val profiles = mutableListOf<Triple<AccountId, String?, String?>>()
@@ -114,6 +115,7 @@ class AdGuardSignInViewModelTest {
             assertEquals(DnsService.ADGUARD, service)
             assertTrue("a new sign-in becomes the active account", activate)
             saved += email to credential
+            saveGate?.await()
             return saveResult
         }
 
@@ -459,5 +461,42 @@ class AdGuardSignInViewModelTest {
         }
 
         assertTrue(auth.revoked.isEmpty())
+    }
+
+    @Test
+    fun `back and cancel while the account is being saved don't end the sign-in that is stored`() = runTest(dispatcher) {
+        knownAccount()
+        store.saveGate = CompletableDeferred()
+        val vm = viewModel(target = old)
+        val events = mutableListOf<AdGuardSignInEvent>()
+        outerScope.launch { vm.events.collect { events += it } }
+        vm.onPasswordChanged("pw")
+        vm.submit()
+        advanceUntilIdle() // finishing by itself, waiting for the disk
+
+        vm.back()
+        vm.cancel()
+        advanceUntilIdle()
+        store.saveGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(auth.revoked.isEmpty())
+        assertEquals(listOf<AdGuardSignInEvent>(AdGuardSignInEvent.Finished), events)
+    }
+
+    @Test
+    fun `after a failed save back works again and ends the unused sign-in`() = runTest(dispatcher) {
+        knownAccount()
+        store.saveResult = SaveSignInResult.StorageFailed
+        val vm = viewModel(target = old)
+        vm.onPasswordChanged("pw")
+        vm.submit()
+        advanceUntilIdle()
+
+        vm.back()
+        advanceUntilIdle()
+
+        assertEquals(listOf("refresh"), auth.revoked)
+        assertEquals(AdGuardSignInStep.Credentials, vm.state.value.step)
     }
 }

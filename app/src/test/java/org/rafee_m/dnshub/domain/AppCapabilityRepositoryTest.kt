@@ -98,7 +98,7 @@ class AppCapabilityRepositoryTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `dashboard-only is offered for a signed-in account of either service with something chosen`() = runTest {
+    fun `dashboard-only is offered as soon as there is an account of either service`() = runTest {
         val activeAccount = MutableStateFlow<Account?>(null)
         val repository = AppCapabilityRepository(
             activation = MutableStateFlow(ActivationState(true, ActivationMode.PrivilegedDnsControl, PermissionState.Missing)),
@@ -116,8 +116,9 @@ class AppCapabilityRepositoryTest {
         for (service in DnsService.entries) {
             val account = nextDnsAccount(profileId = "chosen").copy(service = service)
             assertTrue("$service", offeredFor(account))
-            assertFalse("$service, signed out", offeredFor(account.copy(signedIn = false)))
-            assertFalse("$service, nothing chosen", offeredFor(account.copy(profileId = null)))
+            // The way out of the Activation screen; Settings then offers the sign-in and the choice.
+            assertTrue("$service, signed out", offeredFor(account.copy(signedIn = false)))
+            assertTrue("$service, nothing chosen", offeredFor(account.copy(profileId = null)))
         }
         assertFalse("no account", offeredFor(null))
     }

@@ -127,6 +127,12 @@ class AdGuardSignInViewModel(
     /** The checked, not yet stored sign-in while the server page is open. */
     private var pending: Pending? = null
 
+    /**
+     * The account is being written. From here on the sign-in is no longer "unused": leaving must not revoke it, or the
+     * account would be stored with a token AdGuard already refuses. It takes a moment, so back simply waits.
+     */
+    private var saving = false
+
     /** @param known the account on this phone that this sign-in belongs to, if there is one. */
     private class Pending(val probe: AdGuardSignInProbe, val email: String?, val known: Account?)
 
@@ -269,10 +275,11 @@ class AdGuardSignInViewModel(
         val pending = pending ?: return
         if (!current.canFinish) return
         val server = current.servers.first { it.id == current.selectedServerId }
+        val credential = pending.probe.credential()
+            ?: return _state.update { it.copy(error = AdGuardSignInError.Unknown) }
+        saving = true
         _state.update { it.copy(submitting = true, error = null) }
         viewModelScope.launch {
-            val credential = pending.probe.credential()
-                ?: return@launch _state.update { it.copy(submitting = false, error = AdGuardSignInError.Unknown) }
             val result = store.saveSignIn(
                 service = DnsService.ADGUARD,
                 email = pending.email,
@@ -280,6 +287,7 @@ class AdGuardSignInViewModel(
                 activate = true,
                 target = target,
             )
+            saving = false
             when (result) {
                 is SaveSignInResult.Saved -> {
                     this@AdGuardSignInViewModel.pending = null
@@ -298,6 +306,7 @@ class AdGuardSignInViewModel(
 
     /** From the server page back to the form: the unused token pair is revoked; the user signs in again. */
     fun back() {
+        if (saving) return
         if (_state.value.step != AdGuardSignInStep.Server) return cancel()
         revokePending()
         _state.update { AdGuardSignInUiState(mode = it.mode, email = it.email) }
@@ -305,6 +314,7 @@ class AdGuardSignInViewModel(
 
     /** Leaves the sign-in without adding anything. */
     fun cancel() {
+        if (saving) return
         revokePending()
         _state.update { it.copy(password = "", code = "", apiKey = "", submitting = false) }
         _events.tryEmit(AdGuardSignInEvent.Cancelled)
@@ -337,7 +347,7 @@ class AdGuardSignInViewModel(
 
     /** The system destroys the ViewModel (screen closed, not rotated): don't leave an unused token behind. */
     override fun onCleared() {
-        revokePending()
+        if (!saving) revokePending()
         _state.value = AdGuardSignInUiState()
     }
 

@@ -24,21 +24,22 @@ sealed interface AppDestination {
  * @param nextDnsSessionActive the active account is a NextDNS account with a working key.
  * @param nextDnsProfileSelected the active NextDNS account has a profile chosen to configure.
  * @param activeService the active account's service, or `null` when there is no account.
- * @param activeAccountReady the active account, of either service, is signed in and has a profile or server chosen.
  */
 data class AppCapabilityInputs(
     val activation: ActivationState,
     val nextDnsSessionActive: Boolean,
     val nextDnsProfileSelected: Boolean,
     val activeService: DnsService? = null,
-    val activeAccountReady: Boolean = false,
 )
 
 data class AppCapabilities(
     val canControlPrivateDns: Boolean,
     val canUseDnsToggleSurfaces: Boolean,
     val canManageNextDns: Boolean,
-    /** Dashboard-only mode is offered: there is an account to manage, NextDNS or AdGuard (Slice 7c). */
+    /**
+     * Dashboard-only mode is offered: there is an account, NextDNS or AdGuard (Slice 7c). Also a signed-out one: this is
+     * the way past the Activation screen, and Settings then offers the sign-in.
+     */
     val canUseDashboardOnly: Boolean,
     /** "NextDNS settings" and its pages: the active account is a NextDNS one (signed in or not). */
     val showNextDnsSettings: Boolean,
@@ -96,7 +97,7 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
         canControlPrivateDns = activation.canControlPrivateDns,
         canUseDnsToggleSurfaces = activation.canControlPrivateDns,
         canManageNextDns = canManageNextDns,
-        canUseDashboardOnly = inputs.activeAccountReady,
+        canUseDashboardOnly = inputs.activeService != null,
         showNextDnsSettings = inputs.activeService == DnsService.NEXTDNS,
         showHome = showHome,
         showStats = showStats,

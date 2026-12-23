@@ -317,7 +317,9 @@ Use the server chosen in F; keep the dashboard's Parental control page open on t
     set-up.
 12. Rotate on the AdGuard sign-in opened from set-up, then finish it. *Expected:* set-up goes on to "Choose how to use DNS
     Hub".
-13. If you skip choosing a device in 10, Home's switch turns on the *public* AdGuard server (its name is shown on Home),
+13. After 10, leave the app with Back until the home screen, then open it from Recents and from its icon. *Expected:* it
+    opens on Home, not on Devices again.
+14. If you skip choosing a device in 10, Home's switch turns on the *public* AdGuard server (its name is shown on Home),
     not your account. Say whether that is confusing.
 
 ## Left out, and why

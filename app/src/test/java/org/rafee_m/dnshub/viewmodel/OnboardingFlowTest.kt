@@ -240,4 +240,22 @@ class OnboardingFlowTest {
     fun `other set-ups end on Home`() {
         assertEquals(AfterOnboarding.Home, OnboardingDraft(mode = ActivationMode.PrivilegedDnsControl).afterOnboarding())
     }
+
+    @Test
+    fun `finishing never chooses a Private DNS provider for an AdGuard account`() {
+        for (mode in ActivationMode.entries) {
+            assertEquals(OnboardingDns.LeaveAsIs, OnboardingDraft(mode = mode, adGuardAccount = true).dnsToSave())
+        }
+    }
+
+    @Test
+    fun `finishing saves what the other set-ups chose, and nothing while a choice is missing`() {
+        val nextDns = DnsProviderSelection.Enhanced(ProviderId("nextdns"))
+        val custom = DnsProviderSelection.Custom("dns.example")
+
+        assertEquals(OnboardingDns.NextDnsProfile("29a59d"), OnboardingDraft(nextDns, nextDnsProfileId = "29a59d").dnsToSave())
+        assertEquals(OnboardingDns.Provider(custom), OnboardingDraft(custom).dnsToSave())
+        assertEquals(null, OnboardingDraft(nextDns).dnsToSave())
+        assertEquals(null, OnboardingDraft().dnsToSave())
+    }
 }

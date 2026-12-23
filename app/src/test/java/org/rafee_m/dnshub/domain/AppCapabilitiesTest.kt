@@ -156,7 +156,6 @@ class AppCapabilitiesTest {
                 nextDnsSessionActive = false,
                 nextDnsProfileSelected = false,
                 activeService = DnsService.ADGUARD,
-                activeAccountReady = true,
             ),
         )
 

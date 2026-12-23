@@ -38,6 +38,24 @@ data class OnboardingDraft(
     val adGuardAccount: Boolean = false,
 )
 
+/** What finishing the set-up saves as this phone's Private DNS. */
+sealed interface OnboardingDns {
+    data class NextDnsProfile(val profileId: String) : OnboardingDns
+    data class Provider(val selection: DnsProviderSelection) : OnboardingDns
+
+    /** An AdGuard account: its device is chosen on the devices page, never guessed here (Slice 7c, P2). */
+    data object LeaveAsIs : OnboardingDns
+}
+
+/** `null` while the set-up isn't complete (nothing may be finished then). */
+fun OnboardingDraft.dnsToSave(): OnboardingDns? = when (providerSelection) {
+    is DnsProviderSelection.Enhanced -> nextDnsProfileId?.let(OnboardingDns::NextDnsProfile)
+    is DnsProviderSelection.Standard,
+    is DnsProviderSelection.Custom,
+    -> OnboardingDns.Provider(providerSelection)
+    null -> OnboardingDns.LeaveAsIs.takeIf { adGuardAccount }
+}
+
 /** Where the app opens after the set-up. */
 enum class AfterOnboarding {
     /** The app's normal first tab. */

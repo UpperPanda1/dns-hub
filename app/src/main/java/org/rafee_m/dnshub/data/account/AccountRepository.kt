@@ -72,11 +72,13 @@ class AccountRepository internal constructor(
 
     /**
      * Ids whose entry exists but couldn't be read when the app started. The Android Keystore can fail for a moment (a
-     * busy secure chip), and such an entry is fine at the next start. These accounts aren't listed and don't count,
-     * but every write keeps their id in `order`; without that, the first change made meanwhile would lose them for
-     * good. An entry that never reads again stays on disk, encrypted and unseen.
+     * busy secure chip), and such an entry is fine a little later. Until it reads, the account isn't listed and doesn't
+     * count, but every write keeps its id in `order`; without that, the first change made meanwhile would lose it for
+     * good. A sign-in tries these entries again first ([recoverUnreadable]). An entry that never reads again stays on
+     * disk, encrypted and unseen. Changed only with [lock] held.
      */
-    private val unreadable: Set<AccountId>
+    @Volatile
+    private var unreadable: Set<AccountId> = emptySet()
 
     private val _accounts = MutableStateFlow<List<Account>>(emptyList())
 
@@ -102,8 +104,7 @@ class AccountRepository internal constructor(
         val readable = ids.mapNotNull(::readEntry)
         val readableIds = readable.map(StoredAccount::id).toSet()
         unreadable = ids.filter { it !in readableIds && storage.read(entryKey(it)) != null }.toSet()
-        val storedActive = storage.read(KEY_ACTIVE)?.let(::AccountId)
-        snapshot = Snapshot(readable, storedActive?.takeIf { it in readableIds } ?: readable.firstOrNull()?.id)
+        snapshot = Snapshot(readable, storedActiveAmong(readable))
         publish(snapshot)
     }
 
@@ -143,6 +144,9 @@ class AccountRepository internal constructor(
         target: AccountId?,
     ): SaveSignInResult = withContext(ioDispatcher) {
         synchronized(lock) {
+            // An empty list after a failed start makes the user sign in again: match against the accounts that are
+            // really there, or the same login would be stored twice, and come back after signing out of it.
+            recoverUnreadable()
             val current = snapshot
             val cleanEmail = email?.trim()?.takeIf(String::isNotEmpty)
             val account = when (val admission = admitSignIn(current.accounts, service, cleanEmail, credential, target)) {
@@ -237,6 +241,23 @@ class AccountRepository internal constructor(
         val account = snapshot.find(id) ?: return false
         val updated = account.copy(credential = new)
         commit(snapshot.replace(updated), changed = listOf(updated))
+    }
+
+    /** Reads the [unreadable] entries once more and lists the ones that work now. Call with [lock] held. */
+    private fun recoverUnreadable() {
+        val recovered = unreadable.mapNotNull(::readEntry)
+        if (recovered.isEmpty()) return
+        unreadable = unreadable - recovered.map(StoredAccount::id).toSet()
+        val byId = (snapshot.accounts + recovered).associateBy(StoredAccount::id)
+        val accounts = storedOrder().mapNotNull(byId::get)
+        snapshot = Snapshot(accounts, snapshot.activeId ?: storedActiveAmong(accounts))
+        publish(snapshot)
+    }
+
+    /** The account stored as active if it is among [accounts], else the first one. */
+    private fun storedActiveAmong(accounts: List<StoredAccount>): AccountId? {
+        val stored = storage.read(KEY_ACTIVE)?.let(::AccountId)
+        return stored?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
     }
 
     private fun storedOrder(): List<AccountId> =

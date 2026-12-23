@@ -20,7 +20,6 @@ import org.rafee_m.dnshub.data.activation.PermissionState
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
-import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.isNextDns
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -202,8 +201,7 @@ class OnboardingViewModel(
     fun finish() {
         val draft = state.value.draft
         val mode = draft.mode ?: return
-        val selection = draft.providerSelection
-        if (selection == null && !draft.adGuardAccount) return
+        val dns = draft.dnsToSave() ?: return
         if (
             mode == org.rafee_m.dnshub.data.activation.ActivationMode.PrivilegedDnsControl &&
             activationRepository.state.value.permission != PermissionState.Granted
@@ -211,18 +209,10 @@ class OnboardingViewModel(
             return
         }
         viewModelScope.launch {
-            when (selection) {
-                is DnsProviderSelection.Enhanced -> {
-                    val profileId = draft.nextDnsProfileId ?: return@launch
-                    profileRepository.selectProfileId(profileId)
-                }
-
-                is DnsProviderSelection.Standard,
-                is DnsProviderSelection.Custom,
-                -> dnsRepository.stageSelection(selection)
-
-                // An AdGuard account: this phone's device is chosen on the devices page, never guessed here (P2).
-                null -> Unit
+            when (dns) {
+                is OnboardingDns.NextDnsProfile -> profileRepository.selectProfileId(dns.profileId)
+                is OnboardingDns.Provider -> dnsRepository.stageSelection(dns.selection)
+                OnboardingDns.LeaveAsIs -> Unit
             }
             activationRepository.completeOnboarding(mode)
             clearSavedState()

@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-23 — Fix Slice 7c review findings
+
+**What.** An independent review (a separate reviewer agent, at the owner's request; no critical finding) found four things
+fixed here. (1) After a failed Keystore start, a sign-in first tries the unreadable accounts again, so they are back in
+the list at once; signing in again to one of them replaces it. Before, it was stored twice, and signing out of the copy
+let the old one, still signed in, come back at the next start. (2) Back during the moment an AdGuard account is saved no
+longer ends the sign-in being saved. (3) "Use dashboard only" is offered as soon as there is an account, signed in or
+not: with a missing permission *and* an expired sign-in there was still no way past the Activation screen. (4) What the
+set-up writes as Private DNS is now a pure function with tests (`OnboardingDraft.dnsToSave`): never anything for an
+AdGuard account.
+**Left as they are (with reasons):** set-up doesn't name the AdGuard account it goes on with (it can be changed in Change
+Account; noted in PROJECT.md §10). The reviewer wondered whether reopening from Recents could show Devices again; Android
+reopens a task with the intent that started it (the launcher's), so this isn't expected: a phone check was added.
+**Verified.** Tests first: 7 failed before the fixes (5 new, 2 changed to the new rule). Mutations: no second try, no
+guard on back, a provider written for AdGuard: each fails its test. All unit tests pass (869, foss). **Not verified:** on
+a phone.
+**Size.** see the gate entry of this slice.
+
+**What to test on your phone**
+`docs/phone-test.md` section O, item 13.
+
+---
+
 ## 2026-12-23 — First run offers "AdGuard DNS account" (Slice 7c Task 6)
 
 **What.** The first-run provider list has a new row right below NextDNS: **AdGuard DNS account**. It opens the AdGuard
