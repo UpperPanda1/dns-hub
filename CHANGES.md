@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-23 — Fix CI: more memory for the Kotlin compiler
+
+**What.** `gradle.properties` lets the Kotlin compiler use up to 4 GB. No app change.
+**Why.** CI failed on `c3cc72e` (run 51221303171) with "Not enough memory to run compilation" after 49 minutes, most of
+them spent collecting garbage. The gate compiles four variants of the app at once in one compiler process that had
+2 GB; the app has outgrown that. The cloud sandbox had the same problem and got extra flags by hand, so CI and the
+release workflow, which run the plain command, were still at risk.
+**How (for a beginner).** Gradle starts the Kotlin compiler as a separate process (the "Kotlin daemon"). Without a setting
+of its own it inherits Gradle's memory limit. The number is a maximum: small builds still use less.
+**Verified.** CI's exact command, without extra flags, from a clean build in the sandbox (4 cores, 15 GB): passes in 13 min
+42 s, 869 tests per flavor, lint no new issues; the compiler process peaked at about 4.2 GB. Both release APKs have the
+same size as before to the byte. **Not verified here:** GitHub's own runner; see the run of this commit.
+**Size.** unchanged (foss 4,413,060 bytes).
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-23 — Docs: Slice 7c (account parity) done; full gate
 
 **What.** The Slice 7c plan marked done with its changes from the plan, AdGuard plan §0.14 (next: phone run, then Logs),
