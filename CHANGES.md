@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-23 — User rule dialog can start from a logged site (Slice 10.3 Task 4)
+
+**What.** `AdGuardUserRuleDialog` takes an optional start: a site filled in, the website's "Select domain level", the rule as it will be stored, and a note (e.g. "Your rule … wins over this one"). The User
+rules page is unchanged; nothing uses the start yet.
+**Why.** One dialog for both places, so both check a rule the same way.
+**Verified.** Compiles; previews light and dark; the dialog was rendered and looked at in a throwaway copy (also at 150 % font). **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — AdGuard log: block, unblock, remove, undo (ViewModel, Slice 10.3 Task 2)
 
 **What.** `AdGuardLogRuleViewModel`: reads the rules of the **request's** server when its details open, makes one change at a time through `editServerList`, and can undo the last

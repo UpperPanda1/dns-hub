@@ -841,6 +841,9 @@
     <string name="adguard_logs_refreshed">Auto refresh: %1$s · Last refreshed: %2$s</string> <!-- query_log_auto_refresh, query_log_last_updated -->
     <string name="adguard_logs_refresh_paused">Auto refresh is paused. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_logs_new">New requests</string> <!-- our wording; query_log_new_event_available -->
+    <string name="adguard_log_rule_create_title">Create user rule</string> <!-- query_log_rule_modal_title -->
+    <string name="adguard_log_rule_level">Select domain level</string> <!-- query_log_rule_modal_checkbox_label -->
+    <string name="adguard_log_rule_loses">Your rule %1$s wins over this one, so the site stays unblocked.</string> <!-- our wording -->
     <string name="adguard_category_adult">Adult content</string> <!-- parental_category_adult_content -->
     <string name="adguard_category_drugs">Alcohol, tobacco, drugs</string> <!-- parental_category_alcohol_tobacco_drugs -->
     <string name="adguard_category_anonymizers">Anonymizers, VPN, proxies</string> <!-- parental_category_anonymizers -->

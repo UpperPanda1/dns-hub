@@ -41,6 +41,19 @@ import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
 
 /**
+ * Opens the dialog as the query log's "Create user rule" (plan 2026-12-23-adguard-log-rules, Task 4): with a site already
+ * filled in, its domain levels to choose from, the rule as it will be stored, and no comments.
+ *
+ * @param levels the site first, then the domains above it.
+ * @param note something to know before saving, under the rule; `null` for nothing.
+ */
+class AdGuardRuleStart(
+    val type: AdGuardRuleType,
+    val levels: List<String>,
+    val note: @Composable (AdGuardRuleType, String) -> String?,
+)
+
+/**
  * The website's "Add user rule" / "Edit …" dialog (screens design §7.8; plan 2026-12-18, Task 5).
  *
  * Adding shows the website's four types; editing keeps the rule's type (so a comment can't silently become a rule) and
@@ -61,9 +74,10 @@ fun AdGuardUserRuleDialog(
     check: (AdGuardRuleType, String) -> AdGuardRuleInput,
     onSubmit: (AdGuardRuleType, String) -> AdGuardRuleSubmit,
     onDismiss: () -> Unit,
+    from: AdGuardRuleStart? = null,
 ) {
-    var type by remember { mutableStateOf(editing?.first ?: AdGuardRuleType.BlockDomain) }
-    var text by remember { mutableStateOf(editing?.second.orEmpty()) }
+    var type by remember { mutableStateOf(editing?.first ?: from?.type ?: AdGuardRuleType.BlockDomain) }
+    var text by remember { mutableStateOf(editing?.second ?: from?.levels?.firstOrNull().orEmpty()) }
     var submitError by remember { mutableStateOf<AdGuardRuleInputError?>(null) }
     val input = remember(type, text) { check(type, text) }
     val error = submitError ?: (input as? AdGuardRuleInput.Invalid)?.error?.takeIf { text.isNotBlank() }
@@ -71,6 +85,7 @@ fun AdGuardUserRuleDialog(
     FormDialog(
         title = stringResource(
             when {
+                from != null -> R.string.adguard_log_rule_create_title
                 editing == null -> R.string.adguard_user_rules_add_title
                 type == AdGuardRuleType.Comment -> R.string.adguard_user_rules_edit_comment_title
                 type == AdGuardRuleType.Custom -> R.string.adguard_user_rules_edit_custom_title
@@ -98,7 +113,7 @@ fun AdGuardUserRuleDialog(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp).semantics { heading() },
                 )
-                val types = AdGuardRuleType.entries
+                val types = if (from == null) AdGuardRuleType.entries else AdGuardRuleType.entries - AdGuardRuleType.Comment
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     types.forEachIndexed { index, option ->
                         RadioSettingRow(
@@ -107,6 +122,7 @@ fun AdGuardUserRuleDialog(
                             position = segmentPosition(index, types.size),
                             radio = { selected, onClick -> RadioButton(selected = selected, onClick = onClick) },
                             onClick = {
+                                if (from != null) text = textForType(from, type, option, text, input)
                                 type = option
                                 submitError = null
                             },
@@ -147,6 +163,53 @@ fun AdGuardUserRuleDialog(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 supportingText = error?.let { { Text(stringResource(it.message())) } },
             )
+            if (from != null) RuleStartParts(from, type, text, input, onLevel = { text = it })
+        }
+    }
+}
+
+/** Another type keeps what still fits: a custom rule starts as the rule built so far, a domain as the site again. */
+private fun textForType(from: AdGuardRuleStart, old: AdGuardRuleType, new: AdGuardRuleType, text: String, input: AdGuardRuleInput) = when {
+    old.isDomain() == new.isDomain() -> text
+    new.isDomain() -> from.levels.firstOrNull().orEmpty()
+    else -> (input as? AdGuardRuleInput.Valid)?.rule ?: text
+}
+
+/** Under the text field: the rule as it will be stored, a note, and the website's "Select domain level". */
+@Composable
+private fun RuleStartParts(from: AdGuardRuleStart, type: AdGuardRuleType, text: String, input: AdGuardRuleInput, onLevel: (String) -> Unit) {
+    if (type.isDomain() && input is AdGuardRuleInput.Valid) {
+        Text(
+            text = "${stringResource(R.string.adguard_logs_rule)}: ${input.rule}",
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+        )
+    }
+    from.note(type, text)?.let { note ->
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+        )
+    }
+    if (type.isDomain() && from.levels.size > 1) {
+        Text(
+            text = stringResource(R.string.adguard_log_rule_level),
+            style = MaterialTheme.typography.settingsLabel,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            from.levels.forEachIndexed { index, level ->
+                RadioSettingRow(
+                    title = level,
+                    selected = level == text.trim(),
+                    position = segmentPosition(index, from.levels.size),
+                    radio = { selected, onClick -> RadioButton(selected = selected, onClick = onClick) },
+                    onClick = { onLevel(level) },
+                )
+            }
         }
     }
 }
@@ -192,6 +255,27 @@ private val previewCheck: (AdGuardRuleType, String) -> AdGuardRuleInput =
 private fun AddRulePreview() = AdnsTheme {
     AdGuardUserRuleDialog(editing = null, busy = false, check = previewCheck, onSubmit = { _, _ -> AdGuardRuleSubmit.Sent }, onDismiss = {})
 }
+
+@Preview(name = "Create user rule from the log · light", showBackground = true, heightDp = 900)
+@Preview(name = "Create user rule from the log · dark", showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CreateFromLogPreview() = AdnsTheme { CreateFromLogPreviewContent() }
+
+@Composable
+internal fun CreateFromLogPreviewContent() = AdGuardUserRuleDialog(
+    editing = null,
+    busy = false,
+    check = previewCheck,
+    onSubmit = { _, _ -> AdGuardRuleSubmit.Sent },
+    onDismiss = {},
+    from = AdGuardRuleStart(
+        type = AdGuardRuleType.BlockDomain,
+        levels = listOf("img.shop.example.com", "shop.example.com", "example.com"),
+        note = { type, _ ->
+            if (type == AdGuardRuleType.BlockDomain) stringResource(R.string.adguard_log_rule_loses, "@@||example.com^") else null
+        },
+    ),
+)
 
 @Preview(name = "Edit rule, duplicate · light", showBackground = true)
 @Preview(name = "Edit rule, duplicate · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
