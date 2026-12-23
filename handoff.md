@@ -7,9 +7,9 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | | |
 |---|---|
 | App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`: native NextDNS manager + Private DNS switch (from ADNS); several accounts (up to 20, both services); dashboards follow the active account. **AdGuard DNS built so far:** Add account → "NextDNS or AdGuard DNS" → sign-in (e-mail + password + 2FA, or API key) → choose server; Settings → "AdGuard DNS Settings" (account page: plan, usage bars, website link, Logout), "Server" (choose the server to configure), **"Devices"** (list with last activity, Add device) and **each device's page** (protection, **Use on this phone**, type, name, server, addresses, remove; 2026-12-15); Change Provider shows the AdGuard device as the phone's current choice; **"Security"** (the Security switch and its four protections, on the settings write path later pages reuse; 2026-12-17, Slice 8.1); underneath, the settings read keeps every value and lists change through one safe path (2026-12-18, Slice 8.1b, no UI); **"User rules"** (2026-12-18, Slice 8.5: page switch, account-wide counter, the rules as the website labels them, add with the website's four types, edit, delete, a switch per rule written as the website does, `!rule<rule>`); **"Blocklists"** (2026-12-19, Slice 8.6: the switch, the server's lists with an on/off switch each, "Manage blocklists" with the catalog by category, search, add/remove, a warning before problematic lists; custom lists open the website); **"Parental control"** (2026-12-19, Slice 8.7: the switch and its three protections, **Services** with search and a switch per service, **Pause schedule** with add/edit/remove, All day and pauses across midnight; categories open the website). **Account parity** (2026-12-23, Slice 7c): first run offers "AdGuard DNS account"; **Dashboard only** (no Shizuku/ADB) for both services; an expired AdGuard sign-in is announced and keeps its server; signed-out accounts can be removed; NextDNS profile actions stay with their account; a short Keystore failure no longer loses accounts. **Not yet for AdGuard:** the other server settings pages, Home, Stats, Logs (tabs hidden). Kotlin/Compose, GPL-3.0 |
-| Branch | `claude/magical-noether-4po977`: **78 commits ahead of `main`** `76217a2` (66 on 2026-12-19, then the fifth review, Slice 7c in ten commits, and the CI memory fix). A cloud clone is shallow, so local counts are wrong. **No open pull request** (#1 and #2 are closed) |
+| Branch | `claude/magical-noether-4po977`: **79 commits ahead of `main`** `76217a2` (66 on 2026-12-19, then the fifth review, Slice 7c in ten commits, the CI memory fix and the D22 order). A cloud clone is shallow, so local counts are wrong. **No open pull request** (#1 and #2 are closed) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
-| Gate | last local run: **green, 869 tests per flavor** (826 before Slice 7c), lint no new issues, both release APKs, instrumented tests compile, from a clean build [run 2026-12-23 on `08a2905`]. The gate needs no extra flags any more: `gradle.properties` gives the Kotlin compiler up to 4 GB (four compiles in one 2 GB compiler ran out of memory, first here, then on CI on `c3cc72e`, run 51221303171). While working, `./gradlew testFossDebugUnitTest --tests …` with the daemon takes seconds. CI: see the newest run of the branch (`gh api …/actions/runs`); it checks only each push's tip |
+| Gate | last local run: **green, 869 tests per flavor** (826 before Slice 7c), lint no new issues, both release APKs, instrumented tests compile, from a clean build [run 2026-12-23 on `08a2905`]. The gate needs no extra flags any more: `gradle.properties` gives the Kotlin compiler up to 4 GB (four compiles in one 2 GB compiler ran out of memory, first here, then on CI on `c3cc72e`, run 51221303171). While working, `./gradlew testFossDebugUnitTest --tests …` with the daemon takes seconds. **CI green on `84a4521`** (run 51231935154); it checks only each push's tip |
 | Release APKs | foss **4,413,060** bytes (clean build 2026-12-23, Slice 7c with its review fixes, −4,548: the old texts left 20 languages); before: 4,417,608 (Slice 8.7), 4,382,692 (after merging Slice 8.6; 8.5 alone 4,355,032, 8.6 alone 4,349,344). R8 `mapping.txt` keeps all 54 AdGuard DTO classes and their field names [run 2026-12-15] |
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
@@ -29,12 +29,12 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
 | `docs/phone-test.md` | the one phone script (sections A–N) | every slice adds its checks |
 | `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | **the AdGuard screens design (approved): every screen, its data, API-key limits, UI checklist** (§7.9 corrected 2026-12-19) | a screen is built or the design changes |
-| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.14 first** (fifth review 2026-12-23: L1–L10, order from here); the earlier reviews §0.13 → §0 are history. **Next plan to write: Slice 10.1 Logs.** Done: account parity (7c, `2026-12-23-account-parity.md`), bootstrap, several accounts, service-aware dashboards, AdGuard sign-in, devices and phone use, 8.1, 8.1b, 8.5 (`2026-12-18-adguard-user-rules.md`), 8.6 (`2026-12-18-adguard-blocklists.md`), 8.7 (`2026-12-19-adguard-parental.md`); phases: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
+| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.15 first** (D22, 2026-12-23: every AdGuard page before the release; order, rules, performance targets), then §0.14 (findings L1–L10); the earlier reviews are history. **Next plan to write: Slice 10.1 Logs.** Done: account parity (7c, `2026-12-23-account-parity.md`), bootstrap, several accounts, service-aware dashboards, AdGuard sign-in, devices and phone use, 8.1, 8.1b, 8.5 (`2026-12-18-adguard-user-rules.md`), 8.6 (`2026-12-18-adguard-blocklists.md`), 8.7 (`2026-12-19-adguard-parental.md`); phases: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
 
-The order lives in **AdGuard plan §0.14 "Order from here"**; this section only mirrors it (K10: the reviews are not
+The order lives in **AdGuard plan §0.15 "Order from here"**; this section only mirrors it (K10: the reviews are not
 copied here any more).
 
 **Screen progress** (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`)
@@ -51,29 +51,31 @@ copied here any more).
 | 7.8 | User rules | **built** 2026-12-18 (8.5; Import/Export/editor → 8.5b, Check a domain → 8b) |
 | 7.7 | Blocklists (built-in) | **built** 2026-12-19 (8.6; details sheet and custom lists → 8b) |
 | 7.9 | Parental control | **built** 2026-12-19 (8.7: switches, Services, Pause schedule; categories page and service-group chips → 8b) |
-| 7.10, 7.5 | Access, Advanced | open (8.4, 8.2; after M1 if the owner agrees: L6) |
-| 7.13 | Logs (tab hidden for AdGuard accounts) | open (Slice 10 as 10.1–10.3, in M1) |
-| 7.3 | Home (Connected card, honest headline, server switches) | open (Slice 6, in M1) |
-| 7.12 | Stats (tab hidden for AdGuard accounts) | open (Slice 9a from official calls, in M1 if the owner agrees: L6; the rest after) |
+| 7.10, 7.5 | Access, Advanced | open (8.4, 8.2: steps B1, B2) |
+| 7.13 | Logs (tab hidden for AdGuard accounts) | **next** (10.1–10.3: steps A1–A3; other filters C6) |
+| 7.3 | Home (Connected card, honest headline, server switches) | open (step A5; extras C5) |
+| 7.12 | Stats (tab hidden for AdGuard accounts) | open (9a: step A4; Companies and Destinations B6; extras C5) |
 
 Everything built is tested on the JVM, has previews (not seen) and has **never run on a phone**.
 
 **Owner (open items)**
-1. **Phone run (K9, L10), now the most useful step:** a fresh install of the tip's CI APK, `docs/phone-test.md` sections A
-   and O first (first run is new for everybody), then the rest; then a pull request to `main`.
-2. **New M1 (L6, changes D21; settles K11):** a first Stats tab in; Access, server group and Advanced after M1.
-   Recommended: yes.
-3. **H5:** D15 option (recommended (a): dashboard wording now, ask AdGuard in parallel).
-4. **Credentials:** change the throwaway account's password before anything real depends on it (it also ends the
-   website session of 2026-12-23 and the token of 2026-12-19); the AdGuard password and API key sent in chat on
-   2026-12-01; set the `CI_*` secrets (RELEASE.md §3b).
+1. **Phone run (K9, L10):** still the most useful step, and it needs no session: install `apks-84a4521…` from CI run
+   51231935154 fresh, `docs/phone-test.md` sections A and O first. At the latest at checkpoint M1.
+2. **Limits of 1:1 parity (§0.15):** say if something on the "stays on the website" list should be built anyway.
+3. **`lifecycle-runtime-compose`** (a small AndroidX library) for the performance check: yes or no, before step D3.
+4. **H5:** D15 option (recommended (a): dashboard wording now, ask AdGuard in parallel). Must be settled before release.
+5. **Credentials:** change the throwaway account's password when the live checks are over (it also ends the website
+   session of 2026-12-23 and the token of 2026-12-19); the AdGuard password and API key sent in chat on 2026-12-01; set
+   the `CI_*` secrets (RELEASE.md §3b).
 
-**Next tasks for sessions, in order** (AdGuard plan §0.14)
-1. ~~Slice 7c Account parity~~ **done 2026-12-23** → phone run (owner).
-2. **Slice 10** Logs (10.1 → 10.2 → 10.3) → **9a** Stats → **6** Home → **11** wording = **M1**: phone run, merge, test
-   release.
-3. After M1: 8.4, 8.3, 8.2, 8.5b, 8.8, 8.9, 8b, 9, 9b, 10b, 12. Still open decisions: D5, D6 + D15 licence, D9;
-   roadmap 2.4.
+**Next tasks for sessions, in order** (AdGuard plan §0.15; no release before all of them, D22)
+1. **A, the missing tabs:** 10.1 → 10.2 → 10.3 Logs → 9a Stats → 6 Home → **checkpoint M1** (phone run, merge to `main`).
+2. **B, the other official pages:** 8.4 Access → 8.2 Advanced → 8.8 servers → 8.9 device extras → 8.5b rules
+   import/export → 9b Companies and Destinations → 8.3 server group.
+3. **C, private-API features:** 8b.1 → 8b.2 → 8b.3 → 8b.4 → 9c → 10b and 8b.5.
+4. **D, finish:** 11 wording → 12a parity check → 12b performance → 12c ease of use → release readiness → release.
+
+Still open decisions: D5, D6 + D15 licence, D9; roadmap 2.4; whether the app lock (Phase 5) comes before the release.
 
 ## 4. Prompt for a new session
 
@@ -118,10 +120,11 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: Slice 10.1: the Logs tab for the chosen AdGuard server, read only (AdGuard plan §0.14 order; screens design §7.13).
+Goal: Slice 10.1: the Logs tab for the chosen AdGuard server, read only (AdGuard plan §0.15 step A1; screens design §7.13).
 Acceptance: first a live check of the website's Query log (what a row shows, how it groups, its status wording) and a
   plan in docs/superpowers/plans/ approved before code. Official `query_log` with cursor paging; A, HTTPS and AAAA rows of
-  one visit merged (§0.14 L9: 367 of 1,000); the tab gate in MainActivity must not ask for a NextDNS session; detail
+  one visit merged (§0.14 L9: 367 of 1,000); the tab gate in MainActivity must not ask for a NextDNS session; §0.15's "rules for every
+  slice" (stable row keys, paging, no polling; the plan says what is better than the website); detail
   sheet with client IP, ASN and `network` behind "Show network details". Tests first, mutation checks recorded; previews
   light and dark; gate passes; CHANGES, docs/phone-test.md section P and docs updated.
 Out of scope: Allow/Block (10.2), filters and Clear log (10.3), Stats, Home.

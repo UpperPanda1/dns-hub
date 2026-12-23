@@ -448,7 +448,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 
 ## 9. Build order
 
-**Order: plan §0.14 (2026-12-23), then §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
+**Order: plan §0.15 (2026-12-23, D22), then §0.14, then §0.13 (2026-12-19), then §0.12, §0.11 and §0.10 (2026-12-18), then §0.9 (2026-12-17), win over the rows below.** §0.10 adds Slice 8.1b
 (settings snapshot and list-edit path) and builds the pages as 8.5, 8.6, 8.7, 8.4, 8.3, 8.2. §0.9: row 1 is done (2026-12-15); recommended next is row 3
 split into 8.1–8.9, then Logs (row 6), then Home (row 2, its account-page part was built 2026-12-01), as milestone
 M1 (D20, D21, decided by the owner 2026-12-17). Slices follow plan §0.8 (2026-12-13; it replaces §0.7's order and splits row 1's
@@ -472,6 +472,6 @@ phone". Shared models are extracted just in time (C6), private reads added with 
 |---|---|---|
 | Q1 | Approach A (same app, per-service pages on shared components)? | **A** |
 | Q2 | API-key accounts: keep them with official-only features and a note (§4.3), or only offer e-mail/password? | **keep both** (Google/Apple/Facebook users have no password) |
-| Q3 | Server Actions export/import/reset/remove-all and account API keys are powerful private writes. In v1, or website link only? | **v1: export, clear statistics, API keys; reset/import/remove-all as website links** (rarely needed, highest risk) |
+| Q3 | Server Actions export/import/reset/remove-all and account API keys are powerful private writes. In v1, or website link only? | **v1: export, clear statistics, API keys; reset/import/remove-all as website links** (rarely needed, highest risk). **Changed 2026-12-23 (D22): all of them are built in the app**, plan §0.15 C4 |
 | Q4 | Logs auto-refresh (web: 30 s) — offer it (off by default) or leave it out? | **offer, off by default** |
 | Q5 | Home server cards with per-device switches (web Dashboard) — on Home, or only on the Devices page? | **Home shows servers with their switch; device switches on the Devices page** (keeps Home short) |

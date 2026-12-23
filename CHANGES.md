@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: every AdGuard page before the release (D22), new order
+
+**What.** No app code. AdGuard plan §0.15: the order for everything that is left, limits of 1:1 parity, rules for speed and
+ease of use in every slice, and performance targets. CLAUDE.md §14 (D21 changed, D22 new) and §15, PROJECT.md §8, screens
+design §9 and §10, and handoff §1–§4 follow.
+**Why.** The owner's decision: Stats before the rarely used settings pages, no release until every AdGuard page is there, as
+close to the web dashboard as possible, and faster and easier to use.
+**Verified.** Every open row of the screens design and the parity table has a step in the new order. The performance
+findings were read in the code at `84a4521`. **Not verified:** nothing was measured (that needs a phone).
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — Fix CI: more memory for the Kotlin compiler
 
 **What.** `gradle.properties` lets the Kotlin compiler use up to 4 GB. No app change.

@@ -5,6 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
+**Status (2026-12-23, evening): read §0.15 first (D22: every AdGuard page before the release; the order from here).
+Next: Slice 10.1 Logs.**
 **Status (2026-12-23): read §0.14 first (fifth review: AdGuard parity and several accounts; Slice 7c done the same day,
 plan `2026-12-23-account-parity.md`; next: phone run, then Logs), then §0.13.**
 **Status (2026-12-19, later): read §0.13 first (fourth review before 8.7 Parental: live website and API check of
@@ -550,6 +552,82 @@ deleted; API token revoked and checked (401, `invalid_grant`). The server `Defau
 5. After M1: 8.4 Access (facts ready: L7, L8), 8.3, 8.2, 8.5b, 8.8, 8.9, 8b, 9 (private cards), 9b, 10b, 12.
 
 If the owner keeps D21 as it is: 8.4 → 8.3 → 10 → 6 → 11.
+
+### 0.15 Revision 2026-12-23 (evening): every AdGuard page before the release
+
+**Why.** The owner decided (2026-12-23): Stats before Access, server group and Advanced (§0.14 L6: yes); **all AdGuard
+pages are built before the release**; parity with the web dashboard as close to 1:1 as possible; the app must be fast and
+efficient, and easier to use than the dashboard. Recorded as **D22**; it replaces D21's "test release after M1". Where
+§0.14 and this section disagree, **this section wins**. Checked against the inventory, the screens design and the code at
+`84a4521`; nothing was built.
+
+**What changes**
+
+- **M1 is a checkpoint, not a release:** phone run and merge to `main`, so the rest is built on something tried on a
+  phone. Leaving the first phone run to the end would be the biggest risk of this decision (L10).
+- **Q3 (screens design §10) is overruled by D22:** import, reset and remove-all are built in the app too, not linked.
+- **The rest had no fixed order** (8b was one line for seven features). Split below, with an owner for every open item.
+- **Speed and ease of use are rules for every slice**, plus a check of the whole app at the end (12b, 12c).
+
+**Order from here** (replaces §0.14's list)
+
+| Step | Slice | What | Why here |
+|---|---|---|---|
+| — | *Owner* | Phone run on the newest CI APK (`docs/phone-test.md`, A and O first) | any time; findings go before new slices |
+| A1 | 10.1 | Logs: list and detail, read only (L9) | missing tab |
+| A2 | 10.2 | Logs: Allow / Block (I7) | uses 8.5's rules |
+| A3 | 10.3 | Logs: filters (search, period, status, device) and Clear log | |
+| A4 | 9a | Stats tab from official calls, with period and device filter; a tap opens Logs filtered | needs 10.3's filters |
+| A5 | 6 | Home: Connected card, usage, servers with switches | shows Stats numbers, so after 9a |
+| **M1** | | **Checkpoint: phone run, merge to `main`** | |
+| B1 | 8.4 | Access (facts ready: L7, L8) | |
+| B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) | |
+| B3 | 8.8 | Servers: create, rename, delete, numbers per server | |
+| B4 | 8.9 | Device extras: DoH password, dedicated IPv4, requests and blocked per device; "Set up another device" with the link generator | |
+| B5 | 8.5b | User rules: import, export, text editor | |
+| B6 | 9b | Companies and Destinations pages | official data; the blocked-first sort comes with C5 |
+| B7 | 8.3 | Server group: summaries and master switches | sums up every page, so last of B |
+| C1 | 8b.1 | `AdGuardWebApi` (private API) with its fallback, then parental categories and service chips | foundation for C2–C6 |
+| C2 | 8b.2 | Custom blocklists; blocklist details sheet | |
+| C3 | 8b.3 | Check a domain | |
+| C4 | 8b.4 | Server actions (export, import, reset, clear statistics, remove all devices); device clear logs/statistics, protocol, linked IP | the most destructive, so late |
+| C5 | 9c | Stats and Home extras: change against the previous period, top clients, encrypted share, blocked-first sort, account protection switch | |
+| C6 | 10b, 8b.5 | Logs: other filters, auto refresh (off by default); account: log and statistics retention, time zone, e-mail reports, export logs, API keys | |
+| D1 | 11 | Tile, notification and wording | names every feature, so after them |
+| D2 | 12a | **Parity check:** every inventory page against the app, live | |
+| D3 | 12b | **Performance check** (targets below) | |
+| D4 | 12c | **Ease-of-use and accessibility check** (criteria below) | |
+| D5 | 12 | Release readiness: D15 and D6 licences, store texts, full phone run, **release** | |
+
+**Limits of 1:1 parity** (*owner:* say if one should be built anyway)
+
+- **Stays on the website:** billing, trial, promo, survey, team members, custom-domain certificates, website theme and
+  language. The world map becomes a ranked country list (no map library). Setup ID (only for AdGuard's own apps).
+- **C1–C6 use AdGuard's private API** (D16): only for e-mail/password sign-ins (an API key gets 401), and AdGuard can
+  change it without notice. Each feature then falls back to "Open on the website" (AG-23).
+- **Paid features** (dedicated IPv4, custom domains, "Respond to blocked domains", rate limit) can't be tried on the
+  Starter test account: shown read-only or as "Not in your plan" until a paid account is available.
+
+**Rules for every slice (D22)**
+
+- *Efficient:* no request before a page opens; one read feeds a whole page; lists page and have stable keys; no polling;
+  parsing and sorting off the main thread, never in composition; kept data shows at once, then refreshes quietly.
+- *Native, and better than the dashboard:* the same task takes no more taps than on the website; saved at once with
+  undo or a clear message (no Save button); related pages link to each other (Stats → Logs → Allow/Block); one-handed
+  reach, 48 dp targets, 200 % font, TalkBack; the plan of each slice says what is better than the website and how.
+
+**Performance targets for 12b** [src `84a4521`, read, not measured]
+
+| Finding | Where | Direction |
+|---|---|---|
+| The uptime text ticks every second and is collected at the root of `MainActivity`, so on every tab, and `collectAsState` isn't tied to the lifecycle, so probably in the background too | `MainViewModel.runningTimeFlow` | collect it only in Home's text; lifecycle-aware collection needs `lifecycle-runtime-compose` (*owner's yes*, §9) |
+| Logs rows have no key: new or merged rows make visible rows compose again | `LogsScreen.kt:329` | stable key; 10.1 must not copy this |
+| `DnsRepository` is built in at least nine places, each with its own scope that is never cancelled | `DnsRepository.kt` | one instance on the app scope |
+| Opening NextDNS Stats loads every card and then the graph of every other period | `StatsViewModel.prefetchGraphs` | measure; drop the prefetch if it isn't felt |
+| The language catalog is read and parsed on the main thread when an activity starts | `Locales.sync` | measure at cold start first |
+
+Start-up time, scrolling and battery can only be **measured on a phone**; here only the code can be checked. Slices A–C
+follow the rules from the start, so 12b is mostly ADNS's older code.
 
 ---
 

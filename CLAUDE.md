@@ -501,7 +501,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 | D19 | How "Use on this phone" stores an AdGuard device's hostname | **A′, own slot** (owner, 2026-12-13): unlisted enhanced provider `adguard_account`; each account provider keeps its own saved hostname (NextDNS `enhanced_url`, another provider `x` `enhanced_url.x`), so the NextDNS and custom hostnames are never overwritten. AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
 | D20 | Next slice after Slice 7 part 2 | **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)** (owner, 2026-12-17; AdGuard plan §0.9 G2), so the server-settings write path is built once and Home reuses it |
-| D21 | A first AdGuard milestone before full parity (D14) | **M1** (owner, 2026-12-17; AdGuard plan §0.9 G8) = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release |
+| D21 | A first AdGuard milestone before full parity (D14) | **M1** (owner, 2026-12-17; AdGuard plan §0.9 G8) = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release. **Changed 2026-12-23:** Stats (9a) is in, Access, server group and Advanced come after; M1 is a **checkpoint** (phone run, merge), not a release (D22) |
+| D22 | What must be done before the release | **every AdGuard page**, as close to 1:1 with the web dashboard as possible, fast and efficient, and easier to use than the dashboard (owner, 2026-12-23). Order, limits, rules for every slice and performance targets: AdGuard plan §0.15 |
 
 ## 15. TODO
 
@@ -515,9 +516,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.14**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        §0.x, now **§0.15**, 2026-12-23). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
-        `2026-12-23-account-parity.md`). **Next: phone run, then 10 Logs**, 9a, 6, 11 = milestone M1 if the owner
-        agrees to change D21 (§0.14 L6). Nothing run on a phone yet.
+        `2026-12-23-account-parity.md`). **Next: 10.1 Logs**
+        (order: §0.15, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.
