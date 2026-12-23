@@ -3,8 +3,8 @@ package org.rafee_m.dnshub.domain.adguard
 import java.net.IDN
 
 // AdGuard DNS user rules as the website shows and writes them (plan 2026-12-18-adguard-user-rules, Task 3; facts
-// [live 2026-12-18] in docs/API.md §3.5). Pure Kotlin, no Android: the User rules page and, later, the Logs tab's
-// "Block / Unblock domain" (Slice 10.2) use the same rules.
+// [live 2026-12-18] in docs/API.md §3.5). Pure Kotlin, no Android: the User rules page and the Logs tab's
+// "Block / Unblock domain" (AdGuardLogRules.kt) use the same rules.
 //
 // AdGuard stores rules as plain text and checks only their length, so everything here is about what the *website*
 // does, so that the app and the website read and write the same list the same way:
@@ -73,7 +73,7 @@ private fun activeRow(text: String): AdGuardUserRuleRow {
 }
 
 /** The rule without the website's "switched off" mark: what it does when it is on. */
-private fun activeForm(stored: String): String = stored.replaceFirst(OFF, "")
+internal fun activeForm(stored: String): String = stored.replaceFirst(OFF, "")
 
 /** The dialog type an edit of this row opens with. */
 fun AdGuardUserRuleRow.editType(): AdGuardRuleType = when (kind) {

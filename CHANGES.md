@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23 — AdGuard log: which rule decides, and what to offer (rules, Slice 10.3 Task 1)
+
+**What.** Pure rules in `domain/adguard/AdGuardLogRules.kt`: which of the server's own rules decides about a site now; whether "Block domain" or "Unblock domain" would
+work; the list changes and their undo; the domain levels of "Create rule".
+**Why.** In AdGuard an unblocking rule wins over a block rule, even a more exact one, and over parental control and safe search. A button that ignores this does nothing, or more
+than it says.
+**How (for a beginner).** A change is a function from "the list as AdGuard stores it now" to "the list to store"; `null` means "refuse". Undo compares the list before and after,
+so it takes back only its own difference.
+**Verified.** Tests first: `AdGuardLogRulesTest` (37). Seven mutation checks, each caught: `endsWith` without the dot; block before unblock; an off rule counted as active; one copy
+removed instead of all; `$important` ignored; public suffixes offered; block accepted under an unblocking rule. **Not verified:** nothing on a phone. Known limit: a pattern added after the
+request isn't recognised until the site's next request.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-23 — Docs: seventh plan review; plan for block / unblock from the log (10.3)
 
 **What.** `docs/superpowers/plans/2026-12-23-adguard-log-rules.md` (Slice 10.3), AdGuard plan **§0.17** (findings Q1–Q10 and the complete order in one table; the
