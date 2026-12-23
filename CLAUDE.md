@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-23, on Slice 10.3]:** the gate passes: **1079 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-23, on Slice 9a]:** the gate passes: **1129 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -276,7 +276,7 @@ it, in its own commit.
   (no official field). Parental categories are written officially but **read** privately (official can't read them).
 - **Private dashboard API** (`/api/v1/`, plan D16, D23): for what the official API lacks; calls live in
   `AdGuardWebApi` (`data/adguard/web/`) only, and only when `Account.hasAdGuardWebApi`; a failure falls back to the official
-  call (example: `logFallback`) or to "Open on the website" (AG-23). Opening a screen sends
+  call (example: `webFallback`) or to "Open on the website" (AG-23). Opening a screen sends
   only GETs (AG-24).
 - **Secrets inside responses:** DoH-with-auth URLs (contain a password) and IP-link/DDNS bind URLs (contain a token)
   are wrapped so `toString()` hides them; never logged or saved (AG-21). No DTO declares `icon_url`
@@ -302,8 +302,9 @@ it, in its own commit.
   the official log, never offer a company without a name; compare row counts live before adding a filter. `…/update` only knows recent
   requests (AdGuard plan 10.2, `docs/API.md` §3.3).
 - **Statistics:** both sources give the same numbers, except "Last hour"; the change against the previous period exists only for the **whole account**
-  (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country goes to
-  the official calls (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
+  (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country needs
+  a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
+- **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
@@ -542,5 +543,5 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). **Next: 9a Stats** (plan `2026-12-23-adguard-stats.md`; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). **Next: 6.1 Home, reading** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

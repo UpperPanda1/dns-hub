@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-23 — Docs: Slice 9a done
+
+**What.** Handoff (state, next task: 6.1 Home), AdGuard plan §0.17, CLAUDE.md (gate numbers, statistics, how one tab opens another).
+**Verified.** Numbers from the gate of the entry before.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — AdGuard: Stats tab (Slice 9a)
 
 **What.** AdGuard accounts have a **Stats** tab: requests and blocked over time, request types, top companies, destinations, domains, blocked categories, clients, blocklists and the encrypted share, for a period, servers, devices and countries. A tap on a number opens exactly those requests in Logs; Back returns to the same place.

@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-23, eighth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock). Next: 9a Stats, plan `2026-12-23-adguard-stats.md` (T1–T3: yes; emulator job skipped by the owner, 2026-12-23).
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`). Next: 6.1 Home, reading. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -725,8 +725,8 @@ description was wrong in three places. As Q8 asks, the table below is edited, no
 | Step | Slice | What |
 |---|---|---|
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
-| **next:** A4 | 9a | Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
-| A5 | 6.1 | Home, reading: Connected card, usage, servers with their numbers, change against the previous period (account total only, U1) |
+| ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
+| **next:** A5 | 6.1 | Home, reading: Connected card, usage, servers with their numbers, change against the previous period (account total only, U1) |
 | A6 | 6.2 | Home, switches: protection per server and for the account (U4) |
 | **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before) |
 | B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
