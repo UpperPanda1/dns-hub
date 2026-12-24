@@ -1,6 +1,8 @@
 package org.rafee_m.dnshub.data.adguard.web
 
 import com.google.gson.annotations.SerializedName
+import org.rafee_m.dnshub.data.adguard.api.AdGuardCategoryStatsDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardQueryLogPageDto
 
 // The website's query log (`GET /api/v1/query_log/scrollable`, live 2026-12-23, docs/API.md §3.3). `icon_url` is left
 // out on purpose: the app never contacts icons.adguard.org (AG-22). Classes holding the visited site or the client
@@ -78,10 +80,22 @@ data class AdGuardWebLogNameDto(
 /** `GET /api/v1/stats/companies` (live 2026-12-24). */
 data class AdGuardWebCompaniesDto(
     @SerializedName("companies_stats") val companies: List<AdGuardWebCompanyRowDto?>? = null,
+    @SerializedName("pages") val pages: List<AdGuardQueryLogPageDto?>? = null,
+    /** The company with the most requests, whatever the sort; `null` without data. */
+    @SerializedName("top_queries_stats") val topRequested: AdGuardWebCompanyTypesDto? = null,
+    @SerializedName("top_blocked_stats") val topBlocked: AdGuardWebCompanyTypesDto? = null,
+)
+
+data class AdGuardWebCompanyTypesDto(
+    @SerializedName("company") val company: AdGuardWebLogCompanyDto? = null,
+    @SerializedName("category_types_stats") val types: AdGuardCategoryStatsDto? = null,
 )
 
 data class AdGuardWebCompanyRowDto(
     @SerializedName("company") val company: AdGuardWebLogCompanyDto? = null,
+    @SerializedName("domains_count") val domainsCount: Long? = null,
+    @SerializedName("top_queries_domain") val topQueriesDomain: String? = null,
+    @SerializedName("top_blocked_domain") val topBlockedDomain: String? = null,
     @SerializedName("stats") val stats: AdGuardWebCompanyStatsDto? = null,
 )
 

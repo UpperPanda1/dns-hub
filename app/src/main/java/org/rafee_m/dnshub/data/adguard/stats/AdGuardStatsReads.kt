@@ -46,10 +46,10 @@ private const val NO_COUNTRY = "ZZ"
  * "Unknown destination" as the **only** country makes the website's call answer with nearly everything (6,729 requests instead
  * of 435). With any second country it is right, so one that never occurs goes along (live 2026-12-23).
  */
-private fun List<String>.forWebsite(): List<String> = if (this == listOf(UNKNOWN_COUNTRY)) this + NO_COUNTRY else this
+internal fun List<String>.forWebsite(): List<String> = if (this == listOf(UNKNOWN_COUNTRY)) this + NO_COUNTRY else this
 
 /** Retrofit leaves a `null` parameter out: all of them. */
-private fun List<String>.orAll(): List<String>? = takeIf { it.isNotEmpty() }
+internal fun List<String>.orAll(): List<String>? = takeIf { it.isNotEmpty() }
 
 /**
  * The Stats tab of a password sign-in: the website's page, with the companies of its Companies page and the official destinations. All three
@@ -83,12 +83,13 @@ private suspend fun AdGuardWebApi.topCompanies(query: AdGuardStatsQuery): ApiRes
     ).toAdGuardResult()
 }
 
-private suspend fun AdGuardApi.countryStats(query: AdGuardStatsQuery, limit: Int): Response<AdGuardStatsPageDto> = getCountryStats(
+internal suspend fun AdGuardApi.countryStats(query: AdGuardStatsQuery, limit: Int, cursor: String? = null): Response<AdGuardStatsPageDto> = getCountryStats(
     query.span.apiValue,
     dnsServerIds = query.serverIds.orAll(),
     deviceIds = query.deviceIds.orAll(),
     countries = query.countries.orAll(),
     limit = limit,
+    cursor = cursor,
 )
 
 /** The website's Statistics page as it is; see [websiteStats]. */
@@ -170,10 +171,10 @@ suspend fun AdGuardApi.stats(query: AdGuardStatsQuery, siteOf: (String) -> Strin
     }
 }
 
-private suspend fun <T : Any> AdGuardApi.read(call: suspend AdGuardApi.() -> Response<T>): ApiResult<T> =
+internal suspend fun <T : Any> AdGuardApi.read(call: suspend AdGuardApi.() -> Response<T>): ApiResult<T> =
     adGuardApiCall { call().toAdGuardResult() }
 
-private fun <T> ApiResult<T>.orNull(): T? = (this as? ApiResult.Success)?.value
+internal fun <T> ApiResult<T>.orNull(): T? = (this as? ApiResult.Success)?.value
 
 /** An answer without the requests over time is broken, not a server without requests. */
 internal fun missingPoints() = ApiResult.SerializationFailure(IllegalStateException("statistics without requests over time"))
@@ -195,7 +196,7 @@ internal fun List<AdGuardTimePointDto?>?.points(): List<AdGuardStatsPoint>? = th
     ?.mapNotNull { point -> point?.timeMillis?.let { AdGuardStatsPoint(it, point.value?.queries ?: 0, point.value?.blocked ?: 0) } }
     ?.sortedBy { it.startMillis }
 
-private fun AdGuardCategoryStatsDto.contents(): List<AdGuardStatsContent>? = (stats as List<AdGuardCategoryStatsRowDto?>?)
+internal fun AdGuardCategoryStatsDto.contents(): List<AdGuardStatsContent>? = (stats as List<AdGuardCategoryStatsRowDto?>?)
     // A type AdGuard adds later has no name here.
     ?.mapNotNull { row -> AdGuardLogContent.fromApi(row?.categoryType)?.let { AdGuardStatsContent(it, row?.queries ?: 0) } }
 
@@ -215,7 +216,7 @@ private fun AdGuardWebCompaniesDto.companies(): List<AdGuardStatsRow>? = compani
 private fun AdGuardStatsPageDto.companyNames(siteOf: (String) -> String): List<AdGuardStatsRow>? =
     rows { row -> row.companyName.clean()?.let { null to it } ?: row.topQueriesDomain.clean()?.let { siteOf(it) to null } }
 
-private fun AdGuardStatsPageDto.countries(): List<AdGuardStatsRow>? =
+internal fun AdGuardStatsPageDto.countries(): List<AdGuardStatsRow>? =
     rows { row -> row.country?.trim()?.let { it.ifEmpty { UNKNOWN_COUNTRY } to null } }
 
 private fun AdGuardStatsPageDto.domains(): List<AdGuardStatsRow>? =
@@ -238,4 +239,4 @@ private fun AdGuardBlockedByStatsDto.blockedBy(id: (AdGuardBlockedByRowDto) -> S
 /** These two official calls have no `limit`. */
 private fun List<AdGuardStatsBlocked>.biggest(): List<AdGuardStatsBlocked> = sortedByDescending { it.blocked }.take(ROWS)
 
-private fun String?.clean(): String? = this?.trim()?.takeIf(String::isNotEmpty)
+internal fun String?.clean(): String? = this?.trim()?.takeIf(String::isNotEmpty)

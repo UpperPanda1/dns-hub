@@ -172,7 +172,7 @@ suspend fun AdGuardApi.logPage(query: AdGuardLogQuery, cursor: String? = null): 
             ApiResult.Success(
                 AdGuardLogPage(
                     entries = items.mapNotNull { it?.toEntry() }.matching(query),
-                    nextCursor = result.value.pages.orEmpty().next(),
+                    nextCursor = result.value.pages.orEmpty().nextCursor(),
                 ),
                 result.status,
             )
@@ -186,7 +186,8 @@ suspend fun AdGuardApi.logPage(query: AdGuardLogQuery, cursor: String? = null): 
 /** An answer without a list is broken, not an empty log. */
 private fun missingItems() = ApiResult.SerializationFailure(IllegalStateException("query log without items"))
 
-private fun List<AdGuardQueryLogPageDto?>.next(): String? {
+/** `pages` is a sliding window: the next page is the entry after the current one. Also the website's companies. */
+internal fun List<AdGuardQueryLogPageDto?>.nextCursor(): String? {
     val current = indexOfFirst { it?.current == true }
     if (current < 0) return null
     return getOrNull(current + 1)?.pageCursor?.takeIf(String::isNotBlank)

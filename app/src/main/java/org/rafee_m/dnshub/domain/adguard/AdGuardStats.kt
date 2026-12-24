@@ -124,15 +124,21 @@ sealed interface AdGuardStatsPick {
  *
  * @param websiteLog the account can use the website's log; the official one ignores companies' and categories' ids it can't use
  *   and would answer with every request.
+ * @param onlyBlocked only the requests of [pick] that were blocked.
  */
-fun AdGuardLogFilter.forStatsPick(pick: AdGuardStatsPick, span: AdGuardStatsSpan, websiteLog: Boolean): AdGuardLogFilter? {
+fun AdGuardLogFilter.forStatsPick(
+    pick: AdGuardStatsPick,
+    span: AdGuardStatsSpan,
+    websiteLog: Boolean,
+    onlyBlocked: Boolean = false,
+): AdGuardLogFilter? {
     val base = AdGuardLogFilter(
         period = AdGuardLogPeriod.Last(span.logRange),
         servers = servers,
         devices = devices,
         countries = countries,
     )
-    return when (pick) {
+    val filter = when (pick) {
         AdGuardStatsPick.All -> base
         AdGuardStatsPick.Blocked -> base.copy(status = AdGuardLogResult.Blocked)
         is AdGuardStatsPick.Content -> base.copy(contents = setOf(pick.content))
@@ -149,4 +155,5 @@ fun AdGuardLogFilter.forStatsPick(pick: AdGuardStatsPick, span: AdGuardStatsSpan
         is AdGuardStatsPick.Category ->
             AdGuardParentalCategory.fromApi(pick.id)?.takeIf { websiteLog }?.let { base.copy(categories = setOf(it)) }
     }
+    return if (onlyBlocked) filter?.copy(status = AdGuardLogResult.Blocked) else filter
 }

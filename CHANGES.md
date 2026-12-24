@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Stats: the complete lists of companies and destinations (Slice 9b Task 2)
+
+**What.** `AdGuardStatsLists.kt` (rows, the two orders of the website) and `AdGuardStatsListReads.kt`: every company from the website or, with an API key, from the official API; every destination from the official API for everybody. A row
+can now also lead to only its blocked requests (`forStatsPick(…, onlyBlocked)`). Nothing visible yet.
+**Why.** The pages behind the two cards. AdGuard gives up to 1,000 rows at once and 90 days had 316 companies, so a list is read completely: sorting then asks nothing and works for every sign-in.
+**How (for a beginner).** Above 1,000 rows AdGuard sends a **cursor**, a bookmark for the next page. The app follows at most five, because a server that kept sending bookmarks would keep it busy forever. If a later page
+fails, the rows so far stay, and `complete = false` remembers that some are missing: a list that is cut must never look finished.
+**Verified.** 17 tests written first; nine mutation checks, all caught. The rule that finds the next page is shared with the log now. **Not verified:** more than 1,000 real companies; gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — Fix: AdGuard Stats showed wrong companies and destinations (Slice 9b Task 1)
 
 **What.** *Top companies* now has the companies AdGuard has no name for too, by their site (`signal.org`), with an API key as well; there a tap on such a row now opens Logs. *Top destinations* has the right countries and numbers.
