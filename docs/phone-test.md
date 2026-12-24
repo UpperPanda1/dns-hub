@@ -1,7 +1,7 @@
 # Phone test: everything since 2026-11-28
 
 One ordered script for the phone run that AdGuard plan §0.9 G1 asks for before the branch is merged to `main`. It
-gathers the "What to test on your phone" lists in CHANGES.md from 2026-11-28 to 2026-12-17, without duplicates, drops
+gathers the "What to test on your phone" lists in CHANGES.md since 2026-11-28, without duplicates, drops
 the checks that later changes replaced (the ADNS migration, updating over an old signed-in install), and orders them so
 that each step leaves the phone ready for the next.
 
@@ -10,6 +10,26 @@ commit here before you start: `________`.
 
 **How to report:** for each check that fails or surprises you, note its number (e.g. "F4"), what you did and what you
 saw; a screenshot helps. Checks that pass need no note. A check marked *optional* can be skipped.
+
+## Short run (about 20 minutes, start here)
+
+Added 2026-12-24. The full script below has 196 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
+
+1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
+2. Allow changing Private DNS (Shizuku or ADB), choose AdGuard DNS, sign in with e-mail and password, choose a server. *Expected:* the app opens on Home with your e-mail below the switch (F1).
+3. Close the app completely, open it again. *Expected:* still signed in, the same numbers after a moment.
+4. Restart the phone, open the app. *Expected:* still signed in.
+5. Settings → Devices → **Add device** → its page → **Use on this phone**. *Expected:* "This phone now uses …"; Android's Settings → Network → Private DNS shows that device's hostname (G5, H7).
+6. Home. *Expected:* "Your device … is protected through … server" (R1).
+7. Open two or three sites in the browser, wait 15 seconds, open **Logs**. *Expected:* they are there, on this device (P2).
+8. The big switch on Home off, then on. *Expected:* Android's Private DNS goes off and comes back with the same hostname; the internet works both times (R8).
+9. The same with the Quick Settings tile (E4).
+10. The device's page → **Protection** off, back to Home; then on again. *Expected:* Home's headline and card change both times (R5).
+11. Turn the phone sideways on Home, Stats, Logs and Settings; then the largest font. *Expected:* everything can be read and reached (R13, R15).
+12. If you have a NextDNS account: Change Account → add it, choose a profile, look at Home, Stats and Logs. *Expected:* its own numbers, never AdGuard's (B1, R13).
+
+**Before the next build:** set the `CI_*` secrets once (RELEASE.md §3b). Without them every build has another key, so each one has to be uninstalled first and you sign in again.
 
 ## What you need
 

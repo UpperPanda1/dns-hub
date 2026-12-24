@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-24, ninth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). Next: 6.2 Home, switches. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-24, tenth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). Next: 6.2 Home, switches (plan `2026-12-24-adguard-home-switches.md`, P1–P3: yes). The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -734,6 +734,21 @@ back. No gate, no build (owner). The next step stays **6.1**; its description wa
 | V6 | **A new session starts with an old checkout, so also with an old CLAUDE.md:** this one was 37 commits behind and was told that 8.4 comes next. "Fetch before anything else" stood fourth, after "read the handoff" and "start the gate" | Now first in CLAUDE.md §1 and in the handoff's prompt, with "read CLAUDE.md again". The prompt also says when the gate runs (at the end) |
 | V7 | **About twenty slices lie between here and anything a user can install** (D22), and nothing has run on a phone (ninth time) | *Owner:* (a) phone run of sections A, O, P, Q **before 6.1 changes the first screen**; (b) proposed: a GitHub **pre-release** at M1. It doesn't change D22, and gives real use months earlier. The licence questions (N9) have the longest wait and block the release: ask now |
 
+**Tenth review, 2026-12-24 (after 6.1, at `3c9737a`).** GitHub: 112 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 51496618371); spec still
+v1.17.4, the website's build and its 128 operations unchanged. The three switches measured with real DNS requests, the website's Home used signed in with the account off. No gate, no build
+(owner). The next step stays **6.2**; its description was wrong or silent in five places. Plan: `2026-12-24-adguard-home-switches.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| W1 | **The website asks nothing before any switch**, not even the account's [live] | Asking is ours: P1 (account: ask; server: undo) |
+| W2 | **A 200 proves nothing:** `PUT account/settings` with `{}` or `null` answers 200 and changes nothing [live] | Request object with a non-null field, and always a re-read. It is the app's first **private write**: the same holds for every one in C1–C6 |
+| W3 | **After a switch DNS answers follow 4–15 s later**, though a read shows the new value at once [live] | The message says so |
+| W4 | **"Phone run" has never happened because the script can't be done:** 196 checks in 18 sections, hours of work, and each new CI build needs an uninstall (the `CI_*` secrets aren't set, the run warns) | `docs/phone-test.md` starts with a **short run**: 12 checks, about 20 minutes, only what a phone alone can prove. The short run is enough for M1, the full script belongs to D5 (P4: yes, owner, 2026-12-24) |
+| W5 | The device page says "Protection is enabled" while its server or account is off [src]; with 6.2 the app itself can cause that | Task 4 of the 6.2 plan (P3) |
+| W6 | **January 2027 is a week away:** three official operations and `device_ids` go | Checked against today's spec: the app declares 35 official operations, none of them deprecated. Nothing to do |
+| W7 | The state of the slices was copied into CLAUDE.md §15 too, which every session loads | It only points here now. A finished slice is recorded in the table below and in the handoff |
+| W8 | The live check of this review left the account switched off for about a minute: a step failed before the one that puts it back | Rule for every live check, now in CLAUDE.md §12: put back in a `finally`, and never overwrite the copy to compare with |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
@@ -741,8 +756,8 @@ back. No gate, no build (owner). The next step stays **6.1**; its description wa
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
-| **next:** A6 | 6.2 | Home, switches: protection per server and for the account (U4, V1). Facts ready (2026-12-24): the website writes only `{"protection_enabled": …}` to `account/settings`, answered 200 and partial; server and device through the official PUTs; an API key gets no account switch. The status card's "Open website" becomes "Enable protection" |
-| **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before); proposed: a GitHub pre-release (V7) |
+| **next:** A6 | 6.2 | Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` (P1–P3: yes) |
+| **M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`** (the run can come any time before); proposed: a GitHub pre-release (V7) |
 | B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |

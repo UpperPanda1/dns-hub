@@ -306,6 +306,8 @@ it, in its own commit.
   a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
 - **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
   `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
+- **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an
+  unclear answer "off" may stay "off", but "on" becomes unknown. DNS answers follow a switch 4–15 s later [live 2026-12-24].
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
@@ -475,6 +477,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   end of the value was enough to revoke nothing [run 2026-12-23]. Later the same day both answered
   again, and the signed-in web dashboard (User rules page, owner's throwaway account) and its public bundle
   (`st2.adguardcdn.com`) could be read with headless Chromium (AdGuard plan §0.11).
+- **Live checks put things back in a `finally`** and compare with a copy that is written once, before the first change: on 2026-12-24 a failed step left the throwaway account switched off for
+  about a minute, and a second run had overwritten the copy.
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
@@ -541,11 +545,6 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 2 fixes found in review.
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
-  - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.17**, ninth review 2026-12-24, with the complete order). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
-        Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
-        (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
-        `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
-        `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). 6.1 Home, reading (2026-12-24, plan `2026-12-24-adguard-home.md`). **Next: 6.2 Home, switches** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+  - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`. What is done, what is next and the complete order are **only** in
+        its **§0.17** and in handoff §1 and §3; don't copy them here (2026-12-24, W7). D22: every AdGuard page before the release.
   - [ ] Phase 5 app lock.

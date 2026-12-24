@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: tenth plan review; plan for the switches on Home (6.2)
+
+**What.** `docs/superpowers/plans/2026-12-24-adguard-home-switches.md` (Slice 6.2), AdGuard plan §0.17 (findings W1–W8, its order table edited), `docs/API.md` §3.3 "Protection switches, measured",
+corrections in the inventory and the screens design (§7.3), a **short run** at the top of `docs/phone-test.md`, handoff. CLAUDE.md: a 200 is no proof of a write, live checks put things back in a
+`finally`, §15 points to the plan instead of repeating it. No code.
+**Why.** The next step was right, its description had gaps: the website asks nothing before switching a whole account off, AdGuard answers 200 to a change it didn't make, and the device page would claim
+"Protection is enabled" while the account is off. And the phone run never happened: its script has 196 checks.
+**How (for a beginner).** A switch should move at once when tapped, but "protected" must wait for the answer. So the app keeps two things apart: what was tapped (one change under way) and what AdGuard said (the
+stored values). The switch shows the first, every sentence the second. If the change fails, the first is thrown away and nothing has to be undone.
+**Verified.** Live, throwaway account [run 2026-12-24]: each switch off and on with real DNS requests from temporary devices (deleted); wrong request bodies; the website's Home used signed in with the account off,
+its requests recorded; its code read. Settings of account, servers and devices compared equal afterwards; token revoked and checked (401). CI green on `3c9737a`; spec still v1.17.4, still 128 operations; none
+of the app's 35 official operations is deprecated. **Not run:** gate and build (docs only; the owner wants them after the implementation). **Not verified:** the delay beyond one or two measurements per
+switch; the short run itself (no phone).
+**Went wrong:** a failed step left the throwaway account's protection off for about a minute, "Android 1" included; switched on again and checked.
+**Size.** no code change.
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`. It needs no new build.
+
+---
+
 ## 2026-12-24 — Docs: Slice 6.1 done
 
 **What.** Handoff (state, next task: 6.2 the switches on Home), AdGuard plan §0.17, PROJECT.md, the screens design, the inventory, CLAUDE.md (gate numbers, what may be called "protected").

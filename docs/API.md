@@ -322,6 +322,13 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
     every point).
   - `account/limits.requests.used` (14,527) = the statistics since 1 December (14,453) + 74. So probably the calendar month, requests of deleted devices
     included [inferred, not documented]: the app doesn't say "this month".
+- **Protection switches, measured** [live 2026-12-24, temporary devices on both servers, DNS over HTTPS]:
+  - Writes: account `PUT /api/v1/account/settings` (private only), server `PUT /oapi/v1/dns_servers/{id}/settings`, device `PUT /oapi/v1/devices/{id}/settings`, each with only
+    `{"protection_enabled": …}`: 200, and a read right after shows the new value.
+  - **DNS answers follow later:** off after 8 (account), 15 (server) and 5 s (device), on after up to 8, 14 and 4 s; single measurements. A new device was filtered only after 10–16 s.
+  - **A 200 proves nothing:** `{}` and `{"protection_enabled": null}` → 200, nothing changed; `"x"` → 400 with an empty body.
+  - With the account off, a server's switch is still saved. The website dims it, warns "Protection is disabled. This change won't affect system operation" and still writes "Protection is
+    enabled" beside it. It asks before none of the switches, and offers "Enable protection" for account and device [live, bundle].
 - **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The
   official `stats/time` with exact bounds doesn't give the same number (buckets cut at day borders).
 

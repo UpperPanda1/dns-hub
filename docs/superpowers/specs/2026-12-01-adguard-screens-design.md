@@ -239,8 +239,8 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
      /dns_servers/{id}/settings {protection_enabled}`), "All devices" → §7.11. Device rows with per-device switches
      (O `PUT /devices/{id}/settings`), as on the web, only if the owner picks that in Q5; recommended: devices stay
      on the Devices page.
-- **Actions:** protection switches (optimistic, §4.2); account-wide protection (P `account/settings.protection_enabled`,
-  password logins; shown as the first row of the Servers section).
+- **Actions** (corrected 2026-12-24, plan `2026-12-24-adguard-home-switches.md`): the switch moves at once, every text waits for AdGuard's answer; account-wide protection (P
+  `account/settings.protection_enabled`, password logins) right under the account's name, asks before switching off; a server's switch has an undo.
 - **States:** card hidden when the phone isn't linked to an AdGuard device; usage strip and servers still show for
   the active AdGuard account. Each block loads and fails on its own.
 - **Notes:** the website's "This device is not protected" banner = our verification line (no web probe).
