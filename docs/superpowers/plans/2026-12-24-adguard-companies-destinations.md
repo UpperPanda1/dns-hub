@@ -4,6 +4,15 @@
 > implementation (owner, 2026-12-24). Before Task 4: `ui-consistency:finding-patterns` for the Stats and Logs screens, then `implementing` / `verifying`.
 >
 > **Status: written 2026-12-24; Y1–Y4: yes to all, build it (owner, 2026-12-24).**
+>
+> **Built 2026-12-24.** Found and changed while building:
+> - With an API key a company **without** a name can open Logs (searched by its site), one with a name can't: better than Y4 promised.
+> - The website's "Top requested / blocked company" skips companies without a name and can contradict the list under it. The card is shown only when it is the list's first row (live check).
+> - A page's empty text is the tab's ("Not enough data …" with **Last 90 days**), not the website's `companies_statistic_empty_data_info_block`: the same words on the same tab.
+> - "See all destinations" instead of "Traffic destination" as the card's link: under *Top destinations* the website's words don't say that it is the same list, longer. The page keeps the website's title.
+> - On one destination's companies the filter button is missing and the tab's country chips aren't shown: they don't count there. Server and device chips stay.
+> - The state of the pages is a class of its own (`AdGuardStatsPages`) with its own fallback flag: a broken companies call must not cost the tab the website's other cards.
+> - Rendering showed: share bars must have one length for all rows; "Blocke-d" and "Advertisin-g" at 200 % font.
 
 **Goal:** an AdGuard account's Stats tab leads to the website's two other statistics pages, *Companies* and *Traffic destination*, and its cards show the same
 rows as those pages.

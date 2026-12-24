@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-24, on Slice 6.2]:** the gate passes: **1235 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-24, on Slice 9b]:** the gate passes: **1295 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -306,6 +306,7 @@ it, in its own commit.
   a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
 - **Equal totals don't make equal rows** [live 2026-12-24]: `stats/general` leaves out companies without a name and its five countries aren't exact. Compare the rows of a list too, and add them up. Its complete sources: private
   `stats/companies` or official `companies/detailed` (never official `stats/companies`), official `stats/countries` (never `traffic_geo`); all rows come with `limit=1000`, so sort on the phone (`docs/API.md` §3.3 "Companies and destinations, measured").
+- **A number and its way to Logs count the same time:** the official "Last hour" starts at a full clock hour, so its log filter starts there too (`forStatsPick(…, sinceMillis)`; a row of 87 opened 42 requests before) [live 2026-12-24].
 - **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
   `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
 - **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an

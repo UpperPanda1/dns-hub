@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: Slice 9b done; 8.4 Access is next
+
+**What.** Handoff (state, next: M1 for the owner, 8.4 Access for a session), AdGuard plan §0.17, the 9b plan (what changed while building), PROJECT.md, the screens design, the inventory, `docs/API.md` (the website's top companies skip those without a
+name; the log since the full hour has exactly as many requests), CLAUDE.md (gate numbers; a number and its way to Logs count the same time).
+**Verified.** Gate from a clean build on the code of the entry before [run 2026-12-24, 13 min 49 s]: **1295 tests per flavor** (1235 before Slice 9b), none failed, lint no new issues, both release APKs, instrumented tests compile; R8's mapping keeps the
+new DTO classes.
+**Size.** foss release APK 4,834,572 → **4,858,969** bytes (+24,397 for Slice 9b; clean builds).
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`; then section Q, 17–26, and **Last hour** on Home.
+
+---
+
 ## 2026-12-24 — Fix: Home's "Last hour" opened too few requests in Logs
 
 **What.** On an AdGuard account's Home with "Last hour", **Blocked** opens Logs from the full hour on that the number counts from, not only the last sixty minutes.

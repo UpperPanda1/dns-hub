@@ -335,12 +335,12 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   - **Without a name:** 269 of the 316. Private: `company_id` is the site (`signal.org`), `company_name` null. `companies/detailed`: name null and no id; the registrable part of `top_queries_domain` is that site for 264
     of 269. **Official `stats/companies` and `stats/general` leave them out**: 820 of a day's 1,737 requests are in the list, the third and fourth biggest missing.
   - **Private `stats/companies`:** `sort` = `QUERIES` (default) or `BLOCKED` (ties by requests), another value → 400. Next page: the entry after `current` in `pages`; its cursor keeps the period. `top_queries_stats` and
-    `top_blocked_stats` (one company each with its request types) come with every page, `null` without data. `countries=UNKNOWN_COUNTRY` alone is wrong here too (17,488 instead of 1,925; right with `ZZ`).
+    `top_blocked_stats` (one company each with its request types) come with every page, `null` without data; they **skip companies without a name**, so they can contradict the list (Google, 5 blocked, above `tiktok.com`, 10) [run 2026-12-24]. `countries=UNKNOWN_COUNTRY` alone is wrong here too (17,488 instead of 1,925; right with `ZZ`).
   - **`stats/general`'s five destinations aren't exact** (why is unknown): Singapore 3,539 instead of 3,613, and `BD` (478) instead of `IN` (553). The official `stats/countries` adds up to the total.
   - **`stats/traffic_geo` is incomplete:** 12,262 of 18,689 requests, at most ten destinations per client country, never "Unknown destination" or "Not applicable"; three companies per destination. Not used.
   - **`countries_filter/selector`** ignores the server filter and has no blocked numbers; for `LAST_HOUR_1` it answered with 1,517 requests while the hour had 9.
   - **`LAST_HOUR_1`:** private companies 9 and official `stats/companies` 8 (sixty minutes); `companies/detailed`, `countries`, `time`, `domains`, `devices`, `categories` 69 (whole clock hours). Exact bounds don't
-    help: AdGuard widens them to whole hours.
+    help: AdGuard widens them to whole hours. The log filtered from that full hour on has exactly as many requests (87 and 136, both logs) [run 2026-12-24].
   - **Official `stats/domains`** gives 50 rows at most, whatever the `limit`, and no next page.
   - **The website:** opens Companies with blocked first; the link of a company without a name opens the whole log (1,720 instead of 88 requests); a country on the map opens a dialog with its companies, requests, blocked.
 - **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The

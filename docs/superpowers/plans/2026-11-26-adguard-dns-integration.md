@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-24, after Slice 6.2): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). **Next: for the owner checkpoint M1, for a session 9b** (plan `2026-12-24-adguard-companies-destinations.md`, Y1–Y4: yes, owner, 2026-12-24); neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-24, after Slice 9b): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). **Next: for the owner checkpoint M1, for a session 8.4 Access**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -771,9 +771,9 @@ in four places. Plan: `2026-12-24-adguard-companies-destinations.md`.
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
 | ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
 | **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
-| **next, session: B0** | 9b | Fix of two Stats cards (X3), then the Companies and Destinations pages for both kinds of sign-in (plan `2026-12-24-adguard-companies-destinations.md`; *owner:* Y1–Y4) |
+| ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
 | R1 | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, any time, at the latest before anything is published (X5) |
-| B1 | 8.4 | Access (§0.14 L7, L8) |
+| **next, session: B1** | 8.4 | Access (§0.14 L7, L8); first a plan of its own |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
 | B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2) |
 | B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device", Setup ID |
