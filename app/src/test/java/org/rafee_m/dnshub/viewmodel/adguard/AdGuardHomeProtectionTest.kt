@@ -481,6 +481,18 @@ class AdGuardHomeProtectionTest {
     }
 
     @Test
+    fun `a message left on Home is gone after a visit to Settings`() = runTest(dispatcher) {
+        // The same switch may have been changed there, or on the website: the old message and its undo would be about the past.
+        val vm = home()
+        vm.setProtection(Server("s1"), false)
+        advanceUntilIdle()
+        vm.open()
+        assertTrue("after a look at another tab it is still true", vm.now.notice != null)
+        vm.open(changed = true)
+        assertNull(vm.now.notice)
+    }
+
+    @Test
     fun `a message is shown once`() = runTest(dispatcher) {
         val vm = home()
         vm.setProtection(Server("s1"), false)

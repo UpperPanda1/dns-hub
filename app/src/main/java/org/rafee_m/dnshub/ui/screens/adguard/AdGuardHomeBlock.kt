@@ -52,7 +52,8 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
-import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.changePercent
@@ -76,8 +77,7 @@ internal class AdGuardHomeActions(
     val onOpenBlocked: (AdGuardServer?) -> Unit,
     val onConfigure: (AdGuardServer) -> Unit,
     val onOpenDevices: () -> Unit,
-    val onOpenDevice: (deviceId: String) -> Unit,
-    val onOpenWebsite: (url: String) -> Unit,
+    val onProtection: (AdGuardProtectionTarget, on: Boolean) -> Unit,
 )
 
 /**
@@ -94,6 +94,14 @@ internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDn
     adGuardLoadStateItems(state.loading, state.error, onRetry = actions.onRefresh, onSignInAgain = actions.onSignInAgain)
     if (state.loading) return
 
+    // Not after a first read that failed completely: then there is only the error.
+    if (state.servers != null || state.accountSwitch != null) {
+        item(key = "protection") {
+            Box(Modifier.padding(bottom = 16.dp)) {
+                AccountProtection(state) { on -> actions.onProtection(AdGuardProtectionTarget.Account, on) }
+            }
+        }
+    }
     state.overview?.let { overview -> item(key = "usage") { UsageCard(overview) } }
     // Also when only the numbers failed: another period may work. With nothing at all there is only the error.
     if (state.totals != null || state.servers != null) item(key = "period") { PeriodBar(state, actions) }
@@ -120,7 +128,7 @@ private fun AccountHeader(account: Account) {
     }
 }
 
-/** Whether AdGuard protects this phone, in words and with an icon, and the way to what has to be changed. */
+/** Whether AdGuard protects this phone, in words and with an icon, and the button that puts it right. */
 @Composable
 private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, actions: AdGuardHomeActions) {
     val colors = MaterialTheme.colorScheme
@@ -135,15 +143,13 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
         AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff ->
             Icons.Filled.Warning
     }
+    fun enable(target: AdGuardProtectionTarget): Pair<Int, () -> Unit> =
+        R.string.adguard_home_enable_protection to { actions.onProtection(target, true) }
     val action: Pair<Int, () -> Unit>? = when (status) {
         AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.UnknownDevice -> R.string.adguard_devices_title to actions.onOpenDevices
-        AdGuardPhoneStatus.DeviceOff ->
-            state.phoneDevice?.let { device -> R.string.adguard_home_open_device to { actions.onOpenDevice(device.id) } }
-        // Switching these is Slice 6.2; until then the website can.
-        AdGuardPhoneStatus.AccountOff -> R.string.adguard_pause_open_website to { actions.onOpenWebsite(ADGUARD_DASHBOARD_URL) }
-        AdGuardPhoneStatus.ServerOff -> state.phoneServer?.let { server ->
-            R.string.adguard_pause_open_website to { actions.onOpenWebsite(adGuardServerSettingsUrl("server", server.id)) }
-        }
+        AdGuardPhoneStatus.AccountOff -> enable(AdGuardProtectionTarget.Account)
+        AdGuardPhoneStatus.DeviceOff -> state.phoneDevice?.let { enable(AdGuardProtectionTarget.Device(it.id)) }
+        AdGuardPhoneStatus.ServerOff -> state.phoneServer?.let { enable(AdGuardProtectionTarget.Server(it.id)) }
         AdGuardPhoneStatus.Protected, AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.PrivateDnsOff -> null
     }
     ExpressiveCard(Modifier.padding(bottom = 16.dp), containerColor = container) {
@@ -152,7 +158,7 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
             Text(statusText(status, state), style = MaterialTheme.typography.bodyLarge, color = content, modifier = Modifier.weight(1f))
         }
         action?.let { (label, onClick) ->
-            TextButton(onClick = onClick, modifier = Modifier.align(Alignment.End)) {
+            TextButton(onClick = onClick, enabled = state.saving == null, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(label), color = if (status.blocksNothing) content else colors.primary)
             }
         }
@@ -172,11 +178,8 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
         AdGuardPhoneStatus.DeviceOff -> stringResource(R.string.adguard_home_device_off)
         AdGuardPhoneStatus.ServerOff -> stringResource(R.string.adguard_home_server_off, server.orEmpty())
         AdGuardPhoneStatus.Protected -> stringResource(R.string.adguard_home_protected, device, server.orEmpty())
-        AdGuardPhoneStatus.Connected -> listOfNotNull(
-            server?.let { stringResource(R.string.adguard_home_connected, device, it) }
-                ?: stringResource(R.string.adguard_home_connected_no_server, device),
-            stringResource(R.string.adguard_home_api_key).takeIf { state.account?.hasAdGuardWebApi == false },
-        ).joinToString(" ")
+        AdGuardPhoneStatus.Connected -> server?.let { stringResource(R.string.adguard_home_connected, device, it) }
+            ?: stringResource(R.string.adguard_home_connected_no_server, device)
     }
 }
 
@@ -281,15 +284,7 @@ private fun ServerCard(row: AdGuardHomeServer, state: AdGuardHomeUiState, action
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.alpha(if (state.outdated) 0.5f else 1f),
         )
-        // Only when it is off: with an API key "enabled" could be wrong, the account's switch isn't visible then.
-        if (row.protection == AdGuardServerProtection.Off || row.protection == AdGuardServerProtection.AccountOff) {
-            Text(
-                text = stringResource(R.string.adguard_home_protection_disabled),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        ServerProtection(row, enabled = state.saving == null) { on -> actions.onProtection(AdGuardProtectionTarget.Server(server.id), on) }
         FlowRow(modifier = Modifier.align(Alignment.End).padding(top = 4.dp)) {
             if (state.hasTabs) {
                 ServerButton(
@@ -355,7 +350,7 @@ internal fun PreviewHome(state: AdGuardHomeUiState, privateDnsOn: Boolean? = tru
             innerPadding = PaddingValues(0.dp),
             showPhone = privateDnsOn != null,
             blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
-            belowSwitch = { adGuardHomeBlock(state, privateDnsOn, AdGuardHomeActions({}, {}, {}, {}, {}, {}, {}, {}, {})) },
+            belowSwitch = { adGuardHomeBlock(state, privateDnsOn, AdGuardHomeActions({}, {}, {}, {}, {}, {}, {}, { _, _ -> })) },
         )
     }
 }
@@ -369,6 +364,11 @@ private fun AdGuardHomePreview() = PreviewHome(previewHomeState)
 @Preview(name = "AdGuard Home · account off", showBackground = true, heightDp = 1900)
 @Composable
 private fun AdGuardHomeOffPreview() = PreviewHome(previewHomeState.copy(accountOn = false))
+
+@Preview(name = "AdGuard Home · switching a server off", showBackground = true, heightDp = 1900)
+@Composable
+private fun AdGuardHomeSavingPreview() =
+    PreviewHome(previewHomeState.copy(saving = AdGuardProtectionChange(AdGuardProtectionTarget.Server("s1"), on = false)))
 
 @Preview(name = "AdGuard Home · API key", showBackground = true, heightDp = 1900)
 @Composable

@@ -457,10 +457,6 @@ fun Greeting(
                                     if (hasServer) SettingsViewModel.Page.ADGUARD_DEVICES else SettingsViewModel.Page.ADGUARD_SERVERS,
                                 )
                             },
-                            onOpenDevice = { deviceId ->
-                                settingsViewModel.openAdGuardDevice(deviceId)
-                                selectedItem = MainTab.Settings
-                            },
                         )
                         HomeScreen(
                             isEnabled = isEnabled,
@@ -483,7 +479,9 @@ fun Greeting(
                             refreshing = adGuard?.refreshing == true,
                             onRefresh = adGuard?.onRefresh,
                             belowSwitch = adGuard?.items,
+                            snackbarHostState = adGuard?.snackbar,
                         )
+                        adGuard?.overlay?.invoke()
 
                     }
 

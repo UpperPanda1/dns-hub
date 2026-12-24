@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Home: protection switches (Slice 6.2 Task 3)
+
+**What.** Home switches AdGuard's protection: for the **whole account** right under its name, for **each server** on its card, and "Enable protection" on the red status card for whichever switch is off (it led to the
+website or the device page before). The account asks first, a server offers "Undo". With an API key there is no account switch, and a line says why. If AdGuard refuses the account's switch, the message offers its website.
+**Why.** The website's Home has these switches. It asks nothing, though: one wrong tap there ends the filtering on every device of the family.
+**How (for a beginner).** `Modifier.toggleable` turns a whole line into one switch: a finger may hit the text too, and TalkBack reads one thing, "Protection is enabled, Main, switch, on", instead of a text and a nameless switch.
+**Verified.** Rendered in a throwaway copy: on, account off, server off, API key, not known, dashboard-only, sideways, dark, 200 % font, dialog, both messages. There, taps went through the real screen and ViewModel: question,
+cancel, disable, "Enable protection", undo, refused. Looking at it changed one thing: "Protection is enabled" under a red "disabled on the server Main" contradicted it, so the account's switch names its scope. A message
+left on Home is gone after a visit to Settings, where the switch may have changed (test failed first). **Not verified:** on a phone, TalkBack.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`, 16–21.
+
+---
+
 ## 2026-12-24 — Refactor: one snackbar place for the tabs (Slice 6.2 Task 3)
 
 **What.** The Logs tab's place for messages, above the floating tab bar, is `ui/components/TabSnackbarHost.kt` now. Behaviour unchanged.

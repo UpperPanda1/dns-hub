@@ -113,6 +113,8 @@ class AdGuardHomeViewModel(
             read(all = true)
             return
         }
+        // Its switch may have been changed again there: neither the message nor its undo would be true any more.
+        if (changed) consumeNotice()
         val reading = readJob?.isActive == true
         // A clock that was set back gives a negative age, which is no reason to keep old answers.
         val old = clock() - readAt !in 0 until FRESH_MILLIS

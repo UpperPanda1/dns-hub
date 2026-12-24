@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,12 +23,16 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsViewModel
  *
  * @param blocksNothing AdGuard certainly lets everything through although the phone's Private DNS is on.
  * @param items the account's part, below the switch.
+ * @param snackbar where [overlay]'s messages appear.
+ * @param overlay the question and the messages about protection; call it once beside Home.
  */
 internal class AdGuardHomePart(
     val blocksNothing: Boolean,
     val refreshing: Boolean,
     val onRefresh: () -> Unit,
     val items: LazyListScope.() -> Unit,
+    val snackbar: SnackbarHostState,
+    val overlay: @Composable () -> Unit,
 )
 
 /**
@@ -47,7 +52,6 @@ internal fun rememberAdGuardHomePart(
     onOpenLogs: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenDevices: (hasServer: Boolean) -> Unit,
-    onOpenDevice: (deviceId: String) -> Unit,
 ): AdGuardHomePart? {
     val viewModel: AdGuardHomeViewModel = viewModel(key = "adguard-home", factory = AdGuardHomeViewModel.Factory)
     // The other tabs' own ViewModels: same keys, same owner (the activity).
@@ -55,6 +59,7 @@ internal fun rememberAdGuardHomePart(
     val logs: AdGuardLogsViewModel = viewModel(key = ADGUARD_LOGS_KEY, factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val uriHandler = LocalUriHandler.current
+    val snackbar = remember { SnackbarHostState() }
     val changed by rememberUpdatedState(takeChanged)
 
     // When Home appears, and each time the app comes back to it: it may have been in the background for hours. The effect ends
@@ -65,7 +70,7 @@ internal fun rememberAdGuardHomePart(
     }
 
     if (state.account == null) return null
-    val actions = remember(viewModel, stats, logs, uriHandler, onSignInAgain, onOpenStats, onOpenLogs, onOpenServer, onOpenDevices, onOpenDevice) {
+    val actions = remember(viewModel, stats, logs, onSignInAgain, onOpenStats, onOpenLogs, onOpenServer, onOpenDevices) {
         AdGuardHomeActions(
             onSpan = viewModel::setSpan,
             onRefresh = viewModel::refresh,
@@ -85,11 +90,7 @@ internal fun rememberAdGuardHomePart(
                 onOpenServer()
             },
             onOpenDevices = { onOpenDevices(viewModel.state.value.hasTabs) },
-            onOpenDevice = onOpenDevice,
-            onOpenWebsite = { url ->
-                viewModel.websiteOpened()
-                uriHandler.openUri(url)
-            },
+            onProtection = viewModel::setProtection,
         )
     }
     return AdGuardHomePart(
@@ -97,5 +98,17 @@ internal fun rememberAdGuardHomePart(
         refreshing = state.refreshing,
         onRefresh = viewModel::refresh,
         items = { adGuardHomeBlock(state, privateDnsOn, actions) },
+        snackbar = snackbar,
+        overlay = {
+            AdGuardHomeOverlay(
+                state = state,
+                viewModel = viewModel,
+                snackbar = snackbar,
+                onOpenWebsite = {
+                    viewModel.websiteOpened()
+                    uriHandler.openUri(ADGUARD_DASHBOARD_URL)
+                },
+            )
+        },
     )
 }

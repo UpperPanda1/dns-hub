@@ -919,11 +919,10 @@
     <string name="adguard_stats_card_failed">Couldn’t be loaded. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_stats_website_only">Top clients and encrypted requests are only there after signing in with e-mail and password, not with an API key.</string> <!-- our wording -->
     <!-- Home's part of an AdGuard account (Slice 6.1). The dashboard's wording with its key, or "our wording". -->
-    <string name="adguard_home_protection_disabled">Protection is disabled</string> <!-- dashboard_protection_disabled -->
     <string name="adguard_home_protected">Your device %1$s is protected through %2$s server</string> <!-- dns_is_using -->
     <string name="adguard_home_connected">This phone uses the device %1$s on the server %2$s.</string> <!-- our wording: no promise, because something isn't known -->
     <string name="adguard_home_connected_no_server">This phone uses the device %1$s.</string> <!-- our wording -->
-    <string name="adguard_home_api_key">With an API key, DNS Hub can’t see whether protection is switched off for the whole account.</string> <!-- our wording -->
+    <string name="adguard_home_api_key">With an API key, DNS Hub can’t see or change protection for the whole account.</string> <!-- our wording -->
     <string name="adguard_home_other_provider">This phone doesn’t use your AdGuard DNS account. Connect it with one of the account’s devices.</string> <!-- our wording -->
     <string name="adguard_home_private_dns_off">Private DNS is off, so AdGuard doesn’t filter this phone. Switch it on above.</string> <!-- our wording -->
     <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account.</string> <!-- our wording; the website: dns_non_existing_device -->
@@ -931,7 +930,6 @@
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->
     <string name="adguard_home_no_devices">Welcome to AdGuard DNS! Connect your first device to start using the service</string> <!-- dns_is_unused -->
-    <string name="adguard_home_open_device">Open device</string> <!-- our wording -->
     <string name="adguard_home_blocked_more">%1$d%% more blocked than in the period before</string> <!-- our wording; the website: "+ 7 %" -->
     <string name="adguard_home_blocked_less">%1$d%% less blocked than in the period before</string> <!-- our wording; the website: "- 7 %" -->
     <plurals name="adguard_home_companies"> <!-- dashboard_static_companies_title -->
@@ -943,4 +941,21 @@
     <string name="adguard_home_servers">DNS servers</string> <!-- dns_servers -->
     <string name="adguard_home_server_blocked">Blocked %1$s of %2$s requests</string> <!-- dashboard_server_blocked_of_requests -->
     <string name="adguard_home_server_action">%1$s, %2$s</string> <!-- read aloud by TalkBack: "Stats, Kids" -->
+    <!-- Home's protection switches (Slice 6.2) -->
+    <string name="adguard_home_enable_protection">Enable protection</string> <!-- enable_protection_btn -->
+    <string name="adguard_home_account_switch_hint">When disabled, no domains will be blocked. Statistics will remain available.</string> <!-- dashboard_main_switch_dns_tooltip -->
+    <string name="adguard_home_account_unknown">Couldn’t check protection for the whole account. Pull down to try again.</string> <!-- our wording -->
+    <string name="adguard_home_server_on_here">Protection is switched on for this server</string> <!-- our wording: no promise, the account’s switch isn’t known -->
+    <string name="adguard_home_account_on_title">Protection is enabled for the whole account</string> <!-- our wording; the website: dashboard_protection_enabled, without the scope -->
+    <string name="adguard_home_account_off_short">Protection is disabled for the whole account</string> <!-- our wording -->
+    <string name="adguard_home_account_off_title">Disable protection for the whole account?</string> <!-- our wording; the website doesn’t ask -->
+    <string name="adguard_home_account_off_body">No domains will be blocked on any server or device. Statistics will remain available.</string> <!-- after dashboard_main_switch_dns_tooltip -->
+    <string name="adguard_home_disable">Disable</string>
+    <string name="adguard_home_account_now_on">Protection is enabled for the whole account. This can take half a minute to reach your devices.</string> <!-- our wording; measured: up to 15 seconds -->
+    <string name="adguard_home_account_now_off">Protection is disabled for the whole account. This can take half a minute to reach your devices.</string> <!-- our wording -->
+    <string name="adguard_home_now_on">Protection is enabled for %1$s. This can take half a minute.</string> <!-- our wording -->
+    <string name="adguard_home_now_off">Protection is disabled for %1$s. This can take half a minute.</string> <!-- our wording -->
+    <string name="adguard_home_change_no_effect">Protection is disabled. This change won’t affect system operation</string> <!-- global_protection_disabled_notification -->
+    <string name="adguard_home_change_not_allowed">This account isn’t allowed to change protection.</string> <!-- our wording -->
+    <string name="adguard_home_change_unsure">AdGuard didn’t confirm the change. Pull down to check.</string> <!-- our wording -->
 </resources>

@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import org.rafee_m.dnshub.ui.components.DnsSwitch
+import org.rafee_m.dnshub.ui.components.TabSnackbarHost
 import org.rafee_m.dnshub.ui.components.dialogs.InformationDialog
 import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
 import org.rafee_m.dnshub.ui.screens.settings.rememberScrollVisibilityConnection
@@ -68,6 +71,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @param scrollState kept by the caller, so the page is where it was after a look at another tab.
  * @param onRefresh pull to refresh; `null` where there is nothing to read again.
  * @param belowSwitch the account's part, as items of this list.
+ * @param snackbarHostState its messages; `null` where there are none.
  */
 @Composable
 fun HomeScreen(
@@ -86,6 +90,7 @@ fun HomeScreen(
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     belowSwitch: (LazyListScope.() -> Unit)? = null,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     val scrollConnection = rememberScrollVisibilityConnection(scrollState, onScrollVisibilityChange)
     val list: @Composable () -> Unit = {
@@ -137,10 +142,13 @@ fun HomeScreen(
             }
         }
     }
-    if (onRefresh == null) {
-        list()
-    } else {
-        AdnsPullToRefresh(refreshing = refreshing, onRefresh = onRefresh) { list() }
+    Box(Modifier.fillMaxSize()) {
+        if (onRefresh == null) {
+            list()
+        } else {
+            AdnsPullToRefresh(refreshing = refreshing, onRefresh = onRefresh) { list() }
+        }
+        snackbarHostState?.let { TabSnackbarHost(it, innerPadding, Modifier.align(Alignment.BottomCenter)) }
     }
 }
 
@@ -148,7 +156,7 @@ fun HomeScreen(
 @StringRes
 internal fun homeHeadline(privateDnsOn: Boolean, blocksNothing: Boolean): Int = when {
     !privateDnsOn -> R.string.blockerndisabled
-    blocksNothing -> R.string.adguard_home_protection_disabled
+    blocksNothing -> R.string.adguard_protection_disabled
     else -> R.string.goooodbyenads
 }
 

@@ -10,7 +10,7 @@ class HomeHeadlineTest {
     @Test
     fun `ads are only said goodbye to while something may block them`() {
         assertEquals(R.string.goooodbyenads, homeHeadline(privateDnsOn = true, blocksNothing = false))
-        assertEquals(R.string.adguard_home_protection_disabled, homeHeadline(privateDnsOn = true, blocksNothing = true))
+        assertEquals(R.string.adguard_protection_disabled, homeHeadline(privateDnsOn = true, blocksNothing = true))
     }
 
     @Test
