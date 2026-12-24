@@ -423,7 +423,7 @@ optional, extra limits in brackets):
 | `filter_lists_settings` | `{enabled, filter_list: [{filter_id, enabled}]}` | blocklists |
 | `user_rules_settings` | response `{enabled, rules[], rules_count}`; update `{enabled?, rules?: [string ≤ 1024]}` | custom rules (AdGuard syntax, e.g. `\|\|example.org^`, `@@\|\|example.org^`) |
 | `parental_control_settings` | response `{enabled, block_adult_websites_enabled, engines_safe_search_enabled, youtube_safe_search_enabled, blocked_services: [{id, enabled}], screen_time_schedule}`; update adds **`blocked_filtering_categories: [{id ≤ 64, enabled}]`** | parental control. **The official response has no `blocked_filtering_categories`** [live 2026-11-28]; the private `GET /api/v1/dns_servers/{id}/settings/parental` has it (25 `{id, enabled}`) plus `blocked_groups` (12 `{group_name, enabled}`) (§3.9) |
-| `access_settings` | `{enabled, allowed_clients[], blocked_clients[], blocked_domain_rules[≤1024], block_known_scanners}` | who may use the server: IPs, CIDRs, ASNs; `allowed_clients` are exceptions to `blocked_clients`, not an allow-list (§3.5) |
+| `access_settings` | `{enabled, allowed_clients[], blocked_clients[], blocked_domain_rules[≤1024], block_known_scanners}` | who may use the server: IPs, CIDRs, ASNs; `allowed_clients` are exceptions to `blocked_clients`, not an allow-list, and not to `blocked_domain_rules` (§3.5) |
 | `blocking_mode_settings` | `{blocking_mode NONE/NULL_IP/REFUSED/NXDOMAIN/CUSTOM_IP, ipv4_blocking_address?, ipv6_blocking_address?}` | answer for blocked domains |
 | `block_ttl_seconds` | int (update 0–3600) | TTL of blocked answers |
 | `block_chrome_prefetch` | bool | Chrome private prefetch proxy |
@@ -545,6 +545,13 @@ nothing applied.
     1025 → 400 `FIELD_WRONG_VALUE`.
   - **Limit:** `account/limits.access_rules.used` = blocked clients + blocked domain rules, blank ones included; allowed
     clients are free. 101 → 400 `FIELD_REACHED_LIMIT` on `access_settings.blocked_domain_rules`, nothing applied.
+  - **What a domain entry covers [live 2026-12-24, DoH, temporary device]:** `example.com` only that name; `*.example.org` only the names below it, not itself; `||example.net^` both; case doesn't matter. `@@||…^` (exception), `/regex/` and
+    `||…^$dnstype=AAAA` work. **No effect, though stored and counted:** `*`, `münchen.de` (write `xn--…`), `example.com.`, `https://…/`, `! …`, `!rule||…^`.
+  - **Refused looks like broken:** HTTP 500 over DoH, 4–13 s after the write; no row in the log. Over DNS-over-TLS (what Android uses): not measured, port 853 can't be used from the sandbox.
+  - **Disallowed domains hold for allowed clients too**; `allowed_clients` only beats `blocked_clients`. `AS<n>` of the asking network works in `blocked_clients` (in `allowed_clients` only the `/0` ranges were tried).
+  - **`enabled: false`** switches all of it off and keeps the lists. The website has this switch in the page's title and on the server settings page; Save sends all three lists from the browser's memory.
+  - **The app can cut itself off:** a disallowed domain or a **user rule** `||adguard-dns.io^` covers `api.adguard-dns.io` (error, or `0.0.0.0`). AdGuard's article: disconnect from the server first, then correct the entry.
+  - More values: `AS01234`, `10.0.0.0/08`, `::ffff:1.2.3.4` accepted as typed; `01.2.3.4`, `1.2.3`, `AS4294967295` → 400. The limit is for all servers of the account together.
   - A new server starts with `enabled` and `block_known_scanners` on. The website checks clients on the page
     ("Invalid rule: bad value") and sends nothing while one is wrong.
 - **Rules facts [live 2026-12-18, throwaway server, deleted afterwards; website and bundle read signed in]:**

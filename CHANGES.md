@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: twelfth plan review; plan for Access (8.4)
+
+**What.** `docs/superpowers/plans/2026-12-24-adguard-access.md` (Slice 8.4), AdGuard plan §0.17 (findings Z1–Z8, its order table edited), `docs/API.md` §3.5 (what Access entries really do), corrections in the inventory (§3.12) and the screens
+design (§7.10), CLAUDE.md (the app sits behind the server it configures), handoff. No code.
+**Why.** The next step, 8.4, was right, its description wasn't. The most important finding also concerns pages that are already built: a user rule for `adguard-dns.io`, one tap away in Logs, cuts DNS Hub off from AdGuard.
+**How (for a beginner).** With Private DNS on, every app on the phone asks **your AdGuard server** where a name lives, DNS Hub included. If that server is told to refuse `api.adguard-dns.io`, the app can't find AdGuard any more, so it can't take the
+rule back either: like locking the door with the key inside. The way out is to switch Private DNS off, remove the rule and switch it on again, and the app should say so **before** the door closes.
+**Verified.** Live, throwaway account, a temporary device on `Default`, real DNS requests over DoH [run 2026-12-24]: 13 domain entries against 22 names, twice; clients by network and by range, with and without exceptions; the master switch; ten
+spellings; the limit across two servers. The website's page used signed in, every write aborted. Both servers put back and compared equal, device deleted, token revoked and checked (401). CI green on `b43b469`; spec still v1.17.4.
+**Not run:** gate and build (docs only; the owner wants them after the implementation). **Not verified:** what Android shows when this phone is refused (Private DNS uses port 853, which the sandbox can't use).
+**Size.** no code change.
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`. Until the fix, don't block `adguard-dns.io`; if it happened, switch Private DNS off, remove the rule, switch it on.
+
+---
+
 ## 2026-12-24 — Docs: Slice 9b done; 8.4 Access is next
 
 **What.** Handoff (state, next: M1 for the owner, 8.4 Access for a session), AdGuard plan §0.17, the 9b plan (what changed while building), PROJECT.md, the screens design, the inventory, `docs/API.md` (the website's top companies skip those without a

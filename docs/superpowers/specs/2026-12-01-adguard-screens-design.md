@@ -347,6 +347,8 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   `dns_servers/{id}/settings/parental` and P `settings/web_services` (groups) only in 8b.
 
 ### 7.10 Access — web: Access settings
+- **Revised 2026-12-24 (plan `2026-12-24-adguard-access.md`, not built yet; where it differs, the plan wins):** a master switch on top; allowed clients are no exception to disallowed **domains**; each entry says what it covers; the question before a
+  lockout says how to get back, and also comes before an entry that covers AdGuard's own API; several entries at once.
 - **Corrected 2026-12-23 (plan §0.14 L7, L8; after M1 if the owner agrees):** allowed clients are **exceptions** to the
   disallowed ones, not an allow-list, so the page says under Allowed clients "These clients can always use the server,
   even if a rule below disallows them". Before adding a disallowed `/0` range, a dialog warns that this phone loses
