@@ -143,7 +143,7 @@ Packages under `com/eyalm/adns/` [src]. Lines ≈ size.
 | `services/` | Android components | `AdnsTileService`, `BootReceiver`, `DnsRuntimeService`, `ToggleReceiver` |
 | `viewmodel/`, `viewmodel/nextdns/` | state holders | `MainViewModel` (update check), `SettingsViewModel` (pages; follows the active account), `AccountsViewModel` (Change Account), `ProviderLoginViewModel` + `ProviderLoginFlow` (`ProviderLoginPurpose`), one VM per NextDNS screen; `nextdns/ProfileListActions` (2026-12-23: creating and removing a profile, tied to the account the action started on) |
 | `ui/screens/`, `ui/screens/settings/`, `ui/screens/onboarding/`, `ui/screens/providerLogin/` | screens | `HomeScreen`, `StatsScreen`, `LogsScreen` (727), `GenericSettingsScreen` (539), `GenericListScreen` (807), `SetupScreen` (864), `AccountsScreen` (Change Account) |
-| `ui/components/` | reusable composables | `ExpressiveCard`, `DnsSwitch`, `WavyLineChart`, `SegmentedSettingRows`, `AdnsPullToRefresh`, dialogs (`dialogs/TimePickerDialog.kt`: ADNS's 24-hour `TimePickerDialog` and `TimeSelectionButton`, shared by NextDNS Recreation time and the AdGuard pause schedule, 2026-12-19) |
+| `ui/components/` | reusable composables | `ExpressiveCard`, `DnsSwitch`, `WavyLineChart`, `SegmentedSettingRows`, `AdnsPullToRefresh`, `TabSnackbarHost` (a main tab's messages, above the tab bar), dialogs (`dialogs/TimePickerDialog.kt`: ADNS's 24-hour `TimePickerDialog` and `TimeSelectionButton`, shared by NextDNS Recreation time and the AdGuard pause schedule, 2026-12-19) |
 | `ui/theme/` | colours, typography | `Color.kt` (107 lines), `Theme.kt` (`AdnsTheme`), `Type.kt` |
 
 Other paths: `app/src/main/assets/locales/nextdns/*.json` (NextDNS's strings, 2.5 MB) · `app/src/main/res/values*/`
@@ -280,8 +280,11 @@ plan `docs/superpowers/plans/2026-12-23-adguard-log-filters.md`. **Built 2026-12
 and countries (`AdGuardStatsViewModel`, `AdGuardStatsScreen`, `AdGuardStatsCards`, `AdGuardStatsFiltersSheet`); a tap sets the log's filter
 (`forStatsPick` → `AdGuardLogsViewModel.show`) and opens Logs, Back returns; plan `docs/superpowers/plans/2026-12-23-adguard-stats.md`. **Built 2026-12-24 (Slice 6.1):**
 **Home** for an AdGuard account, below the switch: is this phone protected (`adGuardPhoneStatus`: three switches, each on, off or not known), usage, the account's requests with the change, a card per server
-(`AdGuardHomeViewModel`, `AdGuardHomePart`, `AdGuardHomeBlock`; `HomeScreen` takes it as `belowSwitch`); also in dashboard-only mode, without the switch; plan `docs/superpowers/plans/2026-12-24-adguard-home.md`. Not yet:
-the other server settings pages, the switches on Home (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
+(`AdGuardHomeViewModel`, `AdGuardHomePart`, `AdGuardHomeBlock`; `HomeScreen` takes it as `belowSwitch`); also in dashboard-only mode, without the switch; plan `docs/superpowers/plans/2026-12-24-adguard-home.md`. **Built 2026-12-24
+(Slice 6.2):** its **protection switches**: whole account (asks first; private `PUT account/settings`), each server (undo), "Enable protection" on the status card. A switch shows the change under way
+(`AdGuardHomeUiState.saving`), every text only what AdGuard said when asked again (`protectionAfterChange`; "on" reads all switches again) (`AdGuardProtection.kt`, `AdGuardHomeWrites.kt`,
+`AdGuardHomeProtection.kt`); plan `docs/superpowers/plans/2026-12-24-adguard-home-switches.md`. Not yet:
+the other server settings pages (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
 §9; order: plan §0.17).
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
@@ -452,7 +455,7 @@ texts); release workflow (signing retested, builds reproducible).
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
-   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home, reading (6.1)~~ done 2026-12-24 → Home, switches (6.2) = checkpoint M1 (phone run, merge) →
+   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home (6.1, 6.2)~~ done 2026-12-24 → **checkpoint M1** (short phone run, merge) →
    the other official pages (9b, 8.4, 8.2, 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.

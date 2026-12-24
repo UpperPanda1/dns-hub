@@ -325,7 +325,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 - **Protection switches, measured** [live 2026-12-24, temporary devices on both servers, DNS over HTTPS]:
   - Writes: account `PUT /api/v1/account/settings` (private only), server `PUT /oapi/v1/dns_servers/{id}/settings`, device `PUT /oapi/v1/devices/{id}/settings`, each with only
     `{"protection_enabled": …}`: 200, and a read right after shows the new value.
-  - **DNS answers follow later:** off after 8 (account), 15 (server) and 5 s (device), on after up to 8, 14 and 4 s; single measurements. A new device was filtered only after 10–16 s.
+  - **DNS answers follow later:** off after 8 to 12 (account), 15 (server) and 5 s (device), on after up to 15, 14 and 4 s; one or two measurements each. A new device was filtered only after 10–16 s.
   - **A 200 proves nothing:** `{}` and `{"protection_enabled": null}` → 200, nothing changed; `"x"` → 400 with an empty body.
   - With the account off, a server's switch is still saved. The website dims it, warns "Protection is disabled. This change won't affect system operation" and still writes "Protection is
     enabled" beside it. It asks before none of the switches, and offers "Enable protection" for account and device [live, bundle].
@@ -673,7 +673,7 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 | Devices | `DELETE/POST devices/{id}/doh_password`, `PUT …/doh_password/reset`; `DELETE devices/{id}/linked_ip`; `GET devices/ddns`, `POST/DELETE devices/{id}/ddns` | DoH password, linked IP, DDNS | DoH password endpoints exist officially since v1.17.1 |
 | Account | `GET/PUT account/settings` | account protection switch (**nowhere in the official API**), stats e-mails, **query log on/off + retention**, statistics retention, time zone | — |
 | Account | `GET account/timezones`, `GET account` (profile + flat limits + `daily_average_requests_count`) | time-zone picker; usage | `account/limits` |
-| Account | `GET/POST api_tokens`, `PUT/DELETE api_tokens/{id}` | API keys | — |
+| Account | `GET/POST api_tokens`, `PUT/DELETE api_tokens/{id}` | API keys. `POST {"name"}` → `{id, token, name, time_added, status}`; after `DELETE` the key gets 401 at once [live 2026-12-24] | — |
 | Account | `GET custom_domains`, `GET dedicated_addresses/ipv4`, `GET account/members` | read-only lists (Team plans) | `dedicated_addresses/ipv4` |
 | Account | `GET accessible_accounts` | same as official `accounts` | `accounts` |
 | Not used | billing, checkout, trial, survey, coupons, EULA, invitations, member settings, mobile config e-mails, setup IDs, auto-connect address, custom-domain certificates | website-only | — |

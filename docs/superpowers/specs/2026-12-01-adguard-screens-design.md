@@ -222,7 +222,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 - **Notes:** `ProviderId("adguard_account")` named apart from the public "AdGuard" preset (plan §0.7, Slice 7).
 
 ### 7.3 Home (AdGuard linked) — web: Dashboard
-**Built 2026-12-24 (6.1; switches: 6.2). The plan `2026-12-24-adguard-home.md` wins over this section** (status line instead of the verification line, numbers of the whole account, numbers per
+**Built 2026-12-24 (6.1 and the switches, 6.2). The plans `2026-12-24-adguard-home.md` and `2026-12-24-adguard-home-switches.md` win over this section** (status line instead of the verification line, numbers of the whole account, numbers per
 server from official calls also for API keys, change at the blocked count, no private `dashboard/dns_servers`).
 **Corrected 2026-12-23** (AdGuard plan §0.17 U1, U4): the previous period exists only for the **whole account** (`stats/dashboard` ignores server filters), so the change
 must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switches).

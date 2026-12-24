@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-24, on Slice 6.1]:** the gate passes: **1188 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-24, on Slice 6.2]:** the gate passes: **1235 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -307,7 +307,8 @@ it, in its own commit.
 - **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
   `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
 - **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an
-  unclear answer "off" may stay "off", but "on" becomes unknown. DNS answers follow a switch 4–15 s later [live 2026-12-24].
+  unclear answer "off" may stay "off", but "on" becomes unknown (`protectionAfterChange`). A read on its way when a change starts is dropped and done again; words follow answers, only the switch follows the tap; before
+  saying "protected" after switching something on, all three switches are read again. DNS answers follow a switch 4–15 s later [live 2026-12-24].
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
@@ -482,12 +483,13 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
+- **A surviving mutation isn't proof that a line is useless** [2026-12-24]: twice the test was missing, not the need. Look for the sequence in which the line matters (a change **during** another one) before removing it.
 - **Seeing a screen without a phone** [run 2026-12-23]: copy the project into the scratchpad, add there (never in the
   repository) Robolectric 4.16 and Roborazzi 1.50.0 as test libraries, `isIncludeAndroidResources`, the system properties
   `roborazzi.test.record=true` and `robolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2`, and
   render the `…Content` composables with `captureRoboImage` (`@GraphicsMode(NATIVE)`, SDK 34). `createComposeRule` runs taps,
   scrolling and rotation. An endless animation (a spinner) or a dialog with a text field hangs the capture
-  (then: `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
+  (for an endless animation `mainClock.autoAdvance = false` and `advanceTimeBy`; for the rest `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 

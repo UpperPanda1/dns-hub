@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-24, tenth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). Next: 6.2 Home, switches (plan `2026-12-24-adguard-home-switches.md`, P1–P3: yes). The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-24, after Slice 6.2): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). **Next: checkpoint M1**, then 9b. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -756,8 +756,8 @@ v1.17.4, the website's build and its 128 operations unchanged. The three switche
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
-| **next:** A6 | 6.2 | Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` (P1–P3: yes) |
-| **M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`** (the run can come any time before); proposed: a GitHub pre-release (V7) |
+| ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
+| **next: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`** (the run can come any time before); proposed: a GitHub pre-release (V7) |
 | B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
@@ -771,7 +771,7 @@ v1.17.4, the website's build and its 128 operations unchanged. The three switche
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices; Clear log; device clear, linked IP, DDNS |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C7 | 8c | Members and custom domains, when a Team account can be used (*owner*) |
-| D1–D4 | 11, 12a–12c | Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility |
+| D1–D4 | 11, 12a–12c | Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.

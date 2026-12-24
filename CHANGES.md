@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: Slice 6.2 done; checkpoint M1 is next
+
+**What.** Handoff (state, next: the short phone run, then the merge), AdGuard plan §0.17, PROJECT.md, the screens design, the inventory, `docs/API.md` (measured delays, API keys), CLAUDE.md (gate numbers; what a surviving
+mutation means; how a change and a read may overlap).
+**Verified.** Numbers from the gate of the entry before.
+**Size.** no code change.
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`: checkpoint M1 waits for it.
+
+---
+
 ## 2026-12-24 — Fix the review's findings about protection (Slice 6.2)
 
 **What.** On Home: an old answer that arrives during a change is dropped; switching something **on** reads all switches again before anything is said; known to be off stays off after an unclear answer; "Saved. It has no
