@@ -938,6 +938,7 @@
     <string name="adguard_stats_unknown_destination_note">Can’t determine country by IP address</string> <!-- unknown_destination.tooltip -->
     <string name="adguard_stats_no_destination_note">Response doesn’t include IP address</string> <!-- not_applicable.tooltip -->
     <string name="adguard_stats_company_key_note">With an API key, Logs can’t show all requests of this company, only those of a domain.</string> <!-- our wording -->
+    <string name="adguard_stats_company_no_id_note">Logs can’t show all requests of this company right now, only those of a domain.</string> <!-- our wording -->
     <string name="adguard_stats_list_cut">Some rows are missing. Pull down to try again, or choose a shorter period.</string> <!-- our wording -->
     <!-- Home's part of an AdGuard account (Slice 6.1). The dashboard's wording with its key, or "our wording". -->
     <string name="adguard_home_protected">Your device %1$s is protected through %2$s server</string> <!-- dns_is_using -->

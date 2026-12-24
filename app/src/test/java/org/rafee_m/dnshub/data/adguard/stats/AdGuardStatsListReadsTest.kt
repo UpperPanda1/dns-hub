@@ -107,6 +107,21 @@ class AdGuardStatsListReadsTest {
     }
 
     @Test
+    fun `the website's top company is left out when it isn't the first of the list`() = runTest {
+        // Live 2026-12-24: "Top blocked company" said Google (5 blocked) above a list that begins with tiktok.com (10), which has no name.
+        fun row(id: String, name: String?, requests: Long, blocked: Long) =
+            """{"company":{"company_id":"$id","company_name":${name?.let { "\"$it\"" }}},"stats":{"queries":$requests,"blocked":$blocked}}"""
+        val google = """{"company":{"company_id":"google","company_name":"Google"},"category_types_stats":{"stats":[{"category_type":"ADS","queries":5}]}}"""
+        enqueue(
+            """{"top_queries_stats":$google,"top_blocked_stats":$google,"pages":[],
+                "companies_stats":[${row("google", "Google", 353, 5)},${row("tiktok.com", null, 10, 10)}]}""",
+        )
+        val companies = web.companies(query()).value()
+        assertEquals("the most requested one is right", "google", companies.topRequested?.id)
+        assertNull(companies.topBlocked)
+    }
+
+    @Test
     fun `more than one page is followed with the same question`() = runTest {
         enqueue(webPage(google, """[{"page_number":1,"page_cursor":"1:2:1","current":true},{"page_number":2,"page_cursor":"1:2:2","current":false}]"""))
         enqueue(webPage(unnamed, """[{"page_number":1,"page_cursor":"1:2:1","current":false},{"page_number":2,"page_cursor":"1:2:2","current":true}]"""))

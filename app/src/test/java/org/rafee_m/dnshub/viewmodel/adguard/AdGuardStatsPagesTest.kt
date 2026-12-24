@@ -24,9 +24,13 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompanySort
 import org.rafee_m.dnshub.domain.adguard.AdGuardDestinations
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsRow
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 
 /** The Companies and Traffic destination pages of the Stats tab (plan 2026-12-24-adguard-companies-destinations, Task 3). */
@@ -241,6 +245,106 @@ class AdGuardStatsPagesTest {
         assertFalse("the same question: nothing is dimmed", vm.now.outdated)
         advanceUntilIdle()
         assertEquals(listOf("web-companies id-1 s1 Hours24", "web-companies id-1 s1 Hours24", "web id-1 s1 Hours24"), calls.calls)
+    }
+
+    @Test
+    fun `pulling the tab down forgets the pages' rows too`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        vm.closePage()
+        calls.webCompanies = { ok(companies("new" to 1L)) }
+        vm.refresh()
+        advanceUntilIdle()
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        assertEquals("not the rows from before, under a card with new ones", listOf<String?>("new"), vm.companyIds)
+    }
+
+    @Test
+    fun `leaving the tab and coming back forgets them as well, also while the tab already reads`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        vm.closePage()
+        calls.webCompanies = { ok(companies("new" to 1L)) }
+        vm.show(AdGuardStatsSpan.Days7, AdGuardLogServers.Current)
+        vm.open()
+        vm.setSpan(AdGuardStatsSpan.Hours24)
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("new"), vm.companyIds)
+    }
+
+    @Test
+    fun `after a page was pulled down no period of the tab shows older numbers`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        vm.setSpan(AdGuardStatsSpan.Hours24)
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        vm.refresh()
+        advanceUntilIdle()
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        calls.website = { ok(stats(70)) }
+        vm.closePage()
+        advanceUntilIdle()
+        assertEquals(70L, vm.now.stats?.requests)
+    }
+
+    @Test
+    fun `back from a refreshed country page the destinations are there at once, and refreshed quietly`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        vm.openPage(AdGuardStatsPage.Destinations)
+        advanceUntilIdle()
+        vm.openPage(AdGuardStatsPage.Companies("DE"))
+        advanceUntilIdle()
+        vm.open() // back from Logs
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.closePage()
+        assertTrue("an empty list would lose the place", vm.now.list.list is AdGuardStatsList.Destinations)
+        assertTrue(vm.now.list.refreshing)
+        assertFalse("the same question: they still lead somewhere", vm.now.list.outdated)
+        advanceUntilIdle()
+        assertEquals(listOf("destinations id-1 s1 Hours24"), calls.calls)
+        assertFalse(vm.now.list.refreshing)
+    }
+
+    @Test
+    fun `rows that count since a full hour open the log since then`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        calls.places = { ok(AdGuardDestinations(listOf(AdGuardStatsRow("DE", null, 30, 0)), sinceMillis = 1_798_120_800_000)) }
+        vm.setSpan(AdGuardStatsSpan.Hour1)
+        vm.openPage(AdGuardStatsPage.Destinations)
+        advanceUntilIdle()
+        assertEquals(AdGuardLogPeriod.Between(1_798_120_800_000, null), vm.logFilter(AdGuardStatsPick.Country("DE"))?.period)
+    }
+
+    @Test
+    fun `the tab's own whole hours too`() = runTest(dispatcher) {
+        val hours = AdGuardStats(AdGuardStatsSpan.Hour1, listOf(AdGuardStatsPoint(1_798_120_800_000, 3, 0), AdGuardStatsPoint(1_798_124_400_000, 1, 0)), wholeHours = true)
+        calls.official = { ok(hours) }
+        val vm = openTab(accounts(AdGuardCredential.ApiKey("key")))
+        assertEquals(AdGuardLogPeriod.Between(1_798_120_800_000, null), vm.logFilter(AdGuardStatsPick.All)?.period)
+    }
+
+    @Test
+    fun `a refreshed page isn't read again at the next visit`() = runTest(dispatcher) {
+        val vm = openTab(accounts())
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        vm.refresh()
+        advanceUntilIdle()
+        vm.closePage()
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.openPage(companiesPage)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), calls.calls)
+        assertEquals(listOf("google", "meta"), vm.companyIds)
     }
 
     @Test

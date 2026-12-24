@@ -235,6 +235,9 @@ internal sealed interface StatsPageRow {
 
     data class Company(override val key: String, val company: AdGuardCompany) : StatsPageRow {
         override val requests get() = company.requests
+
+        /** [key] holds the site (CLAUDE.md §11). */
+        override fun toString(): String = "Company(****)"
     }
 
     data class Destination(override val key: String, val code: String, val row: AdGuardStatsRow) : StatsPageRow {

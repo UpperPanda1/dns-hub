@@ -97,7 +97,9 @@ data class AdGuardWebCompanyRowDto(
     @SerializedName("top_queries_domain") val topQueriesDomain: String? = null,
     @SerializedName("top_blocked_domain") val topBlockedDomain: String? = null,
     @SerializedName("stats") val stats: AdGuardWebCompanyStatsDto? = null,
-)
+) {
+    override fun toString(): String = "AdGuardWebCompanyRowDto(****)"
+}
 
 data class AdGuardWebCompanyStatsDto(
     @SerializedName("queries") val queries: Long? = null,

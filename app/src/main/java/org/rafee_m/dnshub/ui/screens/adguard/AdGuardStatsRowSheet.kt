@@ -94,8 +94,10 @@ private fun CompanyDetails(company: AdGuardCompany, website: Boolean, onPick: (A
             },
         ),
     )
-    // Else a number that leads nowhere looks broken.
-    if (pick == null && company.name != null) SheetNote(stringResource(R.string.adguard_stats_company_key_note))
+    // Else a number that leads nowhere looks broken. A password sign-in has no id either while the website's call doesn't work.
+    if (pick == null && company.name != null) {
+        SheetNote(stringResource(if (website) R.string.adguard_stats_company_no_id_note else R.string.adguard_stats_company_key_note))
+    }
 }
 
 @Composable

@@ -32,7 +32,8 @@ data class AdGuardCompanyTypes(val id: String?, val name: String?, val contents:
 }
 
 /**
- * @param topRequested [topBlocked] only from the website; `null` with an API key, and when there is no such company.
+ * @param topRequested [topBlocked] only from the website; `null` with an API key, and when the first company of that order has no name:
+ *   the website then names the next one, which would contradict the rows.
  * @param complete `false` when there are more companies than were read: the rows don't add up to the total then.
  * @param sinceMillis since when "Last hour" counts, if that isn't the last sixty minutes (official API: whole clock hours).
  */

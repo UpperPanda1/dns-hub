@@ -14,10 +14,12 @@ import org.rafee_m.dnshub.data.adguard.web.AdGuardWebCompanyTypesDto
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompanies
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompany
+import org.rafee_m.dnshub.domain.adguard.AdGuardCompanySort
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompanyTypes
 import org.rafee_m.dnshub.domain.adguard.AdGuardDestinations
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsQuery
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+import org.rafee_m.dnshub.domain.adguard.sortedFor
 import retrofit2.Response
 
 // The lists behind two cards of the Stats tab (plan 2026-12-24-adguard-companies-destinations, Task 2). AdGuard gives up to 1,000
@@ -44,10 +46,13 @@ suspend fun AdGuardWebApi.companies(query: AdGuardStatsQuery): ApiResult<AdGuard
     }
     return result.then { read ->
         val first = read.pages.first()
+        val rows = read.pages.flatMap { it.rows() }
+        // The website's two top companies skip those without a name, so they can contradict the list below them (live 2026-12-24).
+        fun AdGuardWebCompanyTypesDto?.ifFirst(sort: AdGuardCompanySort) = this?.types()?.takeIf { it.id == rows.sortedFor(sort).firstOrNull()?.id }
         AdGuardCompanies(
-            rows = read.pages.flatMap { it.rows() },
-            topRequested = first.topRequested?.types(),
-            topBlocked = first.topBlocked?.types(),
+            rows = rows,
+            topRequested = first.topRequested.ifFirst(AdGuardCompanySort.Requests),
+            topBlocked = first.topBlocked.ifFirst(AdGuardCompanySort.Blocked),
             complete = read.complete,
         )
     }

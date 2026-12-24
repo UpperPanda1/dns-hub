@@ -89,6 +89,9 @@ data class AdGuardStats(
 ) {
     // AdGuard's own totals are exactly these sums (live 2026-12-23), and only one of the two sources sends them.
     val requests: Long = points.sumOf { it.requests }
+
+    /** Since when the numbers count, if that isn't what the period says ([wholeHours]). */
+    val sinceMillis: Long? get() = if (wholeHours) points.firstOrNull()?.startMillis else null
     val blocked: Long = points.sumOf { it.blocked }
 }
 
@@ -125,15 +128,17 @@ sealed interface AdGuardStatsPick {
  * @param websiteLog the account can use the website's log; the official one ignores companies' and categories' ids it can't use
  *   and would answer with every request.
  * @param onlyBlocked only the requests of [pick] that were blocked.
+ * @param sinceMillis since when the number counts, if not for exactly [span] (the official "Last hour"); the log then shows just as many.
  */
 fun AdGuardLogFilter.forStatsPick(
     pick: AdGuardStatsPick,
     span: AdGuardStatsSpan,
     websiteLog: Boolean,
     onlyBlocked: Boolean = false,
+    sinceMillis: Long? = null,
 ): AdGuardLogFilter? {
     val base = AdGuardLogFilter(
-        period = AdGuardLogPeriod.Last(span.logRange),
+        period = sinceMillis?.let { AdGuardLogPeriod.Between(it, null) } ?: AdGuardLogPeriod.Last(span.logRange),
         servers = servers,
         devices = devices,
         countries = countries,

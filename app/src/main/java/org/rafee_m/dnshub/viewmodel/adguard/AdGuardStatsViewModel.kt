@@ -119,14 +119,15 @@ class AdGuardStatsViewModel(
     /** Pull-to-refresh, and "Retry": the question on screen again. The numbers of the other periods are forgotten, they are as old. */
     fun refresh() {
         if (loadedFor == null) return
+        // Whatever was kept for another period is as old as what is on screen.
+        answers.clear()
         if (_state.value.page != null) {
             olderThanPage = true
             pages.refresh()
             return
         }
-        if (readJob?.isActive == true) return
-        answers.clear()
-        read()
+        pages.forget()
+        if (readJob?.isActive != true) read()
     }
 
     // --- the pages ---
@@ -143,8 +144,9 @@ class AdGuardStatsViewModel(
         val key = loadedFor ?: return
         if (asked != question(key)) {
             ask()
-        } else if (olderThanPage) {
-            refresh()
+        } else if (olderThanPage && readJob?.isActive != true) {
+            // Not `refresh`: the page's rows are the newer ones and stay.
+            read()
         }
         olderThanPage = false
     }
@@ -209,7 +211,8 @@ class AdGuardStatsViewModel(
         // One country's companies: the log must be about that country too.
         val country = (state.page as? AdGuardStatsPage.Companies)?.country
         val filter = if (country == null) state.filter else state.filter.copy(countries = setOf(country))
-        return filter.forStatsPick(pick, state.span, state.website, onlyBlocked)
+        val since = if (state.page == null) state.stats?.sinceMillis else state.list.list?.sinceMillis
+        return filter.forStatsPick(pick, state.span, state.website, onlyBlocked, since)
     }
 
     // --- the Filters sheet, as in the Logs tab ---

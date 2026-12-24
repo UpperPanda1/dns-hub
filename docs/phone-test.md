@@ -453,7 +453,7 @@ The account of section P, with the website's Statistics page open on the compute
 21. Choose another period on the page, then Back. *Expected:* the tab shows the same period, first pale, then the new numbers.
 22. **See all destinations**, the last line of *Top destinations*. *Expected:* every country with a flag, its share and a bar; "Not applicable" and "Unknown destination" are rows too, and their sheets explain the words.
 23. A destination → **View all companies**. *Expected:* "Destination: Germany" under the title, only that country's companies; Back → the destinations where you were, Back → the tab.
-24. "Last hour" on the destinations page. *Expected:* a line "Requests since 16:00": it counts from a full hour, so more than the tab.
+24. "Last hour" on the destinations page. *Expected:* a line "Requests since 16:00": it counts from a full hour, so more than the tab. A row's Requests open Logs with "From … 16:00" and as many requests.
 25. Turn the phone with a sheet open; largest font; dark; airplane mode and pull down. *Expected:* the sheet stays; everything readable; the rows stay with an error above.
 26. With an **API key**: no card on top; a company with a name shows its numbers without arrows and a line that says why; its domains open Logs.
 

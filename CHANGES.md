@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-24 — Fix the findings of the review and the live check (Slice 9b)
+
+**What.** (1) Pulling the Stats tab down, or coming back to it, also forgets the rows kept for its pages: they could open hours old under a card with new numbers. After a refresh on a page no other period shows older numbers. (2) Back from a country's
+companies the destinations are there at once, at the same place, and are refreshed quietly. (3) "Last hour" from the official API counts since a full hour, but its numbers opened only the last sixty minutes in Logs: now since then, on the tab too
+(API key). (4) "Top requested / blocked company" is left out when it isn't the first of the list below. (5) Without a company's id the sheet blames the API key only if there is one. (6) Two `toString()` could have printed visited sites.
+**Why.** Four of them break the promise of these pages: the number you tap is the number you get.
+**How (for a beginner).** A **cache** keeps answers so that going back is instant. The hard part is to know when they are too old. Here: throw them away when the tab is read anew; but when only a page was refreshed, mark the others as `old`, show them at once and
+read them again behind the scenes. Throwing them away there would have emptied the list, and with it the place you had scrolled to.
+**Verified.** (1), (2), (3), (5), (6) come from an independent review (a separate reviewer, owner's request), each checked in the code first; (4) from the live check: the website said "Google" (5 blocked) above `tiktok.com` (10). Eight tests failed
+first (the wording of (5) has none). Nine mutation checks: eight caught at once, the ninth showed a missing test, now there. **Live through the app's own code** [run 2026-12-24], with a password and with an API key: for seven questions (periods, a server, a country, "Unknown destination") companies and
+destinations add up to the tab's total (18,756 requests of 90 days in 316 and 26 rows), and the cards are the first five rows; twelve taps compared with the log, counted request by request: ten equal, two off by 1 and 4 of 353 and 167 (the period moves
+between two calls). For (3): a "Last hour" row of 87 opens 87 requests, before it 42. Key deleted, token revoked, both checked (401).
+**Not verified:** on a phone, TalkBack.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Q of `docs/phone-test.md`, 17–26.
+
+---
+
 ## 2026-12-24 — AdGuard Stats: Companies and Traffic destination pages (Slice 9b Task 4)
 
 **What.** In the Stats tab, *Top companies* and *Top destinations* end with "See all companies" and "See all destinations". They open the website's two other statistics pages: every company, most requests or most blocked first, with the kinds of requests of

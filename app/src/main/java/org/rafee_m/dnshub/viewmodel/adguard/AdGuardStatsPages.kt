@@ -75,6 +75,9 @@ internal class AdGuardStatsPages(
     /** By kind of list and question, so going back to *Destinations* or to a period is instant. */
     private val answers = mutableMapOf<Pair<Boolean, AdGuardStatsQuery>, AdGuardStatsList>()
 
+    /** The answers older than the last refresh. They still show at once, so the place in the list isn't lost, but are read again. */
+    private val old = mutableSetOf<Pair<Boolean, AdGuardStatsQuery>>()
+
     /** Shows [page], or the tab with `null`. Nothing of the page before stays on screen. */
     fun show(page: AdGuardStatsPage?) {
         job?.cancel()
@@ -92,6 +95,7 @@ internal class AdGuardStatsPages(
         } else {
             job?.cancel()
             state.update { it.copy(list = AdGuardStatsListState(kept.sorted(it.companySort))) }
+            if (page.key(query) in old) load(page, query)
         }
     }
 
@@ -99,8 +103,14 @@ internal class AdGuardStatsPages(
     fun refresh() {
         if (job?.isActive == true) return
         val (page, query) = current() ?: return
-        answers.clear()
+        old += answers.keys
         load(page, query)
+    }
+
+    /** The tab was read anew: rows from before must not open under its new numbers. */
+    fun forget() {
+        answers.clear()
+        old.clear()
     }
 
     /** Asks nothing: every row is there already. */
@@ -110,7 +120,7 @@ internal class AdGuardStatsPages(
     /** Forgets everything of the account, without touching the state: the caller replaces that as a whole. */
     fun reset() {
         job?.cancel()
-        answers.clear()
+        forget()
     }
 
     private fun current(): Pair<AdGuardStatsPage, AdGuardStatsQuery>? {
@@ -128,6 +138,7 @@ internal class AdGuardStatsPages(
             when (val result = read(page, query)) {
                 is ApiResult.Success -> {
                     answers[page.key(query)] = result.value
+                    old -= page.key(query)
                     // The order may have been changed meanwhile.
                     state.update { it.copy(list = AdGuardStatsListState(result.value.sorted(it.companySort))) }
                 }

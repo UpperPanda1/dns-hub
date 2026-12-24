@@ -1,7 +1,9 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebCompanyRowDto
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompanies
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompany
 import org.rafee_m.dnshub.domain.adguard.AdGuardDestinations
@@ -32,5 +34,13 @@ class AdGuardStatsPageRowsTest {
     fun `destinations have their code as key`() {
         val rows = pageRows(AdGuardStatsList.Destinations(AdGuardDestinations(listOf(AdGuardStatsRow("US", null, 9, 1), AdGuardStatsRow("QN", null, 2, 0)))))
         assertEquals(listOf("country US", "country QN"), rows.map { it.key })
+    }
+
+    @Test
+    fun `a row never prints the site it stands for`() {
+        val rows = pageRows(AdGuardStatsList.Companies(AdGuardCompanies(listOf(company("secret.example", 5, "www.secret.example")))))
+        assertFalse("secret" in rows.toString())
+        val dto = AdGuardWebCompanyRowDto(topQueriesDomain = "www.secret.example", topBlockedDomain = "ads.secret.example")
+        assertFalse("secret" in dto.toString())
     }
 }
