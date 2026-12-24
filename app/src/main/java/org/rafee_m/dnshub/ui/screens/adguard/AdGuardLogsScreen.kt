@@ -8,16 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -32,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +67,7 @@ import org.rafee_m.dnshub.ui.components.DomainTitleText
 import org.rafee_m.dnshub.ui.components.LetterBadge
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.TabSnackbarHost
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.screens.settings.formatRelativeTime
@@ -219,14 +213,7 @@ internal fun AdGuardLogsContent(
             listState = listState,
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp),
         )
-        // Not the scaffold's own place for it: that is behind the tab bar, which this tab draws under.
-        SnackbarHost(
-            hostState = snackbarHostState,
-            // Above the tab bar, whose height includes the system's navigation bar; while it is hidden, above that one.
-            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(
-                WindowInsets.navigationBars.union(WindowInsets(bottom = innerPadding.calculateBottomPadding())).only(WindowInsetsSides.Bottom),
-            ),
-        )
+        TabSnackbarHost(snackbarHostState, innerPadding, Modifier.align(Alignment.BottomCenter))
     }
 }
 

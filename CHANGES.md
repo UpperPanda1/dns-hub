@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-24 — Refactor: one snackbar place for the tabs (Slice 6.2 Task 3)
+
+**What.** The Logs tab's place for messages, above the floating tab bar, is `ui/components/TabSnackbarHost.kt` now. Behaviour unchanged.
+**Why.** Home needs the same place for "Undo".
+**Verified.** Moved without a change; compiled. **Not verified:** on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-24 — AdGuard Home: switch protection (ViewModel, Slice 6.2 Task 2)
 
 **What.** `AdGuardHomeViewModel` changes protection: account (asks before off), server (with an undo), the phone's device. One change at a time; the switch moves at once, everything that is *said* waits until AdGuard was
