@@ -449,7 +449,7 @@ texts); release workflow (signing retested, builds reproducible).
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
-   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23 → Home (6.1, 6.2) = checkpoint M1 (phone run, merge) →
+   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23 → Home (6.1, plan `2026-12-24-adguard-home.md`; 6.2) = checkpoint M1 (phone run, merge) →
    the other official pages (9b, 8.4, 8.2, 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
@@ -481,7 +481,7 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - AdGuard: rate limits are **not stated** anywhere; free accounts, the device DoT hostname and the settings write
   semantics were checked live (`docs/API.md` §5).
 - Set-up with an AdGuard account chooses no Private DNS provider: until a device is put on the phone, Home's switch uses
-  the app's default, the public AdGuard server (its name is shown on Home). Slice 6 (Home) should say so.
+  the app's default, the public AdGuard server (its name is shown on Home). Slice 6.1 (Home) says so (plan `2026-12-24-adguard-home.md`).
 - Set-up resumes an AdGuard account that is already signed in without naming it; another one can be added in Change
   Account afterwards.
 - NextDNS: leaving the settings page while a profile's *delete* request runs skips the clean-up after it; the account

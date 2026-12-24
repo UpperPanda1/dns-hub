@@ -322,7 +322,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Devices: set up another one | `GET /public_api/v1/configure/{id}` · `POST /public_api/v1/dns/mobile_config` · `POST devices/{id}/mobile_config/download_link` · `POST devices/{id}/mobile_config/send_email` · `POST devices/{id}/app_config/send_email` · `POST dns_servers/{id}/auto_connect_address` | 8.9 (each `POST` only on a tap) |
 | Setup ID | `POST dns_servers/{id}/setup_id` · `DELETE dns_servers/{id}/setup_id` · `POST devices/{id}/setup_id` · `DELETE devices/{id}/setup_id` | **new in the plan:** 8.9b, "Create" on a tap |
 | Home IP address | `DELETE devices/{id}/linked_ip` · `GET devices/ddns` · `POST devices/{id}/ddns` · `DELETE devices/{id}/ddns` | 8b.4; DDNS is **new in the plan** |
-| Home tab | `GET stats/dashboard` · `GET dashboard/dns_servers` · `GET dashboard/dns_servers/{id}/devices` | 6 |
+| Home tab | `GET stats/dashboard` · `GET dashboard/dns_servers` · `GET dashboard/dns_servers/{id}/devices` | 6.1; the last two from official calls with the same numbers (`docs/API.md` §3.3 "Home, measured") |
 | Stats | `GET stats/general` · `GET stats/categories_filter` · `GET stats/countries_filter/selector` · `GET stats/companies_filter/selector` · `GET stats/devices_filter/selector` · `GET stats/dns_servers_filter/selector` | **9a, built 2026-12-23** (one `stats/general`; the choices of the filters from lighter calls, as in 10.2) |
 | Companies, destinations | `GET stats/companies` · `GET stats/traffic_geo` | 9b |
 | Query log | `GET query_log/scrollable` · `GET query_log/scrollable/update` · `GET query_log` | 10.1, 10.2 |
@@ -339,6 +339,9 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 
 - **Home:** chart tabs *Blocked requests* and *Companies*, the change shown on the tab ("- 64 %"); each server card has its
   devices with a protection switch and four numbers.
+- **Home, 2026-12-24:** one warning at the top, the first that fits: no device yet · this browser isn't connected · protection off for the account ("Enable
+  protection") · off for this device · unknown device · else "Your device … is protected through … server". Server off isn't among them. A server at its
+  limit gets a red bar (2 of 2). Number links go to the query log with the server but without the period; "Statistics" of a device drops the period too.
 - **Query log filters:** statuses *Processed · Unblocked · Blocked · Modified*; types (with counts); countries (counts, "Show more");
   companies (2,811, with counts); 25 parental categories; servers; devices. Status and type take one value, the others several. *Period* = shortcuts from 1 min to 90 days, or start and end with
   date and time. Auto refresh every 5, 10, 30 s or 1, 5, 15, 30 min. "New events available".

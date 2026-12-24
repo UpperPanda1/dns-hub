@@ -101,7 +101,7 @@ The rest of this document is approach A. **Owner: confirm A** (§10, Q1).
 |---|---|---|---|
 | Servers, server settings, security, blocklists (built-in), user rules, access, advanced, devices, addresses, DoH password, stats per dimension, query log, clear log, account limits/licence | ✔ | — | full feature |
 | Parental **categories** (read), service **groups** | write only / none | ✔ | categories: "Set categories on the website"; services list without group chips |
-| Home: previous-period change, per-device numbers on server cards, account protection switch | — | ✔ | Home without the change arrow and per-device numbers; no account switch (server switches stay) |
+| Home: previous-period change, companies, account protection switch and its state (numbers per server and device are official, 2026-12-24) | — | ✔ | Home without the change and the companies; no account switch, and never "protected": the app can't know (server switches stay) |
 | Stats in one request, top clients (ASN), encrypted share, traffic geography, companies "blocked first" | partly (per dimension) | ✔ | cards built from official calls; "Clients" and "Encrypted" cards hidden; companies sorted by requests only |
 | Custom blocklists (add/sync/remove), "Check a domain", clear stats, export/import/reset settings, remove all devices, linked IP, DDNS, account log/statistics settings, API keys | — | ✔ | row shows "Available when signed in with e-mail and password" + "Open on the website" |
 
@@ -222,6 +222,8 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
 - **Notes:** `ProviderId("adguard_account")` named apart from the public "AdGuard" preset (plan §0.7, Slice 7).
 
 ### 7.3 Home (AdGuard linked) — web: Dashboard
+**Corrected 2026-12-24: the plan `2026-12-24-adguard-home.md` wins over this section** (status line instead of the verification line, numbers of the whole account, numbers per
+server from official calls also for API keys, change at the blocked count, no private `dashboard/dns_servers`).
 **Corrected 2026-12-23** (AdGuard plan §0.17 U1, U4): the previous period exists only for the **whole account** (`stats/dashboard` ignores server filters), so the change
 must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switches).
 - **Shows** (below ADNS's switch and headline, D12):

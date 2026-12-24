@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-23, eighth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`). Next: 6.1 Home, reading. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-24, ninth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`). Next: 6.1 Home, reading (plan `2026-12-24-adguard-home.md`; H1–H3: yes, owner). The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -720,20 +720,34 @@ description was wrong in three places. As Q8 asks, the table below is edited, no
 | U6 | The shared parts need freeing first: `TotalQueriesCard` takes a NextDNS type, the Logs filter pages take the Logs state (507 lines) | Two refactor commits at the start of 9a; 6 and 9b need the same parts |
 | U7 | **Still nothing run on Android, now 96 commits** (eighth time). Reviews can't fix this, only a run can | The emulator job (N10) is **skipped** (owner, 2026-12-23). The phone run stays the only proof, at the latest at M1 |
 
+**Ninth review, 2026-12-24 (after 9a, at `2ceb7ea`).** GitHub: 103 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip; spec still v1.17.4,
+the website still calls the same 128 operations. The three calls of the website's Home measured, its page used signed in, the account-wide switch tried and put
+back. No gate, no build (owner). The next step stays **6.1**; its description was wrong in four places. Plan: `2026-12-24-adguard-home.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| V1 | **The official API can't see the account-wide switch:** with it off, every server and device still says `protection_enabled: true` [live] | 6.1 reads the private `account/settings`; with an API key the app never says "protected". 6.2 needs a plan for API keys: server and device switches only, with a line that the account's switch isn't visible |
+| V2 | **No private call is needed for numbers per server or device.** Official `stats/devices` added up by server equals `dashboard/dns_servers` in all five periods [live]; the private answer also carries device passwords | 6.1 uses the official one. 8.8 and 8.9 reuse its `deviceCounts` instead of `dns_servers/detailed` and `devices_detailed`; API keys get the numbers too |
+| V3 | U1 was half right: the change compares **blocked** with blocked, not requests, and is hidden when either is 0 or both are equal [live, bundle] | Home plan G3, G4 |
+| V4 | **Dashboard-only users have no Home**, so a page of the website would be missing for them | *Owner:* H1 |
+| V5 | ADNS's Home can't scroll; and after set-up the phone uses public AdGuard DNS without a word | Home plan, Task 1 and the status line |
+| V6 | **A new session starts with an old checkout, so also with an old CLAUDE.md:** this one was 37 commits behind and was told that 8.4 comes next. "Fetch before anything else" stood fourth, after "read the handoff" and "start the gate" | Now first in CLAUDE.md §1 and in the handoff's prompt, with "read CLAUDE.md again". The prompt also says when the gate runs (at the end) |
+| V7 | **About twenty slices lie between here and anything a user can install** (D22), and nothing has run on a phone (ninth time) | *Owner:* (a) phone run of sections A, O, P, Q **before 6.1 changes the first screen**; (b) proposed: a GitHub **pre-release** at M1. It doesn't change D22, and gives real use months earlier. The licence questions (N9) have the longest wait and block the release: ask now |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
 |---|---|---|
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
-| **next:** A5 | 6.1 | Home, reading: Connected card, usage, servers with their numbers, change against the previous period (account total only, U1) |
-| A6 | 6.2 | Home, switches: protection per server and for the account (U4) |
-| **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before) |
+| **next:** A5 | 6.1 | Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
+| A6 | 6.2 | Home, switches: protection per server and for the account (U4, V1) |
+| **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before); proposed: a GitHub pre-release (V7) |
 | B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
-| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8) |
-| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device, "Set up another device", Setup ID |
+| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2) |
+| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device", Setup ID |
 | B5 | 8.5b | User rules: import, export, text editor |
 | B7 | 8.3 | Server group: summaries and master switches |
 | C1 | 8b.1 | Parental categories and service groups |

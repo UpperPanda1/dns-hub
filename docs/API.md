@@ -307,6 +307,19 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 - **Statistics switched off:** `account/settings.statistics_settings.retention` = `NONE` (from the website's code; not tried live, it deletes the statistics).
 - **From a number to the log:** the same filters and period give the same count for types, companies (by id), countries, clients (`search=AS<number>`) and blocked, in
   both logs. A domain (`search`) can give more: the log also finds longer names that contain it.
+- **Home, measured** [live 2026-12-24, both servers and the account, five periods]:
+  - **Numbers per server and device need no private call:** official `stats/devices` (all devices, paged) added up by the server in `v2/devices` = official
+    `stats/time?dns_servers=<id>` = private `dashboard/dns_servers`. That private answer is 22 KB for two servers (the complete settings of each) and
+    carries `dns_over_https_with_auth_url` and bind links: not used.
+  - **The account's switch is invisible officially.** After `PUT /api/v1/account/settings {"protection_enabled": false}` (200, partial: nothing else changed), `v2/dns_servers`,
+    `v2/devices` and the private `dashboard/dns_servers` still say `protection_enabled: true`; only `GET /api/v1/account/settings` says `false`. The website warns
+    then: "No devices are protected — protection is disabled globally".
+  - **The website's change** compares blocked with blocked and companies with companies, never requests: `round(|now − before| / before × 100)`; nothing when
+    either is 0 or both are equal [bundle; 175 after 163 → "+ 7 %"]. Its warning about this device knows account and device off, not server off [bundle].
+  - `stats/dashboard` has the companies of the whole period (`combined_stats.overall.companies`, 26); the official points can't be added up for it (a company counts at
+    every point).
+  - `account/limits.requests.used` (14,527) = the statistics since 1 December (14,453) + 74. So probably the calendar month, requests of deleted devices
+    included [inferred, not documented]: the app doesn't say "this month".
 - **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The
   official `stats/time` with exact bounds doesn't give the same number (buckets cut at day borders).
 
@@ -635,8 +648,8 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 
 | Area | Operation (private) | Gives the app | Official alternative |
 |---|---|---|---|
-| Dashboard | `GET stats/dashboard?timespan` (whole account: filters are ignored) | totals + hourly/daily series for queries, blocked, companies, and **previous-period totals** (`prev_overall_stats`) | `stats/time` (no previous period) |
-| Dashboard | `GET dashboard/dns_servers?timespan&limit&cursor&devices_per_server_limit` | servers with settings, activity, and their devices with activity in one call | `v2/dns_servers` + `v2/devices` + `stats/devices` |
+| Dashboard | `GET stats/dashboard?timespan` (whole account: filters are ignored; §3.3 "Home, measured") | totals + hourly/daily series for queries, blocked, companies, and **previous-period totals** (`prev_overall_stats`) | `stats/time` (no previous period) |
+| Dashboard | `GET dashboard/dns_servers?timespan&limit&cursor&devices_per_server_limit` | servers with settings, activity, and their devices with activity in one call; **not used**: carries passwords | `v2/dns_servers` + `v2/devices` + `stats/devices`: the same numbers [live 2026-12-24] |
 | Stats | `GET stats/general?timespan&dns_servers&devices&countries` | everything on the Statistics page: categories with %, companies (with description), countries, domains, **top clients (ASN, network)**, **encrypted share**, blocked parental categories, blocked filter lists | 7 official stats calls, no clients/encrypted |
 | Stats | `GET stats/companies?timespan&…&sort=QUERIES\|BLOCKED&limit&cursor` | company table with **blocked-first** sort and per-company request types | `stats/companies/detailed` (no sort) |
 | Stats | `GET stats/traffic_geo?…` | destinations by country with client location | `stats/countries` |
@@ -649,7 +662,7 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 | Settings | `GET devices/{id}/filtering_info?domain` | "Check a domain" (is it blocked, by what) | — |
 | Devices | `GET dns_servers/{id}/devices_detailed?timespan&limit&cursor`, `…/devices_detailed/{device}` | devices with requests, blocked, last activity, protocol | `v2/devices` + `stats/devices` |
 | Devices | `DELETE/POST devices/{id}/doh_password`, `PUT …/doh_password/reset`; `DELETE devices/{id}/linked_ip`; `GET devices/ddns`, `POST/DELETE devices/{id}/ddns` | DoH password, linked IP, DDNS | DoH password endpoints exist officially since v1.17.1 |
-| Account | `GET/PUT account/settings` | account protection switch, stats e-mails, **query log on/off + retention**, statistics retention, time zone | — |
+| Account | `GET/PUT account/settings` | account protection switch (**nowhere in the official API**), stats e-mails, **query log on/off + retention**, statistics retention, time zone | — |
 | Account | `GET account/timezones`, `GET account` (profile + flat limits + `daily_average_requests_count`) | time-zone picker; usage | `account/limits` |
 | Account | `GET/POST api_tokens`, `PUT/DELETE api_tokens/{id}` | API keys | — |
 | Account | `GET custom_domains`, `GET dedicated_addresses/ipv4`, `GET account/members` | read-only lists (Team plans) | `dedicated_addresses/ipv4` |
@@ -697,7 +710,7 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    are replaced; private per-item writes work (one answers 500 yet applies); `revoke_token` (query form) works;
    foreign `X-Account-Id` → 403. **Answered 2026-12-01** [live]: an API key gets 401 on the private API.
    **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client); account switching via
-   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period.
+   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period (looks like the calendar month, §3.3 "Home, measured").
 2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
    (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).

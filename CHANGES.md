@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: ninth plan review; plan for Home (6.1)
+
+**What.** `docs/superpowers/plans/2026-12-24-adguard-home.md` (Slice 6.1), AdGuard plan §0.17 (findings V1–V7, its order table edited), `docs/API.md` §3.3 "Home, measured",
+corrections in the screens design (§4.3, §7.3), the inventory and PROJECT.md. CLAUDE.md §1 and the handoff's prompt: fetch first, then read CLAUDE.md again; the gate runs after
+the implementation. No code.
+**Why.** The next step was right, its description wasn't: Home would have said "protected" while AdGuard blocks nothing, compared the wrong numbers, and fetched device passwords
+it doesn't need.
+**How (for a beginner).** AdGuard has three switches: account, server, device. Its official API shows only the last two, and they keep saying "on" when the first is off. An app that
+can't see something should say so. In Kotlin that is `Boolean?`: `null` means "not known", which is neither on nor off.
+**Verified.** Live, throwaway account [run 2026-12-24]: both sources for both servers in all five periods (equal); the account's switch turned off for some seconds and on again, all
+settings compared equal; the website's Home signed in, in headless Chromium, with every write blocked; its code for the change and the warnings. Token revoked and checked
+(401). CI green on `2ceb7ea`; spec still v1.17.4, still 128 operations. **Not run:** gate and build (docs only; the owner wants them after the implementation). **Not verified:** which
+period AdGuard's request limit covers.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-23 — Docs: Slice 9a done
 
 **What.** Handoff (state, next task: 6.1 Home), AdGuard plan §0.17, CLAUDE.md (gate numbers, statistics, how one tab opens another).

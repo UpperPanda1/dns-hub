@@ -25,18 +25,18 @@ This file is loaded automatically in every session. It holds the rules; the othe
 
 ## 1. Start here
 
-1. Read **`handoff.md`** §1 (state) and §3 (open tasks), and the newest **`CHANGES.md`** entry. Don't re-read this
-   file. Open **`PROJECT.md`** and **`docs/API.md`** only at the sections the task needs.
-2. If the app code is present, start **the gate** (§6) in the background while reading. If its result differs from
-   handoff §1 (test count, lint result), report that before changing anything.
-3. Work on the branch the session instructions name. There is **no phone or emulator** here: never claim on-device
-   behaviour was tested.
-4. **Fetch before anything else** (owner, 2026-12-19): `git fetch origin <branch>`, then
+1. **Fetch before anything else** (owner, 2026-12-19): `git fetch origin <branch>`, then
    `git rev-list --left-right --count HEAD...origin/<branch>`. `git status` alone compares with the last fetched copy
-   and can say "up to date" while the remote has new commits. Behind → merge the remote first and read its newest
-   CHANGES entries before planning: another session may be working on the same branch (on 2026-12-18 two sessions
-   built 8.5 and 8.6 in parallel and had to be merged, AdGuard plan §0.12). Fetch again when resuming a session and
-   before every commit series and push.
+   and can say "up to date" while the remote has new commits. Behind → merge the remote first, then **read this file again**
+   (`git diff <old> HEAD -- CLAUDE.md`): the copy loaded at the start is the old one (2026-12-24: 37 commits old, with the wrong next step).
+   Another session may be working on the same branch (on 2026-12-18 two sessions built 8.5 and 8.6 in parallel and had to be merged,
+   AdGuard plan §0.12). Fetch again when resuming a session and before every commit series and push.
+2. Read **`handoff.md`** §1 (state) and §3 (open tasks), and the newest **`CHANGES.md`** entry. Open **`PROJECT.md`** and
+   **`docs/API.md`** only at the sections the task needs.
+3. **The gate** (§6): the state before you start is the CI result of the branch's tip; compare it with handoff §1 and report a
+   difference before changing anything. Run the gate yourself when the implementation is done, or at the start if the owner asks.
+4. Work on the branch the session instructions name. There is **no phone or emulator** here: never claim on-device
+   behaviour was tested.
 
 ## 2. The project in one paragraph
 
@@ -85,7 +85,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
    (yourself; a separate review agent only if the owner asks).
 5. **Docs** in the same commit: `CHANGES.md` (new entry on top), `PROJECT.md` (files, features, recipes),
    `docs/API.md` (endpoints), this file (rules, facts, TODO).
-6. Commit only when asked (§5); push only when asked, after a fresh fetch (§1 step 4); then watch CI.
+6. Commit only when asked (§5); push only when asked, after a fresh fetch (§1 step 1); then watch CI.
 
 ## 5. Commits
 
@@ -304,6 +304,10 @@ it, in its own commit.
 - **Statistics:** both sources give the same numbers, except "Last hour"; the change against the previous period exists only for the **whole account**
   (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country needs
   a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
+- **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
+  `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected. A missing `protection_enabled` is unknown, not off.
+- **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
+  §3.3 "Home, measured") [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
@@ -518,7 +522,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
 | D17 | AdGuard logins with several reachable accounts (`X-Account-Id`, team accounts) | **one DNS Hub account per AdGuard login**, using the login's own account; team accounts later (owner, 2026-12-01, AdGuard plan §0.7 C3) |
-| D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end |
+| D18 | Live checks against the owner's AdGuard account | **allowed** for API implementation checks (owner, 2026-12-01; the owner will change the password later). The credentials are **never written** to the repository, a file, a log, a commit or a CHANGES entry; a session gets them only from the owner in that session (secure credential form preferred: an AdGuard **API key** for `api.adguard-dns.io`, header `Authorization`, prefix `ApiKey`; or what the owner pastes). Reads freely; writes only on a throwaway server/device that the session creates and deletes again (as Slice 0); never touch the owner's real servers, devices or settings. Tokens obtained live only in the session's scratchpad and are revoked (`revoke_token`) at the end. **Throwaway account (owner, 2026-12-24): use it freely**, writes included; still put back what the owner's phone uses, and still write its credentials nowhere |
 | D16 | AdGuard private dashboard API | **official API first; private only where the official one lacks parity** (owner, 2026-11-28; risk accepted) |
 | D19 | How "Use on this phone" stores an AdGuard device's hostname | **A′, own slot** (owner, 2026-12-13): unlisted enhanced provider `adguard_account`; each account provider keeps its own saved hostname (NextDNS `enhanced_url`, another provider `x` `enhanced_url.x`), so the NextDNS and custom hostnames are never overwritten. AdGuard plan §0.8 E1, plan `2026-12-13-adguard-devices-and-phone-use.md` Tasks 1–2 |
 | D20 | Next slice after Slice 7 part 2 | **Slice 8 (settings, split 8.1–8.9) before Slice 6 (Home)** (owner, 2026-12-17; AdGuard plan §0.9 G2), so the server-settings write path is built once and Home reuses it |
@@ -538,10 +542,10 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` (order: its newest
-        §0.x, now **§0.17**, 2026-12-23, with the complete order). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
+        §0.x, now **§0.17**, ninth review 2026-12-24, with the complete order). Done: Slices 0, 1a–1d, 2, 3, 3e, 5, 7 (sign-in, account, servers, devices,
         Use on this phone), 8.1 Security, 8.1b settings snapshot and `editServerList`, 8.5 User rules, 8.6 Blocklists
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). **Next: 6.1 Home, reading** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). **Next: 6.1 Home, reading** (plan `2026-12-24-adguard-home.md`, H1–H3: yes, owner; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.
