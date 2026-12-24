@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: eleventh plan review; plan for Companies and Destinations (9b)
+
+**What.** `docs/superpowers/plans/2026-12-24-adguard-companies-destinations.md` (Slice 9b), AdGuard plan §0.17 (findings X1–X6, its order table edited), `docs/API.md` §3.3 "Companies and destinations, measured",
+corrections in the inventory (§3.3, §3.4, §7) and the screens design (§7.12), CLAUDE.md (equal totals don't make equal rows), PROJECT.md, handoff. No code.
+**Why.** The next step was "checkpoint M1", which only the owner can do; the next step for a session is 9b. Its description was wrong: it planned page-by-page loading, no "blocked first" for API keys, and destinations from a
+call that misses a third of the requests. And the check found a **defect in the Stats tab** built the day before: *Top companies* leaves out companies AdGuard has no name for, *Top destinations* can name a wrong country.
+**How (for a beginner).** The tab was tested by comparing totals: 1,737 requests here, 1,737 there. But a list can be wrong while the total next to it is right, because the two come from different places. The test that finds it
+adds up the **rows**: 820 is not 1,737.
+**Verified.** Live, throwaway account, reads only [run 2026-12-24]: both sources for five periods, a server, a device and countries; paging with 50 and 200 rows; the website's two pages used signed in, every request but GET
+aborted. The site of a company without a name, derived with OkHttp's own suffix list: right for 264 of 269. Both tokens revoked and checked (401). CI green on `1c4a9ec`; spec still v1.17.4. The
+throwaway account's e-mail and password are in no file and in none of the 458 commits. **Not run:** gate and build (docs only; the owner wants them after the implementation). **Not verified:** more than 1,000 companies.
+**Size.** no code change.
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`. It needs no new build. The two wrong cards are known; no need to report them.
+
+---
+
 ## 2026-12-24 — Docs: Slice 6.2 done; checkpoint M1 is next
 
 **What.** Handoff (state, next: the short phone run, then the merge), AdGuard plan §0.17, PROJECT.md, the screens design, the inventory, `docs/API.md` (measured delays, API keys), CLAUDE.md (gate numbers; what a surviving

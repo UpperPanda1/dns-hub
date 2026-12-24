@@ -2,20 +2,20 @@
 
 Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
-## 1. State right now (2026-12-24, after Slice 6.2, the switches on Home: checkpoint M1 is next)
+## 1. State right now (2026-12-24, after the eleventh plan review; no code since Slice 6.2. Next: M1 for the owner, 9b for a session)
 
 | | |
 |---|---|
-| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`, Kotlin/Compose, GPL-3.0: native NextDNS manager + Private DNS switch (from ADNS); up to 20 accounts of both services; the dashboards follow the active account. **AdGuard DNS built so far** (screen by screen in §3): first run and sign-in (password + 2FA, or API key), dashboard-only mode, account page, server choice, devices and **Use on this phone**, Security, User rules, Blocklists, Parental control, **Logs** (all of the website's filters, block / unblock, undo), **Stats** (the website's Statistics page; a tap opens those requests in Logs). **Home** (is this phone protected, **protection switches** for the account and each server, usage, numbers with the change; also in dashboard-only mode). **Not yet:** the other server settings pages |
+| App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`, Kotlin/Compose, GPL-3.0: native NextDNS manager + Private DNS switch (from ADNS); up to 20 accounts of both services; the dashboards follow the active account. **AdGuard DNS built so far** (screen by screen in §3): first run and sign-in (password + 2FA, or API key), dashboard-only mode, account page, server choice, devices and **Use on this phone**, Security, User rules, Blocklists, Parental control, **Logs** (all of the website's filters, block / unblock, undo), **Stats** (the website's Statistics page; a tap opens those requests in Logs). **Home** (is this phone protected, **protection switches** for the account and each server, usage, numbers with the change; also in dashboard-only mode). **Not yet:** the other server settings pages. **Known defect, found 2026-12-24, not fixed:** the Stats cards *Top companies* and *Top destinations* can show wrong rows (plan 9b, Task 1) |
 | Branch | `claude/magical-noether-4po977`: **120 commits ahead of `main`** `76217a2` with Slice 6.2 [2026-12-24]; 0 behind; **no open pull request**. A cloud clone is shallow, so local counts are wrong. **A new session's checkout can be old** (30 commits on 2026-12-23, 37 on 2026-12-24, each time with an old CLAUDE.md that named the wrong next step): fetch, merge and read CLAUDE.md again first (its §1) |
 | Base | ADNS `eyalm2000/adns` `v2.1.9` (`76b100a`, MIT) |
-| Gate | last local run: **green, 1235 tests per flavor** (1188 before Slice 6.2), lint no new issues, both release APKs, instrumented tests compile, clean build [run 2026-12-24 on Slice 6.2; 12 min 13 s]. No extra flags needed (`gradle.properties` gives the Kotlin compiler up to 4 GB). While working, `./gradlew testFossDebugUnitTest --tests …` with the daemon takes seconds. CI checks only each push's tip; green on `3c9737a` (Slice 6.1); the push of Slice 6.2: see GitHub. **Don't edit sources while lint runs:** it then crashes inside itself ("fir is null") |
+| Gate | last local run: **green, 1235 tests per flavor** (1188 before Slice 6.2), lint no new issues, both release APKs, instrumented tests compile, clean build [run 2026-12-24 on Slice 6.2; 12 min 13 s]. No extra flags needed (`gradle.properties` gives the Kotlin compiler up to 4 GB). While working, `./gradlew testFossDebugUnitTest --tests …` with the daemon takes seconds. CI checks only each push's tip; **green on `1c4a9ec`** (Slice 6.2, run 51592933668) [2026-12-24]. **Don't edit sources while lint runs:** it then crashes inside itself ("fir is null") |
 | Release APKs | foss **4,834,572** bytes (clean build 2026-12-24, Slice 6.2, +24,812); before 4,809,760 (6.1). Older sizes: CHANGES. R8 `mapping.txt` keeps the AdGuard DTO classes, the new ones of the statistics too [run 2026-12-23] |
 | CI APKs | `ci.yml` attaches **signed** copies (`apks-<commit>` → `DNS-Hub-ci-<commit>-foss.apk`). Until the owner sets the four `CI_*` secrets (RELEASE.md §3b; not set on 2026-12-24, the run warns) they use a throw-away key: uninstall before installing the next one |
 | Fresh installs only | the account migration and ADNS's old-format readers were removed (owner, 2026-12-01): no data is carried over from ADNS or earlier test builds |
-| AdGuard facts | `docs/API.md` §3 (spec **v1.17.4**, unchanged 2026-12-24). The ones that surprise: the private `/api/v1/` refuses API keys; the settings PUT is partial but **lists are replaced whole**; an unblocking rule beats every protection tried; a new rule works after 3–12 s; an unknown filter is ignored without an error. **New 2026-12-24, switches:** a 200 doesn't prove a write; DNS follows a switch 4–15 s later; the website asks before none (§3.3 "Protection switches, measured"). **Home:** the account-wide protection switch is invisible in the official API; numbers per server need no private call; the website's change compares blocked with blocked (§3.3 "Home, measured"). **2026-12-23, statistics:** both sources agree except for "Last hour"; the previous period exists only for the whole account; "Unknown destination" alone is broken in the website's call (§3.3 "Statistics, measured") |
+| AdGuard facts | `docs/API.md` §3 (spec **v1.17.4**, unchanged 2026-12-24). The ones that surprise: the private `/api/v1/` refuses API keys; the settings PUT is partial but **lists are replaced whole**; an unblocking rule beats every protection tried; a new rule works after 3–12 s; an unknown filter is ignored without an error. **New 2026-12-24, companies and destinations:** all rows fit in one answer; two of the website's own lists leave rows out (§3.3 "Companies and destinations, measured"). **Switches:** a 200 doesn't prove a write; DNS follows a switch 4–15 s later; the website asks before none (§3.3 "Protection switches, measured"). **Home:** the account-wide protection switch is invisible in the official API; numbers per server need no private call; the website's change compares blocked with blocked (§3.3 "Home, measured"). **2026-12-23, statistics:** both sources agree except for "Last hour"; the previous period exists only for the whole account; "Unknown destination" alone is broken in the website's call (§3.3 "Statistics, measured") |
 | Phone test | **none** of anything, after 120 commits: still the biggest open risk. The full script has 203 checks, so `docs/phone-test.md` now starts with a **short run** (12 checks, about 20 minutes) on the newest CI run's APK (kept 90 days). The emulator job in CI was skipped (owner, 2026-12-23). No KVM here, so no emulator; screens can be rendered on the JVM (CLAUDE.md §12) |
-| Sandbox | Reachability depends on the session's network settings; **2026-12-24: all hosts answered**. Live checks only with credentials the owner gives in that session (D18). **Revoking a token:** the endpoint answers 200 to anything, a stray newline is enough to revoke nothing (happened 2026-12-23, caught by the check; 9a's two tokens are revoked and checked): afterwards the token must get 401. A website session can't be ended by signing out, only by a password change; several from 2026-12-23 and two from 2026-12-24 are still valid (that day's tokens are revoked and checked), and one API token pair of 2026-12-19 was never revoked. **Throwaway account:** servers `Default` and `probe-logs`; the owner put "Android 1" on `probe-logs` on purpose. When no longer needed: move it to `Default`, delete `probe-logs` |
+| Sandbox | Reachability depends on the session's network settings; **2026-12-24: all hosts answered**. Live checks only with credentials the owner gives in that session (D18). **Revoking a token:** the endpoint answers 200 to anything, a stray newline is enough to revoke nothing (happened 2026-12-23, caught by the check; 9a's two tokens are revoked and checked): afterwards the token must get 401. A website session can't be ended by signing out, only by a password change; several from 2026-12-23 and four from 2026-12-24 are still valid (that day's tokens are revoked and checked), and one API token pair of 2026-12-19 was never revoked. **Throwaway account:** servers `Default` and `probe-logs`; the owner put "Android 1" on `probe-logs` on purpose. When no longer needed: move it to `Default`, delete `probe-logs` |
 
 ## 2. The documents
 
@@ -29,7 +29,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
 | `docs/phone-test.md` | the one phone script: short run first, then sections A–R | every slice adds its checks |
 | `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | **the AdGuard screens design (approved): every screen, its data, API-key limits, UI checklist** (§7.9 corrected 2026-12-19) | a screen is built or the design changes |
-| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.17 only** (seventh to tenth review: Q1–Q10, U1–U7, V1–V7, W1–W8 and the **complete order**); rules for every slice and performance targets: §0.15; the rest is history. **Next: checkpoint M1, no plan needed; then a plan for 9b.** Done last: 6.2 switches (`2026-12-24-adguard-home-switches.md`), 6.1 Home (`2026-12-24-adguard-home.md`), 9a Stats (`2026-12-23-adguard-stats.md`), 10.3 block / unblock (`2026-12-23-adguard-log-rules.md`), 10.2 log filters (`2026-12-23-adguard-log-filters.md`), 10.1 Logs (`2026-12-23-adguard-logs.md`). Done: account parity (7c, `2026-12-23-account-parity.md`), bootstrap, several accounts, service-aware dashboards, AdGuard sign-in, devices and phone use, 8.1, 8.1b, 8.5 (`2026-12-18-adguard-user-rules.md`), 8.6 (`2026-12-18-adguard-blocklists.md`), 8.7 (`2026-12-19-adguard-parental.md`); phases: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
+| `docs/superpowers/plans/` | **Overall: `2026-11-26-adguard-dns-integration.md` — read its §0.17 only** (seventh to eleventh review: Q1–Q10, U1–U7, V1–V7, W1–W8, X1–X6 and the **complete order**); rules for every slice and performance targets: §0.15; the rest is history. **Next: 9b, `2026-12-24-adguard-companies-destinations.md`** (approved 2026-12-24); M1 needs no plan. Done last: 6.2 switches (`2026-12-24-adguard-home-switches.md`), 6.1 Home (`2026-12-24-adguard-home.md`), 9a Stats (`2026-12-23-adguard-stats.md`), 10.3 block / unblock (`2026-12-23-adguard-log-rules.md`), 10.2 log filters (`2026-12-23-adguard-log-filters.md`), 10.1 Logs (`2026-12-23-adguard-logs.md`). Done: account parity (7c, `2026-12-23-account-parity.md`), bootstrap, several accounts, service-aware dashboards, AdGuard sign-in, devices and phone use, 8.1, 8.1b, 8.5 (`2026-12-18-adguard-user-rules.md`), 8.6 (`2026-12-18-adguard-blocklists.md`), 8.7 (`2026-12-19-adguard-parental.md`); phases: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
 | `docs/doc-audit-2026-11-23.md` | why each old doc was kept/dropped | never (historical) |
 
 ## 3. Open tasks
@@ -59,10 +59,12 @@ copied here any more).
 Everything built is tested on the JVM, has previews (not seen) and has **never run on a phone**.
 
 **Owner (open items)**
-0. **M1:** the short phone run, then the merge to `main` (your yes). ~~6.2, P1–P4~~ yes to all four (2026-12-24): the account's switch asks before it goes off, a server's has an undo, it stands under the account's name, the device page is corrected too; the short phone
+0. ~~9b, Y1–Y4~~ yes to all four (2026-12-24): the two Stats cards show the true five; destinations as a list from the official call; a row on the new pages opens a sheet; with an API key a named company can't open Logs.
+   **M1:** the short phone run, then the merge to `main` (your yes). Sessions no longer wait for it (X1). ~~6.2, P1–P4~~ yes to all four (2026-12-24): the account's switch asks before it goes off, a server's has an undo, it stands under the account's name, the device page is corrected too; the short phone
    run is enough for M1, the full script comes before the release.
-   ~~Home (6.1), H1–H3~~ yes to all three (2026-12-24). **V7:** a GitHub pre-release at M1, before all pages are built? Recommended; D22 stays.
-   ~~9a plan, T1–T3~~ built; ~~N10 emulator job~~ skipped (owner, 2026-12-23). **U5** (9b right after M1: yes recommended). **N9** (ask AdGuard and
+   ~~Home (6.1), H1–H3~~ yes to all three (2026-12-24). **V7:** a GitHub pre-release at M1? **No longer recommended** (X5): it needs the real signing key, a change of `release.yml` and the
+   repaired update check first; the signed CI APK does the same once the `CI_*` secrets are set.
+   ~~9a plan, T1–T3~~ built; ~~N10 emulator job~~ skipped (owner, 2026-12-23). **N9** (ask AdGuard and
    NextDNS about their texts now, D15 and D6).
 1. **Phone run (K9, L10, W4):** still the most useful step, and it needs no session: install the newest CI run's
    `apks-<commit>` fresh and do the **short run** at the top of `docs/phone-test.md` (about 20 minutes). It is what M1 waits for.
@@ -75,13 +77,14 @@ Everything built is tested on the JVM, has previews (not seen) and has **never r
    the `CI_*` secrets (RELEASE.md §3b).
 
 **Next tasks for sessions, in order** (AdGuard plan §0.17; no release before all of them, D22)
-1. **A, the missing tabs:** ~~10.1 Logs, 10.2 filters, 10.3 block / unblock~~ done → ~~9a Stats~~ done → ~~6.1 Home, reading~~ done → ~~6.2 switches~~ done → **next: checkpoint M1** (short phone run, merge to `main`).
-2. **B, the other official pages:** 9b Companies and Destinations → 8.4 Access → 8.2 Advanced → 8.8 servers → 8.9 device extras →
+1. **A, the missing tabs:** ~~10.1 Logs, 10.2 filters, 10.3 block / unblock~~ done → ~~9a Stats~~ done → ~~6.1 Home, reading~~ done → ~~6.2 switches~~ done. Checkpoint M1 is the owner's (short phone run, merge to `main`); its findings go before the next slice.
+2. **B, the other official pages:** **next: 9b** two Stats cards fixed, Companies and Destinations → 8.4 Access → 8.2 Advanced → 8.8 servers → 8.9 device extras →
    8.5b rules import/export → 8.3 server group.
-3. **C, private-API features:** 8b.1 → 8b.2 → 8b.3 → 8b.4 → 9c → 10b and 8b.5.
+3. **C, private-API features:** 8b.1 → 8b.2 → 8b.3 → 8b.4 → 10b and 8b.5 (9c is empty: X4).
 4. **D, finish:** 11 wording → 12a parity check → 12b performance → 12c ease of use → release readiness → release.
+5. **R1, any time, before anything is published:** the update check (roadmap 2.4): only a really newer version, never a crash.
 
-Still open decisions: D5, D6 + D15 licence, D9; roadmap 2.4; whether the app lock (Phase 5) comes before the release.
+Still open decisions: D5, D6 + D15 licence, D9; whether the app lock (Phase 5) comes before the release.
 
 ## 4. Prompt for a new session
 
@@ -127,10 +130,10 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: checkpoint M1, then Slice 9b (Companies and Destinations pages, AdGuard plan §0.17 row B0).
-Acceptance: first the findings of my short phone run (below), each fixed test first in its own commit; then, only with my yes, a pull request from the branch to `main`. After that a check of the website's two
-  pages and a plan for 9b in docs/superpowers/plans/, approved before code.
-Out of scope: Access (8.4), Advanced (8.2).
-Notes: findings of the short run: <check number, what I did, what I saw; or "all passed">. Don't run the gate before the implementation is done. Credentials only from me in that session. No new library, no new
-  host. Commit and push when I ask.
+Goal: Slice 9b, plan docs/superpowers/plans/2026-12-24-adguard-companies-destinations.md: the two Stats cards show the right rows, and the Companies and Traffic
+  destination pages exist for both kinds of sign-in.
+Acceptance: the plan's five acceptance points; Task 1 (the fix) is its own commit with tests that failed first.
+Out of scope: a map, a list of all domains, Access (8.4), Advanced (8.2).
+Notes: Y1–Y4: <yes to all, or what to change>. Findings of my short phone run, if I did it: <check number, what I did, what I saw>; they come first. Don't run the gate before the implementation is
+  done. Credentials only from me in that session. No new library, no new host. Commit and push when I ask.
 ```

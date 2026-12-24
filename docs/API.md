@@ -281,7 +281,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 |---|---|---|---|
 | `/oapi/v1/stats/time` | `TimeQueriesStatsList {stats: [{time_millis, value: QueriesStats}]}` | no | v1: chart + totals (sum of points). `time_millis` is **milliseconds** (the spec example looks like seconds); buckets: `LAST_HOUR_24` → 25 hourly points, `LAST_DAYS_30` → 31 daily points; the points sum to the website's total (164 / 829) [live 2026-11-28]. `value` also has `companies` |
 | `/oapi/v1/stats/domains` | `{stats: [{domain, value}], navigation}` | yes | v1: "Top domains" (sorted by **queries**; there is no "top blocked domains" endpoint) |
-| `/oapi/v1/stats/companies` | `{stats: [{company_name, value}], navigation}` | yes | v1: "Top companies" |
+| `/oapi/v1/stats/companies` | `{stats: [{company_name, value}], navigation}` | yes | v1: "Top companies"; **leaves out companies without a name** [live 2026-12-24] |
 | `/oapi/v1/stats/companies/detailed` | `{stats: [{company_name, domains_count, top_queries_domain, top_blocked_domain?, value}], navigation}` | yes | v1: company detail sheet |
 | `/oapi/v1/stats/devices` | `{stats: [{device_id, last_activity_time_millis?, value}], navigation}` | yes | v1: "Devices" card (names from the device list); **device last activity** with `timespan=LAST_DAYS_90&dns_servers=<id>` (`deviceLastActivity`; a device without requests in the window sends `null`) [live 2026-12-15] |
 | `/oapi/v1/stats/countries` | `{stats: [{country, value}], navigation}` | yes | v1: "Countries" card (flags as today) |
@@ -329,6 +329,20 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   - **A 200 proves nothing:** `{}` and `{"protection_enabled": null}` → 200, nothing changed; `"x"` → 400 with an empty body.
   - With the account off, a server's switch is still saved. The website dims it, warns "Protection is disabled. This change won't affect system operation" and still writes "Protection is
     enabled" beside it. It asks before none of the switches, and offers "Enable protection" for account and device [live, bundle].
+- **Companies and destinations, measured** [live 2026-12-24, 18,689 requests of 90 days, both sources]:
+  - **All rows fit in one answer:** `limit` goes to 1000 (1001 → 400); 316 companies are 105 KB (private `stats/companies`) or 50 KB (official `companies/detailed`), about 1 s. Same rows and numbers in both; only
+    the "top requested domain" differs when two are equally frequent. Both add up to the total.
+  - **Without a name:** 269 of the 316. Private: `company_id` is the site (`signal.org`), `company_name` null. `companies/detailed`: name null and no id; the registrable part of `top_queries_domain` is that site for 264
+    of 269. **Official `stats/companies` and `stats/general` leave them out**: 820 of a day's 1,737 requests are in the list, the third and fourth biggest missing.
+  - **Private `stats/companies`:** `sort` = `QUERIES` (default) or `BLOCKED` (ties by requests), another value → 400. Next page: the entry after `current` in `pages`; its cursor keeps the period. `top_queries_stats` and
+    `top_blocked_stats` (one company each with its request types) come with every page, `null` without data. `countries=UNKNOWN_COUNTRY` alone is wrong here too (17,488 instead of 1,925; right with `ZZ`).
+  - **`stats/general`'s five destinations aren't exact** (why is unknown): Singapore 3,539 instead of 3,613, and `BD` (478) instead of `IN` (553). The official `stats/countries` adds up to the total.
+  - **`stats/traffic_geo` is incomplete:** 12,262 of 18,689 requests, at most ten destinations per client country, never "Unknown destination" or "Not applicable"; three companies per destination. Not used.
+  - **`countries_filter/selector`** ignores the server filter and has no blocked numbers; for `LAST_HOUR_1` it answered with 1,517 requests while the hour had 9.
+  - **`LAST_HOUR_1`:** private companies 9 and official `stats/companies` 8 (sixty minutes); `companies/detailed`, `countries`, `time`, `domains`, `devices`, `categories` 69 (whole clock hours). Exact bounds don't
+    help: AdGuard widens them to whole hours.
+  - **Official `stats/domains`** gives 50 rows at most, whatever the `limit`, and no next page.
+  - **The website:** opens Companies with blocked first; the link of a company without a name opens the whole log (1,720 instead of 88 requests); a country on the map opens a dialog with its companies, requests, blocked.
 - **Previous period:** only `stats/dashboard` has it (`prev_overall_stats`; `null` in `stats/general`), and that call **ignores `dns_servers` and `devices`**. The
   official `stats/time` with exact bounds doesn't give the same number (buckets cut at day borders).
 

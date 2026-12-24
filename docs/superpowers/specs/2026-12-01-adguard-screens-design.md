@@ -399,6 +399,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies
 **Built 2026-12-23 (9a); corrected the same day:** plan `2026-12-23-adguard-stats.md` wins for the tab itself: a row tap opens Logs directly with the same period and filters, no details sheet;
 no comparison with the previous period (that is Home's); "See all" comes with the Companies and Destinations pages (9b).
+  **Both pages below: plan `2026-12-24-adguard-companies-destinations.md` wins** (all rows in one read, both sorts for API keys too, destinations from the official call, a sheet per row).
 - **Header:** time chips (Last hour · 24 hours · 7 days · 30 days · 90 days); filter row: Server (the one being
   configured, changeable), Device, Country (sheets).
 - **Cards, in the web's order:** Requests chart (`TotalQueriesCard` + `WavyLineChart`: requests and blocked; "Blocked

@@ -304,6 +304,8 @@ it, in its own commit.
 - **Statistics:** both sources give the same numbers, except "Last hour"; the change against the previous period exists only for the **whole account**
   (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country needs
   a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
+- **Equal totals don't make equal rows** [live 2026-12-24]: `stats/general` leaves out companies without a name and its five countries aren't exact. Compare the rows of a list too, and add them up. Its complete sources: private
+  `stats/companies` or official `companies/detailed` (never official `stats/companies`), official `stats/countries` (never `traffic_geo`); all rows come with `limit=1000`, so sort on the phone (`docs/API.md` §3.3 "Companies and destinations, measured").
 - **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
   `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
 - **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an

@@ -96,8 +96,10 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   client's location (pin).
 - **Requests:** `stats/traffic_geo?timespan&dns_servers&devices&countries`.
 - **Native:** a **ranked list** of destination countries (flag, name, requests, blocked, share bar), not a map (no
-  map library in our stack, CLAUDE.md §7; a list is also accessible). Source P `traffic_geo` (or O
-  `stats/countries`).
+  map library in our stack, CLAUDE.md §7; a list is also accessible). Source O `stats/countries` for everybody: `traffic_geo`
+  misses a third of the requests [live 2026-12-24].
+- **A country on the map opens a dialog** [site 2026-12-24]: up to two company names and "+1", *View all companies* (Companies filtered by the country),
+  Requests, Blocked, *View query log*. The page chose this browser's device as filter by itself.
 
 ### 3.4 Companies (`/statistics/companies`)
 - **Shows:** four filters; **Top requested company** card (name link + its request types with % ) and **Top blocked
@@ -106,8 +108,9 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   page: 10".
 - **Requests:** `stats/companies?timespan&…&sort&limit&cursor` (`sort` = `QUERIES`/`BLOCKED` [bundle]).
 - **Native:** Companies screen from the Stats tab: the two highlight cards, a sort toggle, an endless list (cursor
-  paging) whose rows expand to domains count and top domains. O `stats/companies/detailed` has the columns; the
-  **blocked-first sort** and the per-company request types exist only in P.
+  paging) whose rows expand to domains count and top domains. O `stats/companies/detailed` has the columns. **Corrected 2026-12-24:** all rows come
+  in one answer, so the blocked-first sort works for API keys too; only the request types of the two highlight cards need P. The website opens
+  with blocked first. Plan `2026-12-24-adguard-companies-destinations.md`.
 
 ### 3.5 Query log (`/statistics/query`)
 - **Shows:** "Auto refresh" switch + interval (30 s) + "Refresh" + "Last refreshed: 09:19:31" + "Hide filters";
@@ -324,7 +327,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Home IP address | `DELETE devices/{id}/linked_ip` · `GET devices/ddns` · `POST devices/{id}/ddns` · `DELETE devices/{id}/ddns` | 8b.4; DDNS is **new in the plan** |
 | Home tab | `GET stats/dashboard` · `GET dashboard/dns_servers` · `GET dashboard/dns_servers/{id}/devices` | **6.1 and 6.2, built 2026-12-24** (6.2: `PUT account/settings`, protection only; the per-device switches are on the device pages); the last two from official calls with the same numbers (`docs/API.md` §3.3 "Home, measured") |
 | Stats | `GET stats/general` · `GET stats/categories_filter` · `GET stats/countries_filter/selector` · `GET stats/companies_filter/selector` · `GET stats/devices_filter/selector` · `GET stats/dns_servers_filter/selector` | **9a, built 2026-12-23** (one `stats/general`; the choices of the filters from lighter calls, as in 10.2) |
-| Companies, destinations | `GET stats/companies` · `GET stats/traffic_geo` | 9b |
+| Companies, destinations | `GET stats/companies` · `GET stats/traffic_geo` | 9b (planned 2026-12-24; destinations from the official `stats/countries`, which is complete) |
 | Query log | `GET query_log/scrollable` · `GET query_log/scrollable/update` · `GET query_log` | 10.1, 10.2 |
 | Clear, export log | `DELETE query_log` · `DELETE account/clear_log_stats` · `DELETE dns_servers/{id}/clear_log_stats` · `DELETE devices/{id}/clear_log_stats` · `GET query_log/download` · `POST query_log/download` · `POST query_log/download_link` | 8b.4 (clear), 8b.5 (export) |
 | Custom blocklists | `GET filters/custom` · `POST filters/custom/preview` · `POST filters/custom` · `POST filters/custom/{id}` · `POST filters/custom/sync` · `DELETE filters/custom/{id}` | 8b.2 |

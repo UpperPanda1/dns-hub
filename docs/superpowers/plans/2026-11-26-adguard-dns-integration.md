@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-24, after Slice 6.2): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). **Next: checkpoint M1**, then 9b. The emulator job is skipped (owner, 2026-12-23).
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). **Next: for the owner checkpoint M1, for a session 9b** (plan `2026-12-24-adguard-companies-destinations.md`, Y1–Y4: yes, owner, 2026-12-24); neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -749,6 +749,19 @@ v1.17.4, the website's build and its 128 operations unchanged. The three switche
 | W7 | The state of the slices was copied into CLAUDE.md §15 too, which every session loads | It only points here now. A finished slice is recorded in the table below and in the handoff |
 | W8 | The live check of this review left the account switched off for about a minute: a step failed before the one that puts it back | Rule for every live check, now in CLAUDE.md §12: put back in a `finally`, and never overwrite the copy to compare with |
 
+**Eleventh review, 2026-12-24 (after 6.2, at `1c4a9ec`).** GitHub: 120 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 51592933668); spec still v1.17.4, 48
+official operations. Both statistics pages of the website used signed in, their calls measured in both sources, reads only. No gate, no build (owner). The next step for a session is **9b**; its description was wrong
+in four places. Plan: `2026-12-24-adguard-companies-destinations.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| X1 | **"Next: M1" is no task for a session.** Only the owner can do it, and it has stood in the way of nothing: 9b touches one tab and needs no phone | Two lines in the table below, one for the owner and one for sessions; neither waits for the other. The short run uses the newest CI APK, whatever it contains |
+| X2 | **9b as described would have been worse than possible:** paging, a sort denied to API keys, and destinations from the private `traffic_geo`, which knows 12,262 of 18,689 requests [live] | One read of all rows, sorted on the phone; destinations from the official call, for everybody (9b plan E1–E3) |
+| X3 | **Two cards of the built Stats tab show wrong rows** [live]: *Top companies* leaves out companies without a name (917 of 1,737 requests of a day, among them the third and fourth biggest), *Top destinations* takes over the website's inexact five and can name a wrong country. 9a compared totals and saw nothing | First commit of 9b, a test that fails first (*owner:* Y1) |
+| X4 | **9c is empty:** change against the previous period → 6.1, top clients and encrypted share → 9a, blocked-first sort → 9b, account switch → 6.2. The handoff and PROJECT.md still listed it | Removed there |
+| X5 | **The pre-release at M1 (V7) isn't free**, which no review said: it needs the real signing key (owner, roadmap 1.3); `release.yml` can only make a **full** release, tagged `v<versionName>`; and the update check takes the newest entry of GitHub's list, pre-releases included, and calls every other tag "new" (roadmap 2.4, open since 2026-11-23) [src] | Recommended now: **no pre-release at M1**. The signed CI APK does the same job once the four `CI_*` secrets are set. Roadmap 2.4 gets a place in the order (R1): before anything is published |
+| X6 | **"1:1" has met pages of the website that contradict each other** (X3), and links that show the wrong thing (a company without a name opens the whole log) | Proposed rule: where the website disagrees with itself, the app shows the rows that add up to the total (Y1) |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
@@ -757,8 +770,9 @@ v1.17.4, the website's build and its 128 operations unchanged. The three switche
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
 | ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
-| **next: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`** (the run can come any time before); proposed: a GitHub pre-release (V7) |
-| B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
+| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
+| **next, session: B0** | 9b | Fix of two Stats cards (X3), then the Companies and Destinations pages for both kinds of sign-in (plan `2026-12-24-adguard-companies-destinations.md`; *owner:* Y1–Y4) |
+| R1 | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, any time, at the latest before anything is published (X5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |
 | B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
 | B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2) |
