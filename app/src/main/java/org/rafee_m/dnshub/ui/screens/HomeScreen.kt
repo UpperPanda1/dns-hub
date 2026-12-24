@@ -4,33 +4,43 @@ import androidx.compose.ui.res.stringResource
 
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,11 +48,24 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import org.rafee_m.dnshub.ui.components.DnsSwitch
 import org.rafee_m.dnshub.ui.components.dialogs.InformationDialog
+import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
+import org.rafee_m.dnshub.ui.screens.settings.rememberScrollVisibilityConnection
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * The Home tab: the phone's Private DNS with ADNS's big switch and, for an account that has something to show, a part of its
+ * own below it.
+ *
+ * Without [belowSwitch] everything stands in the middle of the screen, as in ADNS. What doesn't fit (a large font, a phone held
+ * sideways) scrolls: a `Column` with a fixed height simply cut it off, the switch included.
+ *
+ * @param scrollState kept by the caller, so the page is where it was after a look at another tab.
+ * @param onRefresh pull to refresh; `null` where there is nothing to read again.
+ * @param belowSwitch the account's part, as items of this list.
+ */
 @Composable
 fun HomeScreen(
     isEnabled: Boolean,
@@ -52,93 +75,144 @@ fun HomeScreen(
     server: String,
     onEditClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    scrollState: LazyListState = rememberLazyListState(),
+    onScrollVisibilityChange: (Boolean) -> Unit = {},
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    belowSwitch: (LazyListScope.() -> Unit)? = null,
+) {
+    val scrollConnection = rememberScrollVisibilityConnection(scrollState, onScrollVisibilityChange)
+    val list: @Composable () -> Unit = {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // As high as the screen above the tab bar; `heightIn(min)` lets it grow when the content is higher.
+            val screenHeight = maxHeight - innerPadding.calculateTopPadding() - innerPadding.calculateBottomPadding()
+            // The same space above and below, so the middle stays the middle and nothing starts under the clock.
+            val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            LazyColumn(
+                state = scrollState,
+                contentPadding = innerPadding,
+                // Alone, the phone's part mostly fits: then a drag must not hide the tab bar, or the middle would jump.
+                modifier = Modifier.fillMaxSize().then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
+            ) {
+                item(key = "phone") {
+                    PhonePart(
+                        isEnabled = isEnabled,
+                        runningTime = runningTime,
+                        onToggle = onToggle,
+                        controlsEnabled = controlsEnabled,
+                        server = server,
+                        onEditClick = onEditClick,
+                        onSettingsClick = onSettingsClick,
+                        modifier = if (belowSwitch == null) {
+                            Modifier.heightIn(min = screenHeight).padding(vertical = statusBar)
+                        } else {
+                            // Where the titles of the other tabs start.
+                            Modifier.padding(top = 82.dp, bottom = 32.dp)
+                        },
+                    )
+                }
+                belowSwitch?.invoke(this)
+            }
+        }
+    }
+    if (onRefresh == null) {
+        list()
+    } else {
+        AdnsPullToRefresh(refreshing = refreshing, onRefresh = onRefresh) { list() }
+    }
+}
+
+/** What Home says and does about this phone, for every account. */
+@Composable
+private fun PhonePart(
+    isEnabled: Boolean,
+    runningTime: StateFlow<String>,
+    onToggle: () -> Unit,
+    controlsEnabled: Boolean,
+    server: String,
+    onEditClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 48.dp),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Text(
+            text = if (isEnabled) stringResource(R.string.goooodbyenads) else stringResource(R.string.blockerndisabled),
+            style = MaterialTheme.typography.pageTitle,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 48.sp,
+            lineHeight = 48.sp,
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = if (isEnabled) stringResource(R.string.goooodbyenads) else stringResource(R.string.blockerndisabled),
-                style = MaterialTheme.typography.pageTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 48.sp,
-                lineHeight = 48.sp,
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column {
-                        Text(text = stringResource(R.string.private_dns))
-                        Text(
-                            text = if (isEnabled) stringResource(R.string.running) else stringResource(R.string.not_running),
-                            color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                        )
-                    }
-                    IconButton(
-                        modifier = Modifier.align(Alignment.Top),
-                        onClick = onSettingsClick,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
+                Column {
+                    Text(text = stringResource(R.string.private_dns))
+                    Text(
+                        text = if (isEnabled) stringResource(R.string.running) else stringResource(R.string.not_running),
+                        color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
+                IconButton(
+                    modifier = Modifier.align(Alignment.Top),
+                    onClick = onSettingsClick,
                 ) {
-                    Column {
-                        Text(text = stringResource(R.string.server))
-                        Text(text = server)
-                    }
-                    IconButton(
-                        modifier = Modifier.align(Alignment.Top),
-                        onClick = onEditClick,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.change_provider),
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.alpha(if (isEnabled) 1f else 0f)
-                ) {
-                    Text(text = stringResource(R.string.uptime))
-                    UptimeText(runningTime)
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings),
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                // A device's hostname is long: it wraps instead of squeezing the button.
+                Column(Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.server))
+                    Text(text = server)
+                }
+                IconButton(
+                    modifier = Modifier.align(Alignment.Top),
+                    onClick = onEditClick,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.change_provider),
+                    )
+                }
+            }
 
-            DnsSwitch(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                isEnabled = isEnabled,
-                onToggle = onToggle,
-                enabled = controlsEnabled,
-            )
+            Column(
+                modifier = Modifier.alpha(if (isEnabled) 1f else 0f)
+            ) {
+                Text(text = stringResource(R.string.uptime))
+                UptimeText(runningTime)
+            }
         }
+
+        Spacer(modifier = Modifier.height(48.dp))
+
+        DnsSwitch(
+            // Sideways or on a tablet it would otherwise cover the whole screen.
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 400.dp),
+            isEnabled = isEnabled,
+            onToggle = onToggle,
+            enabled = controlsEnabled,
+        )
     }
 }
 
@@ -194,16 +268,18 @@ fun UpdateDialogPreview() {
     }
 }
 
-/**
-@Preview(showBackground = true)
+@Preview(name = "Home · light", showBackground = true)
+@Preview(name = "Home · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Home · large font", showBackground = true, fontScale = 2f)
 @Composable
-fun HomeScreenPreview() {
-    AdnsTheme {
+private fun HomeScreenPreview() = AdnsTheme {
+    Surface {
         HomeScreen(
             isEnabled = true,
-            runningTime = "00:05:23",
-            onToggle = {}
+            runningTime = MutableStateFlow("00:05:23"),
+            onToggle = {},
+            server = "dns.example",
+            innerPadding = PaddingValues(0.dp),
         )
     }
 }
-        **/

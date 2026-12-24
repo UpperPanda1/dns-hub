@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-24 — Home scrolls when it doesn't fit (Slice 6.1 Task 1)
+
+**What.** The Home tab is a list that can scroll. Sideways and on tablets the big switch has a largest size; a long server name wraps instead of squeezing the pencil button.
+**Why.** An AdGuard account gets its own part below the switch. And ADNS's Home had a fixed height: with the phone held sideways the switch grew over the texts and the
+settings button.
+**How (for a beginner).** A `Column` that fills the screen can only show what fits. A `LazyColumn` scrolls. So that nothing moves on a normal phone, its one item is **at least** as high as the
+screen (`heightIn(min = …)`) and centres its content, as the `Column` did.
+**Verified.** Old and new Home rendered on the JVM in a throwaway copy: on, off, dark and a small phone **don't differ in one pixel**; with the largest font and sideways the texts and buttons
+are free. **Not verified:** on a phone.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-24 — Docs: ninth plan review; plan for Home (6.1)
 
 **What.** `docs/superpowers/plans/2026-12-24-adguard-home.md` (Slice 6.1), AdGuard plan §0.17 (findings V1–V7, its order table edited), `docs/API.md` §3.3 "Home, measured",

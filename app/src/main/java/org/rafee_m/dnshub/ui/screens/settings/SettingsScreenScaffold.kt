@@ -41,23 +41,15 @@ import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
 import org.rafee_m.dnshub.ui.theme.pageTitle
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Tells the tab bar when to hide: away on scrolling down, back on scrolling up and at the top. For `Modifier.nestedScroll` on the
+ * list of [scrollState]. Shared by the tabs built on [SettingsScreenScaffold] and Home.
+ */
 @Composable
-fun SettingsScreenScaffold(
-    onBack: (() -> Unit)?,
-    title: String,
-    modifier: Modifier = Modifier,
-    description: String = "",
-    refreshing: Boolean = false,
-    onRefresh: (() -> Unit)? = null,
-    snackbarHostState: SnackbarHostState? = null,
-    floatingActionButton: (@Composable () -> Unit)? = null,
-    innerPadding: PaddingValues = PaddingValues(0.dp),
-    onScrollVisibilityChange: (Boolean) -> Unit = {},
-    showTopBar: Boolean = true,
-    scrollState: LazyListState = rememberLazyListState(),
-    content: LazyListScope.() -> Unit
-) {
+internal fun rememberScrollVisibilityConnection(
+    scrollState: LazyListState,
+    onScrollVisibilityChange: (Boolean) -> Unit,
+): NestedScrollConnection {
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -78,6 +70,27 @@ fun SettingsScreenScaffold(
                 if (isAtTop) onScrollVisibilityChange(true)
             }
     }
+    return nestedScrollConnection
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreenScaffold(
+    onBack: (() -> Unit)?,
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String = "",
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    snackbarHostState: SnackbarHostState? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
+    innerPadding: PaddingValues = PaddingValues(0.dp),
+    onScrollVisibilityChange: (Boolean) -> Unit = {},
+    showTopBar: Boolean = true,
+    scrollState: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit
+) {
+    val nestedScrollConnection = rememberScrollVisibilityConnection(scrollState, onScrollVisibilityChange)
 
     val showAppBarTitle by remember {
         derivedStateOf {
