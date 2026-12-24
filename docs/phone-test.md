@@ -424,6 +424,27 @@ The account of section P, with the website's Statistics page open on the compute
 15. A **NextDNS** account's Stats tab. *Expected:* as before this version, also its period and device menus.
 16. Light, dark, OLED, largest font, TalkBack: rows that lead somewhere are buttons, blocklists aren't; "Requests, 932" opens Logs.
 
+## R. Home (added 2026-12-24, Slice 6.1)
+
+The AdGuard account of sections P and Q, signed in with e-mail and password, this phone on one of its devices, and the website's Home open on the computer.
+
+1. Open the app. *Expected:* the headline and the switch as always; right below, without scrolling, "Your device … is protected through … server"; then "AdGuard DNS" and your e-mail.
+2. Scroll down. *Expected:* Usage, the period, Requests with the line, a card per server; the tab bar hides and comes back. The switch and the uptime scroll away too.
+3. Compare with the website for 24 hours, 7, 30 and 90 days: requests, blocked, companies, each server's "Blocked … of …". *Expected:* the same numbers. "… more blocked than in the period before" only where the website shows "+ … %".
+   *Last hour* says "Requests since …" and may be a little higher than the website.
+4. On the website switch **Protection** off at the top of Home; here pull down. *Expected:* the headline says "Protection is disabled", a red card says why, every server says it too. Switch it on again, pull down.
+5. The same with only this device (its page here → Protection), and with only the server (on the website). *Expected:* each time the headline changes and the card names what is off. Coming back from the device page needs no pulling.
+6. Tap the big number, then Back. *Expected:* Stats with "All servers" and the same period; Back returns to Home at the same place. The same with the red "… blocked" (Logs) and a server's **Stats** and **Blocked**.
+7. Tap **Settings** on the server that isn't configured. *Expected:* Settings opens with that server's name; Private DNS hasn't changed.
+8. Switch Private DNS off with the big switch. *Expected:* at once "Blocker Disabled" and "Private DNS is off …". Switch it on.
+9. Change Provider → Cloudflare, back to Home. *Expected:* "This phone doesn’t use your AdGuard DNS account …" with **Devices**, which opens the device list. Put the phone back on its device.
+10. Airplane mode, start the app. *Expected:* the switch works at once; below it one "Network error" with **Retry**, nothing else.
+11. Leave the app open on Home for ten minutes in the background, use the phone, return. *Expected:* new numbers without a spinner.
+12. An account signed in with an **API key**. *Expected:* "This phone uses the device … With an API key, DNS Hub can’t see …", never "protected"; no comparison and no companies; the servers' numbers are there.
+13. Change Account → NextDNS, Home. *Expected:* exactly as before this version, nothing below the switch, and nothing moves when you drag. Turn the phone sideways: the texts are free, the page scrolls.
+14. *Dashboard-only mode* (first run without the permission) with the AdGuard account. *Expected:* the tabs Home, Stats, Logs, Settings; Home without the switch. In Settings change to a NextDNS account: you stay in Settings and Home is gone.
+15. Light, dark, OLED, largest font. TalkBack: each button under a server names the server ("Stats, Kids").
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

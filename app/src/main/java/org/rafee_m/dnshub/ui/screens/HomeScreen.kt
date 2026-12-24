@@ -90,15 +90,19 @@ fun HomeScreen(
     val scrollConnection = rememberScrollVisibilityConnection(scrollState, onScrollVisibilityChange)
     val list: @Composable () -> Unit = {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // As high as the screen above the tab bar; `heightIn(min)` lets it grow when the content is higher.
-            val screenHeight = maxHeight - innerPadding.calculateTopPadding() - innerPadding.calculateBottomPadding()
-            // The same space above and below, so the middle stays the middle and nothing starts under the clock.
             val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            // As high as the screen between the clock and the tab bar; `heightIn(min)` lets it grow when the content is higher.
+            val screenHeight = maxHeight - statusBar - innerPadding.calculateTopPadding() - innerPadding.calculateBottomPadding()
             LazyColumn(
                 state = scrollState,
                 contentPadding = innerPadding,
                 // Alone, the phone's part mostly fits: then a drag must not hide the tab bar, or the middle would jump.
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Outside the list, as on the other tabs: nothing scrolls under the clock.
+                    .padding(top = statusBar)
+                    .padding(horizontal = 16.dp)
+                    .then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
             ) {
                 if (!showPhone) {
                     // As on the other tabs.
@@ -121,7 +125,8 @@ fun HomeScreen(
                         onEditClick = onEditClick,
                         onSettingsClick = onSettingsClick,
                         modifier = if (belowSwitch == null) {
-                            Modifier.heightIn(min = screenHeight).padding(vertical = statusBar)
+                            // The space below makes up for the clock above: the middle stays the middle of the screen.
+                            Modifier.heightIn(min = screenHeight).padding(bottom = statusBar)
                         } else {
                             // Where the titles of the other tabs start.
                             Modifier.padding(top = 82.dp, bottom = 16.dp)

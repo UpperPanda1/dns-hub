@@ -208,6 +208,24 @@ class AdGuardHomeViewModelTest {
     }
 
     @Test
+    fun `pulling down during a quiet read shows the indicator until that read is done`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.gate = CompletableDeferred()
+        vm.open(changed = true)
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(vm.now.refreshing)
+        assertEquals("the read on its way is enough", emptyList<String>(), calls.calls)
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.now.refreshing)
+    }
+
+    @Test
     fun `pulling down asks everything and says so`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
         vm.open()
@@ -237,6 +255,18 @@ class AdGuardHomeViewModelTest {
         assertFalse(vm.now.outdated)
         assertEquals(AdGuardStatsSpan.Days7, vm.now.totals?.stats?.span)
         assertEquals("the switches weren't asked again", AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `the last hour is counted the official way, as its servers are`() = runTest(dispatcher) {
+        // The website's last hour has other limits: 44 requests beside servers with 26 and 20 (live 2026-12-24).
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.setSpan(AdGuardStatsSpan.Hour1)
+        advanceUntilIdle()
+        assertEquals(setOf("official id-1 Hour1", "counts id-1 Hour1"), calls.calls.toSet())
     }
 
     @Test
@@ -379,6 +409,71 @@ class AdGuardHomeViewModelTest {
     }
 
     @Test
+    fun `an account known to be off stays off until AdGuard says otherwise`() = runTest(dispatcher) {
+        calls.accountOn = ok(false)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.accountOn = offline
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("a failed read is no reason to say goodbye to ads", AdGuardPhoneStatus.AccountOff, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.accountOn = ok(true)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `a device or server list from before can't prove protection`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        val devices = calls.devices
+        // Switched off in Settings, and then the list can't be read.
+        calls.devices = failure(500)
+        vm.open(changed = true)
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.devices = devices
+        calls.servers = failure(500)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `after a look at the website everything is asked again, whatever the time`() = runTest(dispatcher) {
+        calls.accountOn = ok(false)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.accountOn = ok(true)
+        vm.websiteOpened()
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `servers' numbers of the old period are marked too when there is no total`() = runTest(dispatcher) {
+        calls.website = { failure(500) }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.now.totals)
+        assertEquals(AdGuardCounts(7, 1), vm.now.serverRows.first().counts)
+
+        calls.counts = offline
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        assertTrue(vm.now.outdated)
+        advanceUntilIdle()
+        assertNull("24 hours' numbers must not stand under 7 days", vm.now.serverRows.first().counts)
+    }
+
+    @Test
     fun `where the app doesn't manage Private DNS only the account's switch is spoken of`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
         vm.open()
@@ -439,6 +534,11 @@ class AdGuardHomeViewModelTest {
         vm.open()
         advanceUntilIdle()
         assertEquals(AdGuardLoadError.Offline, vm.now.error)
+        assertFalse(vm.now.loading)
+
+        vm.refresh()
+        assertEquals("one spinner, not two", true to false, vm.now.loading to vm.now.refreshing)
+        advanceUntilIdle()
         assertFalse(vm.now.loading)
 
         calls.calls.clear()

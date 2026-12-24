@@ -309,8 +309,10 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   both logs. A domain (`search`) can give more: the log also finds longer names that contain it.
 - **Home, measured** [live 2026-12-24, both servers and the account, five periods]:
   - **Numbers per server and device need no private call:** official `stats/devices` (all devices, paged) added up by the server in `v2/devices` = official
-    `stats/time?dns_servers=<id>` = private `dashboard/dns_servers`. That private answer is 22 KB for two servers (the complete settings of each) and
+    `stats/time?dns_servers=<id>` = private `dashboard/dns_servers`, from 24 hours on. That private answer is 22 KB for two servers (the complete settings of each) and
     carries `dns_over_https_with_auth_url` and bind links: not used.
+  - **Except in `LAST_HOUR_1`** (corrected the same day with traffic between one and two hours old): the website's calls count sixty minutes, official ones whole clock
+    hours: account 44 beside servers of 26 + 20. Home reads both officially for that period, so they add up.
   - **The account's switch is invisible officially.** After `PUT /api/v1/account/settings {"protection_enabled": false}` (200, partial: nothing else changed), `v2/dns_servers`,
     `v2/devices` and the private `dashboard/dns_servers` still say `protection_enabled: true`; only `GET /api/v1/account/settings` says `false`. The website warns
     then: "No devices are protected — protection is disabled globally".

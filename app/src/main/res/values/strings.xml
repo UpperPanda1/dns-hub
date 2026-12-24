@@ -924,7 +924,7 @@
     <string name="adguard_home_connected">This phone uses the device %1$s on the server %2$s.</string> <!-- our wording: no promise, because something isn't known -->
     <string name="adguard_home_connected_no_server">This phone uses the device %1$s.</string> <!-- our wording -->
     <string name="adguard_home_api_key">With an API key, DNS Hub can’t see whether protection is switched off for the whole account.</string> <!-- our wording -->
-    <string name="adguard_home_other_provider">This phone doesn’t use this account. Connect it with one of the account’s devices.</string> <!-- our wording -->
+    <string name="adguard_home_other_provider">This phone doesn’t use your AdGuard DNS account. Connect it with one of the account’s devices.</string> <!-- our wording -->
     <string name="adguard_home_private_dns_off">Private DNS is off, so AdGuard doesn’t filter this phone. Switch it on above.</string> <!-- our wording -->
     <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account.</string> <!-- our wording; the website: dns_non_existing_device -->
     <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->

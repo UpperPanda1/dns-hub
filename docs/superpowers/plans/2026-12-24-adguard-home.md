@@ -5,6 +5,21 @@
 > `ui-consistency:implementing` / `verifying`.
 >
 > **Status: written 2026-12-24. H1, H2 and H3: yes, build it (owner, 2026-12-24).**
+>
+> **Built 2026-12-24.** Found and changed while building:
+> - **G1 is wrong for "Last hour":** with traffic between one and two hours old the website said 44 requests and the servers added up to 46. In that period both numbers are official now ("Requests since 1:00 AM"),
+>   without the comparison.
+> - Home reads again after **a visit to Settings**, not only after five minutes (S3): there a device or its protection can change, and a kept "protected" would be wrong. Also when the app comes back.
+> - Reading again on its own shows nothing; only pulling down shows the indicator.
+> - All first answers appear together, with one spinner: placeholders weren't needed.
+> - Sideways the switch covered the texts [rendered], in ADNS too: it has a largest size now.
+> - Dashboard-only mode also says when protection is off for the whole account. The tab choice no longer starts over with the first tab, or switching accounts there would leave Settings.
+> - "Protected" and "This phone uses …" have no button, the usage card isn't a link: nothing has to be done there.
+> - The status stands above the account's name, right under the switch: below it the tab bar would have covered it [rendered].
+> - A second, independent review (Sonnet, owner's request) found no critical defect; five points fixed, each with a test that failed first or a render (CHANGES). Two were about the promise itself: a known "off" was
+>   forgotten when the next read failed, and "protected" could come from a fresh account switch beside an old device list.
+> - The planned "unknown device → read the devices once more" isn't there: a visit to Settings, the only place in the app where that changes, reads everything again.
+> - In "Last hour" Home and Stats differ a little (whole clock hours here, sixty minutes there); Home's title says since when it counts.
 
 **Goal:** Home tells an AdGuard user whether this phone is really protected, and shows what the website's Home shows: usage, blocked requests with the
 change against the period before, and every server with its numbers.

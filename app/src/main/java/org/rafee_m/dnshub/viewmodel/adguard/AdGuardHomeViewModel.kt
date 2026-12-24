@@ -57,6 +57,9 @@ class AdGuardHomeViewModel(
     /** The account the kept answers belong to. */
     private var loadedFor: AccountId? = null
     private var readAt = 0L
+
+    /** Something may have changed since [readAt], whatever the time. */
+    private var stale = false
     private var readJob: Job? = null
 
     /** [readJob] reads everything, not only a period's numbers. */
@@ -98,19 +101,25 @@ class AdGuardHomeViewModel(
         val reading = readJob?.isActive == true
         // A clock that was set back gives a negative age, which is no reason to keep old answers.
         val old = clock() - readAt !in 0 until FRESH_MILLIS
-        if (changed || (!reading && (old || _state.value.error != null))) read(all = true)
+        if (changed || stale || (!reading && (old || _state.value.error != null))) read(all = true)
+    }
+
+    /** The website was opened from here, where the same switches are: what is kept may be wrong when the user comes back. */
+    fun websiteOpened() {
+        stale = true
     }
 
     /** Pull-to-refresh, and "Retry". */
     fun refresh() {
         if (loadedFor == null) return
-        _state.update { it.copy(refreshing = !it.loading) }
+        // With nothing on screen the first read's spinner says it already.
+        _state.update { it.copy(refreshing = it.totals != null || it.servers != null) }
         if (readJob?.isActive != true || !readingAll) read(all = true)
     }
 
     fun setSpan(span: AdGuardStatsSpan) {
         if (span == _state.value.span) return
-        _state.update { it.copy(span = span, outdated = it.totals != null) }
+        _state.update { it.copy(span = span, outdated = it.totals != null || it.counts != null) }
         // What is missing or on its way is read too, or this would cancel it for good.
         read(all = _state.value.error != null || (readJob?.isActive == true && readingAll))
     }
@@ -143,6 +152,7 @@ class AdGuardHomeViewModel(
         val key = loadedFor ?: return
         readJob?.cancel()
         readingAll = all
+        if (all) stale = false
         val span = _state.value.span
         _state.update { it.copy(loading = it.servers == null && it.totals == null, error = null) }
         readJob = viewModelScope.launch {
@@ -158,6 +168,7 @@ class AdGuardHomeViewModel(
                 val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
                 val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
                 val accountOn = switch.await().valueOrNull()
+                val switchesRead = servers.await() is ApiResult.Success && devices.await() is ApiResult.Success
                 if (all && error == null) readAt = clock()
                 _state.update {
                     it.copy(
@@ -167,8 +178,13 @@ class AdGuardHomeViewModel(
                         servers = servers.await().valueOrNull() ?: it.servers,
                         devices = devices.await().valueOrNull() ?: it.devices,
                         overview = overview.await().valueOrNull() ?: it.overview,
-                        // Never the answer of before: "protected" must not outlive what it was read from.
-                        accountOn = if (all) accountOn else it.accountOn,
+                        accountOn = when {
+                            !all -> it.accountOn
+                            // "Protected" needs three switches read together: one kept from before proves nothing.
+                            accountOn == true && !switchesRead -> null
+                            // Known to be off stays off until AdGuard says otherwise; known to be on doesn't outlive a failed read.
+                            else -> accountOn ?: it.accountOn?.takeIf { on -> !on }
+                        },
                         outdated = false,
                         loading = false,
                         refreshing = false,
@@ -180,7 +196,9 @@ class AdGuardHomeViewModel(
     }
 
     private suspend fun totals(key: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals> {
-        if (website() && !websiteBroken) {
+        // AdGuard's official last hour starts at a full hour, the website's sixty minutes ago. The numbers per server are official,
+        // so the total must be too, or the servers add up to more than the account (live 2026-12-24).
+        if (span != AdGuardStatsSpan.Hour1 && website() && !websiteBroken) {
             val result = calls.website(key, span)
             when (result.webFallback()) {
                 AdGuardWebFallback.None -> return result
@@ -200,6 +218,7 @@ class AdGuardHomeViewModel(
         readJob?.cancel()
         loadedFor = null
         readAt = 0L
+        stale = false
         websiteBroken = false
         _state.update { AdGuardHomeUiState(account = it.account, span = it.span, phone = it.phone) }
     }

@@ -87,12 +87,12 @@ internal class AdGuardHomeActions(
  */
 internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDnsOn: Boolean?, actions: AdGuardHomeActions) {
     val account = state.account ?: return
+    // About the phone, so right under its switch: there it is seen without scrolling, above the tab bar.
+    if (!state.loading) state.phoneStatus(privateDnsOn)?.let { status -> item(key = "status") { StatusCard(status, state, actions) } }
     item(key = "account") { AccountHeader(account) }
     adGuardLoadStateItems(state.loading, state.error, onRetry = actions.onRefresh, onSignInAgain = actions.onSignInAgain)
     if (state.loading) return
 
-    val status = state.phoneStatus(privateDnsOn)
-    if (status != null) item(key = "status") { StatusCard(status, state, actions) }
     state.overview?.let { overview -> item(key = "usage") { UsageCard(overview) } }
     // Also when only the numbers failed: another period may work. With nothing at all there is only the error.
     if (state.totals != null || state.servers != null) item(key = "period") { PeriodBar(state, actions) }

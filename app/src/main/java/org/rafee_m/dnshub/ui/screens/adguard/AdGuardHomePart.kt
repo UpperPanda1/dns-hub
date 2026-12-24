@@ -86,7 +86,10 @@ internal fun rememberAdGuardHomePart(
             },
             onOpenDevices = { onOpenDevices(viewModel.state.value.hasTabs) },
             onOpenDevice = onOpenDevice,
-            onOpenWebsite = uriHandler::openUri,
+            onOpenWebsite = { url ->
+                viewModel.websiteOpened()
+                uriHandler.openUri(url)
+            },
         )
     }
     return AdGuardHomePart(

@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-24 — Fix Home's review findings (Slice 6.1)
+
+**What.** Six fixes: a known "protection off" no longer turns into "Goooodbye, Ads!" when the next read fails; "protected" needs all three switches from the same read; back from the website Home asks again at once; numbers of the
+old period are always marked; "Last hour" and its servers add up; nothing scrolls under the clock, and Home's title stands where the other tabs' do. The status is right under the switch now, above the tab bar.
+**Why.** The first five come from an independent review (a separate reviewer, owner's request) and the live check. Two of them broke the very promise of this page: never to say "protected" without knowing it.
+**How (for a beginner).** "Not known" isn't the same in both directions. If we knew "off" and can't read again, "off" is still the careful answer; if we knew "on", it isn't. So `accountOn` keeps `false` and
+forgets `true`.
+**Verified.** Each fix with a test that failed first, except the layout, which was rendered with a simulated status bar of 40 dp (title at the same height as in Stats: 122). Six mutation checks, all caught. **Live through the
+app's own code** [run 2026-12-24]: 24 hours to 90 days equal to the website's Home for the account and both servers, the same with an API key; account, device and server switched off one by one and back: each recognised,
+the account's not with an API key, which never says "protected"; settings compared equal; API key deleted, token revoked, both checked (401).
+Gate from a clean build: **1188 tests per flavor** (1129 before Slice 6.1), lint no new issues (one old baseline issue is gone), both release APKs, instrumented tests compile.
+**Not verified:** on a phone, TalkBack, the navigation between the real tabs.
+**Accepted:** while Home reads again after a visit to Settings (about a second) the old status is still shown; Back from "Open device" leads to the device list, not to Home.
+**Size.** foss release APK 4,784,232 → **4,809,760** bytes (+25,528 for Slice 6.1; clean builds).
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-24 — Dashboard-only mode has a Home for AdGuard accounts (Slice 6.1 Task 6)
 
 **What.** Without the permission to change Private DNS, an AdGuard account's app now opens on Home: usage, numbers and servers, without the switch. NextDNS accounts and signed-out ones open on Settings as before.
