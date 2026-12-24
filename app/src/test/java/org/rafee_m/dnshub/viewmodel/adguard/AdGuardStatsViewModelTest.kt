@@ -1,6 +1,5 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,23 +18,15 @@ import org.junit.Test
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
-import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
-import org.rafee_m.dnshub.domain.ApiResult
-import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
-import org.rafee_m.dnshub.domain.adguard.AdGuardStats
-import org.rafee_m.dnshub.domain.adguard.AdGuardStatsBlocked
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
-import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
-import org.rafee_m.dnshub.domain.adguard.AdGuardStatsQuery
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 
 /** The Stats tab of an AdGuard account (plan 2026-12-23-adguard-stats, Task 4), on a real account store. */
@@ -50,50 +41,7 @@ class AdGuardStatsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun stats(requests: Long, blocklist: String? = null) = AdGuardStats(
-        span = AdGuardStatsSpan.Hours24,
-        points = listOf(AdGuardStatsPoint(1, requests, 0)),
-        blocklists = listOfNotNull(blocklist?.let { AdGuardStatsBlocked(it, 1) }),
-    )
-
-    private fun <T> ok(value: T): ApiResult<T> = ApiResult.Success(value, 200)
-    private fun failure(status: Int): ApiResult<Nothing> = ApiResult.ServerFailure(status, emptyList())
-    private val offline: ApiResult<Nothing> = ApiResult.NetworkFailure(IOException("offline"))
-
-    private inner class FakeCalls : AdGuardStatsCalls {
-        val calls = mutableListOf<String>()
-        var website: (AdGuardStatsQuery) -> ApiResult<AdGuardStats> = { ok(stats(7)) }
-        var official: (AdGuardStatsQuery) -> ApiResult<AdGuardStats> = { ok(stats(3)) }
-        var gate: CompletableDeferred<Unit>? = null
-        var kept: ApiResult<Boolean?> = ok(true)
-        var blocklists: ApiResult<List<AdGuardBlocklist>> = ok(listOf(AdGuardBlocklist("f1", "AdGuard DNS filter")))
-        var countries: ApiResult<List<AdGuardLogChoice>> = ok(listOf(AdGuardLogChoice("US", requests = 9)))
-
-        private fun name(source: String, account: AccountId, query: AdGuardStatsQuery) =
-            "$source ${account.value} ${query.serverIds.joinToString("+")} ${query.span}" +
-                query.countries.joinToString("") { " $it" }
-
-        override suspend fun website(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats> {
-            calls += name("web", account, query)
-            val answer = website(query)
-            gate?.await()
-            return answer
-        }
-
-        override suspend fun official(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats> {
-            calls += name("official", account, query)
-            return official(query)
-        }
-
-        override suspend fun blocklists(account: AccountId) = blocklists.also { calls += "blocklists" }
-        override suspend fun areStatisticsKept(account: AccountId) = kept.also { calls += "kept" }
-        override suspend fun servers(account: AccountId) = ok(emptyList<AdGuardServer>()).also { calls += "servers" }
-        override suspend fun devices(account: AccountId, serverIds: List<String>) =
-            ok(emptyList<AdGuardDevice>()).also { calls += "devices of $serverIds" }
-        override suspend fun countries(account: AccountId, serverIds: List<String>) = countries.also { calls += "countries of $serverIds" }
-    }
-
-    private val calls = FakeCalls()
+    private val calls = FakeStatsCalls()
     private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
     private val apiKey = AdGuardCredential.ApiKey("key")
 

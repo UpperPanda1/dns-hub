@@ -18,6 +18,8 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCompanies
+import org.rafee_m.dnshub.domain.adguard.AdGuardCompanySort
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
@@ -35,6 +37,9 @@ import org.rafee_m.dnshub.domain.adguard.statsQuery
  *
  * Answers are kept while the tab stays open, so going back to a period is instant; opening the tab again or pulling down reads
  * anew.
+ *
+ * On top of the tab a page can be open ([AdGuardStatsPages]). It shares the period and the filters; while it is open only its list
+ * is read, and the tab asks again when the page closes, if there is something new to ask.
  */
 class AdGuardStatsViewModel(
     private val accounts: AccountRepository,
@@ -51,6 +56,15 @@ class AdGuardStatsViewModel(
     private val sideJobs = mutableListOf<Job>()
     private val answers = mutableMapOf<AdGuardStatsQuery, AdGuardStats>()
     private var websiteBroken = false
+    private var websiteCompaniesBroken = false
+
+    /** What the tab's numbers answer, or will once they are there. */
+    private var asked: AdGuardStatsQuery? = null
+
+    /** The open page was refreshed: the tab's numbers are older than what the user just saw. */
+    private var olderThanPage = false
+
+    private val pages = AdGuardStatsPages(_state, viewModelScope, ::pageQuestion, ::pageAnswer)
     private var askedBlocklists = false
     private var askedIfKept = false
 
@@ -97,16 +111,80 @@ class AdGuardStatsViewModel(
         // First forget another account's or server's numbers: `reset` would also forget the new filter.
         if (loadedFor != null && key != loadedFor) reset()
         loadedFor = key
+        pages.show(null)
         _state.update { it.copy(account = account, span = span, filter = AdGuardLogFilter(servers = servers), draft = null) }
         ask()
     }
 
     /** Pull-to-refresh, and "Retry": the question on screen again. The numbers of the other periods are forgotten, they are as old. */
     fun refresh() {
-        if (loadedFor == null || readJob?.isActive == true) return
+        if (loadedFor == null) return
+        if (_state.value.page != null) {
+            olderThanPage = true
+            pages.refresh()
+            return
+        }
+        if (readJob?.isActive == true) return
         answers.clear()
         read()
     }
+
+    // --- the pages ---
+
+    fun openPage(page: AdGuardStatsPage) {
+        if (loadedFor != null && page != _state.value.page) pages.show(page)
+    }
+
+    /** Back: from one country's companies to the destinations, else to the tab. */
+    fun closePage() {
+        val page = _state.value.page ?: return
+        pages.show(page.parent)
+        if (page.parent != null) return
+        val key = loadedFor ?: return
+        if (asked != question(key)) {
+            ask()
+        } else if (olderThanPage) {
+            refresh()
+        }
+        olderThanPage = false
+    }
+
+    fun setCompanySort(sort: AdGuardCompanySort) = pages.sort(sort)
+
+    private fun pageQuestion(page: AdGuardStatsPage): AdGuardStatsQuery? {
+        val query = loadedFor?.let(::question) ?: return null
+        val country = (page as? AdGuardStatsPage.Companies)?.country ?: return query
+        return query.copy(countries = listOf(country))
+    }
+
+    private suspend fun pageAnswer(page: AdGuardStatsPage, query: AdGuardStatsQuery): ApiResult<AdGuardStatsList> {
+        val account = requireNotNull(loadedFor) { "a page without an account" }.account
+        return when (page) {
+            AdGuardStatsPage.Destinations -> calls.destinations(account, query).asList(AdGuardStatsList::Destinations)
+            is AdGuardStatsPage.Companies -> companies(account, query).asList(AdGuardStatsList::Companies)
+        }
+    }
+
+    private suspend fun companies(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardCompanies> {
+        if (accounts.active.value?.hasAdGuardWebApi == true && !websiteCompaniesBroken) {
+            val result = calls.websiteCompanies(account, query)
+            when (result.webFallback()) {
+                AdGuardWebFallback.None -> return result
+                AdGuardWebFallback.Once -> Unit
+                AdGuardWebFallback.Always -> websiteCompaniesBroken = true
+            }
+        }
+        return calls.officialCompanies(account, query)
+    }
+
+    private fun <T> ApiResult<T>.asList(list: (T) -> AdGuardStatsList): ApiResult<AdGuardStatsList> = when (this) {
+        is ApiResult.Success -> ApiResult.Success(list(value), status)
+        is ApiResult.ServerFailure -> this
+        is ApiResult.NetworkFailure -> this
+        is ApiResult.SerializationFailure -> this
+    }
+
+    // --- the question ---
 
     fun setSpan(span: AdGuardStatsSpan) {
         if (span == _state.value.span) return
@@ -125,8 +203,14 @@ class AdGuardStatsViewModel(
      * The log's filter for the requests behind a number; `null` when that row leads nowhere, or while the numbers on screen are
      * still those of the question before.
      */
-    fun logFilter(pick: AdGuardStatsPick): AdGuardLogFilter? =
-        _state.value.takeUnless { it.outdated }?.let { it.filter.forStatsPick(pick, it.span, it.website) }
+    fun logFilter(pick: AdGuardStatsPick, onlyBlocked: Boolean = false): AdGuardLogFilter? {
+        val state = _state.value
+        if (if (state.page == null) state.outdated else state.list.outdated) return null
+        // One country's companies: the log must be about that country too.
+        val country = (state.page as? AdGuardStatsPage.Companies)?.country
+        val filter = if (country == null) state.filter else state.filter.copy(countries = setOf(country))
+        return filter.forStatsPick(pick, state.span, state.website, onlyBlocked)
+    }
 
     // --- the Filters sheet, as in the Logs tab ---
 
@@ -182,12 +266,18 @@ class AdGuardStatsViewModel(
     /** Another question: from the kept answers if possible, else the old numbers stay, marked, until the new ones are there. */
     private fun ask() {
         val key = loadedFor ?: return
+        if (_state.value.page != null) {
+            // The tab is out of sight: it asks when the page closes, if its question is still another one then.
+            pages.ask()
+            return
+        }
         val kept = answers[question(key)]
         if (kept == null) {
             _state.update { it.copy(outdated = it.stats != null) }
             read()
         } else {
             readJob?.cancel()
+            asked = question(key)
             _state.update { it.copy(stats = kept, outdated = false, loading = false, refreshing = false, error = null) }
         }
     }
@@ -196,6 +286,7 @@ class AdGuardStatsViewModel(
         val key = loadedFor ?: return
         readJob?.cancel()
         val query = question(key)
+        asked = query
         _state.update {
             val again = it.stats != null && !it.outdated
             it.copy(loading = !again, refreshing = again, error = null)
@@ -259,7 +350,7 @@ class AdGuardStatsViewModel(
         }
     }
 
-    /** Forget everything of the previous account or server. The period stays, it is the user's way of reading; ids can't (F5 of the log). */
+    /** Forget everything of the previous account or server. The period and the order stay, they are the user's way of reading; ids can't (F5 of the log). */
     private fun reset() {
         readJob?.cancel()
         sideJobs.forEach(Job::cancel)
@@ -267,9 +358,13 @@ class AdGuardStatsViewModel(
         answers.clear()
         loadedFor = null
         websiteBroken = false
+        websiteCompaniesBroken = false
+        asked = null
+        olderThanPage = false
+        pages.reset()
         askedBlocklists = false
         askedIfKept = false
-        _state.update { AdGuardStatsUiState(span = it.span) }
+        _state.update { AdGuardStatsUiState(span = it.span, companySort = it.companySort) }
     }
 
     private fun Account?.key(): Key? {

@@ -7,6 +7,8 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.stats.areStatisticsKept
+import org.rafee_m.dnshub.data.adguard.stats.companies
+import org.rafee_m.dnshub.data.adguard.stats.destinations
 import org.rafee_m.dnshub.data.adguard.stats.stats
 import org.rafee_m.dnshub.data.adguard.stats.websiteStats
 import org.rafee_m.dnshub.data.network.ApiClient
@@ -14,6 +16,9 @@ import org.rafee_m.dnshub.data.network.siteOf
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardCompanies
+import org.rafee_m.dnshub.domain.adguard.AdGuardCompanySort
+import org.rafee_m.dnshub.domain.adguard.AdGuardDestinations
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsQuery
@@ -26,6 +31,13 @@ interface AdGuardStatsCalls {
     /** The website's page with its two lists; password sign-ins only. */
     suspend fun website(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats>
     suspend fun official(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats>
+
+    /** Every company, for the Companies page: from the website (password sign-ins only) or without ids from the official API. */
+    suspend fun websiteCompanies(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardCompanies>
+    suspend fun officialCompanies(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardCompanies>
+
+    /** Every destination country; the same call for both kinds of sign-in. */
+    suspend fun destinations(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardDestinations>
 
     /** Names for the ids of the blocklists card. */
     suspend fun blocklists(account: AccountId): ApiResult<List<AdGuardBlocklist>>
@@ -53,6 +65,9 @@ enum class AdGuardStatsEmpty { NothingInPeriod, NothingYet, NothingFound, Statis
  * @param refreshing it is being read again.
  * @param blocklists names by id; a missing one is no error, the row then shows the id.
  * @param statisticsOff AdGuard keeps no statistics for this account.
+ * @param page the page open on top of the tab; `null` shows the tab itself.
+ * @param list the open page's rows.
+ * @param companySort the order of the Companies page; kept while the tab lives.
  */
 data class AdGuardStatsUiState(
     val account: Account? = null,
@@ -67,6 +82,9 @@ data class AdGuardStatsUiState(
     val choices: Map<AdGuardLogChoiceKind, AdGuardLogChoices> = emptyMap(),
     val blocklists: Map<String, String> = emptyMap(),
     val statisticsOff: Boolean = false,
+    val page: AdGuardStatsPage? = null,
+    val list: AdGuardStatsListState = AdGuardStatsListState(),
+    val companySort: AdGuardCompanySort = AdGuardCompanySort.Requests,
 ) {
     /** The account can use the website's calls: only then do companies and parental categories lead to Logs. */
     val website: Boolean get() = account?.hasAdGuardWebApi == true
@@ -76,6 +94,16 @@ data class AdGuardStatsUiState(
             stats == null || outdated || stats.requests > 0 -> null
             statisticsOff -> AdGuardStatsEmpty.StatisticsOff
             filter.isSet -> AdGuardStatsEmpty.NothingFound
+            span != AdGuardStatsSpan.Days90 -> AdGuardStatsEmpty.NothingInPeriod
+            else -> AdGuardStatsEmpty.NothingYet
+        }
+
+    /** The same for the open page. One country's companies are empty because of the period: resetting the filters wouldn't help. */
+    val listEmpty: AdGuardStatsEmpty?
+        get() = when {
+            list.list?.isEmpty != true || list.outdated -> null
+            statisticsOff -> AdGuardStatsEmpty.StatisticsOff
+            filter.isSet && page?.parent == null -> AdGuardStatsEmpty.NothingFound
             span != AdGuardStatsSpan.Days90 -> AdGuardStatsEmpty.NothingInPeriod
             else -> AdGuardStatsEmpty.NothingYet
         }
@@ -90,6 +118,11 @@ internal fun productionStatsCalls(): AdGuardStatsCalls = object : AdGuardStatsCa
     // `siteOf` reads a file the first time.
     override suspend fun official(account: AccountId, query: AdGuardStatsQuery) =
         withContext(Dispatchers.IO) { ApiClient.adGuardApiFor(account).stats(query, ::siteOf) }
+
+    override suspend fun websiteCompanies(account: AccountId, query: AdGuardStatsQuery) = ApiClient.adGuardWebApiFor(account).companies(query)
+    override suspend fun officialCompanies(account: AccountId, query: AdGuardStatsQuery) =
+        withContext(Dispatchers.IO) { ApiClient.adGuardApiFor(account).companies(query, ::siteOf) }
+    override suspend fun destinations(account: AccountId, query: AdGuardStatsQuery) = ApiClient.adGuardApiFor(account).destinations(query)
 
     override suspend fun areStatisticsKept(account: AccountId) = ApiClient.adGuardWebApiFor(account).areStatisticsKept()
 

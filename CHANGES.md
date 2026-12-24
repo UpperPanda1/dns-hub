@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Stats: state of the two pages (Slice 9b Task 3)
+
+**What.** The Stats tab's ViewModel can open a page on top of the tab: *Companies*, *Traffic destination*, or the companies of one destination. A page shares the tab's period and filters; only what is on screen is asked. Nothing visible yet.
+**Why.** See Task 2.
+**How (for a beginner).** Page and tab have one question but two answers, so each can be older than the other. The ViewModel remembers what the tab asked last (`asked`). When the page closes it compares: another question → ask; the same → do
+nothing; the page was pulled down meanwhile → refresh quietly. The reading of the pages is a plain class (`AdGuardStatsPages`) that writes into the same `StateFlow`, so the ViewModel stays readable and the tests go through it.
+**Verified.** 21 new tests. 16 mutation checks: 13 caught at once. One survivor showed a missing test: without it, rows kept for one account could have been shown for another one with the same server id. The other two showed
+lines that weren't needed; they are gone. Both rules checked again: caught. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — AdGuard Stats: the complete lists of companies and destinations (Slice 9b Task 2)
 
 **What.** `AdGuardStatsLists.kt` (rows, the two orders of the website) and `AdGuardStatsListReads.kt`: every company from the website or, with an API key, from the official API; every destination from the official API for everybody. A row
