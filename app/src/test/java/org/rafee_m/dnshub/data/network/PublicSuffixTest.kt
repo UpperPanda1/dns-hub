@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.data.network
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
@@ -19,5 +20,12 @@ class PublicSuffixTest {
     fun `text that is no host name is no suffix`() {
         assertFalse(isPublicSuffix("not a host"))
         assertFalse(isPublicSuffix(""))
+    }
+
+    @Test(timeout = 10_000)
+    fun `without the list a domain is its own site`() {
+        assertEquals("grpc.chat.signal.org", siteOf("grpc.chat.signal.org"))
+        assertEquals("not a host", siteOf("not a host"))
+        assertEquals("", siteOf(""))
     }
 }

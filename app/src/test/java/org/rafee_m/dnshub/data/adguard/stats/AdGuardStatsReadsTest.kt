@@ -58,12 +58,17 @@ class AdGuardStatsReadsTest {
 
     private val wide = AdGuardStatsQuery(AdGuardStatsSpan.Days90, listOf("s1", "s2"), listOf("d1", "d2"), listOf("US", "QN"))
 
+    /** OkHttp's list of public suffixes can't be read in a JVM test ([org.rafee_m.dnshub.data.network.siteOf]). */
+    private fun site(domain: String) = domain.split('.').takeLast(2).joinToString(".")
+
     /** The seven official answers by path; [changed] replaces some of them. They are asked in parallel, so in any order. */
     private fun officialAnswers(changed: Map<String, MockResponse> = emptyMap()) {
         val bodies = mapOf(
             "time" to adGuardFixture("official/stats_time_24h.json"),
             "categories" to adGuardFixture("official/stats_categories.json"),
-            "companies" to """{"stats":[{"company_name":"Google","value":{"queries":190,"blocked":5,"companies":1}}],"navigation":{}}""",
+            // Not `stats/companies`: it leaves out companies without a name (docs/API.md §3.3).
+            "companies/detailed" to """{"stats":[{"company_name":"Google","value":{"queries":190,"blocked":5}},
+                {"company_name":null,"top_queries_domain":"grpc.chat.signal.org","value":{"queries":88,"blocked":1}}],"navigation":{}}""",
             "countries" to adGuardFixture("official/stats_countries.json"),
             "domains" to adGuardFixture("official/stats_domains.json"),
             "filter_lists" to adGuardFixture("official/stats_filter_lists.json"),
@@ -164,16 +169,95 @@ class AdGuardStatsReadsTest {
         assertTrue(web.stats(query()) is ApiResult.NetworkFailure)
     }
 
+    // --- the website's page with its two cards that are wrong there (plan 2026-12-24-adguard-companies-destinations, E4, E5) ---
+
+    private val topCompanies = """{"companies_stats":[
+        {"company":{"company_id":"google","company_name":"Google"},"stats":{"queries":353,"blocked":5}},
+        {"company":{"company_id":"meta","company_name":"Meta Platforms, Inc."},"stats":{"queries":322,"blocked":1}},
+        {"company":{"company_id":"signal.org","company_name":null},"stats":{"queries":88,"blocked":0}}],"pages":[]}"""
+    private val topCountries = """{"stats":[{"country":"SG","value":{"queries":3613,"blocked":67}},{"country":"","value":{"queries":1925,"blocked":29}},
+        {"country":"IN","value":{"queries":553,"blocked":1}}],"navigation":{}}"""
+
+    private fun pageAnswers(general: MockResponse? = null, companies: MockResponse? = null, countries: MockResponse? = null) {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.requestUrl?.encodedPath) {
+                "/api/v1/stats/general" -> general ?: MockResponse().setBody(adGuardFixture("web/stats_general_24h.json"))
+                "/api/v1/stats/companies" -> companies ?: MockResponse().setBody(topCompanies)
+                "/oapi/v1/stats/countries" -> countries ?: MockResponse().setBody(topCountries)
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+    }
+
+    @Test
+    fun `the tab asks for the page and its two lists, with the same question`() = runTest {
+        pageAnswers()
+        websiteStats(web, official, wide)
+        val filters = "timespan=LAST_DAYS_90&dns_servers=s1&dns_servers=s2&devices=d1&devices=d2&countries=US&countries=QN"
+        assertEquals(
+            setOf("GET /api/v1/stats/general?$filters", "GET /api/v1/stats/companies?$filters&sort=QUERIES&limit=5", "GET /oapi/v1/stats/countries?$filters&limit=5"),
+            List(3) { taken() }.toSet(),
+        )
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun `a company without a name is on the card, with its site as id`() = runTest {
+        pageAnswers()
+        val companies = websiteStats(web, official, query()).value().companies
+        assertEquals(listOf("google", "meta", "signal.org"), companies?.map { it.id })
+        assertEquals(AdGuardStatsRow("signal.org", null, 88, 0), companies?.last())
+    }
+
+    @Test
+    fun `destinations are the official ones`() = runTest {
+        pageAnswers()
+        val stats = websiteStats(web, official, query()).value()
+        assertEquals(listOf("SG" to 3613L, UNKNOWN_COUNTRY to 1925L, "IN" to 553L), stats.countries?.map { it.id to it.requests })
+        assertEquals("the rest is the website's", 932L, stats.requests)
+    }
+
+    @Test
+    fun `in the last hour destinations stay the website's, the official ones count whole clock hours`() = runTest {
+        pageAnswers()
+        val stats = websiteStats(web, official, query(AdGuardStatsSpan.Hour1)).value()
+        assertEquals(listOf("US", "IN", UNKNOWN_COUNTRY, "QN", "SG"), stats.countries?.map { it.id })
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a list that fails leaves the website's own card`() = runTest {
+        pageAnswers(companies = MockResponse().setResponseCode(500), countries = MockResponse().setBody("oops"))
+        val stats = websiteStats(web, official, query()).value()
+        assertEquals("meta", stats.companies?.first()?.id)
+        assertEquals("US", stats.countries?.first()?.id)
+    }
+
+    @Test
+    fun `a refused page is the answer, whatever the lists say`() = runTest {
+        pageAnswers(general = MockResponse().setResponseCode(401))
+        assertEquals(401, (websiteStats(web, official, query()) as ApiResult.ServerFailure).status)
+    }
+
+    @Test
+    fun `the unknown destination alone gets its companion in the website's list too`() = runTest {
+        pageAnswers()
+        websiteStats(web, official, query(countries = listOf(UNKNOWN_COUNTRY)))
+        val asked = List(3) { taken() }
+        assertTrue(asked.single { "/api/v1/stats/companies" in it }.contains("&countries=UNKNOWN_COUNTRY&countries=ZZ"))
+        assertTrue(asked.single { "/oapi/" in it }.contains("countries=UNKNOWN_COUNTRY&limit"))
+    }
+
     // --- the official calls ---
 
     @Test
     fun `seven official calls carry the same question`() = runTest {
         officialAnswers()
-        official.stats(wide)
+        official.stats(siteOf = ::site, query = wide)
         val filters = "timespan=LAST_DAYS_90&dns_servers=s1&dns_servers=s2&devices=d1&devices=d2&countries=US&countries=QN"
         assertEquals(
             setOf(
-                "time?$filters", "categories?$filters", "companies?$filters&limit=5", "countries?$filters&limit=5",
+                "time?$filters", "categories?$filters", "companies/detailed?$filters&limit=5", "countries?$filters&limit=5",
                 "domains?$filters&limit=5", "filter_lists?$filters", "blocked_parental_categories?$filters",
             ),
             List(7) { taken().removePrefix("GET /oapi/v1/stats/") }.toSet(),
@@ -184,18 +268,22 @@ class AdGuardStatsReadsTest {
     @Test
     fun `the unknown destination needs no companion here`() = runTest {
         officialAnswers()
-        official.stats(query(countries = listOf(UNKNOWN_COUNTRY)))
+        official.stats(siteOf = ::site, query = query(countries = listOf(UNKNOWN_COUNTRY)))
         repeat(7) { assertTrue(taken().contains("&countries=UNKNOWN_COUNTRY")) }
     }
 
     @Test
     fun `the official answers fill the same cards, without clients and encryption`() = runTest {
         officialAnswers()
-        val stats = official.stats(query()).value()
+        val stats = official.stats(siteOf = ::site, query = query()).value()
         assertEquals(AdGuardStatsSpan.Hours24, stats.span)
         assertEquals(164L, stats.requests)
         assertEquals(AdGuardStatsContent(AdGuardLogContent.Ads, 5), stats.contents?.first())
-        assertEquals("no id, so it can't be asked for", AdGuardStatsRow(null, "Google", 190, 5), stats.companies?.single())
+        assertEquals(
+            "a named one has no id, so it can't be asked for; one without a name is known by its site",
+            listOf(AdGuardStatsRow(null, "Google", 190, 5), AdGuardStatsRow("signal.org", null, 88, 1)),
+            stats.companies,
+        )
         assertEquals(listOf(UNKNOWN_COUNTRY, "QN", "ES"), stats.countries?.map { it.id })
         assertEquals("example.com", stats.domains?.first()?.id)
         assertEquals(listOf(AdGuardStatsBlocked("adguard_dns_filter", 37)), stats.blocklists)
@@ -207,19 +295,19 @@ class AdGuardStatsReadsTest {
     @Test
     fun `one failed official call loses its card only`() = runTest {
         officialAnswers(mapOf("domains" to MockResponse().setResponseCode(500), "countries" to MockResponse().setBody("oops")))
-        val stats = official.stats(query()).value()
+        val stats = official.stats(siteOf = ::site, query = query()).value()
         assertNull(stats.domains)
         assertNull(stats.countries)
         assertEquals(164L, stats.requests)
-        assertEquals(1, stats.companies?.size)
+        assertEquals(2, stats.companies?.size)
     }
 
     @Test
     fun `without the requests over time there are no official statistics`() = runTest {
         officialAnswers(mapOf("time" to MockResponse().setResponseCode(401)))
-        assertEquals(401, (official.stats(query()) as ApiResult.ServerFailure).status)
+        assertEquals(401, (official.stats(siteOf = ::site, query = query()) as ApiResult.ServerFailure).status)
         officialAnswers(mapOf("time" to MockResponse().setBody("{}")))
-        assertTrue(official.stats(query()) is ApiResult.SerializationFailure)
+        assertTrue(official.stats(siteOf = ::site, query = query()) is ApiResult.SerializationFailure)
     }
 
     // --- are they kept at all ---
@@ -260,7 +348,7 @@ class AdGuardStatsReadsTest {
                 "blocked_parental_categories" to MockResponse().setBody("""{"stats":[$categories]}"""),
             ),
         )
-        val stats = official.stats(query()).value()
+        val stats = official.stats(siteOf = ::site, query = query()).value()
         assertEquals(listOf(7L, 6L, 5L, 4L, 3L), stats.blocklists?.map { it.blocked })
         assertEquals(listOf(6L, 5L, 4L, 3L, 2L), stats.categories?.map { it.blocked })
     }
@@ -270,7 +358,7 @@ class AdGuardStatsReadsTest {
         repeat(2) { enqueue(adGuardFixture("web/stats_general_24h.json")) }
         assertEquals(false, web.stats(query(AdGuardStatsSpan.Hour1)).value().wholeHours)
         officialAnswers()
-        assertEquals(true, official.stats(query(AdGuardStatsSpan.Hour1)).value().wholeHours)
-        assertEquals(false, official.stats(query(AdGuardStatsSpan.Hours24)).value().wholeHours)
+        assertEquals(true, official.stats(siteOf = ::site, query = query(AdGuardStatsSpan.Hour1)).value().wholeHours)
+        assertEquals(false, official.stats(siteOf = ::site, query = query(AdGuardStatsSpan.Hours24)).value().wholeHours)
     }
 }

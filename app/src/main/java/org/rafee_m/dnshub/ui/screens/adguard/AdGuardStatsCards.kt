@@ -44,6 +44,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsRow
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+import org.rafee_m.dnshub.domain.adguard.companyPick
 import org.rafee_m.dnshub.domain.adguard.percentOf
 import org.rafee_m.dnshub.ui.components.DomainTitleText
 import org.rafee_m.dnshub.ui.components.LetterBadge
@@ -240,7 +241,7 @@ internal fun contentRows(stats: AdGuardStats): List<StatsCardRow>? {
     }
 }
 
-/** @param website only there can the log be asked for a company (`forStatsPick`). */
+/** @param website the account can use the website's log ([companyPick]). */
 @Composable
 internal fun companyRows(rows: List<AdGuardStatsRow>?, website: Boolean): List<StatsCardRow>? = rows?.map { row ->
     val name = row.name ?: row.id ?: stringResource(R.string.adguard_stats_unknown_company)
@@ -249,7 +250,7 @@ internal fun companyRows(rows: List<AdGuardStatsRow>?, website: Boolean): List<S
         title = name,
         requests = row.requests,
         description = blockedText(row.blocked, row.requests),
-        pick = AdGuardStatsPick.Company(row.id, row.name).takeIf { website && row.id != null },
+        pick = row.companyPick(website),
         leading = { StatsBadge(name) },
     )
 }

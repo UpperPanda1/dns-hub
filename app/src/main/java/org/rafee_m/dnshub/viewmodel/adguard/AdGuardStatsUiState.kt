@@ -1,12 +1,16 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.stats.areStatisticsKept
 import org.rafee_m.dnshub.data.adguard.stats.stats
+import org.rafee_m.dnshub.data.adguard.stats.websiteStats
 import org.rafee_m.dnshub.data.network.ApiClient
+import org.rafee_m.dnshub.data.network.siteOf
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -19,7 +23,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 
 /** The AdGuard calls of the Stats tab, for one stored account. All of them only read. */
 interface AdGuardStatsCalls {
-    /** The website's one call; password sign-ins only. */
+    /** The website's page with its two lists; password sign-ins only. */
     suspend fun website(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats>
     suspend fun official(account: AccountId, query: AdGuardStatsQuery): ApiResult<AdGuardStats>
 
@@ -80,8 +84,13 @@ data class AdGuardStatsUiState(
 internal fun productionStatsCalls(): AdGuardStatsCalls = object : AdGuardStatsCalls {
     private val logs = productionLogCalls()
 
-    override suspend fun website(account: AccountId, query: AdGuardStatsQuery) = ApiClient.adGuardWebApiFor(account).stats(query)
-    override suspend fun official(account: AccountId, query: AdGuardStatsQuery) = ApiClient.adGuardApiFor(account).stats(query)
+    override suspend fun website(account: AccountId, query: AdGuardStatsQuery) =
+        websiteStats(ApiClient.adGuardWebApiFor(account), ApiClient.adGuardApiFor(account), query)
+
+    // `siteOf` reads a file the first time.
+    override suspend fun official(account: AccountId, query: AdGuardStatsQuery) =
+        withContext(Dispatchers.IO) { ApiClient.adGuardApiFor(account).stats(query, ::siteOf) }
+
     override suspend fun areStatisticsKept(account: AccountId) = ApiClient.adGuardWebApiFor(account).areStatisticsKept()
 
     // The same lists as in the Logs tab's filters.

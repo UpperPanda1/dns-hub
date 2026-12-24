@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-24 — Fix: AdGuard Stats showed wrong companies and destinations (Slice 9b Task 1)
+
+**What.** *Top companies* now has the companies AdGuard has no name for too, by their site (`signal.org`), with an API key as well; there a tap on such a row now opens Logs. *Top destinations* has the right countries and numbers.
+"Last hour" keeps the website's destinations.
+**Why.** The website's own Statistics page is wrong in these two cards, and the app copied it (built 2026-12-23). In one day 917 of 1,737 requests were in no row, the third and fourth biggest company among them; Bangladesh (478) stood
+where India (553) belongs.
+**How (for a beginner).** The page still comes in one request; two small ones are now sent **at the same time** (`coroutineScope { async { … } }`), so nobody waits longer. If one of the two fails, the website's own card stays: an extra
+request may make a page better, never worse. A company without a name is recognised by the part of its address somebody registered; which part that is (`bbc.co.uk`, not `co.uk`) says a public list that OkHttp already brings along.
+**Verified.** Nine tests failed first, then passed; seven mutation checks, all caught. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Q of `docs/phone-test.md`, 2 and 13.
+
+---
+
 ## 2026-12-24 — Docs: eleventh plan review; plan for Companies and Destinations (9b)
 
 **What.** `docs/superpowers/plans/2026-12-24-adguard-companies-destinations.md` (Slice 9b), AdGuard plan §0.17 (findings X1–X6, its order table edited), `docs/API.md` §3.3 "Companies and destinations, measured",

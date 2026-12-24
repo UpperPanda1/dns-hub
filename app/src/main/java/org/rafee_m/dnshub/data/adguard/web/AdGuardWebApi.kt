@@ -65,15 +65,23 @@ interface AdGuardWebApi {
     ): Response<AdGuardWebQueryLogDto>
 
     /**
-     * Companies with requests, most first. Used for the log's company filter instead of the website's own list of choices,
-     * which is 1.28 MB: all 2,811 companies AdGuard knows. This one needs a `timespan` (no exact period).
+     * The Companies page: every company with requests, also those AdGuard has no name for. The log's company filter reads it too,
+     * instead of the website's own list of choices, which is 1.28 MB: all 2,811 companies AdGuard knows.
+     *
+     * @param timespan needed; exact bounds are refused.
+     * @param sort `QUERIES` or `BLOCKED`.
+     * @param limit 1–1000.
+     * @param cursor `page_cursor` of the page wanted. It keeps the first page's period (live 2026-12-24).
      */
     @GET("api/v1/stats/companies")
     suspend fun getCompanies(
         @Query("timespan") timespan: String,
         @Query("dns_servers") dnsServerIds: List<String>? = null,
+        @Query("devices") deviceIds: List<String>? = null,
+        @Query("countries") countries: List<String>? = null,
         @Query("sort") sort: String = "QUERIES",
         @Query("limit") limit: Int? = null,
+        @Query("cursor") cursor: String? = null,
     ): Response<AdGuardWebCompaniesDto>
 
     /**

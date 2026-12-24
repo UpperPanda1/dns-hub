@@ -428,7 +428,7 @@ for a while: use another site or a private tab if a change doesn't show.
 The account of section P, with the website's Statistics page open on the computer. Choose the same server there: the app starts with the one it configures.
 
 1. *Expected:* the tabs Home, **Stats**, Logs, Settings. Tap Stats: "Server: <name>", "Last 24 hours", then the cards. No NextDNS sign-in dialog appears.
-2. Compare with the website: requests, blocked, and the cards in its order. *Expected:* the same numbers (a percent can differ by 1). A card without anything is missing here.
+2. Compare with the website: requests, blocked, and the cards in its order. *Expected:* the same numbers (a percent can differ by 1). A card without anything is missing here. **Top companies and Top destinations can differ on purpose:** the website leaves out companies without a name and isn't exact with countries; compare them with the website's *Companies* page.
 3. Period → **Last 7 days**. *Expected:* the old cards stay, pale, with a thin moving line above; then the new numbers. Back to 24 hours: at once.
 4. Under the line: the first and last time and "Peak". For 7 days the dates are today's and the one a week ago, as on the website.
 5. Filter button → DNS server → **All servers** → Show results. *Expected:* the website's numbers for all servers, a chip "All servers"; its ✕ goes back.
@@ -439,7 +439,7 @@ The account of section P, with the website's Statistics page open on the compute
 10. Scroll down and up. *Expected:* smooth; the tab bar hides and comes back, as in the NextDNS tab.
 11. Airplane mode, pull down. *Expected:* the numbers stay, an error with Retry above. Choose a period not looked at yet: only the error, no old numbers.
 12. A server without requests that day. *Expected:* "Not enough data …" with **Last 90 days**.
-13. An account signed in with an **API key**. *Expected:* the same cards without Top clients and Encrypted requests, and a line that says why; companies do nothing when tapped.
+13. An account signed in with an **API key**. *Expected:* the same cards without Top clients and Encrypted requests, and a line that says why; companies with a name do nothing when tapped, one that is a web address opens Logs.
 14. Rotate on a filter page and while numbers load; switch to another account and back. *Expected:* nothing lost, never the other account's numbers.
 15. A **NextDNS** account's Stats tab. *Expected:* as before this version, also its period and device menus.
 16. Light, dark, OLED, largest font, TalkBack: rows that lead somewhere are buttons, blocklists aren't; "Requests, 932" opens Logs.

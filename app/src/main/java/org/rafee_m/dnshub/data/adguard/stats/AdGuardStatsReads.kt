@@ -14,6 +14,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebClientListDto
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebCompaniesDto
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebCompanyListDto
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
@@ -31,6 +32,9 @@ import retrofit2.Response
 // The statistics of the Stats tab from either of its two sources (plan 2026-12-23-adguard-stats, Task 3; D23): the website's own
 // call, which fills the whole page at once, or seven official ones, for API keys and when the first fails. Both give the same
 // numbers, except for the last hour, where the official calls count whole clock hours (docs/API.md §3.3).
+//
+// Two lists of the website's call are wrong, though its totals are right (live 2026-12-24): its companies lack those without a name,
+// its countries aren't exact. [websiteStats] reads these two where they are complete.
 
 /** Rows per card, as on the website, whose call always sends five. */
 private const val ROWS = 5
@@ -47,7 +51,47 @@ private fun List<String>.forWebsite(): List<String> = if (this == listOf(UNKNOWN
 /** Retrofit leaves a `null` parameter out: all of them. */
 private fun List<String>.orAll(): List<String>? = takeIf { it.isNotEmpty() }
 
-/** The website's Statistics page. */
+/**
+ * The Stats tab of a password sign-in: the website's page, with the companies of its Companies page and the official destinations. All three
+ * are asked at the same time. A list that fails leaves the website's own card: not quite right is better than none.
+ */
+suspend fun websiteStats(web: AdGuardWebApi, official: AdGuardApi, query: AdGuardStatsQuery): ApiResult<AdGuardStats> = coroutineScope {
+    val companies = async { web.topCompanies(query).orNull()?.companies() }
+    // The official last hour counts whole clock hours: its numbers don't belong beside the website's.
+    val countries = async { if (query.span == AdGuardStatsSpan.Hour1) null else official.read { countryStats(query, ROWS) }.orNull()?.countries() }
+    when (val page = web.stats(query)) {
+        is ApiResult.Success -> {
+            val stats = page.value
+            ApiResult.Success(stats.copy(companies = companies.await() ?: stats.companies, countries = countries.await() ?: stats.countries), page.status)
+        }
+        is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> {
+            // Without the page there is nothing to show them in: don't wait.
+            companies.cancel()
+            countries.cancel()
+            page
+        }
+    }
+}
+
+private suspend fun AdGuardWebApi.topCompanies(query: AdGuardStatsQuery): ApiResult<AdGuardWebCompaniesDto> = adGuardApiCall {
+    getCompanies(
+        timespan = query.span.apiValue,
+        dnsServerIds = query.serverIds.orAll(),
+        deviceIds = query.deviceIds.orAll(),
+        countries = query.countries.forWebsite().orAll(),
+        limit = ROWS,
+    ).toAdGuardResult()
+}
+
+private suspend fun AdGuardApi.countryStats(query: AdGuardStatsQuery, limit: Int): Response<AdGuardStatsPageDto> = getCountryStats(
+    query.span.apiValue,
+    dnsServerIds = query.serverIds.orAll(),
+    deviceIds = query.deviceIds.orAll(),
+    countries = query.countries.orAll(),
+    limit = limit,
+)
+
+/** The website's Statistics page as it is; see [websiteStats]. */
 suspend fun AdGuardWebApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStats> {
     val result = adGuardApiCall {
         getStatistics(
@@ -87,16 +131,18 @@ suspend fun AdGuardWebApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStat
 /**
  * The same cards from the official API, asked at the same time. Only the requests over time are needed; another call that fails
  * costs its own card. `coroutineScope` ends when all seven have, and cancels them together when the user goes on.
+ *
+ * @param siteOf names a company AdGuard has no name for by its busiest domain; may read a file.
  */
-suspend fun AdGuardApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStats> = coroutineScope {
+suspend fun AdGuardApi.stats(query: AdGuardStatsQuery, siteOf: (String) -> String): ApiResult<AdGuardStats> = coroutineScope {
     val span = query.span.apiValue
     val servers = query.serverIds.orAll()
     val devices = query.deviceIds.orAll()
     val countries = query.countries.orAll()
     val time = async { read { getTimeStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries) } }
     val contents = async { read { getCategoryStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries) } }
-    val companies = async { read { getCompanyStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries, limit = ROWS) } }
-    val destinations = async { read { getCountryStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries, limit = ROWS) } }
+    val companies = async { read { getCompanyDetailedStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries, limit = ROWS) } }
+    val destinations = async { read { countryStats(query, ROWS) } }
     val domains = async { read { getDomainStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries, limit = ROWS) } }
     val blocklists = async { read { getFilterListStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries) } }
     val categories = async { read { getBlockedParentalCategoryStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries) } }
@@ -108,7 +154,7 @@ suspend fun AdGuardApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStats> 
                     span = query.span,
                     points = points,
                     contents = contents.await().orNull()?.contents(),
-                    companies = companies.await().orNull()?.companyNames(),
+                    companies = companies.await().orNull()?.companyNames(siteOf),
                     countries = destinations.await().orNull()?.countries(),
                     domains = domains.await().orNull()?.domains(),
                     categories = categories.await().orNull()?.blockedBy { it.category }?.biggest(),
@@ -159,8 +205,15 @@ private fun AdGuardWebCompanyListDto.companies(): List<AdGuardStatsRow>? = stats
     if (id == null && name == null) null else AdGuardStatsRow(id, name, row?.value?.queries ?: 0, row?.value?.blocked ?: 0)
 }
 
-private fun AdGuardStatsPageDto.companyNames(): List<AdGuardStatsRow>? =
-    rows { row -> row.companyName.clean()?.let { null to it } }
+private fun AdGuardWebCompaniesDto.companies(): List<AdGuardStatsRow>? = companies?.mapNotNull { row ->
+    val id = row?.company?.id.clean()
+    val name = row?.company?.name.clean()
+    if (id == null && name == null) null else AdGuardStatsRow(id, name, row?.stats?.queries ?: 0, row?.stats?.blocked ?: 0)
+}
+
+/** The official rows have no ids. A company without a name gets its site, which is the id the website's rows have. */
+private fun AdGuardStatsPageDto.companyNames(siteOf: (String) -> String): List<AdGuardStatsRow>? =
+    rows { row -> row.companyName.clean()?.let { null to it } ?: row.topQueriesDomain.clean()?.let { siteOf(it) to null } }
 
 private fun AdGuardStatsPageDto.countries(): List<AdGuardStatsRow>? =
     rows { row -> row.country?.trim()?.let { it.ifEmpty { UNKNOWN_COUNTRY } to null } }

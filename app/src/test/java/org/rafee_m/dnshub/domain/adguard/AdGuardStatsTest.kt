@@ -104,4 +104,14 @@ class AdGuardStatsTest {
         assertFalse("secret" in "$row $client ${AdGuardStatsPick.Domain("secret.example")}")
         assertFalse("secret" in AdGuardStats(AdGuardStatsSpan.Hours24, emptyList(), domains = listOf(row), clients = listOf(client)).toString())
     }
+
+    @Test
+    fun `a company's row leads to the log unless only an id would find it`() {
+        fun pick(id: String?, name: String?, website: Boolean) = AdGuardStatsRow(id, name, 1, 0).companyPick(website)
+        assertEquals(AdGuardStatsPick.Company("google", "Google"), pick("google", "Google", website = true))
+        assertNull("the official log doesn't know the website's ids", pick("google", "Google", website = false))
+        assertNull(pick(null, "Google", website = false))
+        assertEquals("found by search", AdGuardStatsPick.Company("signal.org", null), pick("signal.org", null, website = false))
+        assertEquals("signal.org", pick("signal.org", null, website = false)?.let { AdGuardLogFilter().forStatsPick(it, AdGuardStatsSpan.Days7, false) }?.search)
+    }
 }

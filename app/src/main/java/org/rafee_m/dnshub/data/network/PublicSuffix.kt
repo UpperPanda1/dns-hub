@@ -17,3 +17,18 @@ fun isPublicSuffix(domain: String): Boolean {
         false
     }
 }
+
+/**
+ * The part of [domain] somebody registered: `signal.org` for `grpc.chat.signal.org`, `bbc.co.uk` for `www.bbc.co.uk`. That is how AdGuard
+ * calls a company it has no name for (right for 264 of 269, live 2026-12-24). The whole [domain] when there is no such part or the list can't
+ * be read; spelled as it came. Call it off the main thread, like [isPublicSuffix].
+ */
+fun siteOf(domain: String): String {
+    val site = try {
+        "https://$domain/".toHttpUrlOrNull()?.topPrivateDomain()
+    } catch (_: IllegalStateException) {
+        null
+    } ?: return domain
+    // Cut from what came, not from OkHttp's answer: that one spells an international name as `xn--…`, the log doesn't.
+    return domain.split('.').takeLast(site.count { it == '.' } + 1).joinToString(".")
+}

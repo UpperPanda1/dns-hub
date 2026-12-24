@@ -51,7 +51,7 @@ data class AdGuardStatsContent(val content: AdGuardLogContent, val requests: Lon
 /**
  * A company, destination or domain.
  *
- * @param id what the log can be asked with; `null` for a company from the official API, which only gives names.
+ * @param id what the log can be asked with; `null` for a named company from the official API, which gives no ids.
  * @param name `null` where the app has its own words (countries) and for a company AdGuard has no name for.
  */
 data class AdGuardStatsRow(val id: String?, val name: String?, val requests: Long, val blocked: Long) {
@@ -94,6 +94,13 @@ data class AdGuardStats(
 
 /** Rounded once from the counters: 5 of 932 is 1 %, 1 of 932 is 0 %. Nothing of nothing is 0. */
 fun percentOf(part: Long, total: Long): Int = if (total <= 0) 0 else (part * 100.0 / total).roundToInt()
+
+/**
+ * Where a company's row leads; `null` when the log can't be asked for it. One **without** a name always can: its id is its site, and both logs
+ * find a site by search. One with a name needs its id, and only the website's log takes ids.
+ */
+fun AdGuardStatsRow.companyPick(websiteLog: Boolean): AdGuardStatsPick.Company? =
+    AdGuardStatsPick.Company(id, name).takeIf { id != null && (websiteLog || name == null) }
 
 /** What was tapped in the Stats tab. */
 sealed interface AdGuardStatsPick {

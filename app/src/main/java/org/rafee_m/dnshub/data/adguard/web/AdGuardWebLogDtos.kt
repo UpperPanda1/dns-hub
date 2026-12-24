@@ -75,7 +75,7 @@ data class AdGuardWebLogNameDto(
     override fun toString(): String = "AdGuardWebLogNameDto(****)"
 }
 
-/** `GET /api/v1/stats/companies` (live 2026-12-23), only what the company filter needs. */
+/** `GET /api/v1/stats/companies` (live 2026-12-24). */
 data class AdGuardWebCompaniesDto(
     @SerializedName("companies_stats") val companies: List<AdGuardWebCompanyRowDto?>? = null,
 )
@@ -87,6 +87,7 @@ data class AdGuardWebCompanyRowDto(
 
 data class AdGuardWebCompanyStatsDto(
     @SerializedName("queries") val queries: Long? = null,
+    @SerializedName("blocked") val blocked: Long? = null,
 )
 
 /** `GET /api/v1/account/settings` (live 2026-12-23), only what Home and the empty Logs and Stats tabs need. */
