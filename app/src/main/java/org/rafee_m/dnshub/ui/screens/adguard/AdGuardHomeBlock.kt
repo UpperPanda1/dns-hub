@@ -52,6 +52,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.changePercent
@@ -281,7 +282,7 @@ private fun ServerCard(row: AdGuardHomeServer, state: AdGuardHomeUiState, action
             modifier = Modifier.alpha(if (state.outdated) 0.5f else 1f),
         )
         // Only when it is off: with an API key "enabled" could be wrong, the account's switch isn't visible then.
-        if (row.off) {
+        if (row.protection == AdGuardServerProtection.Off || row.protection == AdGuardServerProtection.AccountOff) {
             Text(
                 text = stringResource(R.string.adguard_home_protection_disabled),
                 style = MaterialTheme.typography.bodyMedium,

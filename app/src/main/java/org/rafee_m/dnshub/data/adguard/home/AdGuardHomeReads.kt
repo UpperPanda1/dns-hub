@@ -4,7 +4,10 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.deviceDetail
 import org.rafee_m.dnshub.data.adguard.device.deviceStatsRows
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.stats.missingPoints
 import org.rafee_m.dnshub.data.adguard.stats.points
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
@@ -62,6 +65,22 @@ suspend fun AdGuardWebApi.isAccountProtected(): ApiResult<Boolean?> =
         is ApiResult.NetworkFailure -> result
         is ApiResult.SerializationFailure -> result
     }
+
+/** One server's own switch, read alone after it was changed; `null` when AdGuard didn't say. */
+suspend fun AdGuardApi.isServerProtected(id: String): ApiResult<Boolean?> = when (val result = serverSettings(id)) {
+    is ApiResult.Success -> ApiResult.Success(AdGuardSettingRegistry.serverProtection.read(result.value), result.status)
+    is ApiResult.ServerFailure -> result
+    is ApiResult.NetworkFailure -> result
+    is ApiResult.SerializationFailure -> result
+}
+
+/** One device's own switch, read alone after it was changed; `null` when AdGuard didn't say. */
+suspend fun AdGuardApi.isDeviceProtected(id: String): ApiResult<Boolean?> = when (val result = deviceDetail(id)) {
+    is ApiResult.Success -> ApiResult.Success(result.value.device.protectionEnabled, result.status)
+    is ApiResult.ServerFailure -> result
+    is ApiResult.NetworkFailure -> result
+    is ApiResult.SerializationFailure -> result
+}
 
 /** The requests of every device of the account, by device id. */
 suspend fun AdGuardApi.deviceCounts(span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>> =

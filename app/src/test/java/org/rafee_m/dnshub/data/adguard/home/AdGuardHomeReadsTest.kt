@@ -120,6 +120,21 @@ class AdGuardHomeReadsTest {
         }
     }
 
+    @Test
+    fun `one server's or device's switch can be read alone`() = runTest {
+        listOf("true" to true, "false" to false, "null" to null).forEach { (json, on) ->
+            enqueue("""{"protection_enabled":$json}""")
+            assertEquals(on, official.isServerProtected("s1").value())
+            assertEquals("GET /oapi/v1/dns_servers/s1/settings", taken())
+            enqueue("""{"id":"d1","name":"Pixel","settings":{"protection_enabled":$json}}""")
+            assertEquals(on, official.isDeviceProtected("d1").value())
+            assertEquals("GET /oapi/v1/devices/d1", taken())
+        }
+        repeat(2) { enqueue("", 404) }
+        assertEquals(404, (official.isServerProtected("s1") as ApiResult.ServerFailure).status)
+        assertEquals(404, (official.isDeviceProtected("d1") as ApiResult.ServerFailure).status)
+    }
+
     // --- the numbers per device and server ---
 
     @Test

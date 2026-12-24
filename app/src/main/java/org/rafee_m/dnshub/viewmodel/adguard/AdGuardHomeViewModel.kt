@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
@@ -25,9 +27,12 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.forStatsPick
+import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 
 /** How long Home's answers count as current. */
 private const val FRESH_MILLIS = 5 * 60_000L
@@ -40,13 +45,19 @@ private const val FRESH_MILLIS = 5 * 60_000L
  * minutes; only a visit to Settings, where they can change, makes them old at once. All reads start together and arrive as one
  * change on screen. No polling.
  *
+ * **Changing protection** (plan 2026-12-24-adguard-home-switches, Task 2): one change at a time, only on a tap, and AdGuard is asked
+ * again right after it: its answer to the change alone proves nothing. A read on its way when a change starts could bring an answer from
+ * before, so everything is read once more after the change.
+ *
  * @param phoneSetting the phone's Private DNS setting, as it changes.
+ * @param writes the app's one set of locks for changes to a server, shared with its settings pages.
  * @param clock injected so tests decide what time it is.
  */
 class AdGuardHomeViewModel(
     private val accounts: AccountRepository,
     private val calls: AdGuardHomeCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
+    private val writes: AdGuardServerWrites,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -65,6 +76,10 @@ class AdGuardHomeViewModel(
     /** [readJob] reads everything, not only a period's numbers. */
     private var readingAll = false
     private var websiteBroken = false
+    private var writeJob: Job? = null
+
+    /** Something was to be read while a change was under way. */
+    private var readAfterChange = false
 
     init {
         viewModelScope.launch {
@@ -146,10 +161,93 @@ class AdGuardHomeViewModel(
         )
     }
 
+    // --- changing protection ---
+
+    /** A tap on a switch, or on "Enable protection". Switching the whole account off only opens the question. */
+    fun setProtection(target: AdGuardProtectionTarget, on: Boolean) {
+        val shown = _state.value
+        if (loadedFor == null || shown.saving != null) return
+        // Unknown (`null`) can't be changed: the user wouldn't know what they are changing.
+        if (shown.protectionOf(target) != !on) return
+        if (target == AdGuardProtectionTarget.Account && !on) {
+            _state.update { it.copy(askingAccountOff = true) }
+        } else {
+            change(AdGuardProtectionChange(target, on), canUndo = target is AdGuardProtectionTarget.Server && !on)
+        }
+    }
+
+    fun confirmAccountOff() {
+        val asked = _state.value.askingAccountOff
+        dismissAccountOff()
+        // Asked again because a read may have found it switched off, or unknown, while the question was open.
+        if (asked && _state.value.accountOn == true && _state.value.saving == null) {
+            change(AdGuardProtectionChange(AdGuardProtectionTarget.Account, on = false), canUndo = false)
+        }
+    }
+
+    fun dismissAccountOff() = _state.update { it.copy(askingAccountOff = false) }
+
+    /** Takes back the change the message on screen is about. */
+    fun undo() {
+        val done = _state.value.notice as? AdGuardProtectionNotice.Changed ?: return
+        consumeNotice()
+        if (done.canUndo && _state.value.saving == null) change(done.change.copy(on = !done.change.on), canUndo = false)
+    }
+
+    fun consumeNotice() = _state.update { it.copy(notice = null) }
+
+    private fun change(change: AdGuardProtectionChange, canUndo: Boolean) {
+        val key = loadedFor ?: return
+        val before = _state.value.protectionOf(change.target)
+        // Its answer may be from before this change.
+        if (readJob?.isActive == true) readAfterChange = true
+        _state.update { it.copy(saving = change, notice = null) }
+        writeJob = viewModelScope.launch {
+            val (result, reread) = alone(key, change.target) {
+                calls.setProtection(key, change) to calls.isProtected(key, change.target).valueOrNull()
+            }
+            val known = protectionAfterChange(before, change.on, accepted = result is ApiResult.Success, reread = reread)
+            _state.update { state ->
+                val noEffect = change.target != AdGuardProtectionTarget.Account && state.accountOn == false
+                state.withProtection(change.target, known.takeUnless { it == true && staleLists(change.target) }).copy(
+                    saving = null,
+                    notice = when (known) {
+                        change.on -> AdGuardProtectionNotice.Changed(change, state.nameOf(change.target), canUndo && !noEffect, noEffect)
+                        null -> AdGuardProtectionNotice.Unsure
+                        else -> AdGuardProtectionNotice.Failed(
+                            error = result.settingsWriteError(),
+                            offerWebsite = change.target == AdGuardProtectionTarget.Account && result !is ApiResult.NetworkFailure,
+                        )
+                    },
+                )
+            }
+            if (known == null) stale = true
+            if (readAfterChange || staleLists(change.target)) read(all = true)
+        }
+    }
+
+    /**
+     * The account's "on" beside servers and devices kept from before a failed read must not add up to "protected": it stays unknown
+     * until they are read again.
+     */
+    private fun staleLists(target: AdGuardProtectionTarget): Boolean =
+        target == AdGuardProtectionTarget.Account && _state.value.error != null
+
+    /** The settings pages of the same server take the same lock, so nothing comes between a change and reading it again. */
+    private suspend fun <T> alone(account: AccountId, target: AdGuardProtectionTarget, block: suspend () -> T): T = when (target) {
+        is AdGuardProtectionTarget.Server -> writes.run(account, target.id, block)
+        AdGuardProtectionTarget.Account, is AdGuardProtectionTarget.Device -> block()
+    }
+
     // --- reading ---
 
     private fun read(all: Boolean) {
         val key = loadedFor ?: return
+        if (_state.value.saving != null) {
+            readAfterChange = true
+            return
+        }
+        readAfterChange = false
         readJob?.cancel()
         readingAll = all
         if (all) stale = false
@@ -216,6 +314,8 @@ class AdGuardHomeViewModel(
     /** Forget everything of the previous account. The period stays, it is the user's way of reading. */
     private fun reset() {
         readJob?.cancel()
+        writeJob?.cancel()
+        readAfterChange = false
         loadedFor = null
         readAt = 0L
         stale = false
@@ -235,6 +335,7 @@ class AdGuardHomeViewModel(
                     accounts = AccountRepositories.getInstance(application),
                     calls = productionHomeCalls(),
                     phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
+                    writes = ApiClient.adGuardServerWrites,
                 )
             }
         }

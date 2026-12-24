@@ -28,6 +28,7 @@ import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.adguard.device.adGuardPrivateDnsHostname
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
@@ -39,6 +40,9 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
@@ -95,6 +99,10 @@ class AdGuardHomeViewModelTest {
         override suspend fun servers(account: AccountId) = answer("servers ${account.value}") { servers }
         override suspend fun devices(account: AccountId) = answer("devices ${account.value}") { devices }
         override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = answer("counts ${account.value} $span") { counts }
+
+        // Changing something: AdGuardHomeProtectionTest.
+        override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange) = error("Home only reads here")
+        override suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget) = error("Home only reads here")
     }
 
     private val calls = FakeCalls()
@@ -112,7 +120,7 @@ class AdGuardHomeViewModelTest {
         setProfile(requireNotNull(active.value).id, "s1", "Main")
     }
 
-    private fun viewModel(accounts: AccountRepository) = AdGuardHomeViewModel(accounts, calls, phone) { now }
+    private fun viewModel(accounts: AccountRepository) = AdGuardHomeViewModel(accounts, calls, phone, AdGuardServerWrites()) { now }
     private val AdGuardHomeViewModel.now get() = state.value
 
     private val everything = setOf(
@@ -501,7 +509,7 @@ class AdGuardHomeViewModelTest {
         val vm = viewModel(accounts())
         vm.open()
         advanceUntilIdle()
-        assertEquals(listOf(true, true), vm.now.serverRows.map { it.off })
+        assertEquals(List(2) { AdGuardServerProtection.AccountOff }, vm.now.serverRows.map { it.protection })
         assertEquals(AdGuardPhoneStatus.AccountOff, vm.now.phoneStatus(privateDnsOn = true))
     }
 

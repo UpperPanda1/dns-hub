@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Home: switch protection (ViewModel, Slice 6.2 Task 2)
+
+**What.** `AdGuardHomeViewModel` changes protection: account (asks before off), server (with an undo), the phone's device. One change at a time; the switch moves at once, everything that is *said* waits until AdGuard was
+asked again. Messages: changed, failed (for the account with the way to the website), not confirmed. Nothing visible yet.
+**Why.** See Task 1.
+**How (for a beginner).** The state has one field, `saving`, for the change under way. A switch shows `saving` if there is one, else the stored value; sentences use only the stored value. When the answer comes, `saving` is
+cleared and the stored value updated. A failed change has nothing to undo, because the stored value never changed.
+**Verified.** 19 new tests against a small fake AdGuard that remembers what it was told, so "accepted but nothing happened" and "error but it happened" can be tried; the 32 older Home tests still pass. 13 mutation checks caught; one
+more showed that cancelling an old read was never needed (it is read again anyway), so that line is gone. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — AdGuard protection: rules and the account's switch (Slice 6.2 Task 1)
 
 **What.** `AdGuardProtection.kt`: the three switches as targets, what is known after a change (`protectionAfterChange`), what is said about a server (`adGuardServerProtection`). `PUT account/settings` with only

@@ -6,10 +6,16 @@ import org.rafee_m.dnshub.data.adguard.account.accountOverview
 import org.rafee_m.dnshub.data.adguard.account.allServers
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
+import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
 import org.rafee_m.dnshub.data.adguard.home.countsByServer
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
 import org.rafee_m.dnshub.data.adguard.home.homeTotals
 import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
+import org.rafee_m.dnshub.data.adguard.home.isDeviceProtected
+import org.rafee_m.dnshub.data.adguard.home.isServerProtected
+import org.rafee_m.dnshub.data.adguard.home.setAccountProtected
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
@@ -17,13 +23,18 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.adGuardServerProtection
 
-// What Home knows and asks about an AdGuard account (AdGuardHomeViewModel); plan 2026-12-24-adguard-home, Task 3.
+// What Home knows, asks and changes about an AdGuard account (AdGuardHomeViewModel); plans 2026-12-24-adguard-home, Task 3, and
+// 2026-12-24-adguard-home-switches, Task 2.
 
-/** The AdGuard calls of Home, for one stored account. All of them only read. */
+/** The AdGuard calls of Home, for one stored account. All of them only read, except [setProtection]. */
 interface AdGuardHomeCalls {
     /** The website's totals with the period before; password sign-ins only. */
     suspend fun website(account: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals>
@@ -39,15 +50,43 @@ interface AdGuardHomeCalls {
 
     /** Requests by device id. */
     suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>>
+
+    /** The account's switch only for password sign-ins. */
+    suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit>
+
+    /** One switch alone, read again after it was changed. */
+    suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget): ApiResult<Boolean?>
+}
+
+/** What became of a change of protection, for one message. */
+sealed interface AdGuardProtectionNotice {
+    /**
+     * @param name of the server or device; `null` for the account.
+     * @param noEffect the account's switch is off, so this one changes nothing for now.
+     */
+    data class Changed(val change: AdGuardProtectionChange, val name: String?, val canUndo: Boolean, val noEffect: Boolean) :
+        AdGuardProtectionNotice
+
+    /** @param offerWebsite AdGuard didn't take the private call for the account's switch: its website still can (AG-23). */
+    data class Failed(val error: AdGuardSettingWriteError, val offerWebsite: Boolean) : AdGuardProtectionNotice
+
+    /** Sent, but AdGuard couldn't be asked whether it happened. */
+    data object Unsure : AdGuardProtectionNotice
 }
 
 /**
  * One server on Home.
  *
  * @param counts `null` while they aren't known; a server without requests has zeros.
- * @param off nothing is blocked there: its own switch is off, or the account's.
+ * @param protection what may be said about it, from AdGuard's last answer; `null` when its switch isn't known.
+ * @param switchOn where its own switch stands, a change under way included; `null` = no switch.
  */
-data class AdGuardHomeServer(val server: AdGuardServer, val counts: AdGuardCounts?, val off: Boolean)
+data class AdGuardHomeServer(
+    val server: AdGuardServer,
+    val counts: AdGuardCounts?,
+    val protection: AdGuardServerProtection?,
+    val switchOn: Boolean?,
+)
 
 /**
  * @param account the active AdGuard account, signed in; `null` hides the whole part.
@@ -58,6 +97,9 @@ data class AdGuardHomeServer(val server: AdGuardServer, val counts: AdGuardCount
  * @param accountOn AdGuard's switch for the account; `null` when it isn't known, as always with an API key.
  * @param phone the phone's Private DNS setting.
  * @param loading nothing is there yet.
+ * @param saving the change of protection under way. Only the switches show it already: what is said comes from [accountOn], [servers] and
+ *   [devices], which change when AdGuard has answered. So a change that failed needs no undoing.
+ * @param askingAccountOff the question before the whole account is switched off.
  * @param refreshing the user pulled down. Reading again on its own shows nothing: Home would twitch at every visit.
  */
 data class AdGuardHomeUiState(
@@ -74,6 +116,9 @@ data class AdGuardHomeUiState(
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val error: AdGuardLoadError? = null,
+    val saving: AdGuardProtectionChange? = null,
+    val askingAccountOff: Boolean = false,
+    val notice: AdGuardProtectionNotice? = null,
 ) {
     /** The device this phone is set to, if the account has it. */
     val phoneDevice: AdGuardDevice?
@@ -109,10 +154,37 @@ data class AdGuardHomeUiState(
                 AdGuardHomeServer(
                     server = server,
                     counts = byServer?.let { it[server.id] ?: AdGuardCounts(0, 0) },
-                    off = accountOn == false || server.protectionEnabled == false,
+                    protection = adGuardServerProtection(accountOn, server.protectionEnabled),
+                    switchOn = switchOf(AdGuardProtectionTarget.Server(server.id)),
                 )
             }
         }
+
+    /** Where the account's switch stands, a change under way included; `null` = no switch: it isn't known, as always with an API key. */
+    val accountSwitch: Boolean? get() = switchOf(AdGuardProtectionTarget.Account)
+
+    private fun switchOf(target: AdGuardProtectionTarget): Boolean? = saving?.takeIf { it.target == target }?.on ?: protectionOf(target)
+
+    /** What AdGuard last said about a switch. */
+    fun protectionOf(target: AdGuardProtectionTarget): Boolean? = when (target) {
+        AdGuardProtectionTarget.Account -> accountOn
+        is AdGuardProtectionTarget.Server -> servers?.firstOrNull { it.id == target.id }?.protectionEnabled
+        is AdGuardProtectionTarget.Device -> devices?.firstOrNull { it.id == target.id }?.protectionEnabled
+    }
+
+    fun withProtection(target: AdGuardProtectionTarget, on: Boolean?): AdGuardHomeUiState = when (target) {
+        AdGuardProtectionTarget.Account -> copy(accountOn = on)
+        is AdGuardProtectionTarget.Server ->
+            copy(servers = servers?.map { if (it.id == target.id) it.copy(protectionEnabled = on) else it })
+        is AdGuardProtectionTarget.Device ->
+            copy(devices = devices?.map { if (it.id == target.id) it.copy(protectionEnabled = on) else it })
+    }
+
+    fun nameOf(target: AdGuardProtectionTarget): String? = when (target) {
+        AdGuardProtectionTarget.Account -> null
+        is AdGuardProtectionTarget.Server -> servers?.firstOrNull { it.id == target.id }?.name
+        is AdGuardProtectionTarget.Device -> devices?.firstOrNull { it.id == target.id }?.name
+    }
 
     /** The Stats and Logs tabs exist only once a server is chosen to configure; until then numbers lead nowhere. */
     val hasTabs: Boolean get() = account?.profileId != null
@@ -126,4 +198,18 @@ internal fun productionHomeCalls(): AdGuardHomeCalls = object : AdGuardHomeCalls
     override suspend fun servers(account: AccountId) = ApiClient.adGuardApiFor(account).allServers()
     override suspend fun devices(account: AccountId) = ApiClient.adGuardApiFor(account).devicesOf(emptyList())
     override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
+
+    override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit> =
+        when (val target = change.target) {
+            AdGuardProtectionTarget.Account -> ApiClient.adGuardWebApiFor(account).setAccountProtected(change.on)
+            is AdGuardProtectionTarget.Server ->
+                ApiClient.adGuardApiFor(account).setServerSetting(target.id, AdGuardSettingRegistry.serverProtection, change.on)
+            is AdGuardProtectionTarget.Device -> ApiClient.adGuardApiFor(account).setDeviceProtection(target.id, change.on)
+        }
+
+    override suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget): ApiResult<Boolean?> = when (target) {
+        AdGuardProtectionTarget.Account -> isAccountProtected(account)
+        is AdGuardProtectionTarget.Server -> ApiClient.adGuardApiFor(account).isServerProtected(target.id)
+        is AdGuardProtectionTarget.Device -> ApiClient.adGuardApiFor(account).isDeviceProtected(target.id)
+    }
 }
