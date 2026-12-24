@@ -161,6 +161,8 @@ class AdGuardHomeViewModel(
             pick = if (blocked) AdGuardStatsPick.Blocked else AdGuardStatsPick.All,
             span = state.span,
             websiteLog = state.account?.hasAdGuardWebApi == true,
+            // The servers' numbers count since the same full hour as the account's.
+            sinceMillis = state.totals?.stats?.sinceMillis,
         )
     }
 

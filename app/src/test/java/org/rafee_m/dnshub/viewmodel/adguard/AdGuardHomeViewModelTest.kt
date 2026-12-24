@@ -603,6 +603,18 @@ class AdGuardHomeViewModelTest {
     // --- where a tap leads ---
 
     @Test
+    fun `the last hour's numbers lead to the log since the full hour they count from`() = runTest(dispatcher) {
+        // Official on Home for every sign-in, so it counts whole clock hours (live 2026-12-24: 87 requests, 42 of them in the last 60 minutes).
+        calls.official = { ok(AdGuardHomeTotals(AdGuardStats(it, listOf(AdGuardStatsPoint(1_798_120_800_000, 87, 5)), wholeHours = true))) }
+        val vm = viewModel(accounts())
+        vm.open()
+        vm.setSpan(AdGuardStatsSpan.Hour1)
+        advanceUntilIdle()
+        assertEquals(AdGuardLogPeriod.Between(1_798_120_800_000, null), vm.logFilter(blocked = true, server = null)?.period)
+        assertEquals("a server's number counts the same way", AdGuardLogPeriod.Between(1_798_120_800_000, null), vm.logFilter(blocked = true, server = main)?.period)
+    }
+
+    @Test
     fun `numbers lead to the same servers and period`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
         vm.open()

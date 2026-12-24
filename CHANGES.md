@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-24 — Fix: Home's "Last hour" opened too few requests in Logs
+
+**What.** On an AdGuard account's Home with "Last hour", **Blocked** opens Logs from the full hour on that the number counts from, not only the last sixty minutes.
+**Why.** Home's last hour is AdGuard's official one, which starts at a full clock hour. The log was asked for sixty minutes, so it showed fewer requests than the number tapped. Found while fixing the same on the Stats pages.
+**Verified.** Test first (failed, then passed). The same rule live on the Stats pages: a row of 87 opens 87 requests, before it 42. **Not verified:** on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`: choose **Last hour**, tap **Blocked**: Logs says "From …" with a full hour and shows as many blocked requests.
+
+---
+
 ## 2026-12-24 — Fix the findings of the review and the live check (Slice 9b)
 
 **What.** (1) Pulling the Stats tab down, or coming back to it, also forgets the rows kept for its pages: they could open hours old under a card with new numbers. After a refresh on a page no other period shows older numbers. (2) Back from a country's
