@@ -73,6 +73,7 @@ internal data class StatsCardRow(
 internal fun AdGuardStatsTotalCard(
     stats: AdGuardStats,
     onPick: ((AdGuardStatsPick) -> Unit)?,
+    details: (@Composable () -> Unit)? = null,
 ) {
     val number = remember { NumberFormat.getIntegerInstance() }
     val locale = LocalConfiguration.current.locales[0]
@@ -93,6 +94,7 @@ internal fun AdGuardStatsTotalCard(
         enabled = onPick != null,
         // Nothing blocked: the log would only be empty.
         blockedEnabled = onPick != null && stats.blocked > 0,
+        details = details,
         caption = { ChartCaption(stats, number.format(peak)) },
     )
 }

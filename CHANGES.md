@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Home: status, usage, numbers and servers (Slice 6.1 Task 4)
+
+**What.** Home's part of an AdGuard account: whether this phone is protected, the plan's usage, the account's requests with how much more or less was blocked, and a card per server with
+**Blocked**, **Stats** and **Settings**. The big line says "Protection is disabled" when AdGuard is known to let everything through. Not on the tab yet.
+**Why.** What the website's Home shows, but the most important answer first and in words.
+**Different from the website, on purpose:** "9% more blocked than in the period before" instead of "+ 9 %" beside other numbers; it also says when only the **server's** protection is off (the website doesn't); device rows stay
+on the Devices page.
+**How (for a beginner).** A `LazyListScope` function (`adGuardHomeBlock`) adds items to somebody else's list. So the whole of Home scrolls as one page although two files describe it.
+**Verified.** Rendered on the JVM in a throwaway copy: all states, light, dark, 200 % font. That showed a lonely period menu under "Network error", now gone. A NextDNS account's Home: still no pixel different.
+**Not verified:** on a phone, TalkBack.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — AdGuard Home: the ViewModel (Slice 6.1 Task 3)
 
 **What.** `AdGuardHomeViewModel` reads Home's part and keeps it for five minutes; `AdGuardStatsViewModel.show` opens the Stats tab on the servers and period of a tapped number.

@@ -36,6 +36,7 @@ import org.rafee_m.dnshub.R
  * numbers and knows no service; what belongs to one of them (NextDNS's period and device menus) comes through [footer].
  *
  * @param totalCount [blockedCount] `null` while the numbers are on their way.
+ * @param details stands under the blocked number, e.g. how it changed.
  * @param caption stands right under the lines, e.g. which time they show.
  * @param onClick [onBlockedClick] make the card, and the blocked number in it, lead somewhere; `null` for a card without that.
  * @param enabled [blockedEnabled] switch the two off for a while. The card keeps its size, which with `null` it wouldn't: a button is
@@ -56,6 +57,7 @@ fun TotalQueriesCard(
     onBlockedClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     blockedEnabled: Boolean = enabled,
+    details: (@Composable () -> Unit)? = null,
     caption: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
@@ -103,6 +105,10 @@ fun TotalQueriesCard(
                 Surface(onClick = onBlockedClick, enabled = blockedEnabled, color = blockedColor, shape = CircleShape, content = blockedText)
             } else {
                 Surface(color = blockedColor, shape = CircleShape, content = blockedText)
+            }
+            details?.let {
+                Spacer(modifier = Modifier.height(12.dp))
+                it()
             }
             Spacer(modifier = Modifier.height(32.dp))
             Box(modifier = Modifier.fillMaxWidth().height(120.dp)) {

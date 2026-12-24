@@ -55,14 +55,13 @@ import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
-import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInMode
 
 /** AdGuard's dashboard: plan, billing and API keys stay there (screens design §7.14, §8). Opened in the browser. */
-private const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/"
+internal const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/"
 
 /**
  * Settings → AdGuard DNS settings (screens design §7.14): who is signed in, the plan, how much of each limit is used,
@@ -264,12 +263,7 @@ private fun LazyListScope.loadStateItems(
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
     Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.settingsLabel,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
-        )
+        AdGuardGroupLabel(title)
         content()
     }
 }
@@ -286,7 +280,7 @@ private fun UsageRows(overview: AdGuardAccountOverview) {
     ).mapNotNull { (label, usage) -> usage?.let { label to it } }
     rows.forEachIndexed { index, (label, usage) ->
         if (index > 0) Spacer(Modifier.height(16.dp))
-        UsageRow(stringResource(label), usage)
+        AdGuardUsageRow(stringResource(label), usage)
     }
 }
 
@@ -297,7 +291,7 @@ private fun UsageRows(overview: AdGuardAccountOverview) {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UsageRow(label: String, usage: AdGuardUsage) {
+internal fun AdGuardUsageRow(label: String, usage: AdGuardUsage) {
     val number = remember { NumberFormat.getIntegerInstance() }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

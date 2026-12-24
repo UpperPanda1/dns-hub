@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Without [belowSwitch] everything stands in the middle of the screen, as in ADNS. What doesn't fit (a large font, a phone held
  * sideways) scrolls: a `Column` with a fixed height simply cut it off, the switch included.
  *
+ * @param blocksNothing the account behind the switch certainly blocks nothing right now, although Private DNS is on.
  * @param scrollState kept by the caller, so the page is where it was after a look at another tab.
  * @param onRefresh pull to refresh; `null` where there is nothing to read again.
  * @param belowSwitch the account's part, as items of this list.
@@ -76,6 +78,7 @@ fun HomeScreen(
     onEditClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     innerPadding: PaddingValues,
+    blocksNothing: Boolean = false,
     scrollState: LazyListState = rememberLazyListState(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
     refreshing: Boolean = false,
@@ -93,11 +96,12 @@ fun HomeScreen(
                 state = scrollState,
                 contentPadding = innerPadding,
                 // Alone, the phone's part mostly fits: then a drag must not hide the tab bar, or the middle would jump.
-                modifier = Modifier.fillMaxSize().then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
             ) {
                 item(key = "phone") {
                     PhonePart(
                         isEnabled = isEnabled,
+                        headline = homeHeadline(isEnabled, blocksNothing),
                         runningTime = runningTime,
                         onToggle = onToggle,
                         controlsEnabled = controlsEnabled,
@@ -108,7 +112,7 @@ fun HomeScreen(
                             Modifier.heightIn(min = screenHeight).padding(vertical = statusBar)
                         } else {
                             // Where the titles of the other tabs start.
-                            Modifier.padding(top = 82.dp, bottom = 32.dp)
+                            Modifier.padding(top = 82.dp, bottom = 16.dp)
                         },
                     )
                 }
@@ -123,10 +127,19 @@ fun HomeScreen(
     }
 }
 
+/** The big line. It must not say goodbye to ads while AdGuard is known to let them all through (H2). */
+@StringRes
+internal fun homeHeadline(privateDnsOn: Boolean, blocksNothing: Boolean): Int = when {
+    !privateDnsOn -> R.string.blockerndisabled
+    blocksNothing -> R.string.adguard_home_protection_disabled
+    else -> R.string.goooodbyenads
+}
+
 /** What Home says and does about this phone, for every account. */
 @Composable
 private fun PhonePart(
     isEnabled: Boolean,
+    @StringRes headline: Int,
     runningTime: StateFlow<String>,
     onToggle: () -> Unit,
     controlsEnabled: Boolean,
@@ -136,11 +149,11 @@ private fun PhonePart(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 48.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = if (isEnabled) stringResource(R.string.goooodbyenads) else stringResource(R.string.blockerndisabled),
+            text = stringResource(headline),
             style = MaterialTheme.typography.pageTitle,
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 48.sp,

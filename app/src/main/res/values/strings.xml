@@ -918,4 +918,29 @@
     <string name="adguard_stats_off">AdGuard keeps no statistics for this account. To see some here, choose a time period under Statistics in the account settings on the AdGuard DNS website.</string> <!-- our wording: the setting isn’t in the app yet -->
     <string name="adguard_stats_card_failed">Couldn’t be loaded. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_stats_website_only">Top clients and encrypted requests are only there after signing in with e-mail and password, not with an API key.</string> <!-- our wording -->
+    <!-- Home's part of an AdGuard account (Slice 6.1). The dashboard's wording with its key, or "our wording". -->
+    <string name="adguard_home_protection_disabled">Protection is disabled</string> <!-- dashboard_protection_disabled -->
+    <string name="adguard_home_protected">Your device %1$s is protected through %2$s server</string> <!-- dns_is_using -->
+    <string name="adguard_home_connected">This phone uses the device %1$s on the server %2$s.</string> <!-- our wording: no promise, because something isn't known -->
+    <string name="adguard_home_connected_no_server">This phone uses the device %1$s.</string> <!-- our wording -->
+    <string name="adguard_home_api_key">With an API key, DNS Hub can’t see whether protection is switched off for the whole account.</string> <!-- our wording -->
+    <string name="adguard_home_other_provider">This phone doesn’t use this account. Connect it with one of the account’s devices.</string> <!-- our wording -->
+    <string name="adguard_home_private_dns_off">Private DNS is off, so AdGuard doesn’t filter this phone. Switch it on above.</string> <!-- our wording -->
+    <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account.</string> <!-- our wording; the website: dns_non_existing_device -->
+    <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->
+    <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
+    <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->
+    <string name="adguard_home_no_devices">Welcome to AdGuard DNS! Connect your first device to start using the service</string> <!-- dns_is_unused -->
+    <string name="adguard_home_open_device">Open device</string> <!-- our wording -->
+    <string name="adguard_home_blocked_more">%1$d%% more blocked than in the period before</string> <!-- our wording; the website: "+ 7 %" -->
+    <string name="adguard_home_blocked_less">%1$d%% less blocked than in the period before</string> <!-- our wording; the website: "- 7 %" -->
+    <plurals name="adguard_home_companies"> <!-- dashboard_static_companies_title -->
+        <item quantity="one">%1$s company</item>
+        <item quantity="other">%1$s companies</item>
+    </plurals>
+    <string name="adguard_home_companies_more">%1$d%% more than in the period before</string> <!-- our wording -->
+    <string name="adguard_home_companies_fewer">%1$d%% fewer than in the period before</string> <!-- our wording -->
+    <string name="adguard_home_servers">DNS servers</string> <!-- dns_servers -->
+    <string name="adguard_home_server_blocked">Blocked %1$s of %2$s requests</string> <!-- dashboard_server_blocked_of_requests -->
+    <string name="adguard_home_server_action">%1$s, %2$s</string> <!-- read aloud by TalkBack: "Stats, Kids" -->
 </resources>

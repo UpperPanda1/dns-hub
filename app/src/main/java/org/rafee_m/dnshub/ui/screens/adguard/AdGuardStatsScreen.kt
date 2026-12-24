@@ -202,7 +202,7 @@ private fun LazyListScope.listCard(dimmed: Boolean, rows: List<*>?, key: String,
 private fun StatsFilterBar(state: AdGuardStatsUiState, actions: AdGuardStatsActions) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SpanMenu(state.span, actions.onSpan, Modifier.weight(1f))
+            AdGuardSpanMenu(state.span, actions.onSpan, Modifier.weight(1f))
             FilterButton(state.filter.count, actions.onOpenFilters)
         }
         if (state.filter.count > 0) SetFilters(state.filter, actions.onFilter)
@@ -213,8 +213,9 @@ private fun StatsFilterBar(state: AdGuardStatsUiState, actions: AdGuardStatsActi
     }
 }
 
+/** The period of the Stats tab and of Home's numbers. */
 @Composable
-private fun SpanMenu(span: AdGuardStatsSpan, onSpan: (AdGuardStatsSpan) -> Unit, modifier: Modifier = Modifier) {
+internal fun AdGuardSpanMenu(span: AdGuardStatsSpan, onSpan: (AdGuardStatsSpan) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         FilledTonalButton(

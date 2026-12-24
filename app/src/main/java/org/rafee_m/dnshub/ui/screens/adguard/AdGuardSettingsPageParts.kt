@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
+import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingWriteError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsNotice
@@ -109,6 +110,15 @@ internal fun AdGuardNoticeCard(
         }
     }
 }
+
+/** A group's name above its rows or cards, written like the NextDNS settings pages' group labels. */
+@Composable
+internal fun AdGuardGroupLabel(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.settingsLabel,
+    color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+)
 
 @Composable
 internal fun AdGuardSearchField(query: String, onQueryChange: (String) -> Unit) {
