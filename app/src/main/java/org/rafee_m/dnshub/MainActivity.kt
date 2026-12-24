@@ -75,6 +75,7 @@ import org.rafee_m.dnshub.ui.screens.HomeScreen
 import org.rafee_m.dnshub.ui.screens.StatsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLogsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardStatsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.rememberAdGuardHomePart
 import org.rafee_m.dnshub.ui.screens.UpdateDialog
 import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
@@ -363,6 +364,11 @@ fun Greeting(
         }
     }
 
+    // Servers, devices and switches can change in Settings: Home then reads them again at once.
+    var settingsSeen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selectedItem) { if (selectedItem == MainTab.Settings) settingsSeen = true }
+
+    val homeScrollState = rememberLazyListState()
     val statsScrollState = rememberLazyListState()
     val adGuardStatsScrollState = rememberLazyListState()
 
@@ -430,6 +436,30 @@ fun Greeting(
             ) { targetIndex ->
                 when (targetIndex) {
                     MainTab.Home -> {
+                        val openSettings = { page: SettingsViewModel.Page ->
+                            settingsViewModel.setPage(page)
+                            selectedItem = MainTab.Settings
+                        }
+                        val adGuard = rememberAdGuardHomePart(
+                            privateDnsOn = isEnabled,
+                            takeChanged = { settingsSeen.also { settingsSeen = false } },
+                            onSignInAgain = { account ->
+                                context.startActivity(AdGuardSignInActivity.intent(context, account))
+                            },
+                            onOpenStats = { selectedItem = MainTab.Stats },
+                            onOpenLogs = { selectedItem = MainTab.Logs },
+                            onOpenServer = { openSettings(SettingsViewModel.Page.MAIN) },
+                            onOpenDevices = { hasServer ->
+                                // The Devices page lists one server's devices, so without a server that is chosen first.
+                                openSettings(
+                                    if (hasServer) SettingsViewModel.Page.ADGUARD_DEVICES else SettingsViewModel.Page.ADGUARD_SERVERS,
+                                )
+                            },
+                            onOpenDevice = { deviceId ->
+                                settingsViewModel.openAdGuardDevice(deviceId)
+                                selectedItem = MainTab.Settings
+                            },
+                        )
                         HomeScreen(
                             isEnabled = isEnabled,
                             runningTime = runningTime,
@@ -443,7 +473,13 @@ fun Greeting(
                             innerPadding = innerPadding,
                             onSettingsClick = {
                                 selectedItem = MainTab.Settings
-                            }
+                            },
+                            blocksNothing = adGuard?.blocksNothing == true,
+                            scrollState = homeScrollState,
+                            onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
+                            refreshing = adGuard?.refreshing == true,
+                            onRefresh = adGuard?.onRefresh,
+                            belowSwitch = adGuard?.items,
                         )
 
                     }

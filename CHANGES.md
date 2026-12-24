@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-24 — Home shows the AdGuard account (Slice 6.1 Task 5)
+
+**What.** With an AdGuard account active, Home has its part below the switch. Pull down to refresh. A number opens Stats or Logs with the same servers and period, **Settings** on a server makes it the configured one and opens its
+settings, and Back returns to Home where it was.
+**Why.** The website's Home, and one look answers "am I protected?".
+**How (for a beginner).** `repeatOnLifecycle(RESUMED)` runs its block each time the app comes to the front and stops it when it leaves. So numbers from this morning are read again when you open the app in the evening,
+although Home was "still open".
+**Verified.** Unit tests of the ViewModel and the headline; taps driven on the JVM in a throwaway copy. **Not verified:** on a phone; the navigation between the real tabs.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-24 — AdGuard Home: status, usage, numbers and servers (Slice 6.1 Task 4)
 
 **What.** Home's part of an AdGuard account: whether this phone is protected, the plan's usage, the account's requests with how much more or less was blocked, and a card per server with

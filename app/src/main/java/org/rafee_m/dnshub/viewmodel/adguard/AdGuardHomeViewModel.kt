@@ -50,7 +50,8 @@ class AdGuardHomeViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AdGuardHomeUiState())
+    // The account from the start: Home would otherwise first appear without this part and then jump.
+    private val _state = MutableStateFlow(AdGuardHomeUiState(account = accounts.active.value?.takeIf { it.key() != null }))
     val state: StateFlow<AdGuardHomeUiState> = _state.asStateFlow()
 
     /** The account the kept answers belong to. */

@@ -65,6 +65,9 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsEmpty
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsViewModel
 
+/** The tab's ViewModel, also set by Home before it opens this tab. */
+internal const val ADGUARD_STATS_KEY = "adguard-stats"
+
 /** What the page's buttons do; one object, because it is passed through several composables. */
 internal class AdGuardStatsActions(
     val onSpan: (AdGuardStatsSpan) -> Unit,
@@ -90,7 +93,7 @@ fun AdGuardStatsScreen(
     scrollState: LazyListState = rememberLazyListState(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 ) {
-    val viewModel: AdGuardStatsViewModel = viewModel(key = "adguard-stats", factory = AdGuardStatsViewModel.Factory)
+    val viewModel: AdGuardStatsViewModel = viewModel(key = ADGUARD_STATS_KEY, factory = AdGuardStatsViewModel.Factory)
     // The Logs tab's own ViewModel: same key, same owner (the activity).
     val logs: AdGuardLogsViewModel = viewModel(key = ADGUARD_LOGS_KEY, factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
