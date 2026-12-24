@@ -33,6 +33,7 @@ import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
 import org.rafee_m.dnshub.data.adguard.device.removeDevice
 import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
+import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
@@ -43,6 +44,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 
@@ -52,6 +54,9 @@ interface AdGuardDevicePageCalls {
     suspend fun dedicatedAddresses(account: AccountId, deviceId: String): ApiResult<AdGuardDedicatedAddresses>
     suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>>
     suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>>
+
+    /** AdGuard's switch for the whole account; password sign-ins only. */
+    suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?>
     suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
@@ -136,6 +141,7 @@ data class AdGuardDeviceUiState(
     val lastActivityMillis: Long? = null,
     val activityKnown: Boolean = false,
     val servers: List<AdGuardServer> = emptyList(),
+    val accountOn: Boolean? = null,
     val phone: AdGuardPhoneSetting = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null),
     val loading: Boolean = false,
     val refreshing: Boolean = false,
@@ -162,6 +168,18 @@ data class AdGuardDeviceUiState(
             return servers.firstOrNull { it.id == id }?.name ?: account?.profileName?.takeIf { account.profileId == id }
         }
 
+    /**
+     * The switch above the device's own that is known to be off, so that the device's own does nothing now; `null` when none is. AdGuard
+     * goes on calling the device "enabled" then.
+     */
+    val overruledBy: AdGuardProtectionTarget?
+        get() {
+            if (accountOn == false) return AdGuardProtectionTarget.Account
+            val serverId = detail?.device?.serverId ?: return null
+            val server = servers.firstOrNull { it.id == serverId } ?: return null
+            return AdGuardProtectionTarget.Server(serverId).takeIf { server.protectionEnabled == false }
+        }
+
     /** "Connected to … server" can be changed only when there is another server to move to. */
     val canMove: Boolean get() = servers.size > 1
 }
@@ -169,10 +187,11 @@ data class AdGuardDeviceUiState(
 /**
  * One AdGuard device's page (screens design §7.11, plan 2026-12-13 Task 4b), the website's *Device settings* page.
  *
- * **Loading:** the device, its dedicated addresses, the server's device activity and the account's servers are
- * asked **at the same time** (`async` in a `coroutineScope`: structured concurrency, so leaving cancels all four),
+ * **Loading:** the device, its dedicated addresses, the server's device activity, the account's servers and (password
+ * sign-ins) the account's protection switch are asked **at the same time** (`async` in a `coroutineScope`: structured
+ * concurrency, so leaving cancels all of them),
  * per (account, device); opening it again shows what is kept and reads again quietly. Only the device read decides
- * the page; the other three only hide their part when they
+ * the page; the others only hide their part when they
  * fail. Opening a page never writes (AG-24).
  *
  * **Writes** (protection, name, type, server, remove) run one at a time and only on a tap. After each, the device is
@@ -373,7 +392,8 @@ class AdGuardDeviceViewModel(
                 val dedicated = async { calls.dedicatedAddresses(key.account, key.deviceId) }
                 val activity = async { key.serverId?.let { calls.lastActivity(key.account, it) } }
                 val servers = async { calls.servers(key.account) }
-                Answers(detail.await(), dedicated.await(), activity.await(), servers.await())
+                val accountOn = async { if (_state.value.account?.hasAdGuardWebApi == true) calls.isAccountProtected(key.account) else null }
+                Answers(detail.await(), dedicated.await(), activity.await(), servers.await(), accountOn.await())
             }
             if (loadedFor != key) return@launch
             val activity = (answers.activity as? ApiResult.Success)?.value
@@ -388,6 +408,8 @@ class AdGuardDeviceViewModel(
                     lastActivityMillis = activity?.get(key.deviceId) ?: state.lastActivityMillis.takeIf { activity == null },
                     activityKnown = activity != null || state.activityKnown,
                     servers = (answers.servers as? ApiResult.Success)?.value ?: state.servers,
+                    // As on Home: known to be off stays off until AdGuard says otherwise.
+                    accountOn = (answers.accountOn as? ApiResult.Success)?.value ?: state.accountOn?.takeIf { on -> !on },
                 )
             }
         }
@@ -398,6 +420,7 @@ class AdGuardDeviceViewModel(
         val dedicated: ApiResult<AdGuardDedicatedAddresses>,
         val activity: ApiResult<Map<String, Long>>?,
         val servers: ApiResult<List<AdGuardServer>>,
+        val accountOn: ApiResult<Boolean?>?,
     ) {
         val goneDevice: Boolean get() = detail.adGuardProblem() == AdGuardProblem.NotFound
     }
@@ -491,6 +514,9 @@ class AdGuardDeviceViewModel(
 
                         override suspend fun servers(account: AccountId) =
                             ApiClient.adGuardApiFor(account).allServers()
+
+                        override suspend fun isAccountProtected(account: AccountId) =
+                            ApiClient.adGuardWebApiFor(account).isAccountProtected()
 
                         override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean) =
                             ApiClient.adGuardApiFor(account).setDeviceProtection(deviceId, enabled)

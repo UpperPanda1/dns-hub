@@ -38,6 +38,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 
 /**
  * One AdGuard device's page (plan 2026-12-13-adguard-devices-and-phone-use, Task 4b), on a real account store with
@@ -100,7 +101,15 @@ class AdGuardDeviceViewModelTest {
 
         override suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> {
             calls += "servers"
-            return ApiResult.Success(servers, 200)
+            return ApiResult.Success(serversNow, 200)
+        }
+
+        var serversNow = servers
+        var accountOn: ApiResult<Boolean?> = ApiResult.Success(true, 200)
+
+        override suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?> {
+            calls += "account switch"
+            return accountOn
         }
 
         override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit> {
@@ -156,11 +165,11 @@ class AdGuardDeviceViewModelTest {
     private val writer = FakeWriter()
     private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
 
-    private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+    private suspend fun accounts(credential: AdGuardCredential = AdGuardCredential.ApiKey("key")): AccountRepository = repository(ioDispatcher = dispatcher).apply {
         saveSignIn(
             DnsService.ADGUARD,
             "me@example.com",
-            AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")),
+            AccountCredential.AdGuard(credential),
             activate = true,
             target = null,
         )
@@ -369,6 +378,63 @@ class AdGuardDeviceViewModelTest {
         assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
         assertNull(vm.state.value.working)
         assertEquals(2, calls.calls.count { it.startsWith("detail") })
+    }
+
+    // --- a switch above this one that is off (plan 2026-12-24-adguard-home-switches, Task 4) ---
+
+    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
+
+    private suspend fun openedWithPassword() = viewModel(accounts(password)).also {
+        it.open("d1")
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `the page knows when the account or the server overrules the device's switch`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        assertNull(vm.state.value.overruledBy)
+
+        calls.serversNow = servers.map { it.copy(protectionEnabled = it.id != "s1") }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionTarget.Server("s1"), vm.state.value.overruledBy)
+
+        calls.accountOn = ApiResult.Success(false, 200)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("the account counts first", AdGuardProtectionTarget.Account, vm.state.value.overruledBy)
+
+        calls.serversNow = servers.map { it.copy(protectionEnabled = it.id == "s1") }
+        calls.accountOn = ApiResult.Success(true, 200)
+        vm.refresh()
+        advanceUntilIdle()
+        assertNull("another server's switch doesn't matter", vm.state.value.overruledBy)
+    }
+
+    @Test
+    fun `what isn't known overrules nothing, and doesn't fail the page`() = runTest(dispatcher) {
+        calls.accountOn = ApiResult.ServerFailure(500, emptyList())
+        calls.serversNow = servers.map { it.copy(protectionEnabled = null) }
+        val vm = openedWithPassword()
+        assertNull(vm.state.value.overruledBy)
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.detail != null)
+    }
+
+    @Test
+    fun `an account known to be off stays off when it can't be read again`() = runTest(dispatcher) {
+        calls.accountOn = ApiResult.Success(false, 200)
+        val vm = openedWithPassword()
+        calls.accountOn = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionTarget.Account, vm.state.value.overruledBy)
+    }
+
+    @Test
+    fun `an API key never asks for the account's switch`() = runTest(dispatcher) {
+        opened()
+        assertTrue("account switch" !in calls.calls)
     }
 
     @Test

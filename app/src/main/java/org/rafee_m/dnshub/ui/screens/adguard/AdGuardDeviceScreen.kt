@@ -64,6 +64,7 @@ import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
@@ -235,6 +236,13 @@ private fun LazyListScope.deviceItems(
             val on = device.protectionEnabled != false
             ToggleSettingRow(
                 title = stringResource(if (on) R.string.adguard_protection_enabled else R.string.adguard_protection_disabled),
+                // AdGuard says "enabled" for a device whose server or account is off.
+                description = when (state.overruledBy) {
+                    AdGuardProtectionTarget.Account -> stringResource(R.string.adguard_device_overruled_account)
+                    is AdGuardProtectionTarget.Server ->
+                        stringResource(R.string.adguard_device_overruled_server, state.serverName.orEmpty())
+                    is AdGuardProtectionTarget.Device, null -> null
+                },
                 checked = on,
                 enabled = idle && device.protectionEnabled != null,
                 saving = state.working == AdGuardDeviceAction.Protection,
@@ -639,6 +647,13 @@ private fun AdGuardDeviceOtherPreview() = PreviewContent(previewState)
 @Composable
 private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
     previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
+)
+
+@Preview(name = "AdGuard device · server off · light", showBackground = true)
+@Preview(name = "AdGuard device · server off · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceServerOffPreview() = PreviewContent(
+    previewState.copy(servers = previewState.servers.map { it.copy(protectionEnabled = false) }),
 )
 
 @Preview(name = "AdGuard device · no permission · light", showBackground = true)

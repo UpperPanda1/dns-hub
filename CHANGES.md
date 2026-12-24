@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard device page: say when the server or account is off (Slice 6.2 Task 4)
+
+**What.** Under a device's Protection switch the page says "Has no effect now: protection is disabled for the whole account" or "… on the server Kids".
+**Why.** AdGuard goes on calling a device "enabled" while its server or the whole account is off, and the page repeated that. Since Home has those switches, the app itself can cause it.
+**How (for a beginner).** The servers were read by this page anyway; only the account's switch is one more request, sent together with the others, and never with an API key (AdGuard's private calls refuse keys).
+**Verified.** Four new tests written first; three mutation checks caught; rendered. **Not verified:** on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`, 19.
+
+---
+
 ## 2026-12-24 — AdGuard Home: protection switches (Slice 6.2 Task 3)
 
 **What.** Home switches AdGuard's protection: for the **whole account** right under its name, for **each server** on its card, and "Enable protection" on the red status card for whichever switch is off (it led to the
