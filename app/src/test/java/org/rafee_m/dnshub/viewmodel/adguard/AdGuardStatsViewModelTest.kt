@@ -434,4 +434,43 @@ class AdGuardStatsViewModelTest {
         vm.openFilters()
         assertTrue("read again with each opening", vm.now.choices.isEmpty())
     }
+
+    // --- opened from Home (plan 2026-12-24-adguard-home, Task 3) ---
+
+    @Test
+    fun `a number tapped on Home opens its servers and period, also before the tab was ever open`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.show(AdGuardStatsSpan.Days30, AdGuardLogServers.All)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals("one question, not the tab's usual one first", listOf("web id-1  Days30"), calls.calls)
+        assertEquals(AdGuardStatsSpan.Days30 to AdGuardLogServers.All, vm.now.span to vm.now.filter.servers)
+    }
+
+    @Test
+    fun `show replaces every filter and marks the numbers of the question before`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        vm.setFilter(AdGuardLogFilter(countries = setOf("US")))
+        advanceUntilIdle()
+        vm.show(AdGuardStatsSpan.Hours24, AdGuardLogServers.Some(mapOf("s2" to "Kids")))
+        assertTrue(vm.now.outdated)
+        advanceUntilIdle()
+        assertEquals("web id-1 s2 Hours24", calls.calls.last())
+        assertEquals(AdGuardLogFilter(servers = AdGuardLogServers.Some(mapOf("s2" to "Kids"))), vm.now.filter)
+    }
+
+    @Test
+    fun `show after an account change belongs to the new account`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE))
+        vm.show(AdGuardStatsSpan.Days7, AdGuardLogServers.All)
+        advanceUntilIdle()
+        assertEquals("web id-2  Days7", calls.calls.last())
+        assertEquals(AdGuardStatsSpan.Days7 to AdGuardLogServers.All, vm.now.span to vm.now.filter.servers)
+        assertEquals(7L, vm.now.stats?.requests)
+    }
 }

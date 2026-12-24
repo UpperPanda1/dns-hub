@@ -1,0 +1,222 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.rafee_m.dnshub.data.account.AccountRepositories
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+import org.rafee_m.dnshub.domain.adguard.forStatsPick
+
+/** How long Home's answers count as current. */
+private const val FRESH_MILLIS = 5 * 60_000L
+
+/**
+ * Home's part of the active AdGuard account (plan 2026-12-24-adguard-home, Task 3): is this phone protected, the plan's usage, the
+ * account's requests with the change, and every server with its numbers.
+ *
+ * **Battery and speed:** Home opens at every start of the app, often only to flip the switch. So its answers are kept for five
+ * minutes; only a visit to Settings, where they can change, makes them old at once. All reads start together and arrive as one
+ * change on screen. No polling.
+ *
+ * @param phoneSetting the phone's Private DNS setting, as it changes.
+ * @param clock injected so tests decide what time it is.
+ */
+class AdGuardHomeViewModel(
+    private val accounts: AccountRepository,
+    private val calls: AdGuardHomeCalls,
+    phoneSetting: Flow<AdGuardPhoneSetting>,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(AdGuardHomeUiState())
+    val state: StateFlow<AdGuardHomeUiState> = _state.asStateFlow()
+
+    /** The account the kept answers belong to. */
+    private var loadedFor: AccountId? = null
+    private var readAt = 0L
+    private var readJob: Job? = null
+
+    /** [readJob] reads everything, not only a period's numbers. */
+    private var readingAll = false
+    private var websiteBroken = false
+
+    init {
+        viewModelScope.launch {
+            phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } }
+        }
+        viewModelScope.launch {
+            accounts.active.collect { account ->
+                if (loadedFor != null && account.key() != loadedFor) reset()
+                _state.update { it.copy(account = account.takeIf { account.key() != null }) }
+            }
+        }
+    }
+
+    /**
+     * Called when Home appears and when the app comes back to it.
+     *
+     * @param changed the user was in Settings since: servers, devices and switches may be different now.
+     */
+    fun open(changed: Boolean = false) {
+        val account = accounts.active.value
+        val key = account.key()
+        if (key == null) {
+            reset()
+            _state.update { it.copy(account = null) }
+            return
+        }
+        if (key != loadedFor) {
+            reset()
+            loadedFor = key
+            _state.update { it.copy(account = account) }
+            read(all = true)
+            return
+        }
+        val reading = readJob?.isActive == true
+        // A clock that was set back gives a negative age, which is no reason to keep old answers.
+        val old = clock() - readAt !in 0 until FRESH_MILLIS
+        if (changed || (!reading && (old || _state.value.error != null))) read(all = true)
+    }
+
+    /** Pull-to-refresh, and "Retry". */
+    fun refresh() {
+        if (loadedFor == null) return
+        _state.update { it.copy(refreshing = !it.loading) }
+        if (readJob?.isActive != true || !readingAll) read(all = true)
+    }
+
+    fun setSpan(span: AdGuardStatsSpan) {
+        if (span == _state.value.span) return
+        _state.update { it.copy(span = span, outdated = it.totals != null) }
+        // What is missing or on its way is read too, or this would cancel it for good.
+        read(all = _state.value.error != null || (readJob?.isActive == true && readingAll))
+    }
+
+    /** Makes [server] the one Settings, Stats and Logs are about. Never touches the phone's Private DNS (S2). */
+    fun configure(server: AdGuardServer) {
+        val key = loadedFor ?: return
+        viewModelScope.launch { accounts.setProfile(key, server.id, server.name) }
+    }
+
+    /** The servers behind a number, as Stats and Logs name them; [server] `null` for the whole account. */
+    fun serversOf(server: AdGuardServer?): AdGuardLogServers = when (server?.id) {
+        null -> AdGuardLogServers.All
+        _state.value.account?.profileId -> AdGuardLogServers.Current
+        else -> AdGuardLogServers.Some(mapOf(server.id to server.name))
+    }
+
+    /** The log's filter for the requests behind a number; `null` while that number is still of the period before. */
+    fun logFilter(blocked: Boolean, server: AdGuardServer?): AdGuardLogFilter? = _state.value.takeUnless { it.outdated }?.let { state ->
+        AdGuardLogFilter(servers = serversOf(server)).forStatsPick(
+            pick = if (blocked) AdGuardStatsPick.Blocked else AdGuardStatsPick.All,
+            span = state.span,
+            websiteLog = state.account?.hasAdGuardWebApi == true,
+        )
+    }
+
+    // --- reading ---
+
+    private fun read(all: Boolean) {
+        val key = loadedFor ?: return
+        readJob?.cancel()
+        readingAll = all
+        val span = _state.value.span
+        _state.update { it.copy(loading = it.servers == null && it.totals == null, error = null) }
+        readJob = viewModelScope.launch {
+            // `coroutineScope` waits for all of them and cancels them together (another account, another period).
+            coroutineScope {
+                val totals = async { totals(key, span) }
+                val counts = async { calls.counts(key, span) }
+                val servers = async { if (all) calls.servers(key) else null }
+                val devices = async { if (all) calls.devices(key) else null }
+                val overview = async { if (all) calls.overview(key) else null }
+                val switch = async { if (all && website()) calls.isAccountProtected(key) else null }
+
+                val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
+                val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
+                val accountOn = switch.await().valueOrNull()
+                if (all && error == null) readAt = clock()
+                _state.update {
+                    it.copy(
+                        // Numbers of another period must not stand under this one's name.
+                        totals = totals.await().valueOrNull() ?: it.totals.takeUnless { _ -> it.outdated },
+                        counts = counts.await().valueOrNull() ?: it.counts.takeUnless { _ -> it.outdated },
+                        servers = servers.await().valueOrNull() ?: it.servers,
+                        devices = devices.await().valueOrNull() ?: it.devices,
+                        overview = overview.await().valueOrNull() ?: it.overview,
+                        // Never the answer of before: "protected" must not outlive what it was read from.
+                        accountOn = if (all) accountOn else it.accountOn,
+                        outdated = false,
+                        loading = false,
+                        refreshing = false,
+                        error = error,
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun totals(key: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals> {
+        if (website() && !websiteBroken) {
+            val result = calls.website(key, span)
+            when (result.webFallback()) {
+                AdGuardWebFallback.None -> return result
+                AdGuardWebFallback.Once -> Unit
+                AdGuardWebFallback.Always -> websiteBroken = true
+            }
+        }
+        return calls.official(key, span)
+    }
+
+    private fun website(): Boolean = accounts.active.value?.hasAdGuardWebApi == true
+
+    private fun <T> ApiResult<T>?.valueOrNull(): T? = (this as? ApiResult.Success)?.value
+
+    /** Forget everything of the previous account. The period stays, it is the user's way of reading. */
+    private fun reset() {
+        readJob?.cancel()
+        loadedFor = null
+        readAt = 0L
+        websiteBroken = false
+        _state.update { AdGuardHomeUiState(account = it.account, span = it.span, phone = it.phone) }
+    }
+
+    private fun Account?.key(): AccountId? = this?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }?.id
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = requireNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) {
+                    "AdGuardHomeViewModel needs the Application"
+                }
+                AdGuardHomeViewModel(
+                    accounts = AccountRepositories.getInstance(application),
+                    calls = productionHomeCalls(),
+                    phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
+                )
+            }
+        }
+    }
+}

@@ -19,6 +19,7 @@ import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsQuery
@@ -84,6 +85,20 @@ class AdGuardStatsViewModel(
         } else if (!restored) {
             refresh()
         }
+    }
+
+    /**
+     * Shows [servers]' numbers of [span] and nothing narrower: what a tap on Home asks for (plan 2026-12-24-adguard-home). Called
+     * before the tab appears, so it must not wait for [open]; like [AdGuardLogsViewModel.show].
+     */
+    fun show(span: AdGuardStatsSpan, servers: AdGuardLogServers) {
+        val account = accounts.active.value
+        val key = account.key() ?: return
+        // First forget another account's or server's numbers: `reset` would also forget the new filter.
+        if (loadedFor != null && key != loadedFor) reset()
+        loadedFor = key
+        _state.update { it.copy(account = account, span = span, filter = AdGuardLogFilter(servers = servers), draft = null) }
+        ask()
     }
 
     /** Pull-to-refresh, and "Retry": the question on screen again. The numbers of the other periods are forgotten, they are as old. */

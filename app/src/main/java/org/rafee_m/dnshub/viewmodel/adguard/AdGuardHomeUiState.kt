@@ -1,0 +1,127 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.accountOverview
+import org.rafee_m.dnshub.data.adguard.account.allServers
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.devicesOf
+import org.rafee_m.dnshub.data.adguard.home.countsByServer
+import org.rafee_m.dnshub.data.adguard.home.deviceCounts
+import org.rafee_m.dnshub.data.adguard.home.homeTotals
+import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
+import org.rafee_m.dnshub.data.network.ApiClient
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
+import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.adGuardPhoneStatus
+
+// What Home knows and asks about an AdGuard account (AdGuardHomeViewModel); plan 2026-12-24-adguard-home, Task 3.
+
+/** The AdGuard calls of Home, for one stored account. All of them only read. */
+interface AdGuardHomeCalls {
+    /** The website's totals with the period before; password sign-ins only. */
+    suspend fun website(account: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals>
+    suspend fun official(account: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals>
+
+    /** AdGuard's switch for the whole account; password sign-ins only. */
+    suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?>
+    suspend fun overview(account: AccountId): ApiResult<AdGuardAccountOverview>
+    suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>>
+
+    /** The devices of all servers. */
+    suspend fun devices(account: AccountId): ApiResult<List<AdGuardDevice>>
+
+    /** Requests by device id. */
+    suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>>
+}
+
+/**
+ * One server on Home.
+ *
+ * @param counts `null` while they aren't known; a server without requests has zeros.
+ * @param off nothing is blocked there: its own switch is off, or the account's.
+ */
+data class AdGuardHomeServer(val server: AdGuardServer, val counts: AdGuardCounts?, val off: Boolean)
+
+/**
+ * @param account the active AdGuard account, signed in; `null` hides the whole part.
+ * @param totals the whole account's numbers.
+ * @param outdated [totals] and [counts] are still those of the period chosen before.
+ * @param devices of all servers; `null` until they were read: then nothing is said about this phone.
+ * @param counts requests by device id.
+ * @param accountOn AdGuard's switch for the account; `null` when it isn't known, as always with an API key.
+ * @param phone the phone's Private DNS setting.
+ * @param loading nothing is there yet.
+ * @param refreshing the user pulled down. Reading again on its own shows nothing: Home would twitch at every visit.
+ */
+data class AdGuardHomeUiState(
+    val account: Account? = null,
+    val span: AdGuardStatsSpan = AdGuardStatsSpan.Hours24,
+    val totals: AdGuardHomeTotals? = null,
+    val outdated: Boolean = false,
+    val overview: AdGuardAccountOverview? = null,
+    val servers: List<AdGuardServer>? = null,
+    val devices: List<AdGuardDevice>? = null,
+    val counts: Map<String, AdGuardCounts>? = null,
+    val accountOn: Boolean? = null,
+    val phone: AdGuardPhoneSetting? = null,
+    val loading: Boolean = false,
+    val refreshing: Boolean = false,
+    val error: AdGuardLoadError? = null,
+) {
+    /** The device this phone is set to, if the account has it. */
+    val phoneDevice: AdGuardDevice?
+        get() = phone?.takeIf { it.providerIsAdGuardAccount }?.savedHost?.let { host ->
+            devices?.firstOrNull { it.privateDnsHost?.ascii.equals(host, ignoreCase = true) }
+        }
+
+    val phoneServer: AdGuardServer? get() = phoneDevice?.serverId?.let { id -> servers?.firstOrNull { it.id == id } }
+
+    /**
+     * What can be said about this phone; `null` while that isn't known.
+     *
+     * @param privateDnsOn Android uses the phone's setting right now.
+     */
+    fun phoneStatus(privateDnsOn: Boolean): AdGuardPhoneStatus? {
+        val setting = phone ?: return null
+        val known = devices ?: return null
+        val use = adGuardPhoneDeviceUse(
+            deviceHost = null,
+            providerIsAdGuardAccount = setting.providerIsAdGuardAccount,
+            phoneHost = setting.savedHost,
+            accountDeviceHosts = known.mapNotNull { it.privateDnsHost?.ascii },
+        )
+        return adGuardPhoneStatus(use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled)
+    }
+
+    val serverRows: List<AdGuardHomeServer>
+        get() {
+            val byServer = devices?.let { devices -> counts?.let { countsByServer(devices, it) } }
+            return servers.orEmpty().map { server ->
+                AdGuardHomeServer(
+                    server = server,
+                    counts = byServer?.let { it[server.id] ?: AdGuardCounts(0, 0) },
+                    off = accountOn == false || server.protectionEnabled == false,
+                )
+            }
+        }
+
+    /** The Stats and Logs tabs exist only once a server is chosen to configure; until then numbers lead nowhere. */
+    val hasTabs: Boolean get() = account?.profileId != null
+}
+
+internal fun productionHomeCalls(): AdGuardHomeCalls = object : AdGuardHomeCalls {
+    override suspend fun website(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardWebApiFor(account).homeTotals(span)
+    override suspend fun official(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).homeTotals(span)
+    override suspend fun isAccountProtected(account: AccountId) = ApiClient.adGuardWebApiFor(account).isAccountProtected()
+    override suspend fun overview(account: AccountId) = ApiClient.adGuardApiFor(account).accountOverview()
+    override suspend fun servers(account: AccountId) = ApiClient.adGuardApiFor(account).allServers()
+    override suspend fun devices(account: AccountId) = ApiClient.adGuardApiFor(account).devicesOf(emptyList())
+    override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
+}

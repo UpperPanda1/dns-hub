@@ -1,0 +1,503 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountCredential
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.device.adGuardPrivateDnsHostname
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
+import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
+import org.rafee_m.dnshub.domain.adguard.AdGuardStats
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+
+/** Home's part of an AdGuard account (plan 2026-12-24-adguard-home, Task 3), on a real account store. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AdGuardHomeViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun <T> ok(value: T): ApiResult<T> = ApiResult.Success(value, 200)
+    private fun failure(status: Int): ApiResult<Nothing> = ApiResult.ServerFailure(status, emptyList())
+    private val offline: ApiResult<Nothing> = ApiResult.NetworkFailure(IOException("offline"))
+
+    private fun totals(requests: Long, span: AdGuardStatsSpan = AdGuardStatsSpan.Hours24) =
+        AdGuardHomeTotals(AdGuardStats(span, listOf(AdGuardStatsPoint(1, requests, 0))), companies = 4, blockedBefore = 2)
+
+    private fun device(id: String, server: String?, on: Boolean? = true) = AdGuardDevice(
+        id, "Device $id", AdGuardDeviceType.Android, server, on, adGuardPrivateDnsHostname("tls://$id.d.adguard-dns.com"),
+    )
+
+    private val main = AdGuardServer("s1", "Main", isDefault = true, devicesCount = 1, protectionEnabled = true)
+    private val kids = AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = true)
+
+    private inner class FakeCalls : AdGuardHomeCalls {
+        val calls = mutableListOf<String>()
+        var website: (AdGuardStatsSpan) -> ApiResult<AdGuardHomeTotals> = { ok(totals(7, it)) }
+        var official: (AdGuardStatsSpan) -> ApiResult<AdGuardHomeTotals> = { ok(totals(3, it)) }
+        var accountOn: ApiResult<Boolean?> = ok(true)
+        var overview: ApiResult<AdGuardAccountOverview> =
+            ok(AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), AdGuardUsage(5, 10), null, null, null, null, null))
+        var servers: ApiResult<List<AdGuardServer>> = ok(listOf(main, kids))
+        var devices: ApiResult<List<AdGuardDevice>> = ok(listOf(device("d1", "s1")))
+        var counts: ApiResult<Map<String, AdGuardCounts>> = ok(mapOf("d1" to AdGuardCounts(7, 1)))
+        var gate: CompletableDeferred<Unit>? = null
+
+        private suspend fun <T> answer(name: String, value: () -> T): T {
+            calls += name
+            val answer = value()
+            gate?.await()
+            return answer
+        }
+
+        override suspend fun website(account: AccountId, span: AdGuardStatsSpan) = answer("web ${account.value} $span") { website(span) }
+        override suspend fun official(account: AccountId, span: AdGuardStatsSpan) = answer("official ${account.value} $span") { official(span) }
+        override suspend fun isAccountProtected(account: AccountId) = answer("switch ${account.value}") { accountOn }
+        override suspend fun overview(account: AccountId) = answer("overview ${account.value}") { overview }
+        override suspend fun servers(account: AccountId) = answer("servers ${account.value}") { servers }
+        override suspend fun devices(account: AccountId) = answer("devices ${account.value}") { devices }
+        override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = answer("counts ${account.value} $span") { counts }
+    }
+
+    private val calls = FakeCalls()
+    private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com"))
+    private var now = 1_000_000L
+    private val minute = 60_000L
+    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
+    private val apiKey = AdGuardCredential.ApiKey("key")
+
+    private suspend fun accounts(credential: AdGuardCredential = password): AccountRepository =
+        repository(ioDispatcher = dispatcher).apply { add("me@example.com", credential) }
+
+    private suspend fun AccountRepository.add(email: String, credential: AdGuardCredential) {
+        saveSignIn(DnsService.ADGUARD, email, AccountCredential.AdGuard(credential), activate = true, target = null)
+        setProfile(requireNotNull(active.value).id, "s1", "Main")
+    }
+
+    private fun viewModel(accounts: AccountRepository) = AdGuardHomeViewModel(accounts, calls, phone) { now }
+    private val AdGuardHomeViewModel.now get() = state.value
+
+    private val everything = setOf(
+        "web id-1 Hours24", "switch id-1", "overview id-1", "servers id-1", "devices id-1", "counts id-1 Hours24",
+    )
+
+    // --- when something is asked ---
+
+    @Test
+    fun `nothing is asked before Home shows, then everything at the same time and once`() = runTest(dispatcher) {
+        calls.gate = CompletableDeferred()
+        val vm = viewModel(accounts())
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), calls.calls)
+
+        vm.open()
+        advanceUntilIdle()
+        assertEquals("all started before the first answer", everything, calls.calls.toSet())
+        assertEquals(everything.size, calls.calls.size)
+        assertTrue(vm.now.loading)
+
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.now.loading)
+        assertEquals(7L, vm.now.totals?.stats?.requests)
+        assertNull(vm.now.error)
+    }
+
+    @Test
+    fun `an API key asks no website call`() = runTest(dispatcher) {
+        val vm = viewModel(accounts(apiKey))
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(everything - "web id-1 Hours24" - "switch id-1" + "official id-1 Hours24", calls.calls.toSet())
+        assertEquals("the account's switch can't be seen", AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `coming back asks again only after five minutes`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+
+        now += 5 * minute - 1
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), calls.calls)
+
+        now += 1
+        vm.open()
+        assertFalse("quietly: no spinner over what is there", vm.now.loading || vm.now.refreshing)
+        advanceUntilIdle()
+        assertEquals(everything, calls.calls.toSet())
+    }
+
+    @Test
+    fun `a clock set back doesn't keep old numbers`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        now -= 60 * minute
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(everything, calls.calls.toSet())
+    }
+
+    @Test
+    fun `after a visit to Settings everything is asked again at once`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.devices = ok(listOf(device("d1", "s1", on = false)))
+        vm.open(changed = true)
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.DeviceOff, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `a visit to Settings during the first read starts it over`() = runTest(dispatcher) {
+        calls.gate = CompletableDeferred()
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.devices = ok(listOf(device("d1", "s1", on = false)))
+        vm.open(changed = true)
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("not the answer from before the change", AdGuardPhoneStatus.DeviceOff, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `pulling down asks everything and says so`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.refresh()
+        assertTrue(vm.now.refreshing)
+        advanceUntilIdle()
+        assertFalse(vm.now.refreshing)
+        assertEquals(everything, calls.calls.toSet())
+    }
+
+    // --- the period ---
+
+    @Test
+    fun `another period asks only for its numbers and marks the old ones`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        assertTrue(vm.now.outdated)
+        assertNull("old numbers lead nowhere", vm.logFilter(blocked = true, server = null))
+        advanceUntilIdle()
+        assertEquals(setOf("web id-1 Days7", "counts id-1 Days7"), calls.calls.toSet())
+        assertFalse(vm.now.outdated)
+        assertEquals(AdGuardStatsSpan.Days7, vm.now.totals?.stats?.span)
+        assertEquals("the switches weren't asked again", AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `of two quick choices the last one wins`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        val slow = CompletableDeferred<Unit>()
+        calls.gate = slow
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        calls.gate = null
+        vm.setSpan(AdGuardStatsSpan.Days90)
+        advanceUntilIdle()
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("the slow answer to the first choice comes last", AdGuardStatsSpan.Days90, vm.now.totals?.stats?.span)
+        assertFalse(vm.now.outdated)
+    }
+
+    @Test
+    fun `a period chosen during the first read still reads everything`() = runTest(dispatcher) {
+        calls.gate = CompletableDeferred()
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.setSpan(AdGuardStatsSpan.Days30)
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardStatsSpan.Days30, vm.now.totals?.stats?.span)
+        assertEquals(2, vm.now.serverRows.size)
+        assertFalse(vm.now.loading)
+    }
+
+    @Test
+    fun `numbers of the old period don't stand under the new one's name when it fails`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.website = { offline }
+        calls.counts = offline
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        assertNull(vm.now.totals)
+        assertEquals(listOf(null, null), vm.now.serverRows.map { it.counts })
+        assertEquals(AdGuardLoadError.Offline, vm.now.error)
+    }
+
+    // --- accounts ---
+
+    @Test
+    fun `another account never sees the first one's answers`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE))
+        advanceUntilIdle()
+        assertNull("cleared before Home shows again", vm.now.totals)
+        assertEquals(emptyList<AdGuardHomeServer>(), vm.now.serverRows)
+
+        calls.calls.clear()
+        vm.open()
+        advanceUntilIdle()
+        assertTrue(calls.calls.all { "id-2" in it })
+        assertEquals(7L, vm.now.totals?.stats?.requests)
+    }
+
+    @Test
+    fun `an answer on its way when the account changes is dropped`() = runTest(dispatcher) {
+        val accounts = accounts()
+        calls.gate = CompletableDeferred()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE))
+        advanceUntilIdle()
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.now.totals)
+        assertFalse(vm.now.loading)
+    }
+
+    @Test
+    fun `a NextDNS account or none asks nothing`() = runTest(dispatcher) {
+        val accounts = repository(ioDispatcher = dispatcher)
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        accounts.saveSignIn(DnsService.NEXTDNS, "me@example.com", AccountCredential.NextDnsApiKey("key"), activate = true, target = null)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), calls.calls)
+        assertNull(vm.now.account)
+    }
+
+    // --- this phone ---
+
+    @Test
+    fun `the status follows the phone's setting without a request`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        assertEquals("Device d1" to "Main", vm.now.phoneDevice?.name to vm.now.phoneServer?.name)
+        assertEquals(AdGuardPhoneStatus.PrivateDnsOff, vm.now.phoneStatus(privateDnsOn = false))
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = "d1.d.adguard-dns.com")
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.OtherProvider, vm.now.phoneStatus(privateDnsOn = true))
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "zz.d.adguard-dns.com")
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.UnknownDevice, vm.now.phoneStatus(privateDnsOn = true))
+        assertEquals(emptyList<String>(), calls.calls)
+    }
+
+    @Test
+    fun `without the device list nothing is claimed`() = runTest(dispatcher) {
+        calls.devices = failure(500)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.now.phoneStatus(privateDnsOn = true))
+        assertEquals("no zeros either", listOf(null, null), vm.now.serverRows.map { it.counts })
+        assertEquals(AdGuardLoadError.Unknown, vm.now.error)
+    }
+
+    @Test
+    fun `an account switch that couldn't be read again is unknown, not still on`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.accountOn = failure(500)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+        assertNull("not worth an error card", vm.now.error)
+    }
+
+    // --- servers ---
+
+    @Test
+    fun `servers have their devices' numbers, and zeros only when that is known`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(listOf(AdGuardCounts(7, 1), AdGuardCounts(0, 0)), vm.now.serverRows.map { it.counts })
+    }
+
+    @Test
+    fun `with the account switched off no server counts as on`() = runTest(dispatcher) {
+        calls.accountOn = ok(false)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(listOf(true, true), vm.now.serverRows.map { it.off })
+        assertEquals(AdGuardPhoneStatus.AccountOff, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `Settings of a server makes it the configured one, without a request`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.configure(kids)
+        advanceUntilIdle()
+        assertEquals("s2" to "Kids", accounts.active.value?.let { it.profileId to it.profileName })
+        assertEquals("the numbers stay: they are the account's", 7L, vm.now.totals?.stats?.requests)
+        assertEquals(emptyList<String>(), calls.calls)
+    }
+
+    // --- failures ---
+
+    @Test
+    fun `everything offline is one error, and Retry asks again`() = runTest(dispatcher) {
+        calls.website = { offline }
+        calls.official = { offline }
+        calls.accountOn = offline
+        calls.overview = offline
+        calls.servers = offline
+        calls.devices = offline
+        calls.counts = offline
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardLoadError.Offline, vm.now.error)
+        assertFalse(vm.now.loading)
+
+        calls.calls.clear()
+        vm.open()
+        advanceUntilIdle()
+        assertTrue("coming back after a failure doesn't wait five minutes", calls.calls.isNotEmpty())
+    }
+
+    @Test
+    fun `a failed refresh keeps the numbers of the same period`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.website = { offline }
+        calls.counts = offline
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(7L, vm.now.totals?.stats?.requests)
+        assertEquals(AdGuardCounts(7, 1), vm.now.serverRows.first().counts)
+        assertEquals(AdGuardLoadError.Offline, vm.now.error)
+    }
+
+    @Test
+    fun `after a failure the next period reads what is missing too`() = runTest(dispatcher) {
+        calls.servers = failure(500)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.servers = ok(listOf(main))
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        assertEquals(listOf("Main"), vm.now.serverRows.map { it.server.name })
+        assertNull(vm.now.error)
+    }
+
+    @Test
+    fun `a refused website call falls back to the official one, for good when the app can't use it`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        calls.website = { failure(401) }
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(3L, vm.now.totals?.stats?.requests)
+
+        calls.website = { failure(404) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("asked again after a 401", 2, calls.calls.count { it.startsWith("web") })
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("not after a 404", 2, calls.calls.count { it.startsWith("web") })
+        assertEquals(3L, vm.now.totals?.stats?.requests)
+    }
+
+    // --- where a tap leads ---
+
+    @Test
+    fun `numbers lead to the same servers and period`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        val day = AdGuardLogPeriod.Last(AdGuardLogRange.Hours24)
+        assertEquals(
+            AdGuardLogFilter(status = AdGuardLogResult.Blocked, period = day, servers = AdGuardLogServers.All),
+            vm.logFilter(blocked = true, server = null),
+        )
+        assertEquals(
+            "the configured server is the tabs' normal state",
+            AdGuardLogFilter(status = AdGuardLogResult.Blocked, period = day, servers = AdGuardLogServers.Current),
+            vm.logFilter(blocked = true, server = main),
+        )
+        assertEquals(AdGuardLogServers.Some(mapOf("s2" to "Kids")), vm.serversOf(kids))
+        assertEquals(AdGuardLogServers.All, vm.serversOf(null))
+    }
+}

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Home: the ViewModel (Slice 6.1 Task 3)
+
+**What.** `AdGuardHomeViewModel` reads Home's part and keeps it for five minutes; `AdGuardStatsViewModel.show` opens the Stats tab on the servers and period of a tapped number.
+**Why.** Home opens at every start, often only to flip the switch: asking everything each time would cost battery and data. But after a visit to Settings a kept "protected" could be wrong, so then it asks again.
+**How (for a beginner).** `coroutineScope { async { … } }` starts six reads at the same time and goes on when all are back, so the page changes once instead of six times. The clock is a parameter
+(`clock: () -> Long`): a test can let five minutes pass without waiting.
+**Verified.** Tests first; 13 mutation checks: 10 caught, two more after better tests (a slow first answer that comes last; the account's switch lost by another period). One can't be caught:
+`show` forgets another account's numbers, which the account listener has always done by then. **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — AdGuard Home: what may be said about this phone, and the reads (Slice 6.1 Task 2)
 
 **What.** `adGuardPhoneStatus` decides whether AdGuard protects this phone; `changePercent` is the website's "+ 7 %"; `homeTotals`, `isAccountProtected` and `deviceCounts` read the numbers.
