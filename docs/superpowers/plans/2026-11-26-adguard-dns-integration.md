@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-24, ninth review): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`). Next: 6.1 Home, reading (plan `2026-12-24-adguard-home.md`; H1–H3: yes, owner). The emulator job is skipped (owner, 2026-12-23).
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). Next: 6.2 Home, switches. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -727,7 +727,7 @@ back. No gate, no build (owner). The next step stays **6.1**; its description wa
 | # | Finding | Resolution |
 |---|---|---|
 | V1 | **The official API can't see the account-wide switch:** with it off, every server and device still says `protection_enabled: true` [live] | 6.1 reads the private `account/settings`; with an API key the app never says "protected". 6.2 needs a plan for API keys: server and device switches only, with a line that the account's switch isn't visible |
-| V2 | **No private call is needed for numbers per server or device.** Official `stats/devices` added up by server equals `dashboard/dns_servers` in all five periods [live]; the private answer also carries device passwords | 6.1 uses the official one. 8.8 and 8.9 reuse its `deviceCounts` instead of `dns_servers/detailed` and `devices_detailed`; API keys get the numbers too |
+| V2 | **No private call is needed for numbers per server or device.** Official `stats/devices` added up by server equals `dashboard/dns_servers` in every period but "Last hour" [live]; the private answer also carries device passwords | 6.1 uses the official one. 8.8 and 8.9 reuse its `deviceCounts` instead of `dns_servers/detailed` and `devices_detailed`; API keys get the numbers too |
 | V3 | U1 was half right: the change compares **blocked** with blocked, not requests, and is hidden when either is 0 or both are equal [live, bundle] | Home plan G3, G4 |
 | V4 | **Dashboard-only users have no Home**, so a page of the website would be missing for them | *Owner:* H1 |
 | V5 | ADNS's Home can't scroll; and after set-up the phone uses public AdGuard DNS without a word | Home plan, Task 1 and the status line |
@@ -740,8 +740,8 @@ back. No gate, no build (owner). The next step stays **6.1**; its description wa
 |---|---|---|
 | ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
-| **next:** A5 | 6.1 | Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
-| A6 | 6.2 | Home, switches: protection per server and for the account (U4, V1) |
+| ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
+| **next:** A6 | 6.2 | Home, switches: protection per server and for the account (U4, V1). Facts ready (2026-12-24): the website writes only `{"protection_enabled": …}` to `account/settings`, answered 200 and partial; server and device through the official PUTs; an API key gets no account switch. The status card's "Open website" becomes "Enable protection" |
 | **M1** | | **Checkpoint: phone run, merge to `main`** (the phone run can come any time before); proposed: a GitHub pre-release (V7) |
 | B0 | 9b | Companies and Destinations pages, with the blocked-first sort (was B6; U5) |
 | B1 | 8.4 | Access (§0.14 L7, L8) |

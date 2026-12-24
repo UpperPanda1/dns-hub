@@ -175,7 +175,8 @@ notes; pushing a change to it on `master` releases).
 - `ActivationMode.PrivilegedDnsControl`: Shizuku runs `PrivilegedService.grantWriteSecureSettings(ourPackage)` → `pm
   grant <pkg> android.permission.WRITE_SECURE_SETTINGS` (refuses any other package). ADB alternative: the user runs
   the same `pm grant`. Afterwards no Shizuku is needed.
-- `ActivationMode.DashboardOnly` (stored as ADNS's `nextdns_control_only`): no permission; Home tab hidden, Settings first.
+- `ActivationMode.DashboardOnly` (stored as ADNS's `nextdns_control_only`): no permission; Settings first and no Home tab, except with a signed-in AdGuard
+  account: Home first, with the account's part only (`homeShowsPhone = false`).
 - `PrivateDnsController.enable(hostname)` normalises the hostname, writes `private_dns_specifier` then mode
   `hostname`, then **reads back** and returns `Success` / `Rejected` / `PermissionMissing` / `MissingHostname` /
   `Failure`.
@@ -277,8 +278,10 @@ plan `docs/superpowers/plans/2026-12-23-adguard-log-filters.md`. **Built 2026-12
 ("Related rules", Remove rule), Block / Unblock domain for this site only, Create rule with the domain level, Undo; plan
 `docs/superpowers/plans/2026-12-23-adguard-log-rules.md`. **Built 2026-12-23 (Slice 9a):** the **Stats** tab: the website's Statistics page for a period, servers, devices
 and countries (`AdGuardStatsViewModel`, `AdGuardStatsScreen`, `AdGuardStatsCards`, `AdGuardStatsFiltersSheet`); a tap sets the log's filter
-(`forStatsPick` → `AdGuardLogsViewModel.show`) and opens Logs, Back returns; plan `docs/superpowers/plans/2026-12-23-adguard-stats.md`. Not yet:
-the other server settings pages, Home (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
+(`forStatsPick` → `AdGuardLogsViewModel.show`) and opens Logs, Back returns; plan `docs/superpowers/plans/2026-12-23-adguard-stats.md`. **Built 2026-12-24 (Slice 6.1):**
+**Home** for an AdGuard account, below the switch: is this phone protected (`adGuardPhoneStatus`: three switches, each on, off or not known), usage, the account's requests with the change, a card per server
+(`AdGuardHomeViewModel`, `AdGuardHomePart`, `AdGuardHomeBlock`; `HomeScreen` takes it as `belowSwitch`); also in dashboard-only mode, without the switch; plan `docs/superpowers/plans/2026-12-24-adguard-home.md`. Not yet:
+the other server settings pages, the switches on Home (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
 §9; order: plan §0.17).
 
 **Built (2026-11-28, no UI yet):** the official API layer (`data/adguard/api/`) and sign-in/token handling
@@ -449,7 +452,7 @@ texts); release workflow (signing retested, builds reproducible).
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
-   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23 → Home (6.1, plan `2026-12-24-adguard-home.md`; 6.2) = checkpoint M1 (phone run, merge) →
+   every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home, reading (6.1)~~ done 2026-12-24 → Home, switches (6.2) = checkpoint M1 (phone run, merge) →
    the other official pages (9b, 8.4, 8.2, 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 9c, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
@@ -481,7 +484,7 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - AdGuard: rate limits are **not stated** anywhere; free accounts, the device DoT hostname and the settings write
   semantics were checked live (`docs/API.md` §5).
 - Set-up with an AdGuard account chooses no Private DNS provider: until a device is put on the phone, Home's switch uses
-  the app's default, the public AdGuard server (its name is shown on Home). Slice 6.1 (Home) says so (plan `2026-12-24-adguard-home.md`).
+  the app's default, the public AdGuard server (its name is shown on Home). Home says so below the switch ("This phone doesn’t use your AdGuard DNS account").
 - Set-up resumes an AdGuard account that is already signed in without naming it; another one can be added in Change
   Account afterwards.
 - NextDNS: leaving the settings page while a profile's *delete* request runs skips the clean-up after it; the account

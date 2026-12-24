@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-23, on Slice 9a]:** the gate passes: **1129 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-24, on Slice 6.1]:** the gate passes: **1188 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -305,9 +305,9 @@ it, in its own commit.
   (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country needs
   a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
 - **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
-  `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected. A missing `protection_enabled` is unknown, not off.
+  `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
-  §3.3 "Home, measured") [live 2026-12-24].
+  §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
@@ -517,7 +517,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D9 | App lock on API 27–28 | open (decide when the lock is built) |
 | D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
 | D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
-| D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components |
+| D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); the headline only changes when AdGuard is known to block nothing (owner, 2026-12-24, H2); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components |
 | D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
@@ -547,5 +547,5 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
         (2026-12-19), 8.7 Parental (2026-12-19, plan `2026-12-19-adguard-parental.md`), 7c Account parity (2026-12-23, plan
         `2026-12-23-account-parity.md`). 10.1 Logs (2026-12-23, plan
         `2026-12-23-adguard-logs.md`). 10.2 the log's filters (2026-12-23, plan `2026-12-23-adguard-log-filters.md`).
-        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). **Next: 6.1 Home, reading** (plan `2026-12-24-adguard-home.md`, H1–H3: yes, owner; order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
+        10.3 block / unblock from the log (2026-12-23, plan `2026-12-23-adguard-log-rules.md`). 9a Stats (2026-12-23, plan `2026-12-23-adguard-stats.md`). 6.1 Home, reading (2026-12-24, plan `2026-12-24-adguard-home.md`). **Next: 6.2 Home, switches** (order: §0.17, D22: every AdGuard page before the release; phone run any time, at the latest at M1). Nothing run on a phone yet.
   - [ ] Phase 5 app lock.

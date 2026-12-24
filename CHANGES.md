@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-24 — Docs: Slice 6.1 done
+
+**What.** Handoff (state, next task: 6.2 the switches on Home), AdGuard plan §0.17, PROJECT.md, the screens design, the inventory, CLAUDE.md (gate numbers, what may be called "protected").
+**Verified.** Numbers from the gate of the entry before.
+**Size.** no code change.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-24 — Fix Home's review findings (Slice 6.1)
 
 **What.** Six fixes: a known "protection off" no longer turns into "Goooodbye, Ads!" when the next read fails; "protected" needs all three switches from the same read; back from the website Home asks again at once; numbers of the
