@@ -88,6 +88,14 @@ class AdGuardServerSettingsTest {
     }
 
     @Test
+    fun `a server's protection is written at the top level and is a known row`() {
+        val row = AdGuardSettingRegistry.serverProtection
+
+        assertEquals(JsonParser.parseString("""{"protection_enabled":false}"""), row.body(false))
+        assertTrue(row in AdGuardSettingRegistry.all)
+    }
+
+    @Test
     fun `every registry row has its own id`() {
         val ids = AdGuardSettingRegistry.all.map { it.id }
 

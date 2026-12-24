@@ -2,7 +2,9 @@ package org.rafee_m.dnshub.data.adguard.web
 
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PUT
 import retrofit2.http.Query
 
 /**
@@ -93,4 +95,8 @@ interface AdGuardWebApi {
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
+
+    /** Changes only the fields that are sent. AdGuard answers 200 without a body, also to a change that does nothing. */
+    @PUT("api/v1/account/settings")
+    suspend fun updateAccountSettings(@Body body: AdGuardWebAccountSettingsUpdateDto): Response<Unit>
 }

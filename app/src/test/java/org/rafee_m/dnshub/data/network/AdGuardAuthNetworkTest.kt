@@ -1,8 +1,10 @@
 package org.rafee_m.dnshub.data.network
 
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -313,6 +315,29 @@ class AdGuardAuthNetworkTest {
         assertEquals(1, refreshCount.get())
         assertEquals("Bearer old", taken().getHeader("Authorization"))
         assertEquals("Bearer new", taken().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `a private write is sent again unchanged after the refresh, and only once`() {
+        store.credentials[account] = AdGuardCredential.OAuth("old", "r1", expiresAtMillis = 5_000L)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.getHeader("Authorization") == "Bearer new") MockResponse() else MockResponse().setResponseCode(401)
+        }
+        val change = """{"protection_enabled":false}"""
+
+        val code = client(
+            refresh = { AdGuardRefreshResult.Refreshed(AdGuardCredential.OAuth("new", "r1", 900_000L)) },
+            clock = { 5_000L },
+        ).newCall(request("/api/v1/account/settings").newBuilder().put(change.toRequestBody("application/json".toMediaType())).build())
+            .execute().use { it.code }
+
+        assertEquals(200, code)
+        assertEquals(1, refreshCount.get())
+        val sent = List(2) { taken() }
+        assertEquals(listOf("Bearer old", "Bearer new"), sent.map { it.getHeader("Authorization") })
+        assertEquals(listOf("PUT" to change, "PUT" to change), sent.map { it.method to it.body.readUtf8() })
+        assertEquals(2, server.requestCount)
     }
 
     @Test

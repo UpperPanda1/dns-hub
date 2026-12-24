@@ -170,6 +170,7 @@ sealed interface AdGuardProtectionNotice {
   - Another account during the change, during the question and with "Undo" on screen: no message, no question, no write.
   - A server changed while the account is off → `noEffect = true`, no undo.
   - Only the changed server's or device's value differs afterwards.
+  - The account switched on after a read whose device or server list failed: not "protected" from the old list; everything is read again.
 - [ ] Implement; tests pass. Mutation checks: running read not dropped; tap value stored before the answer; undo without the account check; the question skipped.
 - [ ] Commit "AdGuard Home: switch protection (ViewModel)".
 
@@ -200,7 +201,7 @@ sealed interface AdGuardProtectionNotice {
 
 1. Every switch of the website's Home works in the app except the per-device list (S2), in no more taps; the account's asks first.
 2. After every change the app shows what AdGuard answers when asked again, also when the write failed or lied.
-3. Nothing says "protected" or "Protection is enabled" while a change runs, after an unclear answer, or with an API key.
+3. No text starts to say "protected" or "Protection is enabled" before AdGuard was read again, nor after an unclear answer, nor with an API key. Until the answer the texts stay as they were.
 4. The status card puts right with one tap whatever switch is off.
 5. The phone's own switch and a NextDNS account's Home are unchanged.
 

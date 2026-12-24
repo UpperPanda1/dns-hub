@@ -51,6 +51,11 @@ object AdGuardSettingRegistry {
     private const val ACCESS = "access_settings"
     private const val PARENTAL = "parental_control_settings"
 
+    /** The server's own protection switch (website: Home, on each server; plan 2026-12-24-adguard-home-switches). */
+    val serverProtection = AdGuardBooleanSetting(AdGuardSettingId("protection"), section = null, field = "protection_enabled") {
+        it.protectionEnabled
+    }
+
     // Security page (website: Server settings → Security; read live 2026-12-17).
     val securityEnabled = AdGuardBooleanSetting(AdGuardSettingId("safebrowsing.enabled"), SAFEBROWSING, "enabled") {
         it.safebrowsing?.enabled
@@ -122,7 +127,7 @@ object AdGuardSettingRegistry {
     /** The Parental control page's switches: its switch first, then the three protections. */
     val parental: List<AdGuardBooleanSetting> = listOf(parentalEnabled, blockAdultWebsites, safeSearch, youtubeRestricted)
 
-    val all: List<AdGuardBooleanSetting> = security + blocklists + userRulesEnabled + parental
+    val all: List<AdGuardBooleanSetting> = listOf(serverProtection) + security + blocklists + userRulesEnabled + parental
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.

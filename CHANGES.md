@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard protection: rules and the account's switch (Slice 6.2 Task 1)
+
+**What.** `AdGuardProtection.kt`: the three switches as targets, what is known after a change (`protectionAfterChange`), what is said about a server (`adGuardServerProtection`). `PUT account/settings` with only
+`protection_enabled` (`setAccountProtected`): the app's **first write to the website's private API**. The server's switch is a registry row. Nothing visible yet.
+**Why.** Home needs to switch protection without ever promising more than AdGuard confirmed.
+**How (for a beginner).** Gson, the library that turns Kotlin objects into JSON, leaves out fields that are `null`. AdGuard answers "200 OK" to a change without fields. Together a mistake would look like a success, so
+the field is a `Boolean`, not a `Boolean?`: the compiler then refuses to forget it.
+**Verified.** Tests first; the exact body and path, refused and offline answers, and a write repeated unchanged after a token refresh. Four mutation checks, all caught. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — Docs: tenth plan review; plan for the switches on Home (6.2)
 
 **What.** `docs/superpowers/plans/2026-12-24-adguard-home-switches.md` (Slice 6.2), AdGuard plan §0.17 (findings W1–W8, its order table edited), `docs/API.md` §3.3 "Protection switches, measured",
