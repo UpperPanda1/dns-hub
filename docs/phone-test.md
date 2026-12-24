@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 203 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 213 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -443,6 +443,19 @@ The account of section P, with the website's Statistics page open on the compute
 14. Rotate on a filter page and while numbers load; switch to another account and back. *Expected:* nothing lost, never the other account's numbers.
 15. A **NextDNS** account's Stats tab. *Expected:* as before this version, also its period and device menus.
 16. Light, dark, OLED, largest font, TalkBack: rows that lead somewhere are buttons, blocklists aren't; "Requests, 932" opens Logs.
+
+**Companies and Traffic destination (added 2026-12-24, Slice 9b).** With the website's *Companies* page open on the computer: same server, same period.
+
+17. Stats → Last 90 days → **See all companies**, the last line of *Top companies*. *Expected:* a page with a back arrow, no tab bar; the first five rows are the card's five; the website's numbers.
+18. **Top requested companies first** → **Top blocked companies first**. *Expected:* at once, no loading; the website's order; the card on top now shows the top blocked company.
+19. Scroll far down, tap a company. *Expected:* a sheet: Requests, Blocked, Domains, Top requested domain, and for some Top blocked domain. Tap **Blocked**. *Expected:* Logs with "90 days", the company and Blocked. **Back** returns to the page at the same place.
+20. Tap a company whose name is a web address (`signal.org`) → **Requests**. *Expected:* Logs searches for that address, not every request.
+21. Choose another period on the page, then Back. *Expected:* the tab shows the same period, first pale, then the new numbers.
+22. **See all destinations**, the last line of *Top destinations*. *Expected:* every country with a flag, its share and a bar; "Not applicable" and "Unknown destination" are rows too, and their sheets explain the words.
+23. A destination → **View all companies**. *Expected:* "Destination: Germany" under the title, only that country's companies; Back → the destinations where you were, Back → the tab.
+24. "Last hour" on the destinations page. *Expected:* a line "Requests since 16:00": it counts from a full hour, so more than the tab.
+25. Turn the phone with a sheet open; largest font; dark; airplane mode and pull down. *Expected:* the sheet stays; everything readable; the rows stay with an error above.
+26. With an **API key**: no card on top; a company with a name shows its numbers without arrows and a line that says why; its domains open Logs.
 
 ## R. Home (added 2026-12-24, Slice 6.1)
 

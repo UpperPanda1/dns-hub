@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -69,6 +73,9 @@ internal data class StatsCardRow(
     val leading: (@Composable () -> Unit)? = null,
     val isDomain: Boolean = false,
 )
+
+/** The last line of a card, which leads to its page. */
+internal class StatsCardLink(@param:StringRes val text: Int, val onClick: () -> Unit)
 
 @Composable
 internal fun AdGuardStatsTotalCard(
@@ -117,7 +124,7 @@ private fun ChartCaption(stats: AdGuardStats, peak: String) {
 }
 
 /** "Dec 16", "Tue 17:00" or "16:17", in the app's language and the phone's time zone. */
-private fun statsPointLabel(span: AdGuardStatsSpan, startMillis: Long, locale: Locale): String {
+internal fun statsPointLabel(span: AdGuardStatsSpan, startMillis: Long, locale: Locale): String {
     val time = Instant.ofEpochMilli(span.labelMillis(startMillis)).atZone(ZoneId.systemDefault())
     val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
     return when {
@@ -128,21 +135,39 @@ private fun statsPointLabel(span: AdGuardStatsSpan, startMillis: Long, locale: L
     }
 }
 
-/** A titled list. `null` rows: this card couldn't be read. */
+/**
+ * A titled list. `null` rows: this card couldn't be read.
+ *
+ * @param link the way to the card's page; there also when the card couldn't be read, because the page asks for itself.
+ */
 @Composable
-internal fun AdGuardStatsListCard(@StringRes title: Int, rows: List<StatsCardRow>?, onPick: ((AdGuardStatsPick) -> Unit)?) {
+internal fun AdGuardStatsListCard(
+    @StringRes title: Int,
+    rows: List<StatsCardRow>?,
+    onPick: ((AdGuardStatsPick) -> Unit)?,
+    link: StatsCardLink? = null,
+) {
     val number = remember { NumberFormat.getIntegerInstance() }
     StatCardShell(title = stringResource(title), description = null) {
-        if (rows == null) {
-            StatCardEmpty(stringResource(R.string.adguard_stats_card_failed))
-        } else {
+        if (rows == null) StatCardEmpty(stringResource(R.string.adguard_stats_card_failed))
+        val size = rows.orEmpty().size + if (link == null) 0 else 1
+        if (size > 0) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
             ) {
-                rows.forEachIndexed { index, row ->
+                rows.orEmpty().forEachIndexed { index, row ->
                     val pick = row.pick?.takeIf { row.requests > 0 }
-                    StatsRow(row, number.format(row.requests), segmentPosition(index, rows.size), pick?.let { onPick?.let { open -> { open(pick) } } })
+                    StatsRow(row, number.format(row.requests), segmentPosition(index, size), pick?.let { onPick?.let { open -> { open(pick) } } })
+                }
+                if (link != null) {
+                    StatsRow(
+                        row = StatsCardRow(key = "link", title = stringResource(link.text), requests = 0),
+                        value = null,
+                        position = segmentPosition(size - 1, size),
+                        onClick = link.onClick,
+                        trailing = { StatsChevron() },
+                    )
                 }
             }
         }
@@ -152,9 +177,19 @@ internal fun AdGuardStatsListCard(@StringRes title: Int, rows: List<StatsCardRow
 /**
  * Looks like the rows of the NextDNS cards, but those are "selected" setting rows: TalkBack reads "selected" and "double tap to
  * activate" even where nothing happens. This one is a button only when it leads somewhere.
+ *
+ * @param value the number at the end of the row.
+ * @param share this row's part of all requests in percent: as text under [value], and as a bar.
  */
 @Composable
-private fun StatsRow(row: StatsCardRow, value: String, position: SegmentPosition, onClick: (() -> Unit)?) {
+internal fun StatsRow(
+    row: StatsCardRow,
+    value: String?,
+    position: SegmentPosition,
+    onClick: (() -> Unit)?,
+    share: Int? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     val color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
     val content: @Composable () -> Unit = {
         Row(
@@ -174,21 +209,57 @@ private fun StatsRow(row: StatsCardRow, value: String, position: SegmentPosition
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            if (value != null) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (share != null) {
+                        Text(
+                            text = stringResource(R.string.adguard_stats_share, share),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            trailing?.invoke()
         }
     }
+    val withBar: @Composable () -> Unit = if (share == null) content else ({
+        Column {
+            content()
+            ShareBar(share)
+        }
+    })
     if (onClick != null) {
-        Surface(onClick = onClick, shape = position.shape(), color = color, content = content)
+        Surface(onClick = onClick, shape = position.shape(), color = color, content = withBar)
     } else {
         // Read as one sentence, like a button's content.
-        Surface(shape = position.shape(), color = color, modifier = Modifier.semantics(mergeDescendants = true) {}, content = content)
+        Surface(shape = position.shape(), color = color, modifier = Modifier.semantics(mergeDescendants = true) {}, content = withBar)
     }
 }
+
+/** Only for the eye: the percentage stands above it as text. As wide as the row, or the bars of two rows couldn't be compared. */
+@Composable
+private fun ShareBar(share: Int) = LinearProgressIndicator(
+    progress = { (share / 100f).coerceIn(0f, 1f) },
+    color = MaterialTheme.colorScheme.primary,
+    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+    // Without Material's dot at the end, which marks where something would be finished.
+    drawStopIndicator = {},
+    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().height(4.dp).clip(CircleShape).clearAndSetSemantics {},
+)
+
+@Composable
+internal fun StatsChevron() = Icon(
+    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 @Composable
 internal fun AdGuardStatsEncryptedCard(encrypted: Long, requests: Long) {
@@ -219,7 +290,7 @@ internal fun AdGuardStatsEncryptedCard(encrypted: Long, requests: Long) {
 // --- what each card's rows say ---
 
 @Composable
-private fun blockedText(blocked: Long, requests: Long): String {
+internal fun blockedText(blocked: Long, requests: Long): String {
     val number = remember { NumberFormat.getIntegerInstance() }
     return stringResource(R.string.blocked, number.format(blocked), percentOf(blocked, requests))
 }
@@ -264,12 +335,15 @@ internal fun destinationRows(rows: List<AdGuardStatsRow>?): List<StatsCardRow>? 
         requests = row.requests,
         description = blockedText(row.blocked, row.requests),
         pick = AdGuardStatsPick.Country(code),
-        leading = {
-            // "Unknown" and "Not applicable" are no countries and have no flag.
-            val known = countryName(code, Locale.ENGLISH) != null && !code.equals("QN", ignoreCase = true)
-            if (known) ListIconView(ListIcon.Text(countryFlag(code)), Modifier.size(badgeSize())) else StatsBadge("?")
-        },
+        leading = { DestinationBadge(code) },
     )
+}
+
+@Composable
+internal fun DestinationBadge(code: String) {
+    // "Unknown" and "Not applicable" are no countries and have no flag.
+    val known = countryName(code, Locale.ENGLISH) != null && !code.equals("QN", ignoreCase = true)
+    if (known) ListIconView(ListIcon.Text(countryFlag(code)), Modifier.size(badgeSize())) else StatsBadge("?")
 }
 
 @Composable
@@ -329,7 +403,7 @@ internal fun blocklistRows(stats: AdGuardStats, names: Map<String, String>): Lis
 }
 
 @Composable
-private fun StatsBadge(name: String) = LetterBadge(name, Modifier.size(badgeSize()))
+internal fun StatsBadge(name: String) = LetterBadge(name, Modifier.size(badgeSize()))
 
 /** Grows with the font, or a large letter would be cut off by its circle. */
 @Composable

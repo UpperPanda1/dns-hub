@@ -75,6 +75,7 @@ import org.rafee_m.dnshub.ui.screens.HomeScreen
 import org.rafee_m.dnshub.ui.screens.StatsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLogsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardStatsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.rememberAdGuardStatsScroll
 import org.rafee_m.dnshub.ui.screens.adguard.rememberAdGuardHomePart
 import org.rafee_m.dnshub.ui.screens.UpdateDialog
 import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
@@ -372,7 +373,7 @@ fun Greeting(
 
     val homeScrollState = rememberLazyListState()
     val statsScrollState = rememberLazyListState()
-    val adGuardStatsScrollState = rememberLazyListState()
+    val adGuardStatsScroll = rememberAdGuardStatsScroll()
 
     val menuItems = remember(capabilities.visibleTabs, labels, selectedIcons, unselectedIcons) {
         capabilities.visibleTabs.map { tab ->
@@ -495,8 +496,9 @@ fun Greeting(
                                 selectedItem = MainTab.Logs
                             },
                             innerPadding = innerPadding,
-                            scrollState = adGuardStatsScrollState,
+                            scroll = adGuardStatsScroll,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
+                            onExpandedChange = { isExpanded -> isStatsCardExpanded = isExpanded },
                         )
                         DnsService.NEXTDNS, null -> StatsScreen(
                             innerPadding = innerPadding,

@@ -918,6 +918,27 @@
     <string name="adguard_stats_off">AdGuard keeps no statistics for this account. To see some here, choose a time period under Statistics in the account settings on the AdGuard DNS website.</string> <!-- our wording: the setting isn’t in the app yet -->
     <string name="adguard_stats_card_failed">Couldn’t be loaded. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_stats_website_only">Top clients and encrypted requests are only there after signing in with e-mail and password, not with an API key.</string> <!-- our wording -->
+    <string name="adguard_stats_companies_page">Companies</string> <!-- companies_statistic_title -->
+    <string name="adguard_stats_destinations_page">Traffic destination</string> <!-- traffic -->
+    <string name="adguard_stats_see_companies">See all companies</string> <!-- statistic_top_companies_link -->
+    <string name="adguard_stats_see_destinations">See all destinations</string> <!-- our wording, like "See all companies"; the website: "Traffic destination" -->
+    <string name="adguard_stats_top_requested_company">Top requested company</string> <!-- companies_statistic_request_title -->
+    <string name="adguard_stats_top_blocked_company">Top blocked company</string> <!-- companies_statistic_blocked_title -->
+    <string name="adguard_stats_sort_requested">Top requested companies first</string> <!-- companies_statistic_sort_requested -->
+    <string name="adguard_stats_sort_blocked">Top blocked companies first</string> <!-- companies_statistic_sort_blocked -->
+    <plurals name="adguard_stats_domains_count"> <!-- our wording: the column "DOMAINS" (companies_statistic_table_header_domains) -->
+        <item quantity="one">%1$s domain</item>
+        <item quantity="other">%1$s domains</item>
+    </plurals>
+    <string name="adguard_stats_row_domains">Domains</string> <!-- companies_statistic_table_header_domains -->
+    <string name="adguard_stats_top_domain">Top requested domain</string> <!-- companies_statistic_table_header_top_domain -->
+    <string name="adguard_stats_top_blocked_domain">Top blocked domain</string> <!-- companies_statistic_table_header_top_blocked_domain -->
+    <string name="adguard_stats_view_companies">View all companies</string> <!-- view_all_companies -->
+    <string name="adguard_stats_destination">Destination: %1$s</string> <!-- our wording -->
+    <string name="adguard_stats_unknown_destination_note">Can’t determine country by IP address</string> <!-- unknown_destination.tooltip -->
+    <string name="adguard_stats_no_destination_note">Response doesn’t include IP address</string> <!-- not_applicable.tooltip -->
+    <string name="adguard_stats_company_key_note">With an API key, Logs can’t show all requests of this company, only those of a domain.</string> <!-- our wording -->
+    <string name="adguard_stats_list_cut">Some rows are missing. Pull down to try again, or choose a shorter period.</string> <!-- our wording -->
     <!-- Home's part of an AdGuard account (Slice 6.1). The dashboard's wording with its key, or "our wording". -->
     <string name="adguard_home_protected">Your device %1$s is protected through %2$s server</string> <!-- dns_is_using -->
     <string name="adguard_home_connected">This phone uses the device %1$s on the server %2$s.</string> <!-- our wording: no promise, because something isn't known -->

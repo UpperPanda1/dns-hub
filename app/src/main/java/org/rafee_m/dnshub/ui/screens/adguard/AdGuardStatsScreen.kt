@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsEmpty
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsPage
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsViewModel
 
@@ -76,22 +78,24 @@ internal class AdGuardStatsActions(
     val onRefresh: () -> Unit,
     val onSignInAgain: () -> Unit,
     val onPick: (AdGuardStatsPick) -> Unit,
+    val onPage: (AdGuardStatsPage) -> Unit = {},
 )
 
 /**
  * The Stats tab of an AdGuard account (screens design §7.12; plan 2026-12-23-adguard-stats, Task 5). A tap on a number opens the
- * Logs tab with exactly those requests.
+ * Logs tab with exactly those requests. The Companies and Traffic destination pages open on top of it ([AdGuardStatsPageScreen]).
  *
- * @param scrollState kept by the caller, so the page is where it was after a look at the Logs tab.
  * @param onOpenLogs shows the Logs tab, whose filter is set already.
+ * @param onExpandedChange a page is open: it needs the whole screen, without the tab bar.
  */
 @Composable
 fun AdGuardStatsScreen(
     onSignInAgain: (AccountId) -> Unit,
     onOpenLogs: () -> Unit,
     innerPadding: PaddingValues = PaddingValues(0.dp),
-    scrollState: LazyListState = rememberLazyListState(),
+    scroll: AdGuardStatsScroll = rememberAdGuardStatsScroll(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
+    onExpandedChange: (Boolean) -> Unit = {},
 ) {
     val viewModel: AdGuardStatsViewModel = viewModel(key = ADGUARD_STATS_KEY, factory = AdGuardStatsViewModel.Factory)
     // The Logs tab's own ViewModel: same key, same owner (the activity).
@@ -105,27 +109,40 @@ fun AdGuardStatsScreen(
         shown = true
     }
 
-    AdGuardStatsContent(
-        state = state,
-        actions = remember(viewModel, logs, onOpenLogs, onSignInAgain) {
-            AdGuardStatsActions(
-                onSpan = viewModel::setSpan,
-                onOpenFilters = viewModel::openFilters,
-                onFilter = viewModel::setFilter,
-                onRefresh = viewModel::refresh,
-                onSignInAgain = { viewModel.state.value.account?.id?.let(onSignInAgain) },
-                onPick = { pick ->
-                    viewModel.logFilter(pick)?.let { filter ->
-                        logs.show(filter)
-                        onOpenLogs()
-                    }
-                },
-            )
-        },
-        innerPadding = innerPadding,
-        scrollState = scrollState,
-        onScrollVisibilityChange = onScrollVisibilityChange,
-    )
+    LaunchedEffect(state.page != null) { onExpandedChange(state.page != null) }
+    BackHandler(enabled = state.page != null, onBack = viewModel::closePage)
+
+    val actions = remember(viewModel, logs, scroll, onOpenLogs, onSignInAgain) {
+        fun openLogs(pick: AdGuardStatsPick, onlyBlocked: Boolean) {
+            viewModel.logFilter(pick, onlyBlocked)?.let { filter ->
+                logs.show(filter)
+                onOpenLogs()
+            }
+        }
+        AdGuardStatsActions(
+            onSpan = viewModel::setSpan,
+            onOpenFilters = viewModel::openFilters,
+            onFilter = viewModel::setFilter,
+            onRefresh = viewModel::refresh,
+            onSignInAgain = { viewModel.state.value.account?.id?.let(onSignInAgain) },
+            onPick = { openLogs(it, onlyBlocked = false) },
+            onPage = { page ->
+                // A page opened anew starts at its top; Back finds the one below where it was.
+                scroll.of(page).requestScrollToItem(0)
+                viewModel.openPage(page)
+            },
+        ) to AdGuardStatsPageActions(onBack = viewModel::closePage, onSort = viewModel::setCompanySort, onPick = ::openLogs)
+    }
+    AdGuardStatsPager(state.page) { page ->
+        // While a page slides away the state belongs to the next one already: it goes on showing what it showed last.
+        val last = remember { arrayOf(state) }
+        if (state.page == page) last[0] = state
+        if (page == null) {
+            AdGuardStatsContent(last[0], actions.first, innerPadding, scroll.tab, onScrollVisibilityChange)
+        } else {
+            AdGuardStatsPageScreen(page, last[0], actions.first, actions.second, innerPadding, scroll.of(page))
+        }
+    }
     if (state.draft != null) {
         AdGuardStatsFiltersSheet(state, viewModel::changeDraft, viewModel::loadChoices, viewModel::closeFilters)
     }
@@ -141,11 +158,7 @@ internal fun AdGuardStatsContent(
 ) = SettingsScreenScaffold(
     onBack = null,
     title = stringResource(R.string.stats),
-    description = state.account?.let { account ->
-        // Whose requests are counted: with a server filter not (only) the server being configured.
-        val server = state.filter.chosenText(AdGuardLogFilterKind.Servers) ?: account.profileName ?: account.profileId.orEmpty()
-        stringResource(R.string.adguard_devices_server, server)
-    }.orEmpty(),
+    description = statsServer(state),
     refreshing = state.refreshing,
     onRefresh = actions.onRefresh,
     innerPadding = innerPadding,
@@ -164,19 +177,43 @@ internal fun AdGuardStatsContent(
     )
     state.empty?.let { why -> item(key = "empty") { EmptyNotice(why, actions) } }
     // The numbers of the question before lead nowhere, and then they aren't buttons either.
-    if (stats != null) statsCards(state, stats, actions.onPick.takeUnless { state.outdated })
+    if (stats != null) statsCards(state, stats, actions.onPick.takeUnless { state.outdated }, actions.onPage)
 }
 
+/** Whose requests are counted: with a server filter not (only) the server being configured. */
+@Composable
+internal fun statsServer(state: AdGuardStatsUiState): String = state.account?.let { account ->
+    val server = state.filter.chosenText(AdGuardLogFilterKind.Servers) ?: account.profileName ?: account.profileId.orEmpty()
+    stringResource(R.string.adguard_devices_server, server)
+}.orEmpty()
+
 /** The website's cards in its order. An empty one is left out: it would only repeat that nothing happened. */
-private fun LazyListScope.statsCards(state: AdGuardStatsUiState, stats: AdGuardStats, onPick: ((AdGuardStatsPick) -> Unit)?) {
+private fun LazyListScope.statsCards(
+    state: AdGuardStatsUiState,
+    stats: AdGuardStats,
+    onPick: ((AdGuardStatsPick) -> Unit)?,
+    onPage: (AdGuardStatsPage) -> Unit,
+) {
     // Dimmed while these are still the numbers of the period or filter chosen before.
     val dimmed = state.outdated
     card(dimmed, "total") { AdGuardStatsTotalCard(stats, onPick) }
     listCard(dimmed, stats.contents, "contents") { AdGuardStatsListCard(R.string.adguard_stats_contents, contentRows(stats), onPick) }
     listCard(dimmed, stats.companies, "companies") {
-        AdGuardStatsListCard(R.string.adguard_stats_companies, companyRows(stats.companies, state.website), onPick)
+        AdGuardStatsListCard(
+            title = R.string.adguard_stats_companies,
+            rows = companyRows(stats.companies, state.website),
+            onPick = onPick,
+            link = StatsCardLink(R.string.adguard_stats_see_companies) { onPage(AdGuardStatsPage.Companies()) },
+        )
     }
-    listCard(dimmed, stats.countries, "destinations") { AdGuardStatsListCard(R.string.adguard_stats_destinations, destinationRows(stats.countries), onPick) }
+    listCard(dimmed, stats.countries, "destinations") {
+        AdGuardStatsListCard(
+            title = R.string.adguard_stats_destinations,
+            rows = destinationRows(stats.countries),
+            onPick = onPick,
+            link = StatsCardLink(R.string.adguard_stats_see_destinations) { onPage(AdGuardStatsPage.Destinations) },
+        )
+    }
     listCard(dimmed, stats.domains, "domains") { AdGuardStatsListCard(R.string.adguard_stats_domains, domainRows(stats.domains), onPick) }
     listCard(dimmed, stats.categories, "categories") {
         AdGuardStatsListCard(R.string.adguard_stats_categories, categoryRows(stats, state.website), onPick)
@@ -200,50 +237,65 @@ private fun LazyListScope.listCard(dimmed: Boolean, rows: List<*>?, key: String,
     if (rows == null || rows.isNotEmpty()) card(dimmed, key, content)
 }
 
-/** The period, the filter button, and which filters are set: always there, also while nothing could be read. */
+/**
+ * The period, the filter button, and which filters are set: always there, also while nothing could be read.
+ *
+ * @param outdated the numbers below still answer the question before.
+ */
 @Composable
-private fun StatsFilterBar(state: AdGuardStatsUiState, actions: AdGuardStatsActions) {
+internal fun StatsFilterBar(
+    state: AdGuardStatsUiState,
+    actions: AdGuardStatsActions,
+    outdated: Boolean = state.outdated,
+    filterButton: Boolean = true,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdGuardSpanMenu(state.span, actions.onSpan, Modifier.weight(1f))
-            FilterButton(state.filter.count, actions.onOpenFilters)
+            if (filterButton) FilterButton(state.filter.count, actions.onOpenFilters)
         }
         if (state.filter.count > 0) SetFilters(state.filter, actions.onFilter)
         // Its place is always there, so the cards don't jump.
         Box(Modifier.fillMaxWidth().height(4.dp)) {
-            if (state.outdated) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (outdated) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }
 }
 
 /** The period of the Stats tab and of Home's numbers. */
 @Composable
-internal fun AdGuardSpanMenu(span: AdGuardStatsSpan, onSpan: (AdGuardStatsSpan) -> Unit, modifier: Modifier = Modifier) {
+internal fun AdGuardSpanMenu(span: AdGuardStatsSpan, onSpan: (AdGuardStatsSpan) -> Unit, modifier: Modifier = Modifier) =
+    StatsMenu(AdGuardStatsSpan.entries, span, { it.label() }, onSpan, modifier)
+
+/** A button that shows what is chosen and opens the list of choices: the period, and the order of the companies. */
+@Composable
+internal fun <T> StatsMenu(choices: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         FilledTonalButton(
             onClick = { expanded = true },
             shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            // The vertical part matters once a large font needs two lines.
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
-            Text(stringResource(span.label()), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(stringResource(label(chosen)), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AdGuardStatsSpan.entries.forEach { choice ->
+            choices.forEach { choice ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(choice.label())) },
-                    trailingIcon = if (choice == span) {
+                    text = { Text(stringResource(label(choice))) },
+                    trailingIcon = if (choice == chosen) {
                         { Icon(Icons.Filled.Check, contentDescription = null) }
                     } else {
                         null
                     },
                     onClick = {
                         expanded = false
-                        onSpan(choice)
+                        onChoose(choice)
                     },
-                    modifier = Modifier.semantics { selected = choice == span },
+                    modifier = Modifier.semantics { selected = choice == chosen },
                 )
             }
         }
@@ -259,7 +311,7 @@ internal fun AdGuardStatsSpan.label(): Int = when (this) {
 }
 
 @Composable
-private fun EmptyNotice(why: AdGuardStatsEmpty, actions: AdGuardStatsActions) {
+internal fun EmptyNotice(why: AdGuardStatsEmpty, actions: AdGuardStatsActions) {
     val (text, action) = when (why) {
         AdGuardStatsEmpty.NothingInPeriod -> R.string.adguard_stats_empty to R.string.adguard_stats_last_90_days
         AdGuardStatsEmpty.NothingYet -> R.string.adguard_stats_empty to null

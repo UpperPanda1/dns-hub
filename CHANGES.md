@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Stats: Companies and Traffic destination pages (Slice 9b Task 4)
+
+**What.** In the Stats tab, *Top companies* and *Top destinations* end with "See all companies" and "See all destinations". They open the website's two other statistics pages: every company, most requests or most blocked first, with the kinds of requests of
+the first one; every destination with its share. A tap on a row opens a sheet: requests, blocked, the domains asked for and blocked most, each leading to exactly those requests in Logs; for a destination also its companies. Period and
+filters are the tab's. With an API key too, except the card on top; there the sheet says why a company with a name can't open Logs.
+**Why.** Parity with the website (D23), and the way back from a surprising number to its cause.
+**Different from the website, on purpose:** a list instead of a map; one sheet instead of six small links per row; the period isn't lost on the way to Logs; a company without a name opens its own requests, not the whole log; "See all destinations"
+says what the website's "Traffic destination" link does.
+**How (for a beginner).** While one page slides away and the next comes in, Compose draws **both** for a moment, but there is only one state. So each page keeps the last state that was its own (`remember { arrayOf(state) }`), or the old page would
+flash the new one's rows. And the open sheet remembers its row's **key**, a `String`: that survives a rotation, and if the row is gone after a refresh, the sheet closes.
+**Verified.** Rendered in a throwaway copy: both pages, light, dark, 200 % font, loading, offline, empty, cut, old numbers on their way, API key, all sheets. That showed five things no test had: bars of different length for equal shares, a stray dot
+at their end, "Blocke-d" and "Advertisin-g" at 200 %, a button without room for two lines. Fixed. There, taps went through the real screen and ViewModels: sort (no request), sheet → Logs → back to the same row, Back sheet → page → tab,
+rotation, API key. The site of a company without a name, checked with OkHttp's real list. **Not verified:** on a phone, TalkBack, the real tab bar.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Q of `docs/phone-test.md`, 17–26.
+
+---
+
 ## 2026-12-24 — AdGuard Stats: state of the two pages (Slice 9b Task 3)
 
 **What.** The Stats tab's ViewModel can open a page on top of the tab: *Companies*, *Traffic destination*, or the companies of one destination. A page shares the tab's period and filters; only what is on screen is asked. Nothing visible yet.
