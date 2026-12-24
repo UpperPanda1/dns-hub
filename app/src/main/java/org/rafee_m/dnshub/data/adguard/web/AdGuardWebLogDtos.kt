@@ -89,8 +89,9 @@ data class AdGuardWebCompanyStatsDto(
     @SerializedName("queries") val queries: Long? = null,
 )
 
-/** `GET /api/v1/account/settings` (live 2026-12-23), only what the empty Logs and Stats tabs need. */
+/** `GET /api/v1/account/settings` (live 2026-12-23), only what Home and the empty Logs and Stats tabs need. */
 data class AdGuardWebAccountSettingsDto(
+    @SerializedName("protection_enabled") val protectionEnabled: Boolean? = null,
     @SerializedName("query_log_settings") val queryLog: AdGuardWebQueryLogSettingsDto? = null,
     @SerializedName("statistics_settings") val statistics: AdGuardWebStatisticsSettingsDto? = null,
 )

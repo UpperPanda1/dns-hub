@@ -11,13 +11,15 @@ package org.rafee_m.dnshub.data.adguard.account
  *
  * @param devicesCount from `devices_count`; the v2 list's `device_ids` is always empty [live 2026-12-01], so it is
  *   never used.
+ * @param protectionEnabled the server's own switch; `null` when AdGuard didn't say, which isn't "off". The account's switch overrides it
+ *   and doesn't show here.
  */
 data class AdGuardServer(
     val id: String,
     val name: String,
     val isDefault: Boolean,
     val devicesCount: Int,
-    val protectionEnabled: Boolean,
+    val protectionEnabled: Boolean?,
 )
 
 /** One `{used, limit}` pair of the account's plan limits. Counters are `Long` (CLAUDE.md §9). */

@@ -21,5 +21,8 @@ filtering reason, made on a throwaway server and typed over from both logs' prin
 `web/stats_general_24h.json` (2026-12-23) is the website's `/api/v1/stats/general?timespan=LAST_HOUR_24` of the throwaway account; domains, ASNs and
 network names replaced, company descriptions cut, the three separate time series left out.
 
+`web/stats_dashboard_7d.json` (2026-12-24) is the website's `/api/v1/stats/dashboard?timespan=LAST_DAYS_7` of the throwaway account, only counts; the three separate
+time series left out.
+
 Shapes, enum values, numbers and the order of keys are as AdGuard sent them. If AdGuard changes a shape, record a
 new answer the same way rather than editing these by hand.

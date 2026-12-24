@@ -5,6 +5,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardBlockedByStatsDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardCategoryStatsDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardQueriesStatsDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsPageDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardTimePointDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardTimeStatsDto
 
 // The website's whole Statistics page in one answer (`GET /api/v1/stats/general`, live 2026-12-23, docs/API.md §3.3). Most of
@@ -53,3 +54,20 @@ data class AdGuardWebClientRowDto(
 ) {
     override fun toString(): String = "AdGuardWebClientRowDto(****)"
 }
+
+// The website's Home (`GET /api/v1/stats/dashboard`, live 2026-12-24, docs/API.md §3.3 "Home, measured").
+
+data class AdGuardWebDashboardDto(
+    @SerializedName("time_stats") val time: AdGuardWebDashboardTimeDto? = null,
+)
+
+data class AdGuardWebDashboardTimeDto(
+    @SerializedName("combined_stats") val combined: AdGuardWebDashboardCombinedDto? = null,
+    /** The totals of the period before; zeros when there was nothing. */
+    @SerializedName("prev_overall_stats") val before: AdGuardQueriesStatsDto? = null,
+)
+
+data class AdGuardWebDashboardCombinedDto(
+    @SerializedName("stats") val stats: List<AdGuardTimePointDto?>? = null,
+    @SerializedName("overall") val overall: AdGuardQueriesStatsDto? = null,
+)

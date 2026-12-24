@@ -1,0 +1,93 @@
+{
+  "time_stats": {
+    "combined_stats": {
+      "stats": [
+        {
+          "time_iso": "2026-12-16T18:00:00Z",
+          "time_millis": 1797444000000,
+          "value": {
+            "queries": 84,
+            "blocked": 0,
+            "companies": 3
+          }
+        },
+        {
+          "time_iso": "2026-12-17T18:00:00Z",
+          "time_millis": 1797530400000,
+          "value": {
+            "queries": 1635,
+            "blocked": 52,
+            "companies": 16
+          }
+        },
+        {
+          "time_iso": "2026-12-18T18:00:00Z",
+          "time_millis": 1797616800000,
+          "value": {
+            "queries": 1255,
+            "blocked": 38,
+            "companies": 12
+          }
+        },
+        {
+          "time_iso": "2026-12-19T18:00:00Z",
+          "time_millis": 1797703200000,
+          "value": {
+            "queries": 1464,
+            "blocked": 44,
+            "companies": 16
+          }
+        },
+        {
+          "time_iso": "2026-12-20T18:00:00Z",
+          "time_millis": 1797789600000,
+          "value": {
+            "queries": 1177,
+            "blocked": 36,
+            "companies": 11
+          }
+        },
+        {
+          "time_iso": "2026-12-21T18:00:00Z",
+          "time_millis": 1797876000000,
+          "value": {
+            "queries": 0,
+            "blocked": 0,
+            "companies": 0
+          }
+        },
+        {
+          "time_iso": "2026-12-22T18:00:00Z",
+          "time_millis": 1797962400000,
+          "value": {
+            "queries": 935,
+            "blocked": 5,
+            "companies": 13
+          }
+        },
+        {
+          "time_iso": "2026-12-23T18:00:00Z",
+          "time_millis": 1798048800000,
+          "value": {
+            "queries": 183,
+            "blocked": 2,
+            "companies": 8
+          }
+        }
+      ],
+      "overall": {
+        "queries": 6733,
+        "blocked": 177,
+        "companies": 26
+      }
+    },
+    "prev_overall_stats": {
+      "queries": 4738,
+      "blocked": 163,
+      "companies": 30
+    }
+  },
+  "dns_servers_stats": {
+    "values": []
+  }
+}

@@ -10,7 +10,6 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardCategoryStatsRowDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsPageDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsRowDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardTimePointDto
-import org.rafee_m.dnshub.data.adguard.api.AdGuardTimeStatsDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
@@ -61,7 +60,7 @@ suspend fun AdGuardWebApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStat
     return when (result) {
         is ApiResult.Success -> {
             val answer = result.value
-            answer.time?.combined.points()?.let { points ->
+            answer.time?.combined?.stats.points()?.let { points ->
                 ApiResult.Success(
                     AdGuardStats(
                         span = query.span,
@@ -103,7 +102,7 @@ suspend fun AdGuardApi.stats(query: AdGuardStatsQuery): ApiResult<AdGuardStats> 
     val categories = async { read { getBlockedParentalCategoryStats(span, dnsServerIds = servers, deviceIds = devices, countries = countries) } }
 
     when (val result = time.await()) {
-        is ApiResult.Success -> result.value.points()?.let { points ->
+        is ApiResult.Success -> result.value.stats.points()?.let { points ->
             ApiResult.Success(
                 AdGuardStats(
                     span = query.span,
@@ -131,7 +130,7 @@ private suspend fun <T : Any> AdGuardApi.read(call: suspend AdGuardApi.() -> Res
 private fun <T> ApiResult<T>.orNull(): T? = (this as? ApiResult.Success)?.value
 
 /** An answer without the requests over time is broken, not a server without requests. */
-private fun missingPoints() = ApiResult.SerializationFailure(IllegalStateException("statistics without requests over time"))
+internal fun missingPoints() = ApiResult.SerializationFailure(IllegalStateException("statistics without requests over time"))
 
 /** Whether AdGuard keeps statistics for this account; password sign-ins only. `null` when it didn't say. */
 suspend fun AdGuardWebApi.areStatisticsKept(): ApiResult<Boolean?> =
@@ -145,7 +144,8 @@ suspend fun AdGuardWebApi.areStatisticsKept(): ApiResult<Boolean?> =
 // --- one card each ---
 // Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9), hence the casts.
 
-private fun AdGuardTimeStatsDto?.points(): List<AdGuardStatsPoint>? = (this?.stats as List<AdGuardTimePointDto?>?)
+/** Also Home's totals; `null` when the answer had no such list. */
+internal fun List<AdGuardTimePointDto?>?.points(): List<AdGuardStatsPoint>? = this
     ?.mapNotNull { point -> point?.timeMillis?.let { AdGuardStatsPoint(it, point.value?.queries ?: 0, point.value?.blocked ?: 0) } }
     ?.sortedBy { it.startMillis }
 

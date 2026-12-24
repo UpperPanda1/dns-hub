@@ -131,7 +131,7 @@ private fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
         name = name?.trim()?.takeIf(String::isNotEmpty) ?: id,
         isDefault = isDefault == true,
         devicesCount = (devicesCount ?: 0).coerceAtLeast(0),
-        protectionEnabled = settings?.protectionEnabled == true,
+        protectionEnabled = settings?.protectionEnabled,
     )
 }
 

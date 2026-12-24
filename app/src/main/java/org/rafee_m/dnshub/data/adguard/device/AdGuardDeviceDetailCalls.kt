@@ -6,6 +6,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDeviceSettingsUpdateDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDeviceUpdateDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsAddressesDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsRowDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
@@ -64,14 +65,39 @@ suspend fun AdGuardApi.dedicatedAddresses(id: String): ApiResult<AdGuardDedicate
  * "no activity" for the devices on the missing pages.
  */
 suspend fun AdGuardApi.deviceLastActivity(serverId: String, maxPages: Int = 20): ApiResult<Map<String, Long>> {
-    val activity = LinkedHashMap<String, Long>()
+    return when (val rows = deviceStatsRows(ACTIVITY_TIMESPAN, serverId, maxPages)) {
+        is ApiResult.Success -> {
+            val activity = LinkedHashMap<String, Long>()
+            rows.value.forEach { row ->
+                val deviceId = row.deviceId?.trim()?.takeIf(String::isNotEmpty) ?: return@forEach
+                val time = row.lastActivityTimeMillis?.takeIf { it > 0 } ?: return@forEach
+                activity.putIfAbsent(deviceId, time)
+            }
+            ApiResult.Success(activity, rows.status)
+        }
+        is ApiResult.ServerFailure -> rows
+        is ApiResult.NetworkFailure -> rows
+        is ApiResult.SerializationFailure -> rows
+    }
+}
+
+/**
+ * Every row of `GET /oapi/v1/stats/devices`, page after page, for one server or ([serverId] `null`) the whole account. A failing page
+ * fails the read: half the rows would look like all of them.
+ */
+internal suspend fun AdGuardApi.deviceStatsRows(
+    timespan: String,
+    serverId: String? = null,
+    maxPages: Int = 20,
+): ApiResult<List<AdGuardStatsRowDto>> {
+    val rows = mutableListOf<AdGuardStatsRowDto>()
     var cursor: String? = null
     var lastStatus = 200
     for (page in 0 until maxPages) {
         val result = adGuardApiCall {
             getDeviceStats(
-                timespan = ACTIVITY_TIMESPAN,
-                dnsServerIds = listOf(serverId),
+                timespan = timespan,
+                dnsServerIds = serverId?.let(::listOf),
                 limit = STATS_PAGE_SIZE,
                 cursor = cursor,
             ).toAdGuardResult()
@@ -79,11 +105,10 @@ suspend fun AdGuardApi.deviceLastActivity(serverId: String, maxPages: Int = 20):
         when (result) {
             is ApiResult.Success -> {
                 lastStatus = result.status
-                result.value.stats.orEmpty().forEach { row ->
-                    val deviceId = row.deviceId?.trim()?.takeIf(String::isNotEmpty) ?: return@forEach
-                    val time = row.lastActivityTimeMillis?.takeIf { it > 0 } ?: return@forEach
-                    activity.putIfAbsent(deviceId, time)
-                }
+                // Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9).
+                val list = result.value.stats as List<AdGuardStatsRowDto?>?
+                    ?: return ApiResult.SerializationFailure(IllegalStateException("device statistics without a list"))
+                list.filterNotNullTo(rows)
                 cursor = result.value.navigation?.next?.pageCursor?.takeIf(String::isNotBlank) ?: break
             }
             is ApiResult.ServerFailure -> return result
@@ -91,7 +116,7 @@ suspend fun AdGuardApi.deviceLastActivity(serverId: String, maxPages: Int = 20):
             is ApiResult.SerializationFailure -> return result
         }
     }
-    return ApiResult.Success(activity, lastStatus)
+    return ApiResult.Success(rows, lastStatus)
 }
 
 /** Turns the device's protection on or off (`PUT /oapi/v1/devices/{id}/settings`, only `protection_enabled`). */

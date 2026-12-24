@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-24 — AdGuard Home: what may be said about this phone, and the reads (Slice 6.1 Task 2)
+
+**What.** `adGuardPhoneStatus` decides whether AdGuard protects this phone; `changePercent` is the website's "+ 7 %"; `homeTotals`, `isAccountProtected` and `deviceCounts` read the numbers.
+**Why.** AdGuard has a switch for the account, one per server and one per device. Any of them off means nothing is blocked, and an API key can't see the first one.
+**How (for a beginner).** The switches are `Boolean?`. `null` means "AdGuard didn't tell us". Only `true` three times gives `Protected`; with a `null` the answer is `Connected`, which promises nothing.
+**Also.** A server whose answer has no switch was read as "off"; it is "not known" now. The last activity of devices uses the same paging as the new numbers, and an answer without a list is an error
+there instead of "no activity".
+**Verified.** Tests first; six mutation checks, all caught (among them: account switch ignored, unknown read as on, change taken from all requests, second page dropped). **Not verified:** on a phone.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-24 — Home scrolls when it doesn't fit (Slice 6.1 Task 1)
 
 **What.** The Home tab is a list that can scroll. Sideways and on tablets the big switch has a largest size; a long server name wraps instead of squeezing the pencil button.

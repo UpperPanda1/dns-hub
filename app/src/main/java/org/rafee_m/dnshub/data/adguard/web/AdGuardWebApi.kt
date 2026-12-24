@@ -86,7 +86,11 @@ interface AdGuardWebApi {
         @Query("countries") countries: List<String>? = null,
     ): Response<AdGuardWebStatsDto>
 
-    /** The account's settings; the app reads only whether requests are logged and statistics are kept. */
+    /** Home's totals of the whole account with the period before. It ignores a server or device filter without saying so. */
+    @GET("api/v1/stats/dashboard")
+    suspend fun getDashboard(@Query("timespan") timespan: String): Response<AdGuardWebDashboardDto>
+
+    /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
 }

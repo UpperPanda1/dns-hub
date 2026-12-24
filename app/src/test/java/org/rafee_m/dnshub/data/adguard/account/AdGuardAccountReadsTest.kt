@@ -123,6 +123,7 @@ class AdGuardAccountReadsTest {
         assertEquals(listOf("a", "c", "b"), servers.map { it.id })
         assertEquals(AdGuardServer("a", "Default", isDefault = true, devicesCount = 2, protectionEnabled = true), servers[0])
         assertEquals(0, servers[1].devicesCount)
+        assertEquals("not said is not off", listOf(true, null, false), servers.map { it.protectionEnabled })
         assertEquals("/oapi/v2/dns_servers", path())
         assertEquals("/oapi/v2/dns_servers?cursor=c2", path())
     }
