@@ -90,7 +90,7 @@ internal fun rememberAdGuardHomePart(
         )
     }
     return AdGuardHomePart(
-        blocksNothing = privateDnsOn?.let(state::phoneStatus)?.blocksNothing == true,
+        blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
         refreshing = state.refreshing,
         onRefresh = viewModel::refresh,
         items = { adGuardHomeBlock(state, privateDnsOn, actions) },

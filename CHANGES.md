@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-24 — Dashboard-only mode has a Home for AdGuard accounts (Slice 6.1 Task 6)
+
+**What.** Without the permission to change Private DNS, an AdGuard account's app now opens on Home: usage, numbers and servers, without the switch. NextDNS accounts and signed-out ones open on Settings as before.
+**Why.** Otherwise these users would never see a page of the website (owner, H1).
+**How (for a beginner).** The chosen tab is kept with `rememberSaveable(inputs = …)`, which forgets it when an input changes. The input was the **first tab**, and that now depends on the account: switching accounts in Settings would have
+thrown the user out of Settings. The input is the mode now.
+**Verified.** Tests first; four mutation checks, all caught. Rendered; taps, scrolling and the tab bar driven on the JVM in a throwaway copy. **Not verified:** on a phone.
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-24 — Home shows the AdGuard account (Slice 6.1 Task 5)
 
 **What.** With an AdGuard account active, Home has its part below the switch. Pull down to refresh. A number opens Stats or Logs with the same servers and period, **Settings** on a server makes it the configured one and opens its

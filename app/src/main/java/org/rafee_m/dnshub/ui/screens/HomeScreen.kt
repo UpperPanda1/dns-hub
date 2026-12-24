@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Without [belowSwitch] everything stands in the middle of the screen, as in ADNS. What doesn't fit (a large font, a phone held
  * sideways) scrolls: a `Column` with a fixed height simply cut it off, the switch included.
  *
+ * @param showPhone `false` in dashboard-only mode: the app doesn't manage the phone's Private DNS there, so only the account's part is left.
  * @param blocksNothing the account behind the switch certainly blocks nothing right now, although Private DNS is on.
  * @param scrollState kept by the caller, so the page is where it was after a look at another tab.
  * @param onRefresh pull to refresh; `null` where there is nothing to read again.
@@ -78,6 +79,7 @@ fun HomeScreen(
     onEditClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     innerPadding: PaddingValues,
+    showPhone: Boolean = true,
     blocksNothing: Boolean = false,
     scrollState: LazyListState = rememberLazyListState(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
@@ -98,7 +100,17 @@ fun HomeScreen(
                 // Alone, the phone's part mostly fits: then a drag must not hide the tab bar, or the middle would jump.
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).then(if (belowSwitch == null) Modifier else Modifier.nestedScroll(scrollConnection)),
             ) {
-                item(key = "phone") {
+                if (!showPhone) {
+                    // As on the other tabs.
+                    item(key = "title") {
+                        Text(
+                            text = stringResource(R.string.home),
+                            style = MaterialTheme.typography.pageTitle,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(top = 82.dp, bottom = 24.dp),
+                        )
+                    }
+                } else item(key = "phone") {
                     PhonePart(
                         isEnabled = isEnabled,
                         headline = homeHeadline(isEnabled, blocksNothing),

@@ -86,9 +86,11 @@ data class AdGuardHomeUiState(
     /**
      * What can be said about this phone; `null` while that isn't known.
      *
-     * @param privateDnsOn Android uses the phone's setting right now.
+     * @param privateDnsOn Android uses the phone's setting right now; `null` in dashboard-only mode, where the app doesn't manage it: then
+     *   only what concerns every device is said.
      */
-    fun phoneStatus(privateDnsOn: Boolean): AdGuardPhoneStatus? {
+    fun phoneStatus(privateDnsOn: Boolean?): AdGuardPhoneStatus? {
+        if (privateDnsOn == null) return AdGuardPhoneStatus.AccountOff.takeIf { accountOn == false }
         val setting = phone ?: return null
         val known = devices ?: return null
         val use = adGuardPhoneDeviceUse(

@@ -83,7 +83,7 @@ internal class AdGuardHomeActions(
  * The part as items of Home's list.
  *
  * @param privateDnsOn Android uses the phone's Private DNS setting right now; `null` where the app doesn't manage it (dashboard-only
- *   mode): then nothing is said about the phone.
+ *   mode): then nothing is said about the phone itself.
  */
 internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDnsOn: Boolean?, actions: AdGuardHomeActions) {
     val account = state.account ?: return
@@ -91,7 +91,7 @@ internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDn
     adGuardLoadStateItems(state.loading, state.error, onRetry = actions.onRefresh, onSignInAgain = actions.onSignInAgain)
     if (state.loading) return
 
-    val status = privateDnsOn?.let(state::phoneStatus)
+    val status = state.phoneStatus(privateDnsOn)
     if (status != null) item(key = "status") { StatusCard(status, state, actions) }
     state.overview?.let { overview -> item(key = "usage") { UsageCard(overview) } }
     // Also when only the numbers failed: another period may work. With nothing at all there is only the error.
@@ -344,14 +344,15 @@ internal val previewHomeState = AdGuardHomeUiState(
 )
 
 @Composable
-internal fun PreviewHome(state: AdGuardHomeUiState, privateDnsOn: Boolean = true) = AdnsTheme {
+internal fun PreviewHome(state: AdGuardHomeUiState, privateDnsOn: Boolean? = true) = AdnsTheme {
     Surface {
         HomeScreen(
-            isEnabled = privateDnsOn,
+            isEnabled = privateDnsOn == true,
             runningTime = MutableStateFlow("00:05:23"),
             onToggle = {},
             server = "d1e2f3a4.d.adguard-dns.com",
             innerPadding = PaddingValues(0.dp),
+            showPhone = privateDnsOn != null,
             blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
             belowSwitch = { adGuardHomeBlock(state, privateDnsOn, AdGuardHomeActions({}, {}, {}, {}, {}, {}, {}, {}, {})) },
         )
@@ -382,6 +383,10 @@ private fun AdGuardHomeKeyPreview() = PreviewHome(
 @Composable
 private fun AdGuardHomeOtherProviderPreview() =
     PreviewHome(previewHomeState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null)))
+
+@Preview(name = "AdGuard Home · dashboard-only", showBackground = true, heightDp = 1300)
+@Composable
+private fun AdGuardHomeDashboardOnlyPreview() = PreviewHome(previewHomeState, privateDnsOn = null)
 
 @Preview(name = "AdGuard Home · offline", showBackground = true)
 @Composable

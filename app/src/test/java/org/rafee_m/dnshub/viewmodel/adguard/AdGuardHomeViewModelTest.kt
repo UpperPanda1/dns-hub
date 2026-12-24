@@ -378,6 +378,18 @@ class AdGuardHomeViewModelTest {
         assertNull("not worth an error card", vm.now.error)
     }
 
+    @Test
+    fun `where the app doesn't manage Private DNS only the account's switch is spoken of`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.now.phoneStatus(privateDnsOn = null))
+        calls.accountOn = ok(false)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.AccountOff, vm.now.phoneStatus(privateDnsOn = null))
+    }
+
     // --- servers ---
 
     @Test

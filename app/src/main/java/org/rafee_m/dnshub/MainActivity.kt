@@ -250,7 +250,9 @@ fun Greeting(
     val settingsViewModel: SettingsViewModel = viewModel()
     val profileSession by settingsViewModel.profileSessionState.collectAsState()
 
-    var selectedItem by rememberSaveable(inputs = arrayOf(capabilities.defaultTab)) {
+    // Starts over when the mode changes. Not with the first tab: in dashboard-only mode that follows the account, and switching the
+    // account in Settings must not throw the user out of Settings.
+    var selectedItem by rememberSaveable(inputs = arrayOf(capabilities.homeShowsPhone)) {
         mutableStateOf(initialTab ?: capabilities.defaultTab)
     }
     val homeTab = stringResource(R.string.home)
@@ -441,7 +443,7 @@ fun Greeting(
                             selectedItem = MainTab.Settings
                         }
                         val adGuard = rememberAdGuardHomePart(
-                            privateDnsOn = isEnabled,
+                            privateDnsOn = isEnabled.takeIf { capabilities.homeShowsPhone },
                             takeChanged = { settingsSeen.also { settingsSeen = false } },
                             onSignInAgain = { account ->
                                 context.startActivity(AdGuardSignInActivity.intent(context, account))
@@ -474,6 +476,7 @@ fun Greeting(
                             onSettingsClick = {
                                 selectedItem = MainTab.Settings
                             },
+                            showPhone = capabilities.homeShowsPhone,
                             blocksNothing = adGuard?.blocksNothing == true,
                             scrollState = homeScrollState,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
@@ -556,6 +559,7 @@ fun GreetingPreview() {
                 canUseDashboardOnly = false,
                 showNextDnsSettings = false,
                 showHome = true,
+                homeShowsPhone = true,
                 showStats = false,
                 showLogs = false,
                 statsService = null,

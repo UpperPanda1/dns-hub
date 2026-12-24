@@ -28,6 +28,7 @@ class AppCapabilityRepository(
                 nextDnsProfileSelected = hasNextDnsProfile(account),
                 activeService = account?.service,
                 adGuardServerSelected = hasAdGuardServer(account),
+                adGuardSignedIn = isAdGuardSignedIn(account),
             )
         )
     }.stateIn(
@@ -43,6 +44,7 @@ class AppCapabilityRepository(
             nextDnsProfileSelected = hasNextDnsProfile(activeAccount.value),
             activeService = activeAccount.value?.service,
             adGuardServerSelected = hasAdGuardServer(activeAccount.value),
+            adGuardSignedIn = isAdGuardSignedIn(activeAccount.value),
         )
     )
 }
@@ -56,4 +58,6 @@ private fun hasNextDnsProfile(account: Account?): Boolean =
 
 /** AdGuard's Logs tab needs a sign-in AdGuard still accepts and a server to show. */
 private fun hasAdGuardServer(account: Account?): Boolean =
-    account?.service == DnsService.ADGUARD && account.signedIn && account.profileId != null
+    isAdGuardSignedIn(account) && account?.profileId != null
+
+private fun isAdGuardSignedIn(account: Account?): Boolean = account?.service == DnsService.ADGUARD && account.signedIn

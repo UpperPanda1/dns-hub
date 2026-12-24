@@ -206,8 +206,12 @@ class AppCapabilitiesTest {
 
     // --- AdGuard's Stats and Logs tabs (Slices 9a, 10.1) ---
 
-    private fun adGuardInputs(mode: ActivationMode = ActivationMode.PrivilegedDnsControl, server: Boolean = true) =
-        inputs(mode = mode, service = DnsService.ADGUARD, session = false, profile = false).copy(adGuardServerSelected = server)
+    private fun adGuardInputs(
+        mode: ActivationMode = ActivationMode.PrivilegedDnsControl,
+        server: Boolean = true,
+        signedIn: Boolean = true,
+    ) = inputs(mode = mode, service = DnsService.ADGUARD, session = false, profile = false)
+        .copy(adGuardServerSelected = server && signedIn, adGuardSignedIn = signedIn)
 
     @Test
     fun `an adguard account with a server has Stats and Logs, in both modes`() {
@@ -218,8 +222,43 @@ class AppCapabilitiesTest {
         assertTrue(privileged.showLogs)
 
         val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
-        assertEquals(listOf(MainTab.Settings, MainTab.Stats, MainTab.Logs), dashboardOnly.visibleTabs)
-        assertEquals(MainTab.Settings, dashboardOnly.defaultTab)
+        assertEquals(listOf(MainTab.Home, MainTab.Stats, MainTab.Logs, MainTab.Settings), dashboardOnly.visibleTabs)
+    }
+
+    // --- Home in dashboard-only mode (plan 2026-12-24-adguard-home, H1) ---
+
+    @Test
+    fun `dashboard-only with AdGuard opens on Home, without the phone's part`() {
+        listOf(true, false).forEach { server ->
+            val capabilities = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly, server = server))
+            assertTrue(capabilities.showHome)
+            assertFalse("the app doesn't manage Private DNS here", capabilities.homeShowsPhone)
+            assertEquals(MainTab.Home, capabilities.defaultTab)
+            assertEquals(AppDestination.Main(MainTab.Home), capabilities.startupDestination)
+            assertEquals(MainTab.Home, capabilities.visibleTabs.first())
+        }
+        assertTrue(deriveAppCapabilities(adGuardInputs()).homeShowsPhone)
+    }
+
+    @Test
+    fun `dashboard-only with a signed-out AdGuard account opens on Settings, where it can sign in`() {
+        val capabilities = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly, signedIn = false))
+        assertFalse(capabilities.showHome)
+        assertEquals(listOf(MainTab.Settings), capabilities.visibleTabs)
+        assertEquals(MainTab.Settings, capabilities.defaultTab)
+    }
+
+    @Test
+    fun `switching the account in Settings stays there, whatever the first tab becomes`() {
+        val adGuard = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
+        val nextDns = deriveAppCapabilities(
+            inputs(mode = ActivationMode.DashboardOnly, service = DnsService.NEXTDNS, session = true, profile = true),
+        )
+        assertEquals(MainTab.Settings, resolveAvailableMainTab(MainTab.Settings, adGuard))
+        assertEquals(MainTab.Settings, resolveAvailableMainTab(MainTab.Settings, nextDns))
+        assertEquals("Home is gone with the account", MainTab.Settings, resolveAvailableMainTab(MainTab.Home, nextDns))
+        // MainActivity starts the tab choice over when this changes, so it must not depend on the account.
+        assertEquals(nextDns.homeShowsPhone, adGuard.homeShowsPhone)
     }
 
     @Test
@@ -258,7 +297,7 @@ class AppCapabilitiesTest {
         assertEquals(MainTab.Stats, backTab(openedFromStats = true, privileged))
         assertEquals(MainTab.Home, backTab(openedFromStats = false, privileged))
         val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
-        assertEquals(MainTab.Settings, backTab(openedFromStats = false, dashboardOnly))
+        assertEquals("Home is there too since Slice 6.1", MainTab.Home, backTab(openedFromStats = false, dashboardOnly))
         // The account was signed out meanwhile: there is no Stats tab to go back to.
         assertEquals(MainTab.Home, backTab(openedFromStats = true, deriveAppCapabilities(adGuardInputs(server = false))))
     }

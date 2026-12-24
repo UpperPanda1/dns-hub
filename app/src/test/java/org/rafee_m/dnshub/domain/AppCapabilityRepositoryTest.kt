@@ -145,6 +145,30 @@ class AppCapabilityRepositoryTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `dashboard-only has Home while an AdGuard account is signed in, with or without a server`() = runTest {
+        val activeAccount = MutableStateFlow<Account?>(null)
+        val repository = AppCapabilityRepository(
+            activation = MutableStateFlow(ActivationState(true, ActivationMode.DashboardOnly, PermissionState.Missing)),
+            activeAccount = activeAccount,
+            nextDnsSession = MutableStateFlow(NextDnsManagementSession.SignedOut),
+            scope = backgroundScope,
+        )
+        fun homeFor(account: Account?): Boolean {
+            activeAccount.value = account
+            runCurrent()
+            assertEquals(repository.current(), repository.state.value)
+            return repository.state.value.showHome
+        }
+        val adGuard = nextDnsAccount(profileId = "s1").copy(service = DnsService.ADGUARD)
+        assertTrue(homeFor(adGuard))
+        assertTrue(homeFor(adGuard.copy(profileId = null)))
+        assertFalse(homeFor(adGuard.copy(signedIn = false)))
+        assertFalse(homeFor(nextDnsAccount(profileId = "abc123")))
+        assertFalse(homeFor(null))
+    }
+
     private fun nextDnsAccount(profileId: String?) = Account(
         id = AccountId("a"),
         service = DnsService.NEXTDNS,

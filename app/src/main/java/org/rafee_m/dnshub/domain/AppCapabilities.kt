@@ -25,6 +25,7 @@ sealed interface AppDestination {
  * @param nextDnsProfileSelected the active NextDNS account has a profile chosen to configure.
  * @param activeService the active account's service, or `null` when there is no account.
  * @param adGuardServerSelected the active account is an AdGuard one, signed in, with a server chosen to configure.
+ * @param adGuardSignedIn the active account is an AdGuard one, signed in.
  */
 data class AppCapabilityInputs(
     val activation: ActivationState,
@@ -32,6 +33,7 @@ data class AppCapabilityInputs(
     val nextDnsProfileSelected: Boolean,
     val activeService: DnsService? = null,
     val adGuardServerSelected: Boolean = false,
+    val adGuardSignedIn: Boolean = false,
 )
 
 data class AppCapabilities(
@@ -46,6 +48,11 @@ data class AppCapabilities(
     /** "NextDNS settings" and its pages: the active account is a NextDNS one (signed in or not). */
     val showNextDnsSettings: Boolean,
     val showHome: Boolean,
+    /**
+     * Home has the switch for the phone's Private DNS; else it only shows the account (dashboard-only mode, H1). Depends on the
+     * mode alone, never on the account.
+     */
+    val homeShowsPhone: Boolean,
     val showStats: Boolean,
     val showLogs: Boolean,
     /** Whose numbers the Stats tab shows; `null` without the tab (Slice 9a: AdGuard has one too). */
@@ -65,8 +72,11 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
     // No provider check: what the phone uses doesn't decide what the app can configure (Slice 5, S1). An active
     // session already means the active account is a NextDNS account (AccountRepository.nextDnsSession).
     val canManageNextDns = inputs.nextDnsSessionActive && inputs.nextDnsProfileSelected
-    val showHome = activation.onboardingComplete &&
+    val homeShowsPhone = activation.onboardingComplete &&
         activation.mode == ActivationMode.PrivilegedDnsControl
+    // Without the permission there is only the account's part, which only AdGuard accounts have (H1).
+    val showHome = homeShowsPhone ||
+        (activation.onboardingComplete && activation.mode == ActivationMode.DashboardOnly && inputs.adGuardSignedIn)
     // Both tabs show the active account's dashboard, so they come and go together.
     val dashboardService = when {
         canManageNextDns -> DnsService.NEXTDNS
@@ -75,12 +85,13 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
     }
     val showStats = dashboardService != null
     val showLogs = dashboardService != null
-    val defaultTab = if (activation.mode == ActivationMode.DashboardOnly) {
+    val settingsFirst = activation.mode == ActivationMode.DashboardOnly && !showHome
+    val defaultTab = if (settingsFirst) {
         MainTab.Settings
     } else {
         MainTab.Home
     }
-    val visibleTabs = if (activation.mode == ActivationMode.DashboardOnly) {
+    val visibleTabs = if (settingsFirst) {
         buildList {
             add(MainTab.Settings)
             if (showStats) add(MainTab.Stats)
@@ -112,6 +123,7 @@ fun deriveAppCapabilities(inputs: AppCapabilityInputs): AppCapabilities {
         canUseDashboardOnly = inputs.activeService != null,
         showNextDnsSettings = inputs.activeService == DnsService.NEXTDNS,
         showHome = showHome,
+        homeShowsPhone = homeShowsPhone,
         showStats = showStats,
         showLogs = showLogs,
         statsService = dashboardService,
