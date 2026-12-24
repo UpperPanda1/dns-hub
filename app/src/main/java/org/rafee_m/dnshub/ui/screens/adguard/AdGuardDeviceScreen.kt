@@ -233,9 +233,15 @@ private fun LazyListScope.deviceItems(
     val idle = state.working == null
     item(key = "protection") {
         Column(Modifier.padding(bottom = 12.dp)) {
-            val on = device.protectionEnabled != false
             ToggleSettingRow(
-                title = stringResource(if (on) R.string.adguard_protection_enabled else R.string.adguard_protection_disabled),
+                title = stringResource(
+                    when {
+                        state.isProtected -> R.string.adguard_protection_enabled
+                        device.protectionEnabled == true -> R.string.adguard_device_switched_on
+                        device.protectionEnabled == false -> R.string.adguard_protection_disabled
+                        else -> R.string.adguard_device_protection_unknown
+                    },
+                ),
                 // AdGuard says "enabled" for a device whose server or account is off.
                 description = when (state.overruledBy) {
                     AdGuardProtectionTarget.Account -> stringResource(R.string.adguard_device_overruled_account)
@@ -243,7 +249,7 @@ private fun LazyListScope.deviceItems(
                         stringResource(R.string.adguard_device_overruled_server, state.serverName.orEmpty())
                     is AdGuardProtectionTarget.Device, null -> null
                 },
-                checked = on,
+                checked = state.protectionSwitch == true,
                 enabled = idle && device.protectionEnabled != null,
                 saving = state.working == AdGuardDeviceAction.Protection,
                 toggle = { value, onChange -> Switch(checked = value, onCheckedChange = onChange) },
@@ -589,6 +595,7 @@ private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String 
     AdGuardDeviceNotice.Saved -> stringResource(R.string.adguard_device_saved)
     AdGuardDeviceNotice.UsedOnPhone -> stringResource(R.string.adguard_device_used_on_phone, deviceName)
     AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
+    AdGuardDeviceNotice.NotConfirmed -> stringResource(R.string.adguard_home_change_unsure)
     is AdGuardDeviceNotice.Failed -> errorText(notice.error)
 }
 

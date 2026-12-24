@@ -19,7 +19,7 @@ class AdGuardProtectionTest {
     fun `without reading again off may be said, on never`() {
         assertEquals(false, protectionAfterChange(before = true, wanted = false, accepted = true, reread = null))
         assertNull("may have been applied", protectionAfterChange(before = true, wanted = false, accepted = false, reread = null))
-        assertNull("a 200 proves nothing", protectionAfterChange(before = false, wanted = true, accepted = true, reread = null))
+        assertEquals("a 200 proves nothing: off stays off", false, protectionAfterChange(before = false, wanted = true, accepted = true, reread = null))
         assertEquals("nothing says that it changed", false, protectionAfterChange(before = false, wanted = true, accepted = false, reread = null))
         assertNull(protectionAfterChange(before = null, wanted = true, accepted = true, reread = null))
     }

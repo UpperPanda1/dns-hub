@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
@@ -46,8 +47,8 @@ private const val FRESH_MILLIS = 5 * 60_000L
  * change on screen. No polling.
  *
  * **Changing protection** (plan 2026-12-24-adguard-home-switches, Task 2): one change at a time, only on a tap, and AdGuard is asked
- * again right after it: its answer to the change alone proves nothing. A read on its way when a change starts could bring an answer from
- * before, so everything is read once more after the change.
+ * again right after it: its answer to the change alone proves nothing. A read on its way when a change starts is dropped, because it
+ * could bring an answer from before; everything is read once more after the change.
  *
  * @param phoneSetting the phone's Private DNS setting, as it changes.
  * @param writes the app's one set of locks for changes to a server, shared with its settings pages.
@@ -201,21 +202,33 @@ class AdGuardHomeViewModel(
     private fun change(change: AdGuardProtectionChange, canUndo: Boolean) {
         val key = loadedFor ?: return
         val before = _state.value.protectionOf(change.target)
-        // Its answer may be from before this change.
-        if (readJob?.isActive == true) readAfterChange = true
+        // Its answer may be from before this change, and of another period than the one chosen meanwhile.
+        if (readJob?.isActive == true) {
+            readJob?.cancel()
+            readAfterChange = true
+        }
         _state.update { it.copy(saving = change, notice = null) }
         writeJob = viewModelScope.launch {
             val (result, reread) = alone(key, change.target) {
                 calls.setProtection(key, change) to calls.isProtected(key, change.target).valueOrNull()
             }
-            val known = protectionAfterChange(before, change.on, accepted = result is ApiResult.Success, reread = reread)
+            val known = if (reread == null && result.wasNeverSent()) {
+                before
+            } else {
+                protectionAfterChange(before, change.on, accepted = result is ApiResult.Success, reread = reread)
+            }
+            // One switch on proves nothing alone: the others may have been turned off elsewhere since Home was read. Until they are
+            // known the change counts as under way, so nothing is said twice.
+            val all = if (known == true) readSwitches(key) else null
             _state.update { state ->
-                val noEffect = change.target != AdGuardProtectionTarget.Account && state.accountOn == false
-                state.withProtection(change.target, known.takeUnless { it == true && staleLists(change.target) }).copy(
+                val now = state.withProtection(change.target, known).let { if (all == null) it else it.withSwitches(all) }
+                val noEffect = change.target != AdGuardProtectionTarget.Account && now.accountOn == false
+                now.copy(
                     saving = null,
-                    notice = when (known) {
-                        change.on -> AdGuardProtectionNotice.Changed(change, state.nameOf(change.target), canUndo && !noEffect, noEffect)
-                        null -> AdGuardProtectionNotice.Unsure
+                    notice = when {
+                        known == change.on ->
+                            AdGuardProtectionNotice.Changed(change, now.nameOf(change.target), canUndo && !noEffect, noEffect)
+                        reread == null && (known == null || result is ApiResult.Success) -> AdGuardProtectionNotice.Unsure
                         else -> AdGuardProtectionNotice.Failed(
                             error = result.settingsWriteError(),
                             offerWebsite = change.target == AdGuardProtectionTarget.Account && result !is ApiResult.NetworkFailure,
@@ -223,17 +236,31 @@ class AdGuardHomeViewModel(
                     },
                 )
             }
-            if (known == null) stale = true
-            if (readAfterChange || staleLists(change.target)) read(all = true)
+            if (reread == null) stale = true
+            if (readAfterChange) read(all = true)
         }
     }
 
-    /**
-     * The account's "on" beside servers and devices kept from before a failed read must not add up to "protected": it stays unknown
-     * until they are read again.
-     */
-    private fun staleLists(target: AdGuardProtectionTarget): Boolean =
-        target == AdGuardProtectionTarget.Account && _state.value.error != null
+    /** All switches of one moment; what couldn't be read is `null`. */
+    private class Switches(val servers: List<AdGuardServer>?, val devices: List<AdGuardDevice>?, val accountOn: Boolean?)
+
+    private suspend fun readSwitches(key: AccountId): Switches = coroutineScope {
+        val servers = async { calls.servers(key) }
+        val devices = async { calls.devices(key) }
+        val account = async { if (website()) calls.isAccountProtected(key) else null }
+        Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), account.await().valueOrNull())
+    }
+
+    private fun AdGuardHomeUiState.withSwitches(read: Switches) = copy(
+        servers = read.servers ?: servers,
+        devices = read.devices ?: devices,
+        accountOn = when {
+            // "Protected" needs three switches read together: one kept from before proves nothing.
+            read.accountOn == true && (read.servers == null || read.devices == null) -> null
+            // Known to be off stays off until AdGuard says otherwise; known to be on doesn't outlive a failed read.
+            else -> read.accountOn ?: accountOn?.takeIf { on -> !on }
+        },
+    )
 
     /** The settings pages of the same server take the same lock, so nothing comes between a change and reading it again. */
     private suspend fun <T> alone(account: AccountId, target: AdGuardProtectionTarget, block: suspend () -> T): T = when (target) {
@@ -267,24 +294,15 @@ class AdGuardHomeViewModel(
 
                 val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
                 val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
-                val accountOn = switch.await().valueOrNull()
-                val switchesRead = servers.await() is ApiResult.Success && devices.await() is ApiResult.Success
+                val switches = Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), switch.await().valueOrNull())
                 if (all && error == null) readAt = clock()
-                _state.update {
-                    it.copy(
+                _state.update { state ->
+                    val now = if (all) state.withSwitches(switches) else state
+                    now.copy(
                         // Numbers of another period must not stand under this one's name.
-                        totals = totals.await().valueOrNull() ?: it.totals.takeUnless { _ -> it.outdated },
-                        counts = counts.await().valueOrNull() ?: it.counts.takeUnless { _ -> it.outdated },
-                        servers = servers.await().valueOrNull() ?: it.servers,
-                        devices = devices.await().valueOrNull() ?: it.devices,
-                        overview = overview.await().valueOrNull() ?: it.overview,
-                        accountOn = when {
-                            !all -> it.accountOn
-                            // "Protected" needs three switches read together: one kept from before proves nothing.
-                            accountOn == true && !switchesRead -> null
-                            // Known to be off stays off until AdGuard says otherwise; known to be on doesn't outlive a failed read.
-                            else -> accountOn ?: it.accountOn?.takeIf { on -> !on }
-                        },
+                        totals = totals.await().valueOrNull() ?: now.totals.takeUnless { _ -> now.outdated },
+                        counts = counts.await().valueOrNull() ?: now.counts.takeUnless { _ -> now.outdated },
+                        overview = overview.await().valueOrNull() ?: now.overview,
                         outdated = false,
                         loading = false,
                         refreshing = false,

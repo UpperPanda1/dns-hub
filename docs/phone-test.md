@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 196 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 203 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -187,7 +187,7 @@ Use the server chosen in F; keep the dashboard's Security page open on the compu
    page opens with "Security" as title and "Server: <name>" under it.
 2. *Expected:* the Security switch and the four switches under it (malicious domains, newly registered domains,
    typosquatting, IDN homograph attacks) match the dashboard, with the dashboard's descriptions.
-3. Change one of the four. *Expected:* it moves at once, a small spinner shows on that row, no other switch can be
+3. Change one of the four. *Expected:* it moves at once, no other switch can be
    changed meanwhile; reload the dashboard: it shows the change. Change it back.
 4. Turn **Security** off. *Expected:* the four stay visible with their values but greyed out, and a note says they
    work only while Security is on; the dashboard shows Security off. Turn it on: the four can be changed again,
@@ -452,18 +452,29 @@ The AdGuard account of sections P and Q, signed in with e-mail and password, thi
 2. Scroll down. *Expected:* Usage, the period, Requests with the line, a card per server; the tab bar hides and comes back. The switch and the uptime scroll away too.
 3. Compare with the website for 24 hours, 7, 30 and 90 days: requests, blocked, companies, each server's "Blocked … of …". *Expected:* the same numbers. "… more blocked than in the period before" only where the website shows "+ … %".
    *Last hour* says "Requests since …" and may be a little higher than the website.
-4. On the website switch **Protection** off at the top of Home; here pull down. *Expected:* the headline says "Protection is disabled", a red card says why, every server says it too. Switch it on again, pull down.
-5. The same with only this device (its page here → Protection), and with only the server (on the website). *Expected:* each time the headline changes and the card names what is off. Coming back from the device page needs no pulling.
+4. On the website switch **Protection** off at the top of Home; here pull down. *Expected:* the headline says "Protection is disabled", a red card says why, the switch under your e-mail is off, every server says it too. Switch it on again, pull down.
+5. Switch off only this device (its page here → Protection). *Expected:* back on Home the headline has changed and the card says "Protection is disabled for this device", without pulling. Tap **Enable protection** there: the headline comes back.
 6. Tap the big number, then Back. *Expected:* Stats with "All servers" and the same period; Back returns to Home at the same place. The same with the red "… blocked" (Logs) and a server's **Stats** and **Blocked**.
 7. Tap **Settings** on the server that isn't configured. *Expected:* Settings opens with that server's name; Private DNS hasn't changed.
 8. Switch Private DNS off with the big switch. *Expected:* at once "Blocker Disabled" and "Private DNS is off …". Switch it on.
 9. Change Provider → Cloudflare, back to Home. *Expected:* "This phone doesn’t use your AdGuard DNS account …" with **Devices**, which opens the device list. Put the phone back on its device.
 10. Airplane mode, start the app. *Expected:* the switch works at once; below it one "Network error" with **Retry**, nothing else.
 11. Leave the app open on Home for ten minutes in the background, use the phone, return. *Expected:* new numbers without a spinner.
-12. An account signed in with an **API key**. *Expected:* "This phone uses the device … With an API key, DNS Hub can’t see …", never "protected"; no comparison and no companies; the servers' numbers are there.
+12. An account signed in with an **API key**. *Expected:* "This phone uses the device …" and under the account "With an API key, DNS Hub can’t see or change protection for the whole account", no switch there, never "protected"; servers say "Protection is switched on for this server"; no comparison and no companies; the servers' numbers are there.
 13. Change Account → NextDNS, Home. *Expected:* exactly as before this version, nothing below the switch, and nothing moves when you drag. Turn the phone sideways: the texts are free, the page scrolls.
 14. *Dashboard-only mode* (first run without the permission) with the AdGuard account. *Expected:* the tabs Home, Stats, Logs, Settings; Home without the switch. In Settings change to a NextDNS account: you stay in Settings and Home is gone.
 15. Light, dark, OLED, largest font. TalkBack: each button under a server names the server ("Stats, Kids").
+
+**Switches (added 2026-12-24, Slice 6.2).** The same account and phone; keep the website's Home open.
+
+16. Tap the switch under your e-mail. *Expected:* "Disable protection for the whole account?". **Cancel**: nothing changed, also not on the website. Again, **Disable**: the switch, the headline, the red card and every
+    server change together; a message above the tab bar says that it can take half a minute.
+17. Wait half a minute, open a page with adverts. *Expected:* adverts. Then **Enable protection** on the red card, wait again, reload. *Expected:* no adverts, "Your device … is protected …".
+18. Switch off the server this phone uses, on its card. *Expected:* no question, "Protection is disabled for …" with **Undo**; Undo switches it on again. The website agrees both times (reload it).
+19. With the server off open Settings → Devices → this phone's device. *Expected:* "Protection is switched on for this device · Has no effect now: protection is disabled on the server …". Switch the server on again.
+20. With the whole account off change a server's switch. *Expected:* it is paler but moves; "Saved. It has no effect while protection is disabled for the whole account." Put both back.
+21. Airplane mode, switch a server off. *Expected:* the switch goes back and a message says "Network error". (Only when the connection breaks in the middle: "AdGuard didn’t confirm the change", and no switch until you pull down.)
+22. Switch a server off and turn the phone sideways while the message shows. *Expected:* the message with **Undo** is still there. TalkBack on a server's line: one switch, "Protection is enabled, Main".
 
 ## Left out, and why
 

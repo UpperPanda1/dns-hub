@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,8 +84,15 @@ class AdGuardDeviceViewModelTest {
         var detailGate: CompletableDeferred<Unit>? = null
         val calls = mutableListOf<String>()
 
+        /** Lets one read take its answer now and deliver it later, as a slow network does. */
+        var detailTaken: ((AdGuardDeviceDetail?) -> Pair<AdGuardDeviceDetail?, CompletableDeferred<Unit>>)? = null
+
         override suspend fun detail(account: AccountId, deviceId: String): ApiResult<AdGuardDeviceDetail> {
             calls += "detail:${account.value}:$deviceId"
+            detailTaken?.invoke(stored)?.let { (taken, gate) ->
+                gate.await()
+                return ApiResult.Success(requireNotNull(taken), 200)
+            }
             detailGate?.await()
             detailResult?.let { return it() }
             return stored?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(404, emptyList())
@@ -369,13 +377,15 @@ class AdGuardDeviceViewModelTest {
 
         vm.setProtection(false)
         advanceUntilIdle()
-        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertEquals("the switch", false, vm.state.value.protectionSwitch)
+        assertEquals("the words wait", true, vm.state.value.detail?.device?.protectionEnabled)
         assertEquals(AdGuardDeviceAction.Protection, vm.state.value.working)
 
         calls.writeGate?.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertEquals(false, vm.state.value.protectionSwitch)
         assertNull(vm.state.value.working)
         assertEquals(2, calls.calls.count { it.startsWith("detail") })
     }
@@ -438,6 +448,97 @@ class AdGuardDeviceViewModelTest {
     }
 
     @Test
+    fun `the page calls a device protected only when everything above it is known to be on`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        assertTrue(vm.state.value.isProtected)
+        calls.accountOn = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse("the account isn't known", vm.state.value.isProtected)
+
+        calls.accountOn = ApiResult.Success(true, 200)
+        calls.serversNow = servers.map { it.copy(protectionEnabled = null) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse("the server isn't known", vm.state.value.isProtected)
+        assertFalse("an API key can't know", opened().state.value.isProtected)
+    }
+
+    @Test
+    fun `an old answer on its way doesn't undo a change`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        val slow = CompletableDeferred<Unit>()
+        calls.detailTaken = { it.also { calls.detailTaken = null } to slow }
+        vm.refresh()
+        advanceUntilIdle()
+        vm.setProtection(false)
+        advanceUntilIdle()
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertFalse(vm.state.value.refreshing)
+
+        val again = CompletableDeferred<Unit>()
+        calls.detailTaken = { it.also { calls.detailTaken = null } to again }
+        vm.refresh()
+        advanceUntilIdle()
+        vm.startEdit(AdGuardDeviceField.Name)
+        vm.setEditName("Tablet")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        again.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("Tablet", vm.state.value.detail?.device?.name)
+        assertFalse(vm.state.value.refreshing)
+    }
+
+    @Test
+    fun `an old load that fails during a change shows no error`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        val slow = CompletableDeferred<Unit>()
+        calls.detailGate = slow
+        vm.refresh()
+        advanceUntilIdle()
+        calls.detailGate = null
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+        calls.writeGate = CompletableDeferred()
+        vm.setProtection(false)
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.error)
+
+        calls.detailResult = null
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `pulling down during a change waits for it`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        calls.writeGate = CompletableDeferred()
+        vm.setProtection(false)
+        advanceUntilIdle()
+        calls.calls.clear()
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("the change reads the device anyway", emptyList<String>(), calls.calls)
+        assertFalse(vm.state.value.refreshing)
+    }
+
+    @Test
+    fun `accepted but not confirmed is never on`() = runTest(dispatcher) {
+        calls.stored = detail(protection = false)
+        val vm = openedWithPassword()
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.detail?.device?.protectionEnabled)
+        assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
+    }
+
+    @Test
     fun `a failed switch puts the old value back and says why`() = runTest(dispatcher) {
         val vm = opened()
         calls.writeResult = ApiResult.NetworkFailure(IOException("offline"))
@@ -447,6 +548,29 @@ class AdGuardDeviceViewModelTest {
 
         assertEquals(true, vm.state.value.detail?.device?.protectionEnabled)
         assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `without a connection the switch goes back and says to check it`() = runTest(dispatcher) {
+        val vm = opened()
+        val noConnection = ApiResult.NetworkFailure(UnknownHostException("api"))
+        calls.writeResult = noConnection
+        calls.detailResult = { noConnection }
+        vm.setProtection(false)
+        advanceUntilIdle()
+        assertEquals(true, vm.state.value.protectionSwitch)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `a connection lost on the way leaves the switch unknown`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeResult = ApiResult.NetworkFailure(IOException("reset"))
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("reset")) }
+        vm.setProtection(false)
+        advanceUntilIdle()
+        assertNull("AdGuard may have applied it", vm.state.value.protectionSwitch)
+        assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
     }
 
     @Test

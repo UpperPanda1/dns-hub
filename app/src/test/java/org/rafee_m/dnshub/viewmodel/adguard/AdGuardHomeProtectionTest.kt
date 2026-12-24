@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -353,6 +354,21 @@ class AdGuardHomeProtectionTest {
     }
 
     @Test
+    fun `without a connection nothing was sent, so nothing changed`() = runTest(dispatcher) {
+        // Airplane mode: the address can't even be looked up.
+        val noConnection = ApiResult.NetworkFailure(UnknownHostException("api"))
+        val vm = home()
+        adGuard.applies = false
+        adGuard.answer = noConnection
+        adGuard.reread = noConnection
+        vm.setProtection(Server("s1"), false)
+        advanceUntilIdle()
+        assertEquals("the switch goes back", true, vm.server("s1").switchOn)
+        assertEquals(AdGuardPhoneStatus.Protected, vm.status)
+        assertEquals(AdGuardProtectionNotice.Failed(AdGuardSettingWriteError.Offline, offerWebsite = false), vm.now.notice)
+    }
+
+    @Test
     fun `offline without a connection the old state is still known to be off`() = runTest(dispatcher) {
         adGuard.stored[Server("s1")] = false
         val vm = home()
@@ -403,6 +419,86 @@ class AdGuardHomeProtectionTest {
         assertEquals(AdGuardPhoneStatus.ServerOff, vm.status)
         assertEquals("what was dropped is read once more", 1, adGuard.lists.size)
         assertFalse(vm.now.refreshing)
+    }
+
+    @Test
+    fun `an old answer that comes during a change isn't shown under a new period`() = runTest(dispatcher) {
+        val vm = home()
+        adGuard.readGate = CompletableDeferred()
+        vm.refresh()
+        advanceUntilIdle()
+        val old = adGuard.readGate
+        adGuard.readGate = null
+        adGuard.changeGate = CompletableDeferred()
+        vm.setProtection(Server("s1"), false)
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+
+        old?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue("24 hours' numbers are still marked as old", vm.now.outdated)
+        assertNull("and lead nowhere", vm.logFilter(blocked = true, server = null))
+        adGuard.changeGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardStatsSpan.Days7, vm.now.totals?.stats?.span)
+        assertFalse(vm.now.outdated || vm.now.refreshing || vm.now.loading)
+    }
+
+    @Test
+    fun `switching on looks at the other switches too before it says protected`() = runTest(dispatcher) {
+        // Each time another switch was turned off on the website since Home was read.
+        listOf(
+            Triple(Account, Device("d1"), AdGuardPhoneStatus.DeviceOff),
+            Triple(Server("s1"), Account, AdGuardPhoneStatus.AccountOff),
+            Triple(Device("d1"), Server("s1"), AdGuardPhoneStatus.ServerOff),
+        ).forEach { (target, meanwhileOff, status) ->
+            adGuard.stored.keys.toList().forEach { adGuard.stored[it] = it != target }
+            val vm = home()
+            adGuard.stored[meanwhileOff] = false
+            val seen = mutableListOf<AdGuardPhoneStatus?>()
+            val watch = launch { vm.state.collect { seen += it.phoneStatus(privateDnsOn = true) } }
+            vm.setProtection(target, true)
+            advanceUntilIdle()
+            watch.cancel()
+            assertEquals("$target", status, vm.status)
+            assertFalse("$target: $seen", AdGuardPhoneStatus.Protected in seen)
+            assertTrue("$target", vm.now.notice is AdGuardProtectionNotice.Changed)
+        }
+    }
+
+    @Test
+    fun `switched on, but the lists can't be read, isn't protected yet`() = runTest(dispatcher) {
+        adGuard.stored[Account] = false
+        val vm = home()
+        adGuard.devicesFail = true
+        vm.setProtection(Account, true)
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Connected, vm.status)
+    }
+
+    @Test
+    fun `accepted but not confirmed is never on, and off stays off`() = runTest(dispatcher) {
+        adGuard.stored[Account] = false
+        val vm = home()
+        adGuard.reread = offline
+        vm.setProtection(Account, true)
+        advanceUntilIdle()
+        assertEquals("known to be off until AdGuard says otherwise", AdGuardPhoneStatus.AccountOff, vm.status)
+        assertEquals(AdGuardProtectionNotice.Unsure, vm.now.notice)
+    }
+
+    @Test
+    fun `a server that may be off has no switch until it is known again`() = runTest(dispatcher) {
+        val vm = home()
+        adGuard.answer = offline
+        adGuard.reread = offline
+        vm.setProtection(Server("s1"), false)
+        advanceUntilIdle()
+        assertNull(vm.server("s1").switchOn)
+        assertNull(vm.server("s1").protection)
+        assertEquals(AdGuardPhoneStatus.Connected, vm.status)
+        assertEquals(AdGuardProtectionNotice.Unsure, vm.now.notice)
+        assertEquals(AdGuardServerProtection.On, vm.server("s2").protection)
     }
 
     @Test

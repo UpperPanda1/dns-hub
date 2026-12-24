@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
+import java.net.ConnectException
+import java.net.UnknownHostException
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
@@ -20,6 +22,13 @@ internal fun ApiResult<*>.settingsWriteError(): AdGuardSettingWriteError = when 
     is AdGuardProblem.Invalid -> AdGuardSettingWriteError.Invalid
     AdGuardProblem.Unknown, null -> AdGuardSettingWriteError.Unknown
 }
+
+/**
+ * The request never left the phone (airplane mode, no route): nothing can have changed. Any other network failure may have come after
+ * AdGuard got the request, for example while its answer was on the way.
+ */
+internal fun ApiResult<*>.wasNeverSent(): Boolean =
+    this is ApiResult.NetworkFailure && (cause is UnknownHostException || cause is ConnectException)
 
 /**
  * What a failed read shows in place of the page; `null` for success and for 404, which the page shows as "server

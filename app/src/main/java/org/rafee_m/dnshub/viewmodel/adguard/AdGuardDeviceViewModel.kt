@@ -47,6 +47,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
+import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 
 /** The AdGuard calls one device's page makes, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardDevicePageCalls {
@@ -120,13 +121,17 @@ sealed interface AdGuardDeviceNotice {
     data object Saved : AdGuardDeviceNotice
     data object UsedOnPhone : AdGuardDeviceNotice
 
+    /** Sent, but AdGuard couldn't be asked whether it happened. */
+    data object NotConfirmed : AdGuardDeviceNotice
+
     /** Saved as this phone's choice, but DNS Hub's Private DNS is off right now (Home turns it on). */
     data object SelectedNotApplied : AdGuardDeviceNotice
     data class Failed(val error: AdGuardDeviceActionError) : AdGuardDeviceNotice
 }
 
 /**
- * @param detail the device as AdGuard last answered (or as just switched, until the re-read arrives).
+ * @param detail the device as AdGuard last answered.
+ * @param savingProtection what Protection is being switched to: only the switch shows it, the words wait for the answer.
  * @param dedicated the device's own plain addresses; `null` when unknown (the section then shows nothing).
  * @param lastActivityMillis when the device last sent a request in the last 90 days; meaningful once [activityKnown].
  * @param servers the account's servers, for "Connected to … server"; empty when unknown (no move then).
@@ -148,6 +153,7 @@ data class AdGuardDeviceUiState(
     val error: AdGuardLoadError? = null,
     val gone: Boolean = false,
     val working: AdGuardDeviceAction? = null,
+    val savingProtection: Boolean? = null,
     val applyingPhone: Boolean = false,
     val edit: AdGuardDeviceEdit? = null,
     val confirmingRemove: Boolean = false,
@@ -180,6 +186,17 @@ data class AdGuardDeviceUiState(
             return AdGuardProtectionTarget.Server(serverId).takeIf { server.protectionEnabled == false }
         }
 
+    /** Where the protection switch stands, a change under way included; `null` = AdGuard didn't say. */
+    val protectionSwitch: Boolean? get() = savingProtection ?: detail?.device?.protectionEnabled
+
+    /** The device's switch and both above it are known to be on. With an API key the account's never is. */
+    val isProtected: Boolean
+        get() {
+            val device = detail?.device ?: return false
+            val server = servers.firstOrNull { it.id == device.serverId }
+            return device.protectionEnabled == true && server?.protectionEnabled == true && accountOn == true
+        }
+
     /** "Connected to … server" can be changed only when there is another server to move to. */
     val canMove: Boolean get() = servers.size > 1
 }
@@ -196,7 +213,8 @@ data class AdGuardDeviceUiState(
  *
  * **Writes** (protection, name, type, server, remove) run one at a time and only on a tap. After each, the device is
  * read again and **the re-read wins** over the write's status (CLAUDE.md §9). The protection switch shows the new
- * value at once (an "optimistic" update) and goes back if AdGuard didn't apply it.
+ * value at once (an "optimistic" update), the words beside it wait. A load on its way when a write starts is dropped,
+ * because its answer could be from before, and done again afterwards.
  *
  * **Use on this phone** writes this phone's Private DNS with the device's own DoT hostname (never built from the id),
  * once however often tapped. It runs in `viewModelScope`, so leaving the page doesn't cancel it halfway.
@@ -248,7 +266,8 @@ class AdGuardDeviceViewModel(
     /** Pull-to-refresh: asks again, keeping what is shown until the answers arrive. */
     fun refresh() {
         val key = loadedFor ?: return
-        if (_state.value.loading || _state.value.refreshing) return
+        // A write reads the device again itself.
+        if (_state.value.loading || _state.value.refreshing || _state.value.working != null) return
         _state.update { it.copy(refreshing = true, error = null) }
         load(key)
     }
@@ -258,22 +277,34 @@ class AdGuardDeviceViewModel(
         val shown = _state.value.detail ?: return
         if (_state.value.working != null || shown.device.protectionEnabled == enabled) return
         val before = shown.device.protectionEnabled
-        _state.update { it.copy(working = AdGuardDeviceAction.Protection, detail = shown.withProtection(enabled)) }
+        val loadAgain = dropLoading()
+        _state.update { it.copy(working = AdGuardDeviceAction.Protection, savingProtection = enabled) }
         writeJob = viewModelScope.launch {
             val result = calls.setProtection(key.account, key.deviceId, enabled)
             if (loadedFor != key) return@launch
             val reread = calls.detail(key.account, key.deviceId)
             if (loadedFor != key) return@launch
-            val applied = (reread as? ApiResult.Success)?.value?.device?.protectionEnabled?.let { it == enabled }
-                ?: (result is ApiResult.Success)
+            val fresh = (reread as? ApiResult.Success)?.value
+            val confirmed = fresh?.device?.protectionEnabled
+            val known = if (confirmed == null && result.wasNeverSent()) {
+                before
+            } else {
+                protectionAfterChange(before, enabled, accepted = result is ApiResult.Success, reread = confirmed)
+            }
             _state.update { state ->
                 state.copy(
                     working = null,
-                    detail = (reread as? ApiResult.Success)?.value
-                        ?: state.detail?.withProtection(if (applied) enabled else before),
+                    savingProtection = null,
+                    detail = (fresh ?: state.detail)?.withProtection(known),
                 )
             }
-            if (!applied) fail(result)
+            when {
+                known == enabled -> Unit
+                confirmed == null && (known == null || result is ApiResult.Success) ->
+                    _state.update { it.copy(notice = AdGuardDeviceNotice.NotConfirmed) }
+                else -> fail(result)
+            }
+            if (loadAgain) load(key)
         }
     }
 
@@ -316,6 +347,7 @@ class AdGuardDeviceViewModel(
                 AdGuardDeviceChange.Server(edit.selected).takeIf { it.serverId != device.serverId }
         }
         if (change == null) return _state.update { it.copy(edit = null) }
+        val loadAgain = dropLoading()
         _state.update { it.copy(working = AdGuardDeviceAction.Edit, edit = edit.submitting(true)) }
         writeJob = viewModelScope.launch {
             val result = calls.change(key.account, key.deviceId, change)
@@ -333,6 +365,7 @@ class AdGuardDeviceViewModel(
                 )
             }
             if (!applied && result.adGuardProblem() == AdGuardProblem.Expired) signedOut()
+            if (loadAgain) load(key)
         }
     }
 
@@ -383,6 +416,13 @@ class AdGuardDeviceViewModel(
 
     /** After the page showed [AdGuardDeviceUiState.notice]. */
     fun consumeNotice() = _state.update { it.copy(notice = null) }
+
+    /** Stops a load on its way, whose answer may be from before the write about to start. Returns whether to load again after it. */
+    private fun dropLoading(): Boolean {
+        val active = loadJob?.isActive == true
+        loadJob?.cancel()
+        return active
+    }
 
     private fun load(key: Key) {
         loadJob?.cancel()

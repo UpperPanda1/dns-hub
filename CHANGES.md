@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-24 — Fix the review's findings about protection (Slice 6.2)
+
+**What.** On Home: an old answer that arrives during a change is dropped; switching something **on** reads all switches again before anything is said; known to be off stays off after an unclear answer; "Saved. It has no
+effect …" instead of the website's sentence that sounds like a failure. On a device's page: the switch moves at once but the words wait, an old answer can't undo a change (name, type and server too), and "Protection is enabled"
+is said only when device, server and account are known to be on. In airplane mode a switch simply goes back: what was never sent can't have changed anything.
+**Why.** An independent review (a separate reviewer, owner's request) and the promise of this slice: never say "protected" without knowing it.
+**How (for a beginner).** A **race** is when two things run at the same time and the result depends on which one ends last. Here a slow read from before a change could end after it. The cure: cancel the old read and read again
+later. And a lesson: a line was removed because no test failed without it. The line was needed; the test was missing.
+**Verified.** Thirteen new tests; ten of them, and one changed one, failed first, the other three pin what already worked. Nine mutation checks, all caught. **Live through the app's own code** [run 2026-12-24]: server, device and account off and on with a password, server and
+device with an API key; after each step the state equals what AdGuard has stored (read separately); real DNS requests followed after 12 s (off) and 15 s (on); the account's switch isn't offered with a key. Everything put back and
+compared equal, key deleted, token revoked, both checked (401). Rendered and clicked through again. Gate from a clean build: **1235 tests per flavor** (1188 before Slice 6.2), lint no new issues, both release APKs, instrumented tests compile.
+**Not verified:** on a phone, TalkBack.
+**Accepted:** a settings row with a switch is two stops for TalkBack on every settings page, also the account's switch here (step 12c).
+**Size.** foss release APK 4,809,760 → **4,834,572** bytes (+24,812 for Slice 6.2; clean builds).
+
+**What to test on your phone**
+Section R of `docs/phone-test.md`, 16–22.
+
+---
+
 ## 2026-12-24 — AdGuard device page: say when the server or account is off (Slice 6.2 Task 4)
 
 **What.** Under a device's Protection switch the page says "Has no effect now: protection is disabled for the whole account" or "… on the server Kids".

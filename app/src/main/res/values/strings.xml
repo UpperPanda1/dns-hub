@@ -955,9 +955,11 @@
     <string name="adguard_home_account_now_off">Protection is disabled for the whole account. This can take half a minute to reach your devices.</string> <!-- our wording -->
     <string name="adguard_home_now_on">Protection is enabled for %1$s. This can take half a minute.</string> <!-- our wording -->
     <string name="adguard_home_now_off">Protection is disabled for %1$s. This can take half a minute.</string> <!-- our wording -->
+    <string name="adguard_device_switched_on">Protection is switched on for this device</string> <!-- our wording: no promise, the server or account may be off -->
+    <string name="adguard_device_protection_unknown">Couldn’t check protection. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_device_overruled_account">Has no effect now: protection is disabled for the whole account.</string> <!-- our wording -->
     <string name="adguard_device_overruled_server">Has no effect now: protection is disabled on the server %1$s.</string> <!-- our wording -->
-    <string name="adguard_home_change_no_effect">Protection is disabled. This change won’t affect system operation</string> <!-- global_protection_disabled_notification -->
+    <string name="adguard_home_change_no_effect">Saved. It has no effect while protection is disabled for the whole account.</string> <!-- our wording: the website’s “Protection is disabled. This change won’t affect system operation” sounds like a failure -->
     <string name="adguard_home_change_not_allowed">This account isn’t allowed to change protection.</string> <!-- our wording -->
     <string name="adguard_home_change_unsure">AdGuard didn’t confirm the change. Pull down to check.</string> <!-- our wording -->
 </resources>

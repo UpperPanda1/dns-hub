@@ -4,6 +4,18 @@
 > (owner). Before Task 3: `ui-consistency:finding-patterns` for Home, the device page and the Security page, then `ui-consistency:implementing` / `verifying`.
 >
 > **Status: written 2026-12-24. P1, P2 and P3: yes, build it (owner, 2026-12-24).**
+>
+> **Built 2026-12-24.** Found and changed while building:
+> - **The account's switch names its scope** ("Protection is enabled for the whole account"): right under a red "disabled on the server Main" the website's bare "Protection is enabled" contradicted it [rendered].
+> - An independent review (Sonnet, owner's request) found no critical defect; six of its seven points and its last remark are fixed, each with a test that failed first. The important ones: an old answer arriving
+>   during a change could show the old period's numbers under the new period's name (S4's "drop the read" had been taken out because no test missed it: the test was missing, not the need); switching **on** combined
+>   the fresh "on" with switches kept from up to five minutes ago, now all three are read again before anything is said; the device page still spoke before AdGuard had answered.
+> - `protectionAfterChange(false, wanted = true, accepted = true, reread = null)` is `false`, not `null`: known to be off stays off until AdGuard says otherwise.
+> - A server changed while the account is off says "Saved. It has no effect …", not the website's "Protection is disabled. This change won't affect system operation", which reads like a failure.
+> - Without a connection nothing was sent, so the switch goes back as before the tap (`wasNeverSent`); only a connection that breaks in the middle leaves it unknown.
+> - The device page says "Protection is switched on for this device" when the server or account is off or not known.
+> - A message left on Home is gone after a visit to Settings, where the same switch may have changed.
+> - **Left for 12c:** a settings row with a switch is two stops for TalkBack (row and switch), on every settings page (`ToggleSettingRow`), so also the account's switch here. A server's line is one.
 
 **Goal:** an AdGuard user switches protection off and on from Home, for the whole account and per server, and Home never says "protected" or "enabled" before AdGuard has confirmed it.
 
@@ -81,7 +93,7 @@ Throwaway account, temporary devices, real DNS requests over DoH, the website's 
 |---|---|---|
 | server off | "Protection is disabled on Main. Devices notice it within a few seconds." | Undo |
 | server, account or device on; account off | "Protection is enabled / disabled. Devices notice it within a few seconds." | — |
-| a server changed while the account is off | "Protection is disabled. This change won't affect system operation" (`global_protection_disabled_notification`) | — |
+| a server changed while the account is off | "Saved. It has no effect while protection is disabled for the whole account." (ours) | — |
 | refused, offline | the texts of `adGuardSettingsNoticeText` | "Open website" when AdGuard refused the **account's** switch (AG-23) |
 | not known | "AdGuard didn't confirm the change. Pull down to check." | — |
 
@@ -131,7 +143,7 @@ suspend fun AdGuardWebApi.setAccountProtected(on: Boolean): ApiResult<Unit>
 ```
 - [ ] Failing tests, `protectionAfterChange(before, wanted, accepted, reread)`:
   - the re-read wins, whatever the status: `(true, false, false, false) → false`; `(true, false, true, true) → true`; `(false, true, false, true) → true`.
-  - without one: `(true, false, true, null) → false`; `(true, false, false, null) → null`; `(false, true, true, null) → null`; `(false, true, false, null) → false`; `(null, true, true, null) → null`.
+  - without one: `(true, false, true, null) → false`; `(true, false, false, null) → null`; `(false, true, true, null) → false`; `(false, true, false, null) → false`; `(null, true, true, null) → null`.
 - [ ] Failing tests, `adGuardServerProtection`: each row of the table; `(false, false) → AccountOff`; `(null, false) → Off`; `(false, null) → null`.
 - [ ] Failing tests with MockWebServer and the real clients: `PUT /api/v1/account/settings` with exactly `{"protection_enabled":false}` and `…true}`; 200 with an empty body → success; 400 with an empty body,
   403, 500 and offline → their failures; an API key is never sent there; a token past its time is refreshed and the **same body** sent again, once; a 401 with a valid token neither refreshes nor signs out.
