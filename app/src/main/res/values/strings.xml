@@ -1131,7 +1131,10 @@
         <item quantity="one">%1$d device was added by a link and is deleted with the server: %2$s. It stays online, but without any filtering, until you set it up again.</item>
         <item quantity="other">%1$d devices were added by a link and are deleted with the server: %2$s. They stay online, but without any filtering, until you set them up again.</item>
     </plurals>
-    <string name="adguard_servers_and_more">%1$s and %2$d more</string> <!-- our wording: three names, then a number -->
+    <plurals name="adguard_servers_and_more"> <!-- our wording: three names, then a number -->
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
     <string name="adguard_servers_delete_phone_lost">This phone uses a link of this server: it would be online without any filtering.</string> <!-- our wording -->
     <string name="adguard_servers_delete_phone_moves">This phone moves too. Its Private DNS keeps working.</string> <!-- our wording -->
     <string name="adguard_servers_delete_way_back">To get back: switch Private DNS off, correct the settings of %1$s, then switch Private DNS on again.</string> <!-- our wording -->

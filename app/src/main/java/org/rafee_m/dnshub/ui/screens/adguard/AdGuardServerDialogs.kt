@@ -172,7 +172,7 @@ private fun Fates(deletion: AdGuardServerDeletion, target: String, mayCutOff: Bo
 private fun namesText(names: List<String>): String {
     val shown = names.take(SHOWN_NAMES).joinToString(", ")
     val more = names.size - SHOWN_NAMES
-    return if (more > 0) stringResource(R.string.adguard_servers_and_more, shown, more) else shown
+    return if (more > 0) pluralStringResource(R.plurals.adguard_servers_and_more, more, shown, more) else shown
 }
 
 private const val SHOWN_NAMES = 3

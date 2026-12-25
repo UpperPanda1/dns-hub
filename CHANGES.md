@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: "and N more" is a plural (Slice 8.8)
+
+**What.** "Tablet, Laptop, PC and 2 more" in the question before deleting a server is a plural now. In English nothing looks different.
+**Why.** The gate's lint check refused it: other languages have different forms for 2 and for 5, and a translator could not have written them.
+**Verified.** Gate: next entry.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-25 — Fix the review's findings about Servers (Slice 8.8)
 
 **What.** (1) A device that connects by a link **while the question is open** is named first: the server isn't deleted, the list is read again. (2) After a failure the old list of devices no longer counts: "Delete" stays off until it was read again. (3) If something fails after devices were moved, the question says which ones, where to, and whether this phone
