@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: TalkBack offered rows that can't be tapped
+
+**What.** A settings row that is switched off for now is announced as disabled. Before, TalkBack said "double-tap to activate", and nothing happened.
+**Why.** The shared row ignores the tap itself, so nothing told Android about it. That goes for every page built from these rows, NextDNS's too: for example while another change is being saved.
+**Verified.** In a throwaway copy the row's description for TalkBack was read before (not disabled) and after (disabled). Found by an independent review. **Not verified:** gate (after the slice), TalkBack itself.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section T of `docs/phone-test.md`, 11.
+
+---
+
 ## 2026-12-25 — AdGuard: link generator (Slice 8.2 Task 4)
 
 **What.** Settings → Advanced → **Link generator**: choose the type of a new device, the protocol and a name, and copy the link (for Android also the hostname that its Private DNS setting wants). The device adds itself to the server with its first request; nobody has to create it first.

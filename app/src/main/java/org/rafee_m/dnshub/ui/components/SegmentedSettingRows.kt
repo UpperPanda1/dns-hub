@@ -33,6 +33,8 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import org.rafee_m.dnshub.R
@@ -206,6 +208,9 @@ fun SegmentedSettingRow(
                         )
                     }
             } else Modifier
+        ).then(
+            // `onClick` ignores a tap on a disabled row; without this TalkBack still offered it ("double-tap to activate").
+            if (enabled) Modifier else Modifier.semantics { disabled() }
         ),
         content = {
             val effectiveMaturity = if (maturity != FeatureMaturity.STABLE) maturity else if (isBeta) FeatureMaturity.BETA else FeatureMaturity.STABLE
