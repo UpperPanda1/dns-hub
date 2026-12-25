@@ -131,7 +131,7 @@ private const val OWNER = "OWNER"
 private fun String?.cleanEmail(): String? = this?.trim()?.takeIf { '@' in it }
 
 /** `null` for an entry AdGuard sent without an id: nothing could be done with it (open, select, write). */
-private fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
+internal fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
     val id = id?.trim()?.takeIf(String::isNotEmpty) ?: return null
     return AdGuardServer(
         id = id,
@@ -142,7 +142,7 @@ private fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
     )
 }
 
-private fun AdGuardLimitDto?.toUsage(): AdGuardUsage? {
+internal fun AdGuardLimitDto?.toUsage(): AdGuardUsage? {
     val used = this?.used ?: return null
     val limit = this.limit ?: return null
     return AdGuardUsage(used.coerceAtLeast(0), limit.coerceAtLeast(0))

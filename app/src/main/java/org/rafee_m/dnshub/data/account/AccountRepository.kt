@@ -206,6 +206,26 @@ class AccountRepository internal constructor(
     }
 
     /**
+     * [setProfile], but only while the account's profile is still the expected one. For an answer that took a while (a list of servers):
+     * what the user chose meanwhile must win over what the answer says about the old choice. Returns false if nothing was changed.
+     */
+    suspend fun replaceProfile(
+        id: AccountId,
+        expectedId: String?,
+        expectedName: String?,
+        profileId: String,
+        profileName: String,
+    ): Boolean = withContext(ioDispatcher) {
+        synchronized(lock) {
+            val account = snapshot.find(id)
+            if (account == null || account.profileId != expectedId || account.profileName != expectedName) return@synchronized false
+            val updated = account.copy(profileId = profileId, profileName = profileName)
+            commit(snapshot.replace(updated), changed = listOf(updated))
+            true
+        }
+    }
+
+    /**
      * Removes [id] and its secret from the phone (ADNS's sign-out: nothing is revoked at the service). If it was
      * active, the first remaining account becomes active.
      */

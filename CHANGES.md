@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard servers: create, rename and delete, page logic (Slice 8.8 Task 3)
+
+**What.** The app can now create, rename and delete an AdGuard server, add up the numbers of each, and notice that the server being configured was deleted or renamed elsewhere. Nothing visible yet.
+**Why.** Three things AdGuard does decide how this is built. It answers 200 to a change that did nothing, so the list read afterwards decides. An answer can get lost although the change was made, so a new server is also found by looking for one that wasn't there before. And deleting a server deletes the devices added by a link,
+so nothing can be confirmed before the devices were read.
+**Where the devices go:** to the default server with AdGuard's official call, or to a server of your choice with the website's own call (e-mail sign-in only). If AdGuard refuses that one, the app deletes nothing: the official call would send the devices somewhere else.
+**How (for a beginner).** `replaceProfile` is a "compare and set": it changes the remembered server only if it is still the one we looked at. Without it, a slow answer could overwrite what you chose while it was on its way.
+**Verified.** 45 new tests, written first (calls against MockWebServer, the page logic with stand-ins). Six mutation checks: five caught; the sixth removed the account check after a deletion, which is a second barrier: switching accounts already cancels the job. It stays, as on every AdGuard page. **Not verified:** gate (after the slice), live.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — AdGuard servers: rules for names, deleting and the chosen server (Slice 8.8 Task 2)
 
 **What.** The rules behind the coming Servers page: which names AdGuard accepts, what deleting a server does to each of its devices and to this phone, and what to do when the server being configured is gone or has a new name. Nothing visible yet.

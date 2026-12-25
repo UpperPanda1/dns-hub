@@ -318,4 +318,20 @@ class AccountRepositoryTest {
         accounts.expireBlocking(requireNotNull(accounts.active.value).id, password)
         assertFalse("signed out", requireNotNull(accounts.active.value).hasAdGuardWebApi)
     }
+
+    @Test
+    fun `a profile is replaced only while it is still the expected one`() = runTest {
+        val repository = repository()
+        repository.signIn("alice@example.com", "key-a")
+        repository.setProfile(a, "kids", "Kids")
+
+        assertFalse(repository.replaceProfile(a, "other", "Kids", "main", "Default"))
+        assertFalse(repository.replaceProfile(a, "kids", "Old name", "main", "Default"))
+        assertFalse(repository.replaceProfile(b, "kids", "Kids", "main", "Default"))
+        assertEquals("kids", repository.active.value?.profileId)
+
+        assertTrue(repository.replaceProfile(a, "kids", "Kids", "main", "Default"))
+        assertEquals("main", repository.active.value?.profileId)
+        assertEquals("Default", repository.active.value?.profileName)
+    }
 }
