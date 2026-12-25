@@ -114,6 +114,7 @@ into `internal const val`s first, so the test and the code share one source.
 - [ ] Failing test, then the XML; gate. Phone list: transfer to a new phone → the app asks to sign in again, no crash.
 
 ### Task 2.4: Update check that only reports newer versions and never crashes
+**Done 2026-12-25** (`newerReleaseVersion`).
 **Why:** any release tag different from ours counts as an update; a `null` body (`JSONArray(null)`) or an empty
 `tag_name` crashes the coroutine.
 **Files:** `viewmodel/MainViewModel.kt`. Test: extend `UpdateCheckTest`.

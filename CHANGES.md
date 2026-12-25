@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: the update check called any other version "new"
+
+**What.** The `normal` version of the app reports an update only when GitHub has a really higher version. Drafts, pre-releases and tags like `nightly` don't count, and an answer the app can't read means "no update".
+**Why.** Every tag that wasn't exactly the installed version was announced, an older one too, and only the newest entry of GitHub's list was looked at. An empty tag would have crashed the app (roadmap 2.4, open since 2026-11-23).
+**How (for a beginner).** Versions are compared as three numbers. As text, "0.10.0" comes before "0.9.0", because "1" comes before "9". The rule is a plain function without Android in it (`newerReleaseVersion`), so tests can feed it every odd answer.
+**Also:** an error answer, such as GitHub's "too many requests", no longer counts as an answer about versions.
+**Left as it is:** the dialog shows once and not again until the app is up to date, so somebody who skips 0.2.0 isn't told about 0.3.0. The `foss` version still never asks.
+**Verified.** Seven tests, written first; four mutation checks, all caught. **Not verified:** gate (after Slice 8.2), a real release (there is none yet), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet: it needs a published release.
+
+---
+
 ## 2026-12-25 — Docs: thirteenth plan review; plan for Advanced (8.2)
 
 **What.** A plan for the next AdGuard page, **Advanced** (`docs/superpowers/plans/2026-12-25-adguard-advanced.md`), the review it came from (AdGuard plan §0.17, AA1–AA9), the measured facts (`docs/API.md` §3.5 "Advanced settings, measured" and "Servers, measured"), and corrections in the
