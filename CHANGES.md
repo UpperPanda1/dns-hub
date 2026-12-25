@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard Access: what an entry means, and what locks out (Slice 8.4 Task 1)
+
+**What.** `domain/adguard/AdGuardAccess.kt`: reads one entry or a pasted list, writes it the way AdGuard understands it (`1234` → `AS1234`, `münchen.de` → `xn--mnchen-3ya.de`, no final dot), refuses what would do nothing (`*`, `https://…/`), says what
+a stored entry covers, and recognises a change that would lock out this phone or DNS Hub itself. Nothing visible yet.
+**Why.** AdGuard stores nearly anything without a word, and the website doesn't say that `example.com` doesn't cover `www.example.com`. And one wrong entry can cut the app off from undoing it.
+**How (for a beginner).** The check for "locks out" doesn't look at the entry you add, but at the state **before and after** (`accessRisk(before, after, …)`). That way it also notices switching Access on with such an entry already stored, or deleting the
+exception that kept your phone in, without a rule for each button. All of it is plain Kotlin without Android, so 27 tests run in a fraction of a second.
+**Verified.** Tests written first; 11 mutation checks, ten caught at once, the eleventh (comparing names without the dot between them) showed a missing test, now there. **Not verified:** the highest allowed network number (4294967294); gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — Refactor: the rule counter in one place
 
 **What.** The "Rules added: 7 of 100" of User rules is read by its own small class, `AdGuardRulesCounter`, and its types are no longer named after User rules (`AdGuardRulesUsage`). Nothing changes on screen.

@@ -132,7 +132,7 @@ private fun covers(ruleDomain: String, name: String): Boolean = name == ruleDoma
 
 private val IMPORTANT = Regex("""\$(.*,)?important(,.*)?$""")
 
-private fun isImportant(rule: String): Boolean = IMPORTANT.containsMatchIn(rule)
+internal fun isImportant(rule: String): Boolean = IMPORTANT.containsMatchIn(rule)
 
 // The changes. Like the ones in AdGuardUserRules.kt they go to `editServerList`, get the list as AdGuard stores it now, and
 // decide everything on that list: it may differ from the one the details were built from.

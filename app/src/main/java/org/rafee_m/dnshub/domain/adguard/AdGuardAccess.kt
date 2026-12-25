@@ -1,0 +1,299 @@
+package org.rafee_m.dnshub.domain.adguard
+
+// Access settings of an AdGuard server: who may use it and which domains it refuses (plan 2026-12-24-adguard-access, Task 1).
+// Pure Kotlin, no Android. Every rule here was measured with real DNS requests [live 2026-12-24, docs/API.md §3.5].
+//
+// Access isn't filtering. A *blocked* site gets a proper answer and a row in the log; a request that Access *refuses* gets
+// an error and is in no log. And AdGuard checks almost nothing: `*` or `münchen.de` is stored, counts towards the limit and
+// does nothing. So the app says what each entry covers, refuses what would do nothing, and asks before a change that would
+// lock this phone out: with Private DNS on, the app itself finds AdGuard through the server it is changing.
+
+/** The page's three lists, in the website's order. */
+enum class AdGuardAccessList { AllowedClients, DisallowedClients, DisallowedDomains }
+
+/** What an entry covers. [Custom] is anything only AdGuard can judge (a pattern, an exception, extra options). */
+enum class AdGuardAccessKind { Address, Range, Network, NameOnly, BelowOnly, NameAndBelow, NoEffect, Custom }
+
+/** One stored entry; [stored] is the text exactly as AdGuard keeps it, and every change finds the entry by it. */
+data class AdGuardAccessRow(val stored: String, val kind: AdGuardAccessKind) {
+    /** Addresses and sites are personal: never in a log line or crash report. */
+    override fun toString(): String = "AdGuardAccessRow($kind)"
+}
+
+/** Why a typed entry can't be saved. */
+enum class AdGuardAccessError { NotClient, NotDomain, WebAddress, NoEffect, TooLong, Duplicate }
+
+/** What the dialog would store: every entry typed (one per line), or the first line that can't be stored. */
+sealed interface AdGuardAccessInput {
+    data object Empty : AdGuardAccessInput
+    data class Valid(val entries: List<String>) : AdGuardAccessInput {
+        override fun toString(): String = "Valid(${entries.size})"
+    }
+    data class Invalid(val value: String, val error: AdGuardAccessError) : AdGuardAccessInput {
+        override fun toString(): String = "Invalid($error)"
+    }
+}
+
+fun adGuardAccessRow(list: AdGuardAccessList, stored: String): AdGuardAccessRow =
+    AdGuardAccessRow(stored, if (list == AdGuardAccessList.DisallowedDomains) domainKind(stored) else clientKind(stored))
+
+private fun clientKind(stored: String): AdGuardAccessKind = when {
+    NETWORK_NUMBER.matches(stored) -> AdGuardAccessKind.Network
+    '/' in stored -> AdGuardAccessKind.Range
+    isIpv4Strict(stored) || isIpv6Strict(stored) -> AdGuardAccessKind.Address
+    else -> AdGuardAccessKind.Custom
+}
+
+private fun domainKind(stored: String): AdGuardAccessKind {
+    if (hasNoEffect(stored) || "://" in stored) return AdGuardAccessKind.NoEffect
+    val form = DomainForm.of(stored) ?: return AdGuardAccessKind.Custom
+    return when {
+        // DNS carries only ASCII, and AdGuard compares the text: `münchen.de` and `example.com.` never match.
+        !isAscii(form.domain) || form.domain.endsWith('.') -> AdGuardAccessKind.NoEffect
+        !isDomain(form.domain) || form.rest.isNotEmpty() -> AdGuardAccessKind.Custom
+        else -> when (form.prefix) {
+            "" -> AdGuardAccessKind.NameOnly
+            "*." -> AdGuardAccessKind.BelowOnly
+            "||" -> AdGuardAccessKind.NameAndBelow
+            else -> AdGuardAccessKind.Custom
+        }
+    }
+}
+
+/** `||example.org^` for an entry that covers only the name, or only the names below it; `null` for every other. */
+fun widerAccessEntry(entry: String): String? = when (domainKind(entry)) {
+    AdGuardAccessKind.NameOnly -> "||$entry^"
+    AdGuardAccessKind.BelowOnly -> "||${entry.removePrefix("*.")}^"
+    else -> null
+}
+
+/**
+ * Reads what was typed or pasted for [list], one entry per line as in the website's text fields.
+ *
+ * All or nothing: the first line that can't be stored is named, and nothing is sent, so nobody has to find out which of
+ * thirty pasted lines went in. An entry that is stored already is skipped (it would do nothing and use up the limit); only
+ * when nothing new is left is that a [AdGuardAccessError.Duplicate].
+ *
+ * @param existing the list as the page shows it.
+ * @param replacing the stored entry being edited; it is no duplicate of itself.
+ */
+fun buildAccessEntries(list: AdGuardAccessList, typed: String, existing: List<String>, replacing: String? = null): AdGuardAccessInput {
+    val lines = typed.lines().map(String::trim).filter(String::isNotEmpty)
+    if (lines.isEmpty()) return AdGuardAccessInput.Empty
+    val entries = lines.map { line ->
+        when (val entry = if (list == AdGuardAccessList.DisallowedDomains) domainEntry(line) else clientEntry(line)) {
+            is Entry.Good -> entry.text
+            is Entry.Bad -> return AdGuardAccessInput.Invalid(line, entry.error)
+        }
+    }.distinctBy(String::lowercase)
+    val others = existing.toMutableList().apply { replacing?.let(::remove) }
+    val new = entries.filterNot { entry -> others.any { it.equals(entry, ignoreCase = true) } }
+    return if (new.isEmpty()) AdGuardAccessInput.Invalid(entries.first(), AdGuardAccessError.Duplicate) else AdGuardAccessInput.Valid(new)
+}
+
+private sealed interface Entry {
+    class Good(val text: String) : Entry
+    class Bad(val error: AdGuardAccessError) : Entry
+}
+
+// --- clients ---
+
+/** `1234`, `AS1234`, `as 1234`: the number of a provider's or company's network (https://en.wikipedia.org/wiki/Autonomous_system_(Internet)). */
+private val NETWORK_NUMBER = Regex("""(?:ASN? ?)?0*([0-9]{1,10})""", RegexOption.IGNORE_CASE)
+
+/** AdGuard refuses 0 and the highest 32-bit number (4294967295), both reserved [live 2026-12-24]. */
+private const val MAX_NETWORK_NUMBER = 4_294_967_294L
+
+/** AdGuard stores `1234` as `AS1234`, so that is what is written: the re-read is compared with it (AdGuard plan §0.14 L8). */
+private fun clientEntry(text: String): Entry {
+    NETWORK_NUMBER.matchEntire(text)?.let { match ->
+        val number = match.groupValues[1].toLong()
+        return if (number in 1..MAX_NETWORK_NUMBER) Entry.Good("AS$number") else Entry.Bad(AdGuardAccessError.NotClient)
+    }
+    val range = clientRange(text) ?: return Entry.Bad(AdGuardAccessError.NotClient)
+    return Entry.Good(if ('/' in text) "${range.address}/${range.prefix}" else range.address)
+}
+
+private class ClientRange(val address: String, val prefix: Int, val ipv6: Boolean)
+
+/** An address (a range of one) or a range `address/prefix`; `null` when it is neither. */
+private fun clientRange(text: String): ClientRange? {
+    val address = text.substringBefore('/')
+    val ipv6 = ':' in address
+    if (if (ipv6) !isIpv6Strict(address) else !isIpv4Strict(address)) return null
+    val bits = if (ipv6) 128 else 32
+    if ('/' !in text) return ClientRange(address, bits, ipv6)
+    val prefix = text.substringAfter('/').takeIf { it.length in 1..3 && it.all { c -> c in '0'..'9' } }?.toInt() ?: return null
+    return if (prefix <= bits) ClientRange(address, prefix, ipv6) else null
+}
+
+/** AdGuard refuses `01.2.3.4` [live 2026-12-24]: in some notations a leading zero means octal. */
+private fun isIpv4Strict(text: String): Boolean {
+    val parts = text.split('.')
+    return parts.size == 4 && parts.all { part ->
+        part.length in 1..3 && part.all { it in '0'..'9' } && part.toInt() <= 255 && (part == "0" || !part.startsWith('0'))
+    }
+}
+
+/** IPv6, also with an IPv4 address in its last 32 bits (`::ffff:1.2.3.4`), which stands for two groups. */
+private fun isIpv6Strict(text: String): Boolean {
+    val last = text.substringAfterLast(':')
+    if ('.' !in last) return isIpv6(text)
+    return isIpv4Strict(last) && isIpv6(text.dropLast(last.length) + "0:0")
+}
+
+// --- domains ---
+
+/** The four forms AdGuard's examples use, taken apart: `@@||` + `example.com` + `^$dnstype=A`. */
+private class DomainForm(val prefix: String, val domain: String, val rest: String) {
+    companion object {
+        private val RULE = Regex("""((?:@@)?\|\|)([^/^$*|\s]+)\^(\$.*)?""")
+        private val NAME = Regex("""(\*\.)?([^/^$*|\s@!#=,]+)""")
+
+        fun of(text: String): DomainForm? =
+            RULE.matchEntire(text)?.let { DomainForm(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }
+                ?: NAME.matchEntire(text)?.let { DomainForm(it.groupValues[1], it.groupValues[2], "") }
+    }
+}
+
+/** Stored, counted and never matched [live 2026-12-24]: `*`, a comment, the website's "switched off" mark, a blank line. */
+private fun hasNoEffect(text: String) = text.isBlank() || text == "*" || text.startsWith("!") || text.startsWith("#")
+
+private fun isAscii(text: String) = text.all { it.code < 0x80 }
+
+private fun domainEntry(text: String): Entry {
+    if (text.length > ADGUARD_RULE_MAX_LENGTH) return Entry.Bad(AdGuardAccessError.TooLong)
+    if (hasNoEffect(text)) return Entry.Bad(AdGuardAccessError.NoEffect)
+    if ("://" in text) return Entry.Bad(AdGuardAccessError.WebAddress)
+    val form = DomainForm.of(text)
+    if (form == null) {
+        return when {
+            // Written like a rule: only AdGuard can judge it, so it is stored as typed.
+            text.startsWith("/") || text.any { it in "|^$*@" } -> Entry.Good(text)
+            '/' in text && isDomain(text.substringBefore('/')) -> Entry.Bad(AdGuardAccessError.WebAddress)
+            else -> Entry.Bad(AdGuardAccessError.NotDomain)
+        }
+    }
+    val rule = form.prefix.endsWith("||")
+    val typedName = if (rule) form.domain else form.domain.removeSuffix(".")
+    if (!isDomain(typedName)) return if (rule) Entry.Good(text) else Entry.Bad(AdGuardAccessError.NotDomain)
+    val name = adGuardAsciiDomain(typedName) ?: return Entry.Bad(AdGuardAccessError.NoEffect)
+    return Entry.Good(form.prefix + name + (if (rule) "^" else "") + form.rest)
+}
+
+// --- edits for `editServerList`: made on the list as AdGuard stores it now, `null` to refuse ---
+
+/**
+ * Adds [new] on top, or puts it in the place of [replacing]. What somebody added meanwhile isn't added twice; refuses when
+ * nothing new is left or [replacing] is gone.
+ */
+fun saveAccessEntries(new: List<String>, replacing: String?): (List<String>) -> List<String>? = { list ->
+    val place = if (replacing == null) 0 else list.indexOf(replacing)
+    val others = if (replacing == null || place < 0) list else list.filterIndexed { index, _ -> index != place }
+    val missing = new.filterNot { entry -> others.any { it.equals(entry, ignoreCase = true) } }
+    if (place < 0 || missing.isEmpty()) null else others.take(place) + missing + others.drop(place)
+}
+
+/** Removes one entry equal to [stored]; refuses when there is none. */
+fun removeAccessEntry(stored: String): (List<String>) -> List<String>? = { list ->
+    val index = list.indexOf(stored)
+    if (index < 0) null else list.filterIndexed { i, _ -> i != index }
+}
+
+// --- what locks out ---
+
+/** What Access does now, as far as the lists say; an unknown list counts as empty. */
+data class AdGuardAccessState(
+    val enabled: Boolean,
+    val allowed: List<String>,
+    val disallowed: List<String>,
+    val domains: List<String>,
+) {
+    override fun toString(): String = "AdGuardAccessState(enabled=$enabled, ${allowed.size}, ${disallowed.size}, ${domains.size})"
+}
+
+/** One change the page can make. */
+sealed interface AdGuardAccessChange {
+    data class Enable(val on: Boolean) : AdGuardAccessChange
+    data class Save(val list: AdGuardAccessList, val entries: List<String>, val replacing: String?) : AdGuardAccessChange {
+        override fun toString(): String = "Save($list, ${entries.size})"
+    }
+    data class Remove(val list: AdGuardAccessList, val stored: String) : AdGuardAccessChange {
+        override fun toString(): String = "Remove($list)"
+    }
+}
+
+/** What Access does after [change]; a change that would be refused changes nothing. */
+fun AdGuardAccessState.after(change: AdGuardAccessChange): AdGuardAccessState = when (change) {
+    is AdGuardAccessChange.Enable -> copy(enabled = change.on)
+    is AdGuardAccessChange.Save -> edited(change.list, saveAccessEntries(change.entries, change.replacing))
+    is AdGuardAccessChange.Remove -> edited(change.list, removeAccessEntry(change.stored))
+}
+
+private fun AdGuardAccessState.edited(list: AdGuardAccessList, edit: (List<String>) -> List<String>?) = when (list) {
+    AdGuardAccessList.AllowedClients -> copy(allowed = edit(allowed) ?: allowed)
+    AdGuardAccessList.DisallowedClients -> copy(disallowed = edit(disallowed) ?: disallowed)
+    AdGuardAccessList.DisallowedDomains -> copy(domains = edit(domains) ?: domains)
+}
+
+/**
+ * Why a change is asked about first. [Everybody]: it disallows more clients than any one network has. [AllowedRemoved]:
+ * everybody else is disallowed, and one of the exceptions goes. [AdGuardItself]: the server would refuse the address the
+ * app needs to undo it.
+ */
+enum class AdGuardAccessRisk { Everybody, AllowedRemoved, AdGuardItself }
+
+/**
+ * What the change from [before] to [after] could lock out; `null` when there is nothing to ask. Only what is **new** counts:
+ * who sees the page isn't locked out by what applies already.
+ *
+ * The app can't know this phone's own address (the log names its network, never the address), so an ordinary address, range
+ * or network isn't a risk here; the dialog reminds the user instead.
+ *
+ * @param apiHost the host the app's own requests go to (`ADGUARD_API_HOST`).
+ */
+fun accessRisk(before: AdGuardAccessState, after: AdGuardAccessState, apiHost: String): AdGuardAccessRisk? {
+    if (!after.enabled) return null
+    val wideBefore = if (before.enabled) before.disallowed.filter(::isWiderThanANetwork) else emptyList()
+    val wide = after.disallowed.filter(::isWiderThanANetwork)
+    return when {
+        (wide - wideBefore.toSet()).isNotEmpty() -> AdGuardAccessRisk.Everybody
+        wide.isNotEmpty() && (before.allowed - after.allowed.toSet()).isNotEmpty() -> AdGuardAccessRisk.AllowedRemoved
+        refuses(after, apiHost) && !refuses(before, apiHost) -> AdGuardAccessRisk.AdGuardItself
+        else -> null
+    }
+}
+
+/** The largest blocks ever given to one organisation are `/8` (IPv4) and `/16` (IPv6): anything wider means "nearly everybody". */
+private fun isWiderThanANetwork(client: String): Boolean =
+    clientRange(client)?.let { it.prefix < if (it.ipv6) 16 else 8 } ?: false
+
+private fun refuses(state: AdGuardAccessState, host: String): Boolean =
+    state.enabled && state.domains.any { ruleCoversHost(it, host) } && state.domains.none { isExceptionFor(it, host) }
+
+/**
+ * Whether [rule] covers [host]: the name itself, `*.` above it, or `||…` for it or a domain above it, with or without
+ * options (which could still spare it: then the question was one too many). A pattern is unknown, so `false`.
+ */
+private fun ruleCoversHost(rule: String, host: String): Boolean = when {
+    rule.startsWith("||") -> rule.drop(2).takeWhile { it != '^' && it != '$' }.let {
+        host.equals(it, ignoreCase = true) || host.endsWith(".$it", ignoreCase = true)
+    }
+    rule.startsWith("*.") -> host.endsWith(rule.drop(1), ignoreCase = true)
+    else -> host.equals(rule, ignoreCase = true)
+}
+
+private fun isExceptionFor(rule: String, host: String) = rule.startsWith("@@||") && rule.endsWith("^") && ruleCoversHost(rule.drop(2), host)
+
+/**
+ * The same trap on the pages for **user rules**: whether a change newly blocks [host]. A blocking rule wins over an exception
+ * only with `$important` [live 2026-12-23, docs/API.md §3.5].
+ */
+fun userRulesCutOff(beforeOn: Boolean, before: List<String>, afterOn: Boolean, after: List<String>, host: String): Boolean =
+    userRulesBlock(afterOn, after, host) && !userRulesBlock(beforeOn, before, host)
+
+private fun userRulesBlock(on: Boolean, rules: List<String>, host: String): Boolean {
+    if (!on) return false
+    val blocking = rules.filter { ruleCoversHost(it, host) }
+    return blocking.any(::isImportant) || (blocking.isNotEmpty() && rules.none { isExceptionFor(it, host) })
+}

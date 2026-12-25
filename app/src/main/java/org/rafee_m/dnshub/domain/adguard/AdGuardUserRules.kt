@@ -205,7 +205,7 @@ private fun isIpv4(text: String): Boolean {
     }
 }
 
-private fun isIpv6(text: String): Boolean {
+internal fun isIpv6(text: String): Boolean {
     if (':' !in text || text.any { !(it == ':' || it.isDigit() || it.lowercaseChar() in 'a'..'f') }) return false
     val compressed = text.split("::")
     if (compressed.size > 2) return false
@@ -214,7 +214,7 @@ private fun isIpv6(text: String): Boolean {
     return if (compressed.size == 2) groups.size <= 7 else groups.size == 8
 }
 
-private fun isDomain(text: String): Boolean {
+internal fun isDomain(text: String): Boolean {
     if (text.isEmpty() || text.length > 253 || text.endsWith('.')) return false
     val labels = text.split('.')
     val wellFormed = labels.all { label ->
