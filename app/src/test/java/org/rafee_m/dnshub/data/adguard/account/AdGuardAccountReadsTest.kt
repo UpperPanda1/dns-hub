@@ -234,4 +234,24 @@ class AdGuardAccountReadsTest {
         server.shutdown()
         assertTrue(api.userRulesUsage() is ApiResult.NetworkFailure)
     }
+
+    @Test
+    fun `the access counter reads its own limit`() = runTest {
+        enqueue("""{"access_rules":{"used":5,"limit":100},"user_rules":{"used":3,"limit":7},"dns_servers":{"used":2,"limit":2}}""")
+
+        assertEquals(AdGuardRulesUsage(AdGuardUsage(5, 100), servers = 2), api.accessRulesUsage().value())
+        assertEquals("/oapi/v1/account/limits", path())
+    }
+
+    @Test
+    fun `the access counter is unreadable without its limit, and passes failures on`() = runTest {
+        enqueue("""{"user_rules":{"used":3,"limit":100}}""")
+        assertTrue(api.accessRulesUsage() is ApiResult.SerializationFailure)
+
+        enqueue("", code = 403)
+        assertEquals(403, (api.accessRulesUsage() as ApiResult.ServerFailure).status)
+
+        server.shutdown()
+        assertTrue(api.accessRulesUsage() is ApiResult.NetworkFailure)
+    }
 }

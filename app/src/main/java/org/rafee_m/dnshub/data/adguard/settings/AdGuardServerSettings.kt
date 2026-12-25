@@ -127,7 +127,20 @@ object AdGuardSettingRegistry {
     /** The Parental control page's switches: its switch first, then the three protections. */
     val parental: List<AdGuardBooleanSetting> = listOf(parentalEnabled, blockAdultWebsites, safeSearch, youtubeRestricted)
 
-    val all: List<AdGuardBooleanSetting> = listOf(serverProtection) + security + blocklists + userRulesEnabled + parental
+    // Access page (website: Server settings → Access settings; read live 2026-12-24): the switch in its title, then the scanners
+    // (plan 2026-12-24-adguard-access, Task 2). Its three lists are below.
+    val accessEnabled = AdGuardBooleanSetting(AdGuardSettingId("access.enabled"), ACCESS, "enabled") { it.access?.enabled }
+    val blockKnownScanners = AdGuardBooleanSetting(
+        AdGuardSettingId("access.block_known_scanners"),
+        ACCESS,
+        "block_known_scanners",
+    ) { it.access?.blockKnownScanners }
+
+    /** The Access page's switches: its own first, then "Block known scanners". */
+    val access: List<AdGuardBooleanSetting> = listOf(accessEnabled, blockKnownScanners)
+
+    val all: List<AdGuardBooleanSetting> =
+        listOf(serverProtection) + security + blocklists + userRulesEnabled + parental + access
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.

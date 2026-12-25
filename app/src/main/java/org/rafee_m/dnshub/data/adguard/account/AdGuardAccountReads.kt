@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.data.adguard.account
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.api.AdGuardAccountLimitsDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardLimitDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
@@ -104,16 +105,22 @@ suspend fun AdGuardApi.accountOverview(): ApiResult<AdGuardAccountOverview> = co
     }
 }
 
+/** The User rules page's counter. */
+suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardRulesUsage> = rulesUsage("user_rules") { it.userRules }
+
+/** The Access page's counter: disallowed clients and domains; allowed clients don't count (live 2026-12-23). */
+suspend fun AdGuardApi.accessRulesUsage(): ApiResult<AdGuardRulesUsage> = rulesUsage("access_rules") { it.accessRules }
+
 /**
- * The User rules counter, from the same `GET /oapi/v1/account/limits` the account page reads (one request: the
- * server count comes from `dns_servers.used`). A limits answer without `user_rules` is unreadable
- * ([ApiResult.SerializationFailure]), so the page hides the counter instead of showing "0 of 0".
+ * One rule counter, from the same `GET /oapi/v1/account/limits` the account page reads (one request: the server count
+ * comes from `dns_servers.used`). A limits answer without the counter is unreadable
+ * ([ApiResult.SerializationFailure]), so the page hides it instead of showing "0 of 0".
  */
-suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardRulesUsage> =
+private suspend fun AdGuardApi.rulesUsage(name: String, pick: (AdGuardAccountLimitsDto) -> AdGuardLimitDto?): ApiResult<AdGuardRulesUsage> =
     when (val limits = adGuardApiCall { getAccountLimits().toAdGuardResult() }) {
-        is ApiResult.Success -> limits.value.userRules.toUsage()
+        is ApiResult.Success -> pick(limits.value).toUsage()
             ?.let { ApiResult.Success(AdGuardRulesUsage(it, limits.value.dnsServers?.used?.coerceAtLeast(0)), limits.status) }
-            ?: ApiResult.SerializationFailure(IllegalStateException("account/limits without user_rules"))
+            ?: ApiResult.SerializationFailure(IllegalStateException("account/limits without $name"))
         is ApiResult.ServerFailure -> limits
         is ApiResult.NetworkFailure -> limits
         is ApiResult.SerializationFailure -> limits

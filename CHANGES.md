@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard Access: switches, counter and the page's state (Slice 8.4 Tasks 2 and 3)
+
+**What.** Two rows in `AdGuardSettingRegistry` (Access settings on or off, Block known scanners), `accessRulesUsage()` for "Access rules added: 3 of 100", and `AdGuardAccessViewModel`: the three lists, checking what is typed, whether a change is
+risky, and making it. Works with an API key too. Nothing visible yet.
+**Why.** See Task 1.
+**How (for a beginner).** A risky change needs a question in between, so the ViewModel offers two steps: `risk(change)` looks and changes nothing, `apply(change)` does it. The change itself is a value (`AdGuardAccessChange`), so the screen can keep
+it while the question is open and hand over exactly the same one after "yes".
+**Verified.** Tests first: 13 for the ViewModel, 3 for the rows and the counter. Five mutation checks: four caught at once, the fifth showed a missing test (state of the switch unknown), now there. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — AdGuard Access: what an entry means, and what locks out (Slice 8.4 Task 1)
 
 **What.** `domain/adguard/AdGuardAccess.kt`: reads one entry or a pasted list, writes it the way AdGuard understands it (`1234` → `AS1234`, `münchen.de` → `xn--mnchen-3ya.de`, no final dot), refuses what would do nothing (`*`, `https://…/`), says what

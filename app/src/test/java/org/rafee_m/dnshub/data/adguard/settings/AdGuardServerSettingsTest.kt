@@ -96,6 +96,19 @@ class AdGuardServerSettingsTest {
     }
 
     @Test
+    fun `the two Access switches write only their own field, are known rows, and read back`() {
+        val rows = mapOf(AdGuardSettingRegistry.accessEnabled to "enabled", AdGuardSettingRegistry.blockKnownScanners to "block_known_scanners")
+
+        assertEquals(rows.keys.toList(), AdGuardSettingRegistry.access)
+        rows.forEach { (row, field) ->
+            assertEquals(JsonParser.parseString("""{"access_settings":{"$field":false}}"""), row.body(false))
+            assertTrue(row in AdGuardSettingRegistry.all)
+        }
+        val read = AdGuardServerSettingsSnapshot(access = AdGuardServerSettingsSnapshot.Access(enabled = false, blockKnownScanners = true))
+        assertEquals(listOf(false, true), AdGuardSettingRegistry.access.map { it.read(read) })
+    }
+
+    @Test
     fun `every registry row has its own id`() {
         val ids = AdGuardSettingRegistry.all.map { it.id }
 
