@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — Docs: thirteenth plan review; plan for Advanced (8.2)
+
+**What.** A plan for the next AdGuard page, **Advanced** (`docs/superpowers/plans/2026-12-25-adguard-advanced.md`), the review it came from (AdGuard plan §0.17, AA1–AA9), the measured facts (`docs/API.md` §3.5 "Advanced settings, measured" and "Servers, measured"), and corrections in the
+screens design §7.5, the inventory, CLAUDE.md, PROJECT.md and the handoff. No code.
+**Why.** The design was wrong or silent in six places. The two that matter: a server has no answer "AdGuard's block page"; and a link for automatic connection, used while its switch is off (AdGuard's default), gives a device normal but **unfiltered** answers without any error. The update check
+(roadmap 2.4) is no longer "any time" but the first commit of the next session.
+**Verified.** Live on the throwaway account: a server and devices made for it, answers read with real DNS requests, the website's page used with every write stopped. Afterwards: made server and devices deleted, the settings of `Default` equal to the copy from before, tokens revoked and checked (401).
+"Android 1" was moved to `Default` and `probe-logs` deleted, as the owner allowed. CI green on `75b78a5`. **Not verified:** links over DNS-over-TLS (port 853 is closed here); what Android does with REFUSED or NXDOMAIN; gate not run (owner; no code changed).
+**Size.** unchanged.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-25 — Docs: Slice 8.4 done; 8.2 Advanced is next
 
 **What.** Handoff (state, next: M1 for the owner, 8.2 Advanced for a session), AdGuard plan §0.17, the 8.4 plan (what changed while building), PROJECT.md (how to ask before a risky change), `docs/API.md` §3.5 (the number that freezes a server), the inventory, the screens

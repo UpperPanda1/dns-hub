@@ -459,7 +459,7 @@ texts); release workflow (signing retested, builds reproducible).
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
    every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home (6.1, 6.2)~~ done 2026-12-24 → **checkpoint M1** (owner: short phone run, merge; sessions don't wait for it) →
-   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, 8.2, 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 10b) → wording,
+   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, 8.2 (planned 2026-12-25), 8.8, 8.9, 8.5b, 8.3) → private-API features (8b.1–8b.5, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.

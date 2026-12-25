@@ -612,11 +612,28 @@ nothing applied.
   version** [src 2026-12-18]: the app never sends `X-Account-Id` (D17), so it always works on the login's own
   account, where the user is the owner. Built with team accounts; until then a 403 would undo the change with a
   message.
-- **Blocking answer** [live 2026-12-18, spec v1.17.4]: `BlockingModeSettingsUpdate` requires `blocking_mode`, so
-  `blocking_mode_settings` is written as a whole object (`{"blocking_mode":"CUSTOM_IP","ipv4_blocking_address":…,
-  "ipv6_blocking_address":…}`), not one field. Whether leaving `CUSTOM_IP` keeps the stored addresses is not stated
-  [verify, Slice 8.2]. `safebrowsing_settings` has its own `blocking_mode_settings` (the website's "Respond to blocked
-  domains" on Security, paid plans).
+- **Advanced settings, measured** [live 2026-12-25, a server made for it, DoH answers; the website's page and code]:
+  - **`blocking_mode_settings`** is written as a whole object; `blocking_mode` is required. For a server `NONE` → 400 "NONE value is not allowed" (the website leaves it out there); a new server has `NULL_IP`. Answers to A / AAAA / HTTPS:
+
+    | Mode | Answer |
+    |---|---|
+    | `NULL_IP` | `0.0.0.0` / `::` / empty |
+    | `REFUSED`, `NXDOMAIN` | that code, for all three |
+    | `CUSTOM_IP` | the addresses / empty for HTTPS; a type without an address: empty |
+
+    It covers blocklists, user rules and blocked services. **Not** dangerous sites (A `94.140.14.33`) and adult sites (A `94.140.14.35`), which get AdGuard's page in every mode.
+  - `CUSTOM_IP` needs one valid address (none → 400; `""`, `01.2.3.4`, spaces, a zone `%eth0` → 400 on that field). `0.0.0.0`, private and `::ffff:1.2.3.4` are accepted, stored as typed. **Another mode deletes the addresses**, also those sent with it.
+  - **`block_ttl_seconds`** 0–3600, outside → 400 `FIELD_WRONG_VALUE`; `1.5` is stored as `1`; `null` → 200 and no change. It is the TTL of every blocked answer except adult sites (A: always 3600).
+  - **`block_private_relay`** answers `mask.icloud.com` and `mask-h2.icloud.com` with NXDOMAIN, **`block_firefox_canary`** `use-application-dns.net` with REFUSED, **`block_chrome_prefetch`** `dns-tunnel-check.googlezip.net` with NXDOMAIN: whatever the
+    blocking mode, and **also while the server's `protection_enabled` is false** (the account's switch: not tried). With the canary off, *Block adult websites* still answers it with its own page.
+  - **`ip_log_enabled`** counts for new requests only; off doesn't erase. The address is in the private log only (`response.ip_info.ip_address`), the official log has no field for it.
+  - **`auto_connect_devices_enabled`:** a link (`https://d.adguard-dns.com/dns-query/<type>-<serverId>-<name>`, `tls://` or `quic://<type>-<serverId>-<name>.d.adguard-dns.com`) adds the device at its first request. **Off: a link that hasn't added its device yet gets normal, unfiltered answers without an error**,
+    the same with an unknown server ID; devices added before stay filtered. **On, with the plan's devices used up: SERVFAIL** for everything; an unknown type too. Name: 50 characters (63 of a DNS label less `adr-<8>-`), the rest is cut off; `-` = space, `--` = hyphen.
+    The website builds the link with the private `POST …/auto_connect_address`; it isn't needed, the format is documented (https://adguard-dns.io/kb/private-dns/connect-devices/other-options/automatic-connection/).
+  - A change is complete after up to 17 s; until then AdGuard's servers give old and new answers side by side.
+  - `safebrowsing_settings.blocking_mode_settings` and the private `…/settings/parental/blocking_mode`: 400 `INSUFFICIENT_LICENSE_TYPE` on Starter.
+- **Servers, measured** [live 2026-12-25]: `POST dns_servers {name}` at the plan's limit → 400 `RESOURCE_REACHED_LIMIT`; otherwise 200 with the server, which filters after about 12 s. Rename: 1–64 characters, spaces at the ends are dropped **after** that check, so `" "` is stored as an empty name;
+  the same name twice is allowed. `DELETE` moves the devices to the default server (the spec forbids deleting that one). A device moved with `PUT devices/{id} {dns_server_id}` keeps its addresses, so a phone needs no change.
 
 ### 3.6 Icons and privacy
 

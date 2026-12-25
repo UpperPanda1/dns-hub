@@ -6,7 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-25, after Slice 8.4): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). **Next: for the owner checkpoint M1, for a session 8.2 Advanced**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). **Next: for the owner checkpoint M1, for a session R1 and 8.2 Advanced** (plan `2026-12-25-adguard-advanced.md`); neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -777,6 +777,21 @@ wrong or silent in five places. Plan: `2026-12-24-adguard-access.md`.
 | Z7 | A new session's checkout was old again (16 commits), with 6.2 named as the next step. Fetching first caught it | The rule works; nothing to change |
 | Z8 | **Is the order still right?** B1–B7 don't depend on each other except B7 (sums the pages up). 8.4 comes cheapest: data layer built since 8.1b, no private call. What a phone run finds still weighs more than any of them | Order unchanged |
 
+**Thirteenth review, 2026-12-25 (after 8.4, at `75b78a5`).** GitHub: 139 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 51696727330); spec still v1.17.4, 48 official operations, the website's build unchanged (`959f1d2b…`).
+The seven Advanced settings measured with real DNS requests on a server made for it, the website's page used signed in with every write aborted. No gate, no build (owner). The next step for a session stays **8.2**; its description was wrong or silent in six places. Plan: `2026-12-25-adguard-advanced.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| AA1 | **The answer "Default: AdGuard's block page" doesn't exist for a server** (400 "NONE value is not allowed") [live, bundle], and the setting doesn't cover dangerous and adult sites: they always get AdGuard's own page [live] | Four answers; the dialog says what they cover. Design §7.5 corrected |
+| AA2 | **A link for automatic connection fails silently:** with the switch off, AdGuard's default, the device gets unfiltered answers without an error; over the plan's device limit it gets none at all [live] | The app shows a link only while the switch is known to be on. B4's "Set up another device" keeps that rule |
+| AA3 | **The link generator was planned twice** (8.2 in design §7.5, 8.9 in §0.15 B4) | 8.2, next to its switch (*owner:* AD2) |
+| AA4 | Private Relay, Firefox and Chrome switches **go on working while the server's protection is off** [live] | The page says so |
+| AA5 | H9 answered: leaving Custom IP deletes its addresses. "Log IP addresses" off doesn't erase logged ones, and the official log has no field for them [live] | Said on the page; "Clear log" (C4) is the way to erase |
+| AA6 | "Respond to blocked domains" on Security and Parental needs a paid plan (400 `INSUFFICIENT_LICENSE_TYPE`), so 8.2 can't test it | Moved to C7 |
+| AA7 | **Z6 is settled** (owner: yes): "Android 1" is on `Default` with the same address, `probe-logs` is deleted, one of two servers is free. What B3 needs is measured (`docs/API.md` §3.5 "Servers, measured"), a trap too: the name `" "` is accepted and stored as an empty one | B3 has its facts; its plan still reads the website's dialogs |
+| AA8 | **"Any time" means never:** R1 (a crash, and a wrong "new version") has waited since 2026-11-23, passed by every review | First commit of the 8.2 session (*owner:* AD3) |
+| AA9 | Is the order still right? B3 and B4 aren't blocked any more and matter more to most people than Advanced. But 8.2 is measured, small, and needs no private call; swapping now would only make the facts old | Order unchanged. The phone run (139 commits, none run) still weighs more than any slice |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
@@ -787,11 +802,11 @@ wrong or silent in five places. Plan: `2026-12-24-adguard-access.md`.
 | ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
 | **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
 | ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
-| R1 | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, any time, at the latest before anything is published (X5) |
 | ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
-| **next, session: B2** | 8.2 | Advanced; first a plan of its own and a live check of the blocking answer (H9) |
-| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2). Needs a free server on the test account (Z6) |
-| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device", Setup ID |
+| **next, session: R1** | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, first in the 8.2 session (X5, AA8) |
+| **then: B2** | 8.2 | Advanced and the link generator (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` (AD1–AD3: yes, owner, 2026-12-25) |
+| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2). Facts measured, a server is free on the test account (AA7) |
+| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device" (its link generator comes with 8.2, AA3), Setup ID |
 | B5 | 8.5b | User rules: import, export, text editor |
 | B7 | 8.3 | Server group: summaries and master switches |
 | C1 | 8b.1 | Parental categories and service groups |
@@ -799,7 +814,7 @@ wrong or silent in five places. Plan: `2026-12-24-adguard-access.md`.
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices; Clear log; device clear, linked IP, DDNS |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
-| C7 | 8c | Members and custom domains, when a Team account can be used (*owner*) |
+| C7 | 8c | Members and custom domains, "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*) |
 | D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 

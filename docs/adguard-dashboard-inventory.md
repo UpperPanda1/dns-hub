@@ -141,10 +141,10 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   enforce safe search, and set a schedule for Parental control" › + switch, User rules "Enabled: 0 of 0" › + switch;
   **Advanced:** Access settings "Configure clients and domains" › + switch, Setup ID "Connect devices to your DNS
   server through the AdGuard DNS app using this setup ID" ›, Connect devices automatically (switch, "Link generator
-  and instructions"), "Respond to blocked domains" dropdown (Default · Zero IP address · REFUSED · NXDOMAIN · Custom
-  IP), "TTL of the blocked request (seconds)", checkboxes Block access to iCloud Private Relay · Block Firefox canary
+  and instructions"), "Respond to blocked domains" dropdown (Zero IP address · REFUSED · NXDOMAIN · Custom
+  IP; no "Default" here, corrected 2026-12-25), "TTL of the blocked request (seconds)", checkboxes Block access to iCloud Private Relay · Block Firefox canary
   domain · Force preflight mode for prefetching in Chrome · Log IP addresses (each with ⓘ); **Actions:** Export
-  settings · Import settings · Clear statistics · Clear logs · Reset settings · Remove all devices (last four red).
+  settings · Import settings · Clear statistics · Clear logs · Reset settings · Delete server · Remove all devices (last five red).
 - **Requests:** `dns_servers/{id}`, `dns_servers/{id}/settings`, `filters`.
 - **Native:** the Settings tab's server group, same order and grouping (General / Advanced / Actions), rows from the
   AdGuard registry (O settings). Export/Import/Reset/Clear/Remove-all: P (destructive ones behind
@@ -243,10 +243,11 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 - **Edit (after add):** "Your Android device was added. Let's connect it to AdGuard DNS" with three ways: Use
   AdGuard apps · Configure AdGuard DNS manually · Use DNS server addresses; "I've connected the device".
 - **Automatic device connection:** link format `https://d.adguard-dns.com/dns-query/<type>-<serverId>-<name>`,
-  `tls://<type>-<serverId>-<name>.d.adguard-dns.com`; types `win mac adr ios lnx rtr stv gam otr`; name ≤ 64 chars,
+  `tls://<type>-<serverId>-<name>.d.adguard-dns.com`; types `win mac adr ios lnx rtr stv gam otr`; name ≤ 50 chars [live 2026-12-25],
   letters/digits/hyphens, space = `-`, hyphen = `--`; a link generator.
 - **Native:** for Android the relevant path is ours: create device (O) → "Use on this phone" writes Private DNS
-  (plan §3.7). The auto-connect link generator is a pure function (tested) shown in "Set up other devices".
+  (plan §3.7). The auto-connect link generator is a pure function (tested) on the Advanced page (8.2), only while its switch is on: otherwise
+  a link works unfiltered (`docs/API.md` §3.5).
 
 ### 3.16 Account (`/account`) and sub-pages
 - **Account shows:** e-mail; Account type "Home"; "Receive stats reports by email" switch; **Logs and Statistics:**
@@ -271,7 +272,7 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 | Enum (API) | Values → website label [site] |
 |---|---|
 | timespan | `LAST_HOUR_1` Last hour · `LAST_HOUR_24` Last 24 hours · `LAST_DAYS_7` Last 7 days · `LAST_DAYS_30` Last 30 days · `LAST_DAYS_90` Last 90 days |
-| blocking mode | `NONE` Default ("Display AdGuard DNS block page") · `NULL_IP` Zero IP address · `REFUSED` · `NXDOMAIN` · `CUSTOM_IP` Custom IP |
+| blocking mode | `NONE` Default ("Display AdGuard DNS block page"; Security and Parental only, never a server) · `NULL_IP` Zero IP address · `REFUSED` · `NXDOMAIN` · `CUSTOM_IP` Custom IP |
 | filtering status | `NONE` Processed · `REQUEST_BLOCKED`/`RESPONSE_BLOCKED` Blocked · `REQUEST_ALLOWED`/`RESPONSE_ALLOWED` (allowed by a rule) · `MODIFIED` Modified · `UNKNOWN` |
 | filtering source | `FILTERS` Filter rule · `USER_FILTER` User rule · `SAFEBROWSING` Browsing Security · `PARENTAL_SAFE_SEARCH` · `PARENTAL_YOUTUBE` · `PARENTAL_ADULT` · `PARENTAL_BLOCKED_SERVICE` · `PARENTAL_FILTERING_CATEGORY` · `PARENTAL_SCHEDULE` · `NEWLY_REGISTERED_DOMAINS` · `TYPOSQUATTING` · `HOMOGLYPH` (IDN homograph) |
 | category type | `ADS` Advertising · `TRACKERS` Trackers · `SOCIAL_MEDIA` Social media · `CDN` · `OTHERS` Other |
@@ -317,15 +318,15 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 |---|---|---|
 | Accounts, limits | `GET accessible_accounts` · `GET account` · `GET dns_servers` | built (official) |
 | Sign-out | `POST logout` | built (official `revoke_token`) |
-| Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules, Access (official); Advanced 8.2 |
+| Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules, Access (official); Advanced 8.2 (planned 2026-12-25) |
 | Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}` | 8.8 |
 | Parental | `GET dns_servers/{id}/settings/parental` · `PUT dns_servers/{id}/settings/parental` · `GET dns_servers/settings/web_services` · `PUT dns_servers/{id}/settings/parental/web_services` · `PUT dns_servers/{id}/settings/services` · `GET dns_servers/{id}/settings/parental/schedule` · `PUT dns_servers/{id}/settings/parental/schedule/{id}` · `DELETE dns_servers/{id}/settings/parental/schedule/{id}` | built (official) |
 | Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 |
-| Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8.2 (Team/Enterprise only) |
+| Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8c (Team/Enterprise only) |
 | Devices | `POST devices` · `GET devices/{id}` · `PUT devices/{id}` · `DELETE devices/{id}` · `PUT devices/{id}/settings` · `GET devices/{id}/dedicated_addresses` | built (official) |
 | Devices: numbers | `GET dns_servers/{id}/devices_detailed` · `GET dns_servers/{id}/devices_detailed/{id}` | 8.9 |
 | Devices: extras | `POST devices/{id}/doh_password` · `PUT devices/{id}/doh_password/reset` · `DELETE devices/{id}/doh_password` · `GET dedicated_addresses/ipv4` · `POST dedicated_addresses/ipv4` · `POST devices/{id}/dedicated_addresses/ipv4` · `DELETE devices/{id}/dedicated_addresses/ipv4` | 8.9 |
-| Devices: set up another one | `GET /public_api/v1/configure/{id}` · `POST /public_api/v1/dns/mobile_config` · `POST devices/{id}/mobile_config/download_link` · `POST devices/{id}/mobile_config/send_email` · `POST devices/{id}/app_config/send_email` · `POST dns_servers/{id}/auto_connect_address` | 8.9 (each `POST` only on a tap) |
+| Devices: set up another one | `GET /public_api/v1/configure/{id}` · `POST /public_api/v1/dns/mobile_config` · `POST devices/{id}/mobile_config/download_link` · `POST devices/{id}/mobile_config/send_email` · `POST devices/{id}/app_config/send_email` · `POST dns_servers/{id}/auto_connect_address` | 8.9 (each `POST` only on a tap); the last one isn't needed, 8.2 builds the link itself |
 | Setup ID | `POST dns_servers/{id}/setup_id` · `DELETE dns_servers/{id}/setup_id` · `POST devices/{id}/setup_id` · `DELETE devices/{id}/setup_id` | **new in the plan:** 8.9b, "Create" on a tap |
 | Home IP address | `DELETE devices/{id}/linked_ip` · `GET devices/ddns` · `POST devices/{id}/ddns` · `DELETE devices/{id}/ddns` | 8b.4; DDNS is **new in the plan** |
 | Home tab | `GET stats/dashboard` · `GET dashboard/dns_servers` · `GET dashboard/dns_servers/{id}/devices` | **6.1 and 6.2, built 2026-12-24** (6.2: `PUT account/settings`, protection only; the per-device switches are on the device pages); the last two from official calls with the same numbers (`docs/API.md` §3.3 "Home, measured") |

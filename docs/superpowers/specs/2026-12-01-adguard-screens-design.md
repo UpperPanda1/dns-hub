@@ -257,11 +257,10 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **States:** search field when more than 8 servers (web has search); empty impossible (default server always exists).
 
 ### 7.5 Server settings: Advanced and Actions — web: Server settings (Advanced, Actions)
-- **Shows (group "Advanced"):** Blocking answer › (radio dialog: Default "Show AdGuard DNS block page" · Zero IP
-  address · REFUSED · NXDOMAIN · Custom IP → IPv4 + IPv6 fields, validated); Blocked answer TTL (number dialog,
-  0–3600 s); switches: Block iCloud Private Relay, Block Firefox canary domain, Force Chrome prefetch preflight, Log
-  IP addresses; Connect devices automatically (switch) + "Link format" row (sheet with the link generator, a pure
-  tested function, inventory §3.15).
+- **Corrected 2026-12-25** (measured; screen and wording: plan `2026-12-25-adguard-advanced.md`).
+- **Shows:** *Blocked requests:* Respond to blocked domains › (dialog: Zero IP address · REFUSED · NXDOMAIN · Custom IP → IPv4 and/or IPv6; a server has no "Default", and dangerous and adult sites always get AdGuard's
+  page), TTL › (0–3600 s). *Ways around the server* (work while protection is off too): iCloud Private Relay, Firefox canary, Chrome preflight. *Privacy:* Log IP addresses (off doesn't erase). *Devices:* Connect devices
+  automatically, Link generator › (only while that switch is on: otherwise a link works unfiltered). Setup ID comes with 8.9b.
 - **Group "Actions" (password logins, P):** Export settings (share a file via the system share sheet), Import
   settings (system file picker → confirm), Clear statistics, Clear logs (O `DELETE /query_log` = **whole account**,
   says so), Reset settings, Remove all devices — the last four with `DestructiveConfirmationDialog`. API-key
@@ -269,8 +268,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Data:** O `GET/PUT /dns_servers/{id}/settings` (nested field only, `blocking_mode_settings`, `block_ttl_seconds`,
   `block_private_relay`, `block_firefox_canary`, `block_chrome_prefetch`, `ip_log_enabled`,
   `auto_connect_devices_enabled`).
-- **Notes:** "Respond to blocked domains" appears on Security and Parental pages too on the web (paid plans); one
-  editor, three entry points.
+- **Notes:** the website has "Respond to blocked domains" on Security and Parental too, for paid plans only (400 `INSUFFICIENT_LICENSE_TYPE` on Starter): C7. "Delete server" is among the website's actions too: 8.8.
 
 ### 7.6 Security — web: Security
 - **Shows:** master switch "Security" (`safebrowsing_settings.enabled`); switches with AdGuard's descriptions: Block
