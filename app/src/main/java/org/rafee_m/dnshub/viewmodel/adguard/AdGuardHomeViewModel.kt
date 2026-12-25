@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
@@ -25,6 +27,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardChosen
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
@@ -296,9 +299,9 @@ class AdGuardHomeViewModel(
                 val overview = async { if (all) calls.overview(key) else null }
                 val switch = async { if (all && website()) calls.isAccountProtected(key) else null }
 
+                servers.await().valueOrNull()?.let { followChosen(key, chosen, it) }
                 val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
                 val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
-                val gone = servers.await().valueOrNull()?.let { accounts.checkChosenServer(key, chosen, it) } as? AdGuardChosenServer.Gone
                 val switches = Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), switch.await().valueOrNull())
                 if (all && error == null) readAt = clock()
                 _state.update { state ->
@@ -312,11 +315,16 @@ class AdGuardHomeViewModel(
                         loading = false,
                         refreshing = false,
                         error = error,
-                        notice = gone?.let { AdGuardProtectionNotice.ChosenGone(it.fallbackName) } ?: now.notice,
                     )
                 }
             }
         }
+    }
+
+    /** The change and its message belong together: another period cancels this read, and nobody would learn of the new server. */
+    private suspend fun followChosen(key: AccountId, atStart: AdGuardChosen?, list: List<AdGuardServer>) = withContext(NonCancellable) {
+        val gone = accounts.checkChosenServer(key, atStart, list) as? AdGuardChosenServer.Gone
+        if (gone != null && loadedFor == key) _state.update { it.copy(notice = AdGuardProtectionNotice.ChosenGone(gone.fallbackName)) }
     }
 
     private suspend fun totals(key: AccountId, span: AdGuardStatsSpan): ApiResult<AdGuardHomeTotals> {

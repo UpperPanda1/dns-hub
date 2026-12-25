@@ -516,7 +516,7 @@ class AdGuardServersViewModelTest {
         idle()
         vm.confirmDelete()
         idle()
-        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.NotAllowed, moving = false), vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure.NotDeleted(AdGuardSettingWriteError.NotAllowed), vm.delete.failure)
         assertTrue(vm.delete.canConfirm)
         assertEquals("kids" to "Kids", chosen())
     }
@@ -529,7 +529,7 @@ class AdGuardServersViewModelTest {
         calls.ignored = true
         vm.confirmDelete()
         idle()
-        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Unknown, moving = false), vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure.NotDeleted(AdGuardSettingWriteError.Unknown), vm.delete.failure)
         assertEquals("kids" to "Kids", chosen())
     }
 
@@ -600,7 +600,7 @@ class AdGuardServersViewModelTest {
         vm.confirmDelete()
         idle()
         assertTrue(writes().none { it.startsWith("delete") })
-        assertEquals(true, vm.delete.failure?.moving)
+        assertTrue(vm.delete.failure is AdGuardServerDeleteFailure.NotMoved)
         assertEquals("kids" to "Kids", chosen())
         // What is left is read again, and the choice stays.
         assertEquals("office", vm.delete.moveTo?.id)
@@ -621,7 +621,7 @@ class AdGuardServersViewModelTest {
         vm.confirmDelete()
         idle()
         assertTrue(writes().none { it.startsWith("delete") })
-        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Unknown, moving = true), vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure.NotMoved(AdGuardSettingWriteError.Unknown), vm.delete.failure)
     }
 
     @Test
@@ -666,7 +666,77 @@ class AdGuardServersViewModelTest {
         vm.confirmDelete()
         idle()
         assertTrue(writes().isEmpty())
-        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Offline, moving = true), vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure.NotMoved(AdGuardSettingWriteError.Offline), vm.delete.failure)
+    }
+
+    @Test
+    fun `a device that connects by a link after the question is named before anything happens`() = runTest(dispatcher) {
+        calls.devices = ApiResult.Success(listOf(device("Tablet", "bb22", "kids")), 200)
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        assertEquals(emptyList<String>(), vm.delete.deletion?.lost)
+        calls.devices = ApiResult.Success(listOf(device("Tablet", "bb22", "kids"), device("TV", "stv-kids-tv", "kids")), 200)
+        vm.confirmDelete()
+        idle()
+        assertTrue(writes().isEmpty())
+        assertEquals(AdGuardServerDeleteFailure.Changed, vm.delete.failure)
+        assertEquals(listOf("TV"), vm.delete.deletion?.lost)
+
+        vm.confirmDelete()
+        idle()
+        assertEquals(listOf("move:Tablet:main", "delete:kids"), writes())
+    }
+
+    @Test
+    fun `an old answer never stands in for the devices after a failure`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        val devices = calls.devices
+        calls.devices = offline
+        vm.confirmDelete()
+        idle()
+        assertTrue(vm.delete.readFailed)
+        assertFalse(vm.delete.canConfirm)
+
+        calls.devices = devices
+        vm.retryDelete()
+        idle()
+        assertTrue(vm.delete.canConfirm)
+    }
+
+    @Test
+    fun `devices that were moved before a failure are named, this phone too`() = runTest(dispatcher) {
+        phone.value = AdGuardPhoneSetting(true, "bb22.d.adguard-dns.com")
+        calls.gates["main"] = open.copy(rules = listOf("||adguard-dns.io^"))
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.refusal = ApiResult.ServerFailure(500, emptyList())
+        vm.confirmDelete()
+        idle()
+        assertEquals(emptyList<String>(), vm.delete.deletion?.moved)
+        assertEquals(listOf(AdGuardAlreadyMoved(listOf("Tablet"), "Default", withPhone = true, mayCutOff = true)), vm.delete.alreadyMoved)
+
+        // A second failure moves nothing more, and doesn't forget it.
+        vm.confirmDelete()
+        idle()
+        assertEquals(1, vm.delete.alreadyMoved.size)
+    }
+
+    @Test
+    fun `that another server is configured is said even when the read is interrupted`() = runTest(dispatcher) {
+        calls.stored = listOf(main)
+        signIn()
+        val vm = create()
+        calls.countsGate = CompletableDeferred()
+        vm.open()
+        idle()
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        idle()
+        assertEquals("main" to "Default", chosen())
+        assertEquals(AdGuardServersNotice.ChosenGone("Default"), vm.now.notice)
     }
 
     @Test

@@ -1139,4 +1139,7 @@
     <string name="adguard_servers_error_not_allowed">This account isn’t allowed to manage servers.</string> <!-- our wording -->
     <string name="adguard_servers_error_not_deleted">The server wasn’t deleted.</string> <!-- our wording -->
     <string name="adguard_servers_error_not_moved">The server wasn’t deleted, because not all of its devices could be moved.</string> <!-- our wording -->
+    <string name="adguard_servers_error_changed">The server wasn’t deleted, because a device was added by a link meanwhile. Check the list below again.</string> <!-- our wording -->
+    <string name="adguard_servers_already_moved">Already moved to %1$s: %2$s.</string> <!-- our wording -->
+    <string name="adguard_servers_already_moved_phone">This phone is one of them.</string> <!-- our wording -->
 </resources>

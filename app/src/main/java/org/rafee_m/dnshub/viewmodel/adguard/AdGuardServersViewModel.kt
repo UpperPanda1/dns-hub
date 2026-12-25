@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
@@ -26,6 +28,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardChosen
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneFate
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
@@ -290,53 +293,87 @@ class AdGuardServersViewModel(
         loadJob?.cancel()
         val server = dialog.server
         dialogJob = viewModelScope.launch {
-            val (moved, result, list) = writes.run(key, server.id) {
-                val moved = moveDevices(key, server.id, target.id)
-                if (moved !is ApiResult.Success) {
-                    Triple(false, moved, null)
+            val attempt = Attempt()
+            val list = writes.run(key, server.id) {
+                moveDevices(key, server.id, target.id, dialog.deletion?.lost.orEmpty(), attempt)
+                if (attempt.failure == null) {
+                    attempt.deleted = calls.delete(key, server.id)
+                    calls.servers(key).valueOrNull()
                 } else {
-                    Triple(true, calls.delete(key, server.id), calls.servers(key).valueOrNull())
+                    null
                 }
             }
             if (loadedFor != key) return@launch
+            val result = attempt.deleted
             when {
-                result.adGuardProblem() == AdGuardProblem.Expired -> signedOut()
-                !moved -> failDelete(key, server, result, moving = true)
+                attempt.expired || result?.adGuardProblem() == AdGuardProblem.Expired -> signedOut()
+                result == null -> failDelete(key, dialog, attempt, attempt.failure ?: AdGuardServerDeleteFailure.Changed)
                 list != null && list.none { it.id == server.id } -> deleted(key, server, target, list)
                 list == null && result.mayHaveHappened() && !result.wasNeverSent() -> done(key, AdGuardServersNotice.Unsure, null)
-                else -> failDelete(key, server, result, moving = false)
+                else -> failDelete(key, dialog, attempt, AdGuardServerDeleteFailure.NotDeleted(result.settingsWriteError()))
             }
         }
+    }
+
+    /** What happened between "Delete" and the end, for the words afterwards. */
+    private class Attempt {
+        val moved = mutableListOf<AdGuardDevice>()
+
+        /** Why the server must not be deleted. */
+        var failure: AdGuardServerDeleteFailure? = null
+        var expired = false
+
+        /** The answer to the deletion itself; `null` when it was never asked for. */
+        var deleted: ApiResult<Unit>? = null
     }
 
     /**
-     * Moves every device that can be moved from [from] to [to], one after the other. A success only once a read shows none left there: a
-     * device could have been added while the others were moved, and a 200 alone proves nothing.
+     * Moves every device that can be moved from [from] to [to], one after the other. Without a failure only once a read shows none left
+     * there: a device could have been added while the others were moved, and a 200 alone proves nothing.
+     *
+     * @param named the devices added by a link that the question named. Another one stops everything: it would go online unfiltered
+     *   without a word.
      */
-    private suspend fun moveDevices(key: AccountId, from: String, to: String): ApiResult<Unit> {
+    private suspend fun moveDevices(key: AccountId, from: String, to: String, named: List<String>, attempt: Attempt) {
         repeat(MOVE_ROUNDS) {
-            val devices = when (val read = calls.devices(key)) {
-                is ApiResult.Success -> read.value
-                is ApiResult.ServerFailure -> return read
-                is ApiResult.NetworkFailure -> return read
-                is ApiResult.SerializationFailure -> return read
+            val read = calls.devices(key)
+            val devices = read.valueOrNull() ?: return attempt.stop(read)
+            val (byLink, left) = devices.filter { it.serverId == from }.partition { it.addedByLink }
+            if (byLink.any { it.name !in named }) {
+                attempt.failure = AdGuardServerDeleteFailure.Changed
+                return
             }
-            val left = devices.filter { it.serverId == from && !it.addedByLink }
-            if (left.isEmpty()) return ApiResult.Success(Unit, 200)
+            if (left.isEmpty()) return
             left.forEach { device ->
                 val result = calls.move(key, device.id, to)
                 // Removed elsewhere meanwhile is as good as moved; the next read decides anyway.
-                if (result !is ApiResult.Success && result.adGuardProblem() != AdGuardProblem.NotFound) return result
+                if (result !is ApiResult.Success && result.adGuardProblem() != AdGuardProblem.NotFound) return attempt.stop(result)
+                if (result is ApiResult.Success && attempt.moved.none { it.id == device.id }) attempt.moved += device
             }
         }
-        return ApiResult.SerializationFailure(IllegalStateException("devices are still on the server"))
+        attempt.failure = AdGuardServerDeleteFailure.NotMoved(AdGuardSettingWriteError.Unknown)
     }
 
-    private fun failDelete(key: AccountId, server: AdGuardServer, result: ApiResult<*>, moving: Boolean) {
-        updateDelete { it.copy(submitting = false, reading = true, failure = AdGuardServerDeleteFailure(result.settingsWriteError(), moving)) }
+    private fun Attempt.stop(result: ApiResult<*>) {
+        expired = result.adGuardProblem() == AdGuardProblem.Expired
+        failure = AdGuardServerDeleteFailure.NotMoved(result.settingsWriteError())
+    }
+
+    /** The question stays open and is read again: devices may have been moved, or new ones added, so the old answer no longer counts. */
+    private fun failDelete(key: AccountId, asked: AdGuardServersDialog.Delete, attempt: Attempt, failure: AdGuardServerDeleteFailure) {
+        val moved = attempt.moved.takeIf { it.isNotEmpty() }?.let { devices ->
+            AdGuardAlreadyMoved(
+                names = devices.map { it.name },
+                server = asked.moveTo?.name.orEmpty(),
+                withPhone = devices.any { device -> phoneHost?.equals(device.privateDnsHost?.ascii, ignoreCase = true) == true },
+                mayCutOff = asked.mayCutOff,
+            )
+        }
+        updateDelete {
+            it.copy(submitting = false, reading = true, deletion = null, failure = failure, alreadyMoved = it.alreadyMoved + listOfNotNull(moved))
+        }
         load(key)
-        // Some devices may have been moved: the question must say what is true now.
-        readDeletion(key, server)
+        readDeletion(key, asked.server)
     }
 
     private suspend fun deleted(key: AccountId, server: AdGuardServer, target: AdGuardServer, list: List<AdGuardServer>) {
@@ -416,7 +453,7 @@ class AdGuardServersViewModel(
                 val usage = async { calls.usage(key).valueOrNull() }
 
                 val list = servers.await()
-                val gone = list.valueOrNull()?.let { accounts.checkChosenServer(key, chosen, it) } as? AdGuardChosenServer.Gone
+                list.valueOrNull()?.let { followChosen(key, chosen, it) }
                 val newDevices = devices.await()
                 val newCounts = counts.await()
                 val newUsage = usage.await()
@@ -432,11 +469,16 @@ class AdGuardServersViewModel(
                         loading = false,
                         refreshing = false,
                         error = list.adGuardProblem()?.let { list.settingsLoadError() ?: AdGuardLoadError.Unknown },
-                        notice = gone?.let { AdGuardServersNotice.ChosenGone(it.fallbackName) } ?: state.notice,
                     )
                 }
             }
         }
+    }
+
+    /** The change and its message belong together: another period cancels this read, and nobody would learn of the new server. */
+    private suspend fun followChosen(key: AccountId, atStart: AdGuardChosen?, list: List<AdGuardServer>) = withContext(NonCancellable) {
+        val gone = accounts.checkChosenServer(key, atStart, list) as? AdGuardChosenServer.Gone
+        if (gone != null && loadedFor == key) _state.update { it.copy(notice = AdGuardServersNotice.ChosenGone(gone.fallbackName)) }
     }
 
     private fun loadCounts(key: AccountId, span: AdGuardStatsSpan) {

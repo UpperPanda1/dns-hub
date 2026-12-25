@@ -80,6 +80,7 @@ sealed interface AdGuardServersDialog {
         val mayCutOff: Boolean = false,
         val submitting: Boolean = false,
         val failure: AdGuardServerDeleteFailure? = null,
+        val alreadyMoved: List<AdGuardAlreadyMoved> = emptyList(),
     ) : AdGuardServersDialog {
         val canConfirm: Boolean get() = deletion != null && moveTo != null && !reading && !submitting
         val readFailed: Boolean get() = deletion == null && !reading
@@ -89,8 +90,23 @@ sealed interface AdGuardServersDialog {
     }
 }
 
-/** @param moving a device couldn't be moved, so the server wasn't deleted; some may have been moved already. */
-data class AdGuardServerDeleteFailure(val error: AdGuardSettingWriteError, val moving: Boolean)
+/** Why a server wasn't deleted. Whatever it was, the question is read again. */
+sealed interface AdGuardServerDeleteFailure {
+    /** A device couldn't be moved, or the devices couldn't be read. */
+    data class NotMoved(val error: AdGuardSettingWriteError) : AdGuardServerDeleteFailure
+    data class NotDeleted(val error: AdGuardSettingWriteError) : AdGuardServerDeleteFailure
+
+    /** A device connected by a link after the question was read: it has to be named first. */
+    data object Changed : AdGuardServerDeleteFailure
+}
+
+/**
+ * Devices that were moved although their server wasn't deleted in the end: they follow another server's settings now.
+ *
+ * @param withPhone this phone is one of them.
+ * @param mayCutOff the question had warned that [server] may refuse this phone or DNS Hub.
+ */
+data class AdGuardAlreadyMoved(val names: List<String>, val server: String, val withPhone: Boolean, val mayCutOff: Boolean)
 
 /** A one-off message, cleared by [AdGuardServersViewModel.consumeNotice]. */
 sealed interface AdGuardServersNotice {

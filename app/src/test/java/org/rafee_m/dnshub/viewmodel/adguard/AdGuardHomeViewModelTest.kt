@@ -85,10 +85,14 @@ class AdGuardHomeViewModelTest {
         var counts: ApiResult<Map<String, AdGuardCounts>> = ok(mapOf("d1" to AdGuardCounts(7, 1)))
         var gate: CompletableDeferred<Unit>? = null
 
+        /** Lets only the first totals wait. */
+        var slowTotals: CompletableDeferred<Unit>? = null
+
         private suspend fun <T> answer(name: String, value: () -> T): T {
             calls += name
             val answer = value()
             gate?.await()
+            if (name.startsWith("web")) slowTotals?.let { slow -> slowTotals = null; slow.await() }
             return answer
         }
 
@@ -684,5 +688,18 @@ class AdGuardHomeViewModelTest {
         advanceUntilIdle()
         assertEquals("new" to "Guest", accounts.chosen())
         assertNull(vm.now.notice)
+    }
+
+    @Test
+    fun `that another server is configured is said even when the read is interrupted`() = runTest(dispatcher) {
+        val accounts = accounts().apply { setProfile(AccountId("id-1"), "gone", "Old") }
+        calls.slowTotals = CompletableDeferred()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        assertEquals("s1" to "Main", accounts.chosen())
+        assertEquals(AdGuardProtectionNotice.ChosenGone("Main"), vm.now.notice)
     }
 }

@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix the review's findings about Servers (Slice 8.8)
+
+**What.** (1) A device that connects by a link **while the question is open** is named first: the server isn't deleted, the list is read again. (2) After a failure the old list of devices no longer counts: "Delete" stays off until it was read again. (3) If something fails after devices were moved, the question says which ones, where to, and whether this phone
+is one of them. (4) "The server you were configuring was deleted" can't get lost any more when you choose another period at that moment, on Home either. (5) "Its Private DNS keeps working" isn't said while the new server's settings are still being read.
+**Why.** An independent review (a separate reviewer, owner's request) looked for what the author doesn't see. The first two would have broken the promise this slice is about.
+**How (for a beginner).** (4) is a typical trap with coroutines: a job can be cancelled wherever it waits. Here the change was stored, then the job waited for other answers, and the message would have come last. Now both happen together in `NonCancellable`, a block that finishes even if the job is cancelled.
+**Left as it is:** if you typed a server's link into Android's settings yourself, the app doesn't know that this phone uses it (as everywhere in the app); the device is still named in red.
+**Verified.** Six new tests; each fix was taken out once, and its test failed. All 1,100 AdGuard tests. The new states rendered. **Not verified:** gate (next entry), on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section U of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard servers: move the devices before deleting (Slice 8.8, found live)
 
 **What.** Before a server is deleted, DNS Hub now moves its devices to the other server itself, checks that none is left, and only then deletes it. If one can't be moved, nothing is deleted. You can choose the server with an API key too, and the website's private call for it isn't needed any more.

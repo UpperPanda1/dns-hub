@@ -30,6 +30,7 @@ import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
 import org.rafee_m.dnshub.ui.components.dialogs.ConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAlreadyMoved
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServerDeleteFailure
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServersDialog
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingWriteError
@@ -112,11 +113,12 @@ private fun DeleteDialog(dialog: AdGuardServersDialog.Delete, actions: AdGuardSe
 ) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         dialog.failure?.let { Text(deleteFailureText(it), color = MaterialTheme.colorScheme.error) }
+        dialog.alreadyMoved.forEach { AlreadyMoved(it) }
         Text(stringResource(R.string.adguard_servers_delete_body, dialog.server.name))
         val deletion = dialog.deletion
         val target = dialog.moveTo?.name.orEmpty()
         when {
-            deletion != null -> Fates(deletion, target, dialog.mayCutOff)
+            deletion != null -> Fates(deletion, target, dialog.mayCutOff, dialog.reading)
             dialog.reading -> Text(stringResource(R.string.adguard_servers_delete_reading))
             else -> {
                 Text(stringResource(R.string.adguard_servers_delete_unread), color = MaterialTheme.colorScheme.error)
@@ -140,7 +142,7 @@ private fun DeleteDialog(dialog: AdGuardServersDialog.Delete, actions: AdGuardSe
 }
 
 @Composable
-private fun Fates(deletion: AdGuardServerDeletion, target: String, mayCutOff: Boolean) {
+private fun Fates(deletion: AdGuardServerDeletion, target: String, mayCutOff: Boolean, reading: Boolean) {
     val warning = MaterialTheme.colorScheme.error
     if (deletion.lost.isNotEmpty()) {
         Text(
@@ -157,11 +159,9 @@ private fun Fates(deletion: AdGuardServerDeletion, target: String, mayCutOff: Bo
         )
     }
     if (mayCutOff) {
-        Text(
-            stringResource(R.string.adguard_move_may_cut_off, target) + " " + stringResource(R.string.adguard_servers_delete_way_back, target),
-            color = warning,
-        )
-    } else if (deletion.phone == AdGuardPhoneFate.Moves) {
+        CutOffWarning(target)
+    } else if (deletion.phone == AdGuardPhoneFate.Moves && !reading) {
+        // Not while the new server's settings are still being read: it may refuse this phone.
         Text(stringResource(R.string.adguard_servers_delete_phone_moves))
     }
     if (deletion.moved.isEmpty() && deletion.lost.isEmpty()) Text(stringResource(R.string.adguard_servers_delete_no_devices))
@@ -186,15 +186,37 @@ private fun nameFailureText(error: AdGuardSettingWriteError): String = when (err
 
 @Composable
 private fun deleteFailureText(failure: AdGuardServerDeleteFailure): String {
-    val why = when (failure.error) {
+    val (what, error) = when (failure) {
+        AdGuardServerDeleteFailure.Changed -> R.string.adguard_servers_error_changed to null
+        is AdGuardServerDeleteFailure.NotMoved -> R.string.adguard_servers_error_not_moved to failure.error
+        is AdGuardServerDeleteFailure.NotDeleted -> R.string.adguard_servers_error_not_deleted to failure.error
+    }
+    val why = when (error) {
         AdGuardSettingWriteError.Offline -> stringResource(R.string.network_error_please_try_again)
         AdGuardSettingWriteError.NotAllowed -> stringResource(R.string.adguard_servers_error_not_allowed)
         AdGuardSettingWriteError.TooManyRequests -> stringResource(R.string.adguard_add_device_too_many_requests)
         else -> null
     }
-    val what = stringResource(if (failure.moving) R.string.adguard_servers_error_not_moved else R.string.adguard_servers_error_not_deleted)
-    return listOfNotNull(what, why).joinToString(" ")
+    return listOfNotNull(stringResource(what), why).joinToString(" ")
 }
+
+/** Devices that were moved before something failed stay moved: said as long as the question is open. */
+@Composable
+private fun AlreadyMoved(moved: AdGuardAlreadyMoved) {
+    Text(
+        listOfNotNull(
+            stringResource(R.string.adguard_servers_already_moved, moved.server, namesText(moved.names)),
+            stringResource(R.string.adguard_servers_already_moved_phone).takeIf { moved.withPhone },
+        ).joinToString(" "),
+    )
+    if (moved.withPhone && moved.mayCutOff) CutOffWarning(moved.server)
+}
+
+@Composable
+private fun CutOffWarning(server: String) = Text(
+    stringResource(R.string.adguard_move_may_cut_off, server) + " " + stringResource(R.string.adguard_servers_delete_way_back, server),
+    color = MaterialTheme.colorScheme.error,
+)
 
 // --- Previews (not seen on a phone) ---
 
@@ -261,4 +283,9 @@ private fun DeleteUnreadPreview() = PreviewDialog(AdGuardServersDialog.Delete(pr
 
 @Preview(name = "AdGuard servers · delete refused")
 @Composable
-private fun DeleteRefusedPreview() = PreviewDialog(previewDelete.copy(failure = AdGuardServerDeleteFailure(AdGuardSettingWriteError.TooManyRequests, moving = true)))
+private fun DeleteRefusedPreview() = PreviewDialog(
+    previewDelete.copy(
+        failure = AdGuardServerDeleteFailure.NotMoved(AdGuardSettingWriteError.TooManyRequests),
+        alreadyMoved = listOf(AdGuardAlreadyMoved(listOf("Pixel 9"), "Default", withPhone = true, mayCutOff = true)),
+    ),
+)
