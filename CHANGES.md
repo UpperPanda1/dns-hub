@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Refactor: shared pieces of the AdGuard pages (Slice 8.2, before Task 3)
+
+**What.** A group with an explanation, a radio list, a chip for "one of a few" and an address with a copy icon moved from the screens that had them to the shared AdGuard parts. One copied group and one copied radio list are gone. Nothing looks or behaves differently.
+**Why.** The Advanced page and its link generator need all four.
+**Verified.** Compiles; rendered with the next entry. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-25 — AdGuard Advanced: the settings behind the page (Slice 8.2 Task 2)
 
 **What.** The app can now change all seven Advanced settings of a server: five switches, the TTL (a number) and the answer for blocked domains (an answer with up to two addresses). Nothing visible yet.

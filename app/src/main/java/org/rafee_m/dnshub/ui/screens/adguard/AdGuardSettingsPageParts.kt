@@ -10,10 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -24,10 +30,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
+import org.rafee_m.dnshub.ui.components.RadioSettingRow
+import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
@@ -119,6 +132,81 @@ internal fun AdGuardGroupLabel(text: String) = Text(
     color = MaterialTheme.colorScheme.primary,
     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
 )
+
+/** A group label (and an optional explanation) above its rows, as on the account and device pages. */
+@Composable
+internal fun AdGuardGroup(title: String, description: String? = null, content: @Composable () -> Unit) {
+    Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.settingsLabel,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp, bottom = if (description == null) 8.dp else 4.dp),
+        )
+        description?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            )
+        }
+        content()
+    }
+}
+
+/** One option of a radio list; [description] says what it does, where the title alone doesn't. */
+internal class AdGuardChoice<T>(val value: T, val title: String, val description: String? = null)
+
+/** A radio list for a dialog. It doesn't scroll by itself: a dialog scrolls its whole content, fields included. */
+@Composable
+internal fun <T> AdGuardRadioRows(options: List<AdGuardChoice<T>>, selected: T?, enabled: Boolean, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.forEachIndexed { index, option ->
+            RadioSettingRow(
+                title = option.title,
+                description = option.description,
+                selected = option.value == selected,
+                position = segmentPosition(index, options.size),
+                enabled = enabled,
+                radio = { isSelected, onClick -> RadioButton(selected = isSelected, onClick = onClick) },
+                onClick = { onSelect(option.value) },
+            )
+        }
+    }
+}
+
+/** One of a few choices of which exactly one holds; put them into a `Modifier.selectableGroup()`. */
+@Composable
+internal fun AdGuardChoiceChip(text: String, chosen: Boolean, onClick: () -> Unit) = FilterChip(
+    selected = chosen,
+    onClick = onClick,
+    label = { Text(text) },
+    leadingIcon = if (chosen) {
+        { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+    } else {
+        null
+    },
+    modifier = Modifier.semantics { role = Role.RadioButton },
+)
+
+/** One address; a tap copies it. The copy icon says so to sight and TalkBack (`Copy` + the label). */
+@Composable
+internal fun AdGuardAddressRow(
+    label: String,
+    value: String,
+    position: SegmentPosition,
+    onCopy: (String) -> Unit,
+) {
+    ResourceSettingRow(
+        title = label,
+        description = value,
+        position = position,
+        trailing = { Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.copy)) },
+        alignment = Alignment.CenterVertically,
+        onClick = { onCopy(value) },
+    )
+}
 
 @Composable
 internal fun AdGuardSearchField(query: String, onQueryChange: (String) -> Unit) {

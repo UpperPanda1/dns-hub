@@ -1,7 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,7 +109,7 @@ fun AdGuardAccountContent(
         loadStateItems(state, onRetry = onRefresh, onSignInAgain = onSignInAgain)
         val account = state.account ?: return@SettingsScreenScaffold
         item {
-            Group(stringResource(R.string.adguard_account_section)) {
+            AdGuardGroup(stringResource(R.string.adguard_account_section)) {
                 ResourceSettingRow(
                     title = account.email ?: stringResource(R.string.api_key_account),
                     description = state.method?.let { signInMethodText(it) },
@@ -127,7 +126,7 @@ fun AdGuardAccountContent(
         }
         state.overview?.let { overview ->
             item {
-                Group(stringResource(R.string.adguard_usage_section)) {
+                AdGuardGroup(stringResource(R.string.adguard_usage_section)) {
                     ExpressiveCard {
                         UsageRows(overview)
                     }
@@ -135,7 +134,7 @@ fun AdGuardAccountContent(
             }
         }
         item {
-            Group(stringResource(R.string.adguard_more_section)) {
+            AdGuardGroup(stringResource(R.string.adguard_more_section)) {
                 NavigationSettingRow(
                     title = stringResource(R.string.adguard_manage_on_website),
                     description = stringResource(R.string.adguard_manage_on_website_description),
@@ -256,15 +255,6 @@ private fun LazyListScope.loadStateItems(
                 }
             }
         }
-    }
-}
-
-/** A group label above its rows, written like the NextDNS settings pages' group labels. */
-@Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        AdGuardGroupLabel(title)
-        content()
     }
 }
 

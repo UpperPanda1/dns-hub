@@ -35,7 +35,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,6 @@ import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
-import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
@@ -247,19 +245,12 @@ private fun AddDeviceDialog(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
             )
-            val types = AdGuardDeviceType.entries
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                types.forEachIndexed { index, type ->
-                    RadioSettingRow(
-                        title = typeLabel(type),
-                        selected = form.type == type,
-                        position = segmentPosition(index, types.size),
-                        enabled = !form.submitting,
-                        radio = { selected, onClick -> RadioButton(selected = selected, onClick = onClick) },
-                        onClick = { onTypeChange(type) },
-                    )
-                }
-            }
+            AdGuardRadioRows(
+                options = AdGuardDeviceType.entries.map { AdGuardChoice(it, typeLabel(it)) },
+                selected = form.type,
+                enabled = !form.submitting,
+                onSelect = onTypeChange,
+            )
         }
     }
 }

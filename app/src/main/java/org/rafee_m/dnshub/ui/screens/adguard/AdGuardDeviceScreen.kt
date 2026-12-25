@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
@@ -29,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,9 +65,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
-import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
-import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
@@ -77,7 +73,6 @@ import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
-import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceAction
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceActionError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceEdit
@@ -261,7 +256,7 @@ private fun LazyListScope.deviceItems(
         PhoneCard(state.phoneUse, device.privateDnsHost != null, canControlPrivateDns, state.applyingPhone, actions)
     }
     item(key = "device") {
-        Group(stringResource(R.string.adguard_device_section_device)) {
+        AdGuardGroup(stringResource(R.string.adguard_device_section_device)) {
             val rows = 2 + if (state.canMove) 1 else 0
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_device_type),
@@ -294,7 +289,7 @@ private fun LazyListScope.deviceItems(
     }
     if (state.activityKnown) {
         item(key = "connection") {
-            Group(stringResource(R.string.adguard_device_connection_title)) {
+            AdGuardGroup(stringResource(R.string.adguard_device_connection_title)) {
                 ResourceSettingRow(
                     title = stringResource(R.string.adguard_device_last_activity),
                     description = state.lastActivityMillis?.let { relativeTime(it) }
@@ -311,12 +306,12 @@ private fun LazyListScope.deviceItems(
             detail.addresses.dnsOverQuic?.let { stringResource(R.string.adguard_dns_over_quic) to it },
         )
         if (addresses.isNotEmpty()) {
-            Group(
+            AdGuardGroup(
                 stringResource(R.string.adguard_device_encrypted_title),
                 stringResource(R.string.adguard_device_encrypted_description),
             ) {
                 addresses.forEachIndexed { index, (label, value) ->
-                    AddressRow(label, value, segmentPosition(index, addresses.size), actions.onCopy)
+                    AdGuardAddressRow(label, value, segmentPosition(index, addresses.size), actions.onCopy)
                 }
             }
         }
@@ -325,7 +320,7 @@ private fun LazyListScope.deviceItems(
         item(key = "plain") { PlainAddresses(dedicated, actions.onCopy) }
     }
     item(key = "actions") {
-        Group(stringResource(R.string.adguard_device_actions_title)) {
+        AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
             ResourceSettingRow(
                 title = stringResource(R.string.adguard_remove_device),
                 titleContent = {
@@ -401,7 +396,7 @@ private fun PhoneCard(
 
 @Composable
 private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, onCopy: (String) -> Unit) {
-    Group(
+    AdGuardGroup(
         stringResource(R.string.adguard_device_plain_title),
         stringResource(R.string.adguard_device_plain_description),
     ) {
@@ -418,27 +413,9 @@ private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, onCopy: (String
         }
         val offset = total - rows.size
         rows.forEachIndexed { index, (label, value) ->
-            AddressRow(label, value, segmentPosition(index + offset, total), onCopy)
+            AdGuardAddressRow(label, value, segmentPosition(index + offset, total), onCopy)
         }
     }
-}
-
-/** One address; a tap copies it. The copy icon says so to sight and TalkBack (`Copy` + the label). */
-@Composable
-private fun AddressRow(
-    label: String,
-    value: String,
-    position: SegmentPosition,
-    onCopy: (String) -> Unit,
-) {
-    ResourceSettingRow(
-        title = label,
-        description = value,
-        position = position,
-        trailing = { Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.copy)) },
-        alignment = Alignment.CenterVertically,
-        onClick = { onCopy(value) },
-    )
 }
 
 @Composable
@@ -483,13 +460,13 @@ private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, ac
                     }
                 },
             )
-            is AdGuardDeviceEdit.Type -> Choices(
+            is AdGuardDeviceEdit.Type -> ScrollingChoices(
                 options = AdGuardDeviceType.entries.map { it to typeLabel(it) },
                 selected = edit.selected,
                 enabled = !edit.submitting,
                 onSelect = actions.onEditType,
             )
-            is AdGuardDeviceEdit.Server -> Choices(
+            is AdGuardDeviceEdit.Server -> ScrollingChoices(
                 options = servers.map { it.id to it.name },
                 selected = edit.selected,
                 enabled = !edit.submitting,
@@ -499,22 +476,12 @@ private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, ac
     }
 }
 
-/** A radio list inside a dialog; it scrolls, because nine types and a small phone don't fit. */
+/** It scrolls, because nine types and a small phone don't fit. */
 @Composable
-private fun <T> Choices(options: List<Pair<T, String>>, selected: T, enabled: Boolean, onSelect: (T) -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        options.forEachIndexed { index, (value, label) ->
-            RadioSettingRow(
-                title = label,
-                selected = value == selected,
-                position = segmentPosition(index, options.size),
-                enabled = enabled,
-                radio = { isSelected, onClick -> RadioButton(selected = isSelected, onClick = onClick) },
-                onClick = { onSelect(value) },
-            )
-        }
+private fun <T> ScrollingChoices(options: List<Pair<T, String>>, selected: T, enabled: Boolean, onSelect: (T) -> Unit) =
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        AdGuardRadioRows(options.map { (value, title) -> AdGuardChoice(value, title) }, selected, enabled, onSelect)
     }
-}
 
 /** The first load's spinner, and the error card (with "Sign in" when AdGuard refused the account); as on Devices. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -546,28 +513,6 @@ private fun LazyListScope.loadStateItems(state: AdGuardDeviceUiState, actions: A
                 }
             }
         }
-    }
-}
-
-/** A group label (and an optional explanation) above its rows, as on the AdGuard account page. */
-@Composable
-private fun Group(title: String, description: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.settingsLabel,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, bottom = if (description == null) 8.dp else 4.dp),
-        )
-        description?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            )
-        }
-        content()
     }
 }
 
