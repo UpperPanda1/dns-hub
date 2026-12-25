@@ -80,6 +80,7 @@ class AdGuardAccessTest {
     fun `the final dot of a full name goes, with it the entry would do nothing`() {
         assertEquals(valid("example.com"), build(DisallowedDomains, "example.com."))
         assertEquals(valid("*.example.com"), build(DisallowedDomains, "*.example.com."))
+        assertEquals(valid("||example.com^\$important"), build(DisallowedDomains, "||example.com.^\$important"))
     }
 
     @Test
@@ -93,6 +94,16 @@ class AdGuardAccessTest {
         for (typed in listOf("not a domain", "1.2.3.4", "-x-", "::1")) {
             assertEquals(invalid(typed, AdGuardAccessError.NotDomain), build(DisallowedDomains, typed))
         }
+    }
+
+    @Test
+    fun `a rule with letters DNS can't carry is refused, a pattern isn't judged`() {
+        for (typed in listOf("||münchen.de", "||*.münchen.de^", "münchen.de\$important", "|münchen.de^")) {
+            assertEquals(invalid(typed, AdGuardAccessError.NoEffect), build(DisallowedDomains, typed))
+            assertEquals(typed, AdGuardAccessKind.NoEffect, adGuardAccessRow(DisallowedDomains, typed).kind)
+        }
+        assertEquals(valid("/münchen/"), build(DisallowedDomains, "/münchen/"))
+        assertEquals(AdGuardAccessKind.Custom, adGuardAccessRow(DisallowedDomains, "/münchen/").kind)
     }
 
     @Test
@@ -208,10 +219,11 @@ class AdGuardAccessTest {
 
     @Test
     fun `a domain entry that covers AdGuard's API is asked about`() {
-        for (entry in listOf(host, "API.AdGuard-DNS.io", "*.adguard-dns.io", "||adguard-dns.io^", "||io^", "||adguard-dns.io^\$dnstype=A", "||adguard-dns.io")) {
+        for (entry in listOf(host, "API.AdGuard-DNS.io", "*.adguard-dns.io", "||adguard-dns.io^", "||io^", "||adguard-dns.io^\$dnstype=A", "||adguard-dns.io",
+            "|api.adguard-dns.io^", "api.adguard-dns.io^", "api.adguard-dns.io\$important", "||*.adguard-dns.io^", "||adguard-dns.*^", "api.*.io")) {
             assertEquals(entry, AdGuardAccessRisk.AdGuardItself, adding(DisallowedDomains, entry))
         }
-        for (entry in listOf("adguard-dns.io", "||my-adguard-dns.io^", "||guard-dns.io^", "*.guard-dns.io", "@@||adguard-dns.io^", "*.api.adguard-dns.io", "*.my.io", "||d.adguard-dns.com^", "/io/")) {
+        for (entry in listOf("adguard-dns.io", "||my-adguard-dns.io^", "||guard-dns.io^", "*.guard-dns.io", "@@||adguard-dns.io^", "*.api.adguard-dns.io", "*.my.io", "||d.adguard-dns.com^", "/io/", "||*.example^", "*", "^", "adguard-dns.*")) {
             assertNull(entry, adding(DisallowedDomains, entry))
         }
     }
@@ -264,6 +276,7 @@ class AdGuardAccessTest {
         assertTrue(cutOff(emptyList(), listOf("||adguard-dns.io^")))
         assertTrue(cutOff(emptyList(), listOf("||API.adguard-dns.io^")))
         assertTrue(cutOff(emptyList(), listOf("||adguard-dns.io^\$important")))
+        assertTrue("hosts file", cutOff(emptyList(), listOf("0.0.0.0 x.example api.adguard-dns.io")))
         assertTrue("switched on", cutOff(listOf("!rule||adguard-dns.io^"), listOf("||adguard-dns.io^")))
         assertTrue("page switch", cutOff(listOf("||adguard-dns.io^"), listOf("||adguard-dns.io^"), beforeOn = false))
         assertTrue("exception gone", cutOff(listOf("@@||adguard-dns.io^", "||adguard-dns.io^"), listOf("||adguard-dns.io^")))
@@ -273,6 +286,7 @@ class AdGuardAccessTest {
     @Test
     fun `other user rules aren't asked about`() {
         assertFalse(cutOff(emptyList(), listOf("||ads.example^", "! ||adguard-dns.io^", "||my-adguard-dns.io^", "@@||adguard-dns.io^")))
+        assertFalse("hosts file", cutOff(emptyList(), listOf("0.0.0.0 adguard-dns.io", ":: x.example", "# 0.0.0.0 api.adguard-dns.io")))
         assertFalse("switched off", cutOff(emptyList(), listOf("!rule||adguard-dns.io^")))
         assertFalse("page off", cutOff(emptyList(), listOf("||adguard-dns.io^"), afterOn = false))
         assertFalse("excepted", cutOff(emptyList(), listOf("@@||api.adguard-dns.io^", "||adguard-dns.io^")))

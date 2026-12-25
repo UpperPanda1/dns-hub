@@ -4,10 +4,12 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,7 +89,8 @@ class AdGuardAccessViewModelTest {
             list: AdGuardListSetting<E>,
             edit: (List<E>) -> List<E>?,
         ): AdGuardListEdit<E> {
-            gate?.await()
+            // Not cancellable: a request that reached AdGuard ends there, whatever the page does meanwhile.
+            gate?.let { withContext(NonCancellable) { it.await() } }
             val fresh = list.read(snapshot(serverId)) ?: return AdGuardListEdit.ListUnknown
             val after = edit(fresh) ?: return AdGuardListEdit.Refused(fresh)
             if (after == fresh) return AdGuardListEdit.Unchanged(fresh)
@@ -305,7 +308,7 @@ class AdGuardAccessViewModelTest {
     }
 
     @Test
-    fun `another server shows its own lists, and a change still running for the first one doesn't reach it`() = runTest(dispatcher) {
+    fun `another server shows its own lists, whatever the first one still answers`() = runTest(dispatcher) {
         val vm = opened()
         calls.gate = CompletableDeferred()
         vm.apply(save(DisallowedClients, "AS1"))
@@ -316,8 +319,24 @@ class AdGuardAccessViewModelTest {
         calls.gate?.complete(Unit)
         settle()
 
+        // The change ended on its own server, and its answer isn't shown on this one.
+        assertEquals(listOf("s1"), calls.sent.map { it.first })
         assertEquals(emptyList<Any>(), vm.state.value.rows(DisallowedClients))
-        assertTrue(calls.sent.none { it.first == "s2" })
         assertNull(vm.state.value.page.notice)
+    }
+
+    @Test
+    fun `more entries than the plan has room for are noticed before a paste is lost`() = runTest(dispatcher) {
+        usage.used = 98
+        val vm = opened()
+
+        assertEquals(2L, vm.state.value.roomFor(DisallowedDomains))
+        assertEquals(2L, vm.state.value.roomFor(DisallowedClients))
+        assertNull("allowed clients don't count", vm.state.value.roomFor(AllowedClients))
+        assertNull("not known", AdGuardAccessUiState().roomFor(DisallowedDomains))
+        usage.used = 101
+        vm.refresh()
+        settle()
+        assertEquals(0L, vm.state.value.roomFor(DisallowedDomains))
     }
 }

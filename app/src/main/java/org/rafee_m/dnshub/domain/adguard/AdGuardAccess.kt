@@ -50,7 +50,7 @@ private fun clientKind(stored: String): AdGuardAccessKind = when {
 
 private fun domainKind(stored: String): AdGuardAccessKind {
     if (hasNoEffect(stored) || "://" in stored) return AdGuardAccessKind.NoEffect
-    val form = DomainForm.of(stored) ?: return AdGuardAccessKind.Custom
+    val form = DomainForm.of(stored) ?: return if (isUnmatchable(stored)) AdGuardAccessKind.NoEffect else AdGuardAccessKind.Custom
     return when {
         // DNS carries only ASCII, and AdGuard compares the text: `münchen.de` and `example.com.` never match.
         !isAscii(form.domain) || form.domain.endsWith('.') -> AdGuardAccessKind.NoEffect
@@ -175,6 +175,9 @@ private class DomainForm(val prefix: String, val domain: String, val rest: Strin
 /** Stored, counted and never matched [live 2026-12-24]: `*`, a comment, the website's "switched off" mark, a blank line. */
 private fun hasNoEffect(text: String) = text.isBlank() || text == "*" || text.startsWith("!") || text.startsWith("#")
 
+/** A rule, not a pattern, with letters DNS never carries: AdGuard compares it with the `xn--` form, so it can't match. */
+private fun isUnmatchable(rule: String) = !rule.startsWith("/") && !isAscii(rule)
+
 private fun isAscii(text: String) = text.all { it.code < 0x80 }
 
 private fun domainEntry(text: String): Entry {
@@ -185,13 +188,14 @@ private fun domainEntry(text: String): Entry {
     if (form == null) {
         return when {
             // Written like a rule: only AdGuard can judge it, so it is stored as typed.
-            text.startsWith("/") || text.any { it in "|^$*@" } -> Entry.Good(text)
+            text.startsWith("/") || text.any { it in "|^$*@" } ->
+                if (isUnmatchable(text)) Entry.Bad(AdGuardAccessError.NoEffect) else Entry.Good(text)
             '/' in text && isDomain(text.substringBefore('/')) -> Entry.Bad(AdGuardAccessError.WebAddress)
             else -> Entry.Bad(AdGuardAccessError.NotDomain)
         }
     }
     val rule = form.prefix.endsWith("||")
-    val typedName = if (rule) form.domain else form.domain.removeSuffix(".")
+    val typedName = form.domain.removeSuffix(".")
     if (!isDomain(typedName)) return if (rule) Entry.Good(text) else Entry.Bad(AdGuardAccessError.NotDomain)
     val name = adGuardAsciiDomain(typedName) ?: return Entry.Bad(AdGuardAccessError.NoEffect)
     return Entry.Good(form.prefix + name + (if (rule) "^" else "") + form.rest)
@@ -288,15 +292,19 @@ private fun refuses(state: AdGuardAccessState, host: String): Boolean =
     state.enabled && state.domains.any { ruleCoversHost(it, host) } && state.domains.none { isExceptionFor(it, host) }
 
 /**
- * Whether [rule] covers [host]: the name itself, `*.` above it, or `||…` for it or a domain above it, with or without
- * options (which could still spare it: then the question was one too many). A pattern is unknown, so `false`.
+ * Whether [rule] covers [host]: the name itself, a name with `*` in it, `||…` for it or a domain above it, or a line of a hosts
+ * file (`0.0.0.0 name`). Options (`$…`) could still spare it: then the question was one too many. `false` for an exception, a
+ * comment, and a `/pattern/`, which only AdGuard can judge.
  */
-private fun ruleCoversHost(rule: String, host: String): Boolean = when {
-    rule.startsWith("||") -> rule.drop(2).takeWhile { it != '^' && it != '$' }.let {
-        host.equals(it, ignoreCase = true) || host.endsWith(".$it", ignoreCase = true)
-    }
-    rule.startsWith("*.") -> host.endsWith(rule.drop(1), ignoreCase = true)
-    else -> host.equals(rule, ignoreCase = true)
+private fun ruleCoversHost(rule: String, host: String): Boolean {
+    if (rule.isEmpty() || rule[0] in "@/!#") return false
+    val words = rule.trim().split(' ', '\t').filter(String::isNotEmpty)
+    if (words.size > 1) return isDomainOrIp(words[0]) && words.drop(1).any { it.equals(host, ignoreCase = true) }
+    val name = rule.removePrefix("||").removePrefix("|").takeWhile { it !in "^$|" }
+    // `*` alone does nothing in Access [live 2026-12-24].
+    if (name.isEmpty() || name == "*") return false
+    val above = if (rule.startsWith("||")) "(.*\\.)?" else ""
+    return Regex(above + name.split('*').joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE).matches(host)
 }
 
 private fun isExceptionFor(rule: String, host: String) = rule.startsWith("@@||") && rule.endsWith("^") && ruleCoversHost(rule.drop(2), host)

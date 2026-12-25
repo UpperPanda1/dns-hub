@@ -104,6 +104,7 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
 
     // A change that would cut the app off from AdGuard, waiting for an answer; it runs over the dialog it came from.
     var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var askingToRemove by remember { mutableStateOf<String?>(null) }
     fun request(change: AdGuardUserRuleChange, make: () -> Unit) = if (viewModel.cutsOff(change)) asking = make else make()
 
     /** For the dialog: "Busy" keeps it open under the question; the answer "yes" saves and closes it. */
@@ -124,7 +125,12 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
         onRuleOnChange = { row, on -> request(AdGuardUserRuleChange.SetOn(row.stored, on)) { viewModel.setOn(row.stored, on) } },
         onDelete = { row ->
             // One question is enough: the one about the app replaces the ordinary confirmation.
-            if (viewModel.cutsOff(AdGuardUserRuleChange.Delete(row.stored))) asking = { viewModel.delete(row.stored) } else deleting = row
+            if (viewModel.cutsOff(AdGuardUserRuleChange.Delete(row.stored))) {
+                askingToRemove = row.stored
+                asking = { viewModel.delete(row.stored) }
+            } else {
+                deleting = row
+            }
         },
         snackbarHostState = snackbarHostState,
     )
@@ -164,11 +170,16 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
         AdGuardLockoutDialog(
             risk = AdGuardAccessRisk.AdGuardItself,
             busy = busy,
+            removed = askingToRemove,
             onConfirm = {
                 asking = null
+                askingToRemove = null
                 make()
             },
-            onDismiss = { asking = null },
+            onDismiss = {
+                asking = null
+                askingToRemove = null
+            },
         )
     }
 }

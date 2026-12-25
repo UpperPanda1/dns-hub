@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -44,6 +46,8 @@ import org.rafee_m.dnshub.ui.theme.AdnsTheme
  * what the entry will cover, because `example.com` and `||example.com^` look alike and aren't; the wider form is one tap away.
  *
  * @param busy another change of this page is running: the confirm button waits.
+ * @param room how many more entries the account's plan takes, `null` when that isn't known or doesn't matter. AdGuard would
+ *   refuse the whole list and the dialog would be gone by then, with everything pasted.
  * @param onSubmit takes the entries to store. The caller closes the dialog, or leaves it open under a question.
  */
 @Composable
@@ -54,16 +58,24 @@ internal fun AdGuardAccessDialog(
     check: (String) -> AdGuardAccessInput,
     onSubmit: (List<String>) -> Unit,
     onDismiss: () -> Unit,
+    room: Long? = null,
     initial: String = editing.orEmpty(),
 ) {
     var text by remember { mutableStateOf(initial) }
     val input = remember(text) { check(text) }
+    val added = (input as? AdGuardAccessInput.Valid)?.entries.orEmpty().size - (if (editing == null) 0 else 1)
+    val problem = when {
+        input is AdGuardAccessInput.Invalid ->
+            "${stringResource(R.string.adguard_access_invalid, input.value)}\n${stringResource(input.error.message())}"
+        room != null && added > room -> pluralStringResource(R.plurals.adguard_access_room, room.toInt(), room.toInt())
+        else -> null
+    }
     val title = stringResource(list.title())
     val forDomains = list == AdGuardAccessList.DisallowedDomains
     FormDialog(
         title = if (editing == null) stringResource(R.string.adguard_access_add_to, title) else stringResource(R.string.adguard_access_edit),
         confirmLabel = stringResource(if (editing == null) R.string.add else R.string.save),
-        confirmEnabled = input is AdGuardAccessInput.Valid && !busy,
+        confirmEnabled = input is AdGuardAccessInput.Valid && problem == null && !busy,
         onConfirm = { if (input is AdGuardAccessInput.Valid) onSubmit(input.entries) },
         onDismiss = onDismiss,
     ) {
@@ -82,7 +94,7 @@ internal fun AdGuardAccessDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(title) },
-                isError = input is AdGuardAccessInput.Invalid,
+                isError = problem != null,
                 singleLine = editing != null,
                 minLines = if (editing == null) 3 else 1,
                 maxLines = if (editing == null) 8 else 1,
@@ -95,15 +107,13 @@ internal fun AdGuardAccessDialog(
                     imeAction = if (editing == null) ImeAction.Default else ImeAction.Done,
                 ),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                // TalkBack reads the reason with the field, instead of the library's "Error: invalid input".
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics { if (problem != null) error(problem) },
                 supportingText = {
-                    when (input) {
-                        AdGuardAccessInput.Empty -> Unit
-                        is AdGuardAccessInput.Valid -> Text(coverage(list, input.entries))
-                        is AdGuardAccessInput.Invalid -> {
-                            val invalid = stringResource(R.string.adguard_access_invalid, input.value)
-                            Text("$invalid\n${stringResource(input.error.message())}")
-                        }
+                    if (problem != null) {
+                        Text(problem)
+                    } else if (input is AdGuardAccessInput.Valid) {
+                        Text(coverage(list, input.entries))
                     }
                 },
             )

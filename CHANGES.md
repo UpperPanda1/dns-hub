@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix the review's findings about Access settings (Slice 8.4)
+
+**What.** (1) A paste with more entries than your plan has room for is stopped in the dialog, with the number that fits; before, AdGuard refused it and the text was gone. (2) The question before a lockout names the entry or rule that would be deleted. (3) `||münchen.de` and
+the like are refused instead of stored without effect; `||example.com.^` loses its final dot. (4) More ways to write a rule for AdGuard's API are recognised: `|api…^`, `api…$important`, names with `*`, lines of a hosts file. (5) TalkBack reads the reason with the field.
+**Why.** An independent review (a separate reviewer, owner's request) looked for what the author doesn't see. It found nothing critical; ten points, each checked in the code first. Nine are fixed, two of them in the entries before.
+**Left as it is:** "Undo" in Logs doesn't ask about a lockout: it goes back to how it was a moment ago. Rotation closes an open dialog, as on the other AdGuard pages.
+**Verified.** Tests first; mutation checks caught. One test proved less than its name (the late answer it was about never arrived): now it does. All tap-throughs again on the final code, two new ones. **Not verified:** that AdGuard matches each of the forms in (4) (then the question
+is one too many); gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section S of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — Fix: a saved change could vanish from an AdGuard settings page
 
 **What.** When AdGuard accepted a change to a list but couldn't be read afterwards, the change stays on screen until the next read that works, also when another change fails or is saved in between. **User rules** shows it now too: before, the page went back to the old list without

@@ -63,7 +63,9 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
 
 /** An entry the user opened: `null` for a new one. */
-private data class OpenAccessEntry(val list: AdGuardAccessList, val stored: String?)
+private data class OpenAccessEntry(val list: AdGuardAccessList, val stored: String?) {
+    override fun toString(): String = "OpenAccessEntry($list)"
+}
 
 /**
  * Settings → Access settings: the website's *Access settings* page for the AdGuard server being configured (screens design
@@ -135,6 +137,7 @@ fun AdGuardAccessScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) 
                 list = open.list,
                 editing = open.stored,
                 busy = busy,
+                room = state.roomFor(open.list),
                 check = { viewModel.check(open.list, it, replacing = open.stored) },
                 onSubmit = { request(AdGuardAccessChange.Save(open.list, it, replacing = open.stored)) },
                 onDismiss = { editing = null },
@@ -152,16 +155,25 @@ fun AdGuardAccessScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) 
         )
     }
     asking?.let { (change, risk) ->
-        AdGuardLockoutDialog(risk = risk, busy = busy, onConfirm = { make(change) }, onDismiss = { asking = null })
+        val removed = (change as? AdGuardAccessChange.Remove)?.stored
+        AdGuardLockoutDialog(risk = risk, busy = busy, removed = removed, onConfirm = { make(change) }, onDismiss = { asking = null })
     }
 }
 
 /**
  * Asked before a change that could leave this phone, or DNS Hub, without a way to undo it: with Private DNS on, both find
  * AdGuard through the server that is being changed. Says what happens and how to get back. Also used for user rules.
+ *
+ * @param removed the entry or rule that would be deleted: this question takes the place of "Delete entry", so it names it.
  */
 @Composable
-internal fun AdGuardLockoutDialog(risk: AdGuardAccessRisk, busy: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun AdGuardLockoutDialog(
+    risk: AdGuardAccessRisk,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    removed: String? = null,
+) {
     val (title, text) = when (risk) {
         AdGuardAccessRisk.Everybody -> R.string.adguard_lockout_everybody_title to R.string.adguard_lockout_everybody
         AdGuardAccessRisk.AllowedRemoved -> R.string.adguard_lockout_allowed_title to R.string.adguard_lockout_allowed
@@ -169,7 +181,7 @@ internal fun AdGuardLockoutDialog(risk: AdGuardAccessRisk, busy: Boolean, onConf
     }
     DestructiveConfirmationDialog(
         title = stringResource(title),
-        body = "${stringResource(text)}\n\n${stringResource(R.string.adguard_lockout_way_back)}",
+        body = listOfNotNull(removed, stringResource(text), stringResource(R.string.adguard_lockout_way_back)).joinToString("\n\n"),
         confirmLabel = stringResource(R.string.adguard_lockout_confirm),
         confirmEnabled = !busy,
         onConfirm = onConfirm,
@@ -444,6 +456,12 @@ private fun AdGuardAccessLargeFontPreview() = PreviewContent(previewState())
 @Composable
 private fun AdGuardLockoutPreview() = AdnsTheme {
     AdGuardLockoutDialog(risk = AdGuardAccessRisk.Everybody, busy = false, onConfirm = {}, onDismiss = {})
+}
+
+@Preview(name = "AdGuard lockout · 200 % font", showBackground = true, widthDp = 360, heightDp = 640, fontScale = 2f)
+@Composable
+private fun AdGuardLockoutLargeFontPreview() = AdnsTheme {
+    AdGuardLockoutDialog(risk = AdGuardAccessRisk.AllowedRemoved, busy = false, removed = "203.0.113.7", onConfirm = {}, onDismiss = {})
 }
 
 @Preview(name = "AdGuard lockout, the app itself · light", showBackground = true)

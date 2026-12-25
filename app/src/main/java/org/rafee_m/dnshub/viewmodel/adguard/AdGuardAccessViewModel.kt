@@ -44,6 +44,13 @@ data class AdGuardAccessUiState(
     val usage: AdGuardRulesUsage? = null,
 ) {
     fun rows(list: AdGuardAccessList): List<AdGuardAccessRow>? = lists[list]
+
+    /**
+     * How many more entries [list] can take in the account's plan; `null` for allowed clients, which don't count, and while the
+     * counter isn't known (then AdGuard's own answer decides).
+     */
+    fun roomFor(list: AdGuardAccessList): Long? =
+        if (list == AdGuardAccessList.AllowedClients) null else usage?.rules?.let { (it.limit - it.used).coerceAtLeast(0) }
 }
 
 /**

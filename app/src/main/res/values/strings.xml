@@ -670,7 +670,7 @@
     <string name="adguard_access_disallowed_clients_description">Devices and networks that can\'t use this server.</string>
     <string name="adguard_access_disallowed_domains">Disallowed domains</string><!-- access_settings_disallowed_domains -->
     <string name="adguard_access_disallowed_domains_description">Domains this server refuses to look up, for everyone.</string>
-    <string name="adguard_access_stops_server">%1$s stops this server from taking over any change you make, on every page. AdGuard can\'t use AS numbers above 2147483647. Delete the entry.</string>
+    <string name="adguard_access_stops_server">While %1$s is in a list, no change to this server takes effect, on any page. AdGuard can\'t use AS numbers above 2147483647. Delete the entry.</string>
     <string name="adguard_access_unknown">These entries couldn\'t be read. Pull down to try again.</string>
     <string name="adguard_access_kind_address">IP address</string>
     <string name="adguard_access_kind_range">Range of IP addresses</string>
@@ -693,6 +693,10 @@
     <plurals name="adguard_access_new_entries">
         <item quantity="one">%1$d new entry</item>
         <item quantity="other">%1$d new entries</item>
+    </plurals>
+    <plurals name="adguard_access_room">
+        <item quantity="one">Your plan has room for %1$d more entry.</item>
+        <item quantity="other">Your plan has room for %1$d more entries.</item>
     </plurals>
     <string name="adguard_access_invalid">Invalid rule: %1$s</string><!-- access_settings_invalid_rule -->
     <string name="adguard_access_error_client">Enter an IP address, a range (192.168.0.0/24) or an AS number (AS1234).</string>
