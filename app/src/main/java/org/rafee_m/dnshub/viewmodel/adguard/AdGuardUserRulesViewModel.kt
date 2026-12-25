@@ -5,23 +5,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
-import org.rafee_m.dnshub.data.adguard.account.AdGuardUserRulesUsage
+import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.data.adguard.account.userRulesUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.network.ApiClient
-import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
-import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInputError
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleType
@@ -32,11 +27,6 @@ import org.rafee_m.dnshub.domain.adguard.buildAdGuardRule
 import org.rafee_m.dnshub.domain.adguard.removeUserRule
 import org.rafee_m.dnshub.domain.adguard.replaceUserRule
 import org.rafee_m.dnshub.domain.adguard.setUserRuleOn
-
-/** The account's rule counter (production: `ApiClient.adGuardApiFor(account).userRulesUsage()`). */
-interface AdGuardUserRulesUsageCalls {
-    suspend fun usage(account: AccountId): ApiResult<AdGuardUserRulesUsage>
-}
 
 /** What became of a rule the user saved in the dialog. */
 sealed interface AdGuardRuleSubmit {
@@ -59,7 +49,7 @@ sealed interface AdGuardRuleSubmit {
 data class AdGuardUserRulesUiState(
     val page: AdGuardSettingsPageUiState = AdGuardSettingsPageUiState(),
     val rows: List<AdGuardUserRuleRow>? = null,
-    val usage: AdGuardUserRulesUsage? = null,
+    val usage: AdGuardRulesUsage? = null,
 )
 
 /**
@@ -75,37 +65,35 @@ data class AdGuardUserRulesUiState(
  * nothing (no request), and `state.value` stays current even before the screen collects it.
  */
 class AdGuardUserRulesViewModel(
-    private val accounts: AccountRepository,
+    accounts: AccountRepository,
     calls: AdGuardServerSettingsCalls,
-    private val usageCalls: AdGuardUserRulesUsageCalls,
+    usageCalls: AdGuardRulesUsageCalls,
     writes: AdGuardServerWrites,
 ) : ViewModel() {
 
     private val enabledRow = AdGuardSettingRegistry.userRulesEnabled
     private val page = AdGuardServerSettingsPage<Nothing>(viewModelScope, listOf(enabledRow), accounts, calls, writes)
 
-    /** The last counter read, with the account it belongs to, so another account's count is never shown. */
-    private val usage = MutableStateFlow<Pair<AccountId, AdGuardUserRulesUsage>?>(null)
-    private var usageJob: Job? = null
+    private val counter = AdGuardRulesCounter(viewModelScope, accounts, usageCalls)
 
-    val state: StateFlow<AdGuardUserRulesUiState> = combine(page.state, usage) { page, usage ->
+    val state: StateFlow<AdGuardUserRulesUiState> = combine(page.state, counter.last) { page, usage ->
         AdGuardUserRulesUiState(
             page = page,
             rows = page.settings?.userRules?.rules?.map(::adGuardUserRuleRow),
-            usage = usage?.takeIf { it.first == page.account?.id }?.second,
+            usage = usage?.of(page.account?.id),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AdGuardUserRulesUiState())
 
     /** Called when the page appears. */
     fun open() {
         page.open()
-        loadUsage()
+        counter.load()
     }
 
     /** Pull-to-refresh. */
     fun refresh() {
         page.refresh()
-        loadUsage()
+        counter.load()
     }
 
     /** The page's switch: all rules on or off (only `user_rules_settings.enabled` is written). */
@@ -157,22 +145,8 @@ class AdGuardUserRulesViewModel(
     private fun shownRules(): List<String>? = page.state.value.settings?.userRules?.rules
 
     private fun change(edit: () -> (List<String>) -> List<String>?): AdGuardRuleSubmit {
-        val started = page.editList(AdGuardSettingRegistry.userRules, edit(), onDone = ::loadUsage)
+        val started = page.editList(AdGuardSettingRegistry.userRules, edit(), onDone = counter::load)
         return if (started) AdGuardRuleSubmit.Sent else AdGuardRuleSubmit.Busy
-    }
-
-    /** Reads the counter for the active AdGuard account; a failure hides the counter and never blocks the page. */
-    private fun loadUsage() {
-        val account = accounts.active.value?.takeIf { it.service == DnsService.ADGUARD && it.signedIn }?.id
-        usageJob?.cancel()
-        if (account == null) {
-            usage.value = null
-            return
-        }
-        usageJob = viewModelScope.launch {
-            val result = usageCalls.usage(account)
-            usage.value = (result as? ApiResult.Success)?.value?.let { account to it }
-        }
     }
 
     companion object {
@@ -184,7 +158,7 @@ class AdGuardUserRulesViewModel(
                 AdGuardUserRulesViewModel(
                     accounts = AccountRepositories.getInstance(application),
                     calls = productionSettingsCalls(),
-                    usageCalls = object : AdGuardUserRulesUsageCalls {
+                    usageCalls = object : AdGuardRulesUsageCalls {
                         override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).userRulesUsage()
                     },
                     writes = ApiClient.adGuardServerWrites,

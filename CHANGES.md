@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-25 — Refactor: the rule counter in one place
+
+**What.** The "Rules added: 7 of 100" of User rules is read by its own small class, `AdGuardRulesCounter`, and its types are no longer named after User rules (`AdGuardRulesUsage`). Nothing changes on screen.
+**Why.** The Access page (Slice 8.4) has the same counter with the same traps: never another account's number, never "0 of 0" when it can't be read. One copy means one place to get that right.
+**How (for a beginner).** The class gets its ViewModel's `CoroutineScope` instead of making one, so its request is cancelled together with the page (*structured concurrency*).
+**Verified.** `AdGuardUserRulesViewModelTest` and `AdGuardAccountReadsTest` pass unchanged but for the names. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-24 — Docs: twelfth plan review; plan for Access (8.4)
 
 **What.** `docs/superpowers/plans/2026-12-24-adguard-access.md` (Slice 8.4), AdGuard plan §0.17 (findings Z1–Z8, its order table edited), `docs/API.md` §3.5 (what Access entries really do), corrections in the inventory (§3.12) and the screens

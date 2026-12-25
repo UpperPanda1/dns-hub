@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
-import org.rafee_m.dnshub.data.adguard.account.AdGuardUserRulesUsage
+import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.account.Account
@@ -335,7 +335,7 @@ private fun previewState(rules: List<String>? = previewRules, enabled: Boolean =
         loaded = true,
     ),
     rows = rules?.map(::adGuardUserRuleRow),
-    usage = AdGuardUserRulesUsage(AdGuardUsage(used = 7, limit = 100), servers = 2),
+    usage = AdGuardRulesUsage(AdGuardUsage(used = 7, limit = 100), servers = 2),
 )
 
 @Composable

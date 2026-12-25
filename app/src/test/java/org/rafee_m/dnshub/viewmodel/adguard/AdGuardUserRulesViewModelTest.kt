@@ -18,7 +18,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
-import org.rafee_m.dnshub.data.adguard.account.AdGuardUserRulesUsage
+import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
@@ -88,18 +88,18 @@ class AdGuardUserRulesViewModelTest {
         }
     }
 
-    private inner class FakeUsage : AdGuardUserRulesUsageCalls {
+    private inner class FakeUsage : AdGuardRulesUsageCalls {
         var used = 2L
         var servers: Long? = 1
         var reads = 0
         var fails = false
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun usage(account: AccountId): ApiResult<AdGuardUserRulesUsage> {
+        override suspend fun usage(account: AccountId): ApiResult<AdGuardRulesUsage> {
             reads++
             gate?.await()
             if (fails) return ApiResult.ServerFailure(500, emptyList())
-            return ApiResult.Success(AdGuardUserRulesUsage(AdGuardUsage(used, 100), servers), 200)
+            return ApiResult.Success(AdGuardRulesUsage(AdGuardUsage(used, 100), servers), 200)
         }
     }
 
@@ -183,7 +183,7 @@ class AdGuardUserRulesViewModelTest {
     @Test
     fun `the counter is read on open and again after each change`() = runTest(dispatcher) {
         val vm = opened()
-        assertEquals(AdGuardUserRulesUsage(AdGuardUsage(2, 100), 1), vm.state.value.usage)
+        assertEquals(AdGuardRulesUsage(AdGuardUsage(2, 100), 1), vm.state.value.usage)
 
         usage.used = 3
         vm.add(AdGuardRuleType.BlockDomain, "new.example")

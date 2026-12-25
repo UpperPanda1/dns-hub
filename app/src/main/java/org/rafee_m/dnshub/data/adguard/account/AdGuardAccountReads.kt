@@ -109,10 +109,10 @@ suspend fun AdGuardApi.accountOverview(): ApiResult<AdGuardAccountOverview> = co
  * server count comes from `dns_servers.used`). A limits answer without `user_rules` is unreadable
  * ([ApiResult.SerializationFailure]), so the page hides the counter instead of showing "0 of 0".
  */
-suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardUserRulesUsage> =
+suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardRulesUsage> =
     when (val limits = adGuardApiCall { getAccountLimits().toAdGuardResult() }) {
         is ApiResult.Success -> limits.value.userRules.toUsage()
-            ?.let { ApiResult.Success(AdGuardUserRulesUsage(it, limits.value.dnsServers?.used?.coerceAtLeast(0)), limits.status) }
+            ?.let { ApiResult.Success(AdGuardRulesUsage(it, limits.value.dnsServers?.used?.coerceAtLeast(0)), limits.status) }
             ?: ApiResult.SerializationFailure(IllegalStateException("account/limits without user_rules"))
         is ApiResult.ServerFailure -> limits
         is ApiResult.NetworkFailure -> limits

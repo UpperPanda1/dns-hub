@@ -206,7 +206,7 @@ class AdGuardAccountReadsTest {
         val usage = api.userRulesUsage().value()
 
         assertEquals("/oapi/v1/account/limits", path())
-        assertEquals(AdGuardUserRulesUsage(rules = AdGuardUsage(used = 0, limit = 100), servers = 1), usage)
+        assertEquals(AdGuardRulesUsage(rules = AdGuardUsage(used = 0, limit = 100), servers = 1), usage)
     }
 
     @Test
@@ -220,7 +220,7 @@ class AdGuardAccountReadsTest {
     fun `the rule counter keeps the rules when the server count is missing`() = runTest {
         enqueue("""{"user_rules":{"used":3,"limit":100}}""")
 
-        assertEquals(AdGuardUserRulesUsage(AdGuardUsage(3, 100), servers = null), api.userRulesUsage().value())
+        assertEquals(AdGuardRulesUsage(AdGuardUsage(3, 100), servers = null), api.userRulesUsage().value())
     }
 
     @Test

@@ -5,6 +5,13 @@
 >
 > **Status: written 2026-12-24, A1, A2 and A3: yes, build it (owner, 2026-12-24).**
 
+> **Checked again before building, corrected (2026-12-24):**
+> - **A risk is a change, not an entry.** Asking only when a risky entry is *added* missed: switching Access **on** with such an entry stored; deleting or editing an **allowed** client while everybody else is disallowed (AdGuard's own
+>   documented set-up); and on User rules switching a rule or the page's switch on, or deleting the exception that kept the API reachable. So the pure function compares the state **before and after**. While Access is off nothing is asked, because
+>   nothing applies; switching it on asks then.
+> - A paste may contain entries that are stored already: they are skipped. `Duplicate` only when nothing new is left.
+> - The counter's reading (`AdGuardUserRulesViewModel`) moves into a small class both pages use, with the rename of Task 2, as a refactor commit first.
+
 **Goal:** an AdGuard user decides on the phone who may use a server and which domains it refuses, understands what each entry really does, and is asked before an entry that would cut this app off from undoing it.
 
 **Architecture:** one more page on `AdGuardServerSettingsPage` (the logic Security, User rules, Blocklists and Parental share). Every list change is a pure edit through `editServerList`. What an entry means, whether it is valid and
@@ -108,6 +115,7 @@ its row text; for `NameOnly` and `BelowOnly` a button "Use ||example.com^ instea
 | Risk | Title | Text |
 |---|---|---|
 | `Everybody` | "Disallow all clients?" / "Disallow this many clients?" | "If this phone uses this server, it loses the internet, and DNS Hub can't undo it from here. To get back: switch Private DNS off, remove the entry, switch it on again. Clients under Allowed clients can still use the server." |
+| `AllowedRemoved` | "Remove this allowed client?" | "All other clients are disallowed. If this phone uses this server through this entry, it loses the internet, and DNS Hub can't undo it from here. To get back: …" (as above) |
 | `AdGuardItself` | "Cut DNS Hub off from AdGuard?" | "This covers api.adguard-dns.io. While this phone uses this server, DNS Hub can't reach your AdGuard account. To get back: switch Private DNS off, remove the entry, switch it on again." |
 
 ## Global constraints
@@ -147,20 +155,24 @@ sealed interface AdGuardAccessInput {
 }
 fun buildAccessEntries(list: AdGuardAccessList, typed: String, existing: List<String>, replacing: String? = null): AdGuardAccessInput
 
-enum class AdGuardAccessRisk { Everybody, AdGuardItself }
-fun accessRisk(list: AdGuardAccessList, entries: List<String>, apiHost: String): AdGuardAccessRisk?
+data class AdGuardAccessState(val enabled: Boolean, val allowed: List<String>, val disallowed: List<String>, val domains: List<String>)
+sealed interface AdGuardAccessChange { Enable(on); Save(list, entries, replacing); Remove(list, stored) }
+enum class AdGuardAccessRisk { Everybody, AllowedRemoved, AdGuardItself }
+fun AdGuardAccessState.after(change: AdGuardAccessChange): AdGuardAccessState
+fun accessRisk(before: AdGuardAccessState, after: AdGuardAccessState, apiHost: String): AdGuardAccessRisk?
+/** Task 5: whether a change of the user rules newly blocks [host]. */
+fun userRulesCutOff(beforeOn: Boolean, before: List<String>, afterOn: Boolean, after: List<String>, host: String): Boolean
 /** Whether a domain entry or blocking rule covers [host]: the name itself, `*.` above it, or `||…^`. A regex: unknown, so `false`. */
 fun ruleCoversHost(rule: String, host: String): Boolean
 
-fun addAccessEntries(new: List<String>): (List<String>) -> List<String>?
-fun replaceAccessEntry(old: String, new: String): (List<String>) -> List<String>?
+fun saveAccessEntries(new: List<String>, replacing: String?): (List<String>) -> List<String>?
 fun removeAccessEntry(old: String): (List<String>) -> List<String>?
 ```
 - [ ] Failing tests, clients: `1234`, `as1234`, `AS 1234`, `AS01234` → `AS1234`; `AS0`, `AS4294967295` → `NotClient`; `10.0.0.0/08` → `10.0.0.0/8`; `/33`, `/129`, `01.2.3.4`, `1.2.3`, `fe80::1%eth0`, `example.com` → `NotClient`;
   `192.168.1.5/24` and `2001:DB8::/32` kept as typed; `::ffff:1.2.3.4` accepted.
 - [ ] Failing tests, domains: `münchen.de`, `*.münchen.de`, `||münchen.de^` → `xn--mnchen-3ya.de` in each form; `straße.de` → `NoEffect`; `example.com.` → `example.com`; `https://a.example/` → `WebAddress`; `*`, `! note`, `# note`, `!rule||x^` → `NoEffect`;
   `/regex/`, `@@||x^`, `||x^$dnstype=AAAA` verbatim; 1024 characters accepted, 1025 → `TooLong`.
-- [ ] Failing tests, several lines: `\r\n`, blank lines and spaces ignored; the same entry twice in one paste kept once; one already stored → `Duplicate` with its value; the first wrong line is named; only blanks → `Empty`; editing an entry to itself is valid.
+- [ ] Failing tests, several lines: `\r\n`, blank lines and spaces ignored; the same entry twice in one paste kept once; those already stored are skipped, only stored ones → `Duplicate`; the first wrong line is named; only blanks → `Empty`; editing an entry to itself is valid.
 - [ ] Failing tests, kinds: each row of the table; `münchen.de` and `*` already stored → `NoEffect`; for a client list an unreadable entry → `Custom`.
 - [ ] Failing tests, risk: `0.0.0.0/0`, `::/0`, `10.0.0.0/7`, `::/15` → `Everybody`; `/8`, `/16`, an address, an AS number → none; the same range in **Allowed** → none. `api.adguard-dns.io`, `*.adguard-dns.io`, `||adguard-dns.io^`, `||io^` (any case) → `AdGuardItself`;
   `adguard-dns.io`, `||my-adguard-dns.io^`, `@@||adguard-dns.io^`, `*.api.adguard-dns.io` → none. Both at once can't happen: one dialog, one list.
@@ -177,12 +189,11 @@ fun removeAccessEntry(old: String): (List<String>) -> List<String>?
 **Files:** create `viewmodel/adguard/AdGuardAccessViewModel.kt` and its test; the page's shape is `AdGuardUserRulesViewModel`.
 **Produces:** `AdGuardAccessUiState(page, allowed, disallowed, domains, usage)` with lists as `List<AdGuardAccessRow>?` (`null` = unknown, from `page.shownList`), and
 ```kotlin
-fun open(); fun refresh(); fun setEnabled(on: Boolean); fun setBlockScanners(on: Boolean)
+fun open(); fun refresh(); fun setBlockScanners(on: Boolean)
 fun check(list: AdGuardAccessList, typed: String, replacing: String? = null): AdGuardAccessInput
-fun risk(list: AdGuardAccessList, entries: List<String>): AdGuardAccessRisk?
+fun risk(change: AdGuardAccessChange): AdGuardAccessRisk?
 /** `false`: another change runs or the list is unknown; the dialog stays open. */
-fun save(list: AdGuardAccessList, entries: List<String>, replacing: String? = null): Boolean
-fun delete(list: AdGuardAccessList, stored: String): Boolean
+fun apply(change: AdGuardAccessChange): Boolean
 ```
 - [ ] Failing tests: the five points of "Review focus"; each list edits only its own setting; the counter is read again after a change to Disallowed, and never shown for another account; both switches; signed out → "Sign in".
 - [ ] Mutations: the counter's account check; `pending` kept when the re-read fails.
