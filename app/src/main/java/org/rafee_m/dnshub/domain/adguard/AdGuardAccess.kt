@@ -144,7 +144,7 @@ private fun clientRange(text: String): ClientRange? {
 }
 
 /** AdGuard refuses `01.2.3.4` [live 2026-12-24]: in some notations a leading zero means octal. */
-private fun isIpv4Strict(text: String): Boolean {
+internal fun isIpv4Strict(text: String): Boolean {
     val parts = text.split('.')
     return parts.size == 4 && parts.all { part ->
         part.length in 1..3 && part.all { it in '0'..'9' } && part.toInt() <= 255 && (part == "0" || !part.startsWith('0'))
@@ -152,7 +152,7 @@ private fun isIpv4Strict(text: String): Boolean {
 }
 
 /** IPv6, also with an IPv4 address in its last 32 bits (`::ffff:1.2.3.4`), which stands for two groups. */
-private fun isIpv6Strict(text: String): Boolean {
+internal fun isIpv6Strict(text: String): Boolean {
     val last = text.substringAfterLast(':')
     if ('.' !in last) return isIpv6(text)
     return isIpv4Strict(last) && isIpv6(text.dropLast(last.length) + "0:0")

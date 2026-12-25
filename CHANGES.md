@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard Advanced: rules for answers, TTL and links (Slice 8.2 Task 1)
+
+**What.** The rules behind the coming **Advanced** page: which answers for blocked domains AdGuard accepts, which TTL, and how the link is written with which a new device adds itself to a server. Nothing visible yet.
+**Why.** AdGuard refuses an empty address, stores `1.5` seconds as 1 and cuts a long name off, each without saying so in a way the app could show. So the app checks first.
+**The rule that matters most:** no link unless "Connect devices automatically" is **known** to be on. While it is off, such a link still works, but without any filtering and without an error [live 2026-12-25].
+**How (for a beginner).** `autoConnectLink` takes the switch as `Boolean?`: on, off, or not known. Kotlin makes the third case visible, and `autoConnect != true` treats it like off.
+**Verified.** 14 tests, written first; six mutation checks, all caught. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — Fix: the update check called any other version "new"
 
 **What.** The `normal` version of the app reports an update only when GitHub has a really higher version. Drafts, pre-releases and tags like `nightly` don't count, and an answer the app can't read means "no update".
