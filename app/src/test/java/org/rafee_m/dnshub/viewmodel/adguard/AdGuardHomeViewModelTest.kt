@@ -632,4 +632,57 @@ class AdGuardHomeViewModelTest {
         assertEquals(AdGuardLogServers.Some(mapOf("s2" to "Kids")), vm.serversOf(kids))
         assertEquals(AdGuardLogServers.All, vm.serversOf(null))
     }
+
+    // --- the server being configured is gone or renamed (Slice 8.8 Task 5) ---
+
+    private fun AccountRepository.chosen() = active.value?.let { it.profileId to it.profileName }
+
+    @Test
+    fun `a chosen server that was deleted elsewhere makes room for the default one, and Home says so`() = runTest(dispatcher) {
+        val accounts = accounts().apply { setProfile(AccountId("id-1"), "gone", "Old") }
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals("s1" to "Main", accounts.chosen())
+        assertEquals(AdGuardProtectionNotice.ChosenGone("Main"), vm.now.notice)
+        assertEquals("s1", vm.now.account?.profileId)
+
+        // Said once.
+        vm.consumeNotice()
+        vm.refresh()
+        advanceUntilIdle()
+        assertNull(vm.now.notice)
+    }
+
+    @Test
+    fun `a new name of the chosen server is taken over quietly`() = runTest(dispatcher) {
+        calls.servers = ok(listOf(main.copy(name = "Home"), kids))
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals("s1" to "Home", accounts.chosen())
+        assertNull(vm.now.notice)
+    }
+
+    @Test
+    fun `a list that couldn't be read, or is older than the choice, changes nothing`() = runTest(dispatcher) {
+        calls.servers = offline
+        val accounts = accounts().apply { setProfile(AccountId("id-1"), "gone", "Old") }
+        viewModel(accounts).open()
+        advanceUntilIdle()
+        assertEquals("gone" to "Old", accounts.chosen())
+
+        accounts.setProfile(AccountId("id-1"), "s1", "Main")
+        calls.servers = ok(listOf(main, kids))
+        calls.gate = CompletableDeferred()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        accounts.setProfile(AccountId("id-1"), "new", "Guest")
+        calls.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("new" to "Guest", accounts.chosen())
+        assertNull(vm.now.notice)
+    }
 }

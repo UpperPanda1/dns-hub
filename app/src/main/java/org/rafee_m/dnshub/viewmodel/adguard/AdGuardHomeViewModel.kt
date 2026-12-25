@@ -25,6 +25,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
@@ -283,6 +284,7 @@ class AdGuardHomeViewModel(
         readingAll = all
         if (all) stale = false
         val span = _state.value.span
+        val chosen = accounts.chosenServer(key)
         _state.update { it.copy(loading = it.servers == null && it.totals == null, error = null) }
         readJob = viewModelScope.launch {
             // `coroutineScope` waits for all of them and cancels them together (another account, another period).
@@ -296,6 +298,7 @@ class AdGuardHomeViewModel(
 
                 val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
                 val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
+                val gone = servers.await().valueOrNull()?.let { accounts.checkChosenServer(key, chosen, it) } as? AdGuardChosenServer.Gone
                 val switches = Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), switch.await().valueOrNull())
                 if (all && error == null) readAt = clock()
                 _state.update { state ->
@@ -309,6 +312,7 @@ class AdGuardHomeViewModel(
                         loading = false,
                         refreshing = false,
                         error = error,
+                        notice = gone?.let { AdGuardProtectionNotice.ChosenGone(it.fallbackName) } ?: now.notice,
                     )
                 }
             }

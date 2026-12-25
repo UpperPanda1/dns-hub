@@ -158,7 +158,7 @@ internal fun AccountOffDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = De
 private fun protectionNoticeAction(notice: AdGuardProtectionNotice): String? = when (notice) {
     is AdGuardProtectionNotice.Changed -> stringResource(R.string.adguard_log_rule_undo).takeIf { notice.canUndo }
     is AdGuardProtectionNotice.Failed -> stringResource(R.string.adguard_pause_open_website).takeIf { notice.offerWebsite }
-    AdGuardProtectionNotice.Unsure -> null
+    is AdGuardProtectionNotice.ChosenGone, AdGuardProtectionNotice.Unsure -> null
 }
 
 @Composable
@@ -175,6 +175,7 @@ private fun protectionNoticeText(notice: AdGuardProtectionNotice): String = when
         AdGuardSettingWriteError.Gone -> stringResource(R.string.adguard_device_error_gone)
         else -> adGuardSettingsNoticeText(AdGuardSettingsNotice.Failed(notice.error))
     }
+    is AdGuardProtectionNotice.ChosenGone -> stringResource(R.string.adguard_servers_chosen_gone, notice.nowConfigured)
     AdGuardProtectionNotice.Unsure -> stringResource(R.string.adguard_home_change_unsure)
 }
 

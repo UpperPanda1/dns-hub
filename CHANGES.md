@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard: when the chosen server is gone (Slice 8.8 Task 5)
+
+**What.** If the server you are configuring was deleted on the website or on another phone, DNS Hub configures the default server from then on and says so, on Home and on the Servers page. If it was only renamed, the new name is taken over quietly.
+**Why.** AdGuard answers questions about a deleted server's log and statistics with "nothing", not with an error. So Logs and Stats just looked empty, and only the settings pages said that the server was gone.
+**How (for a beginner).** Home and Servers read the list of servers anyway, so this costs no extra request. The choice is noted before the list is asked for and compared again when it arrives: if you chose another server meanwhile, the old list has no say.
+**Verified.** Tests written first, on both pages, with a list that arrives late; one mutation check each, both caught. **Not verified:** gate (after the slice), on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section U of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard: create, rename and delete servers (Slice 8.8 Task 4)
 
 **What.** Settings → **Server** can now do what the website's Servers page does: requests and blocked for each server in a period you choose, **Create server**, and a menu (⋮) on each server with **Rename** and **Delete server**. With an API key too.

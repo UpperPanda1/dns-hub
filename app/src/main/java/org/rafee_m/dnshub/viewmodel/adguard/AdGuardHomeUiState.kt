@@ -58,8 +58,11 @@ interface AdGuardHomeCalls {
     suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget): ApiResult<Boolean?>
 }
 
-/** What became of a change of protection, for one message. */
+/** What became of a change of protection, or of the server being configured, for one message. */
 sealed interface AdGuardProtectionNotice {
+    /** The server being configured was deleted elsewhere; the app configures the default one now (`checkChosenServer`). */
+    data class ChosenGone(val nowConfigured: String) : AdGuardProtectionNotice
+
     /**
      * @param name of the server or device; `null` for the account.
      * @param noEffect the account's switch is off, so this one changes nothing for now.
