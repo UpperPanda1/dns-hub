@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: long dialog texts were cut off with a large font
+
+**What.** A dialog that only shows a text scrolls when the text doesn't fit.
+**Why.** Material's `AlertDialog` cuts off what doesn't fit. On a small phone with 200 % font the question before a lockout lost its last sentence, the one that says how to get back. ADNS's shared `BaseDialog` is behind every confirmation, so all of them gain.
+**How (for a beginner).** Only dialogs without their own content get the scroll: forms scroll their fields themselves, and Compose doesn't allow a scrolling column inside another one that scrolls the same way (it would have no height to work with).
+**Verified.** Rendered before and after at 360 × 640 dp and 200 % font; found by an independent review. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Largest font: Settings → User rules → the bin. The whole text can be reached.
+
+---
+
 ## 2026-12-25 — AdGuard Access: refuse network numbers that freeze the server (Slice 8.4, found in the live check)
 
 **What.** An AS number above 2147483647 can't be added, with the reason; one that is stored already (from the website) is named on top of the Access page, with "Delete the entry".

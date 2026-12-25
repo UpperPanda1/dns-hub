@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,7 +49,9 @@ fun BaseDialog(
         title = { Text(title) },
         text = if (body != null || content != null) {
             {
-                Column {
+                // AlertDialog cuts off what doesn't fit; with a large font that is the end of a long text. A dialog with
+                // its own content scrolls that itself (one scrolling column inside another isn't allowed).
+                Column(if (content == null) Modifier.verticalScroll(rememberScrollState()) else Modifier) {
                     body?.let { Text(it) }
                     errorMessage?.let {
                         Text(
