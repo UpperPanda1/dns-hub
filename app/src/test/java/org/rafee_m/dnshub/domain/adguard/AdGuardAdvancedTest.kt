@@ -37,7 +37,7 @@ class AdGuardAdvancedTest {
         listOf("1.2.3", "01.2.3.4", "1.2.3.256", "example.com", "2001:db8::9").forEach {
             assertEquals(it, AdGuardAnswerInput.Invalid(ipv4Wrong = true, ipv6Wrong = false), custom(it, "2001:db8::9"))
         }
-        listOf("fe80::1%eth0", "203.0.113.9", "2001:db8", "x::1").forEach {
+        listOf("fe80::1%eth0", "203.0.113.9", "2001:db8", "x::1", "2001:db8::٩").forEach {
             assertEquals(it, AdGuardAnswerInput.Invalid(ipv4Wrong = false, ipv6Wrong = true), custom("203.0.113.9", it))
         }
         assertEquals(AdGuardAnswerInput.Invalid(ipv4Wrong = true, ipv6Wrong = true), custom("2001:db8::9", "203.0.113.9"))

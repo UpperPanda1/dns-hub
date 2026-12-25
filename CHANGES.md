@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix the review's findings about Advanced settings (Slice 8.2)
+
+**What.** (1) **A link could still be handed out on an old "on":** after a refresh that failed, or when switching off got an unclear answer. Now a link needs AdGuard's own "on" from the last read; otherwise the row says "Couldn't be read". (2) The switch is asked again when the link generator
+opens and when you come back to the app; the sheet closes if it is off. (3) A switch the app couldn't read says so instead of looking like "off". (4) A dialog can't pop up later by itself. (5) The TTL dialog says that adult websites keep their hour. (6) An IPv6 address with digits of another script
+is refused in the dialog, not by AdGuard afterwards. (7) Group titles in the link generator and on Home are headings for TalkBack.
+**Why.** An independent review (a separate reviewer, owner's request) looked for what the author doesn't see. Its two most important points were holes in the one rule this slice is about.
+**How (for a beginner).** The page now remembers that its last read failed (`outdated`), and `linkState` has three answers: ready, off, unknown. It is a plain property of the page's state, so tests can check it without a screen.
+**Left as it is:** a row doesn't show a spinner while it is saved; no AdGuard page does (for the ease-of-use check, 12c).
+**Verified.** Five new tests; four mutation checks on the link rule, all caught. Ten tap-throughs on the final code in a throwaway copy, among them: offline with the sheet open, off elsewhere while the app was in the background, unknown switches. **Not verified:** gate (next entry), phone, TalkBack itself.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section T of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — Fix: TalkBack offered rows that can't be tapped
 
 **What.** A settings row that is switched off for now is announced as disabled. Before, TalkBack said "double-tap to activate", and nothing happened.

@@ -62,6 +62,7 @@ class AdGuardServerSettingsPageValueTest {
 
         /** `false`: the answer arrives although the request was cancelled, because it was already on its way. */
         var cancellable = true
+        var listOutcome: AdGuardListEdit<*>? = null
         val writes = mutableListOf<String>()
 
         override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> =
@@ -85,7 +86,10 @@ class AdGuardServerSettingsPageValueTest {
             serverId: String,
             list: AdGuardListSetting<E>,
             edit: (List<E>) -> List<E>?,
-        ): AdGuardListEdit<E> = error("not used here")
+        ): AdGuardListEdit<E> {
+            @Suppress("UNCHECKED_CAST")
+            return requireNotNull(listOutcome) as AdGuardListEdit<E>
+        }
     }
 
     private val calls = FakeCalls()
@@ -275,5 +279,88 @@ class AdGuardServerSettingsPageValueTest {
         assertEquals(10, page.shownTtl())
         assertEquals(AdGuardLoadError.SignedOut, page.state.value.error)
         assertNull(page.notice())
+    }
+
+    // --- whether a link for automatic connection would be filtered (its switch, `links`) ---
+
+    private val links = AdGuardSettingRegistry.autoConnectDevices
+
+    private suspend fun openedWithLinks(on: Boolean?): AdGuardServerSettingsPage<Nothing> {
+        calls.servers["s1"] = calls.servers.getValue("s1").copy(autoConnectDevicesEnabled = on)
+        return AdGuardServerSettingsPage<Nothing>(scope, listOf(links), accounts(), calls, AdGuardServerWrites()).also {
+            it.open()
+            dispatcher.scheduler.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun `a link is ready only while AdGuard's last answer said on`() = runTest(dispatcher) {
+        assertEquals(AdGuardLinkState.Ready, openedWithLinks(true).state.value.linkState)
+        assertEquals(AdGuardLinkState.SwitchOff, openedWithLinks(false).state.value.linkState)
+        assertEquals(AdGuardLinkState.Unknown, openedWithLinks(null).state.value.linkState)
+        assertEquals(AdGuardLinkState.Unknown, AdGuardSettingsPageUiState().linkState)
+    }
+
+    @Test
+    fun `a tap on the switch isn't AdGuard's answer yet`() = runTest(dispatcher) {
+        val page = openedWithLinks(false)
+        calls.gate = CompletableDeferred()
+
+        page.set(links, true)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(true, page.state.value.values[links.id])
+        assertEquals(AdGuardLinkState.SwitchOff, page.state.value.linkState)
+        calls.gate?.complete(Unit)
+    }
+
+    @Test
+    fun `an old on doesn't count once AdGuard can't be read, until it can again`() = runTest(dispatcher) {
+        val page = openedWithLinks(true)
+
+        calls.readResult = offline
+        page.refresh()
+        advanceUntilIdle()
+        assertEquals(true, page.state.value.values[links.id])
+        assertEquals(AdGuardLinkState.Unknown, page.state.value.linkState)
+
+        calls.readResult = null
+        page.refresh()
+        // Not already while asking again.
+        assertEquals(AdGuardLinkState.Unknown, page.state.value.linkState)
+        advanceUntilIdle()
+        assertEquals(AdGuardLinkState.Ready, page.state.value.linkState)
+    }
+
+    @Test
+    fun `switched off with an unclear answer - the switch goes back, but there is no link`() = runTest(dispatcher) {
+        val page = openedWithLinks(true)
+        calls.writeResult = offline
+        calls.readResult = offline
+
+        page.set(links, false)
+        advanceUntilIdle()
+
+        assertEquals(true, page.state.value.values[links.id])
+        assertEquals(AdGuardLinkState.Unknown, page.state.value.linkState)
+    }
+
+    @Test
+    fun `a list change that can't be read afterwards leaves the page outdated, a read one doesn't`() = runTest(dispatcher) {
+        val page = openedWithLinks(true)
+        calls.listOutcome = AdGuardListEdit.Written(ApiResult.Success(Unit, 200), offline, applied = true)
+        page.editList(AdGuardSettingRegistry.userRules, { it })
+        advanceUntilIdle()
+        assertTrue(page.state.value.outdated)
+
+        calls.listOutcome = AdGuardListEdit.Written(ApiResult.Success(Unit, 200), ApiResult.Success(calls.servers.getValue("s1"), 200), applied = true)
+        page.editList(AdGuardSettingRegistry.userRules, { it })
+        advanceUntilIdle()
+        assertFalse(page.state.value.outdated)
+
+        calls.listOutcome = AdGuardListEdit.ReadFailed(offline)
+        page.editList(AdGuardSettingRegistry.userRules, { it })
+        advanceUntilIdle()
+        assertTrue(page.state.value.outdated)
     }
 }

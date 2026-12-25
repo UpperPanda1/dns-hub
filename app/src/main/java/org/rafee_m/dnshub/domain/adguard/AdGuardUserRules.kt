@@ -206,7 +206,7 @@ private fun isIpv4(text: String): Boolean {
 }
 
 internal fun isIpv6(text: String): Boolean {
-    if (':' !in text || text.any { !(it == ':' || it.isDigit() || it.lowercaseChar() in 'a'..'f') }) return false
+    if (':' !in text || text.any { !(it == ':' || it in '0'..'9' || it.lowercaseChar() in 'a'..'f') }) return false
     val compressed = text.split("::")
     if (compressed.size > 2) return false
     val groups = compressed.filter(String::isNotEmpty).flatMap { it.split(':') }

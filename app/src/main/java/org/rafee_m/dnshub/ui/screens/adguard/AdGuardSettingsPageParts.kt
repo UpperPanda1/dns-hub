@@ -131,7 +131,7 @@ internal fun AdGuardGroupLabel(text: String) = Text(
     text = text,
     style = MaterialTheme.typography.settingsLabel,
     color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp).semantics { heading() },
 )
 
 /** A group label (and an optional explanation) above its rows, as on the account and device pages. */

@@ -16,6 +16,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
@@ -70,6 +71,7 @@ sealed interface AdGuardSettingsNotice {
  * @param pending the list changes AdGuard's last read doesn't show yet, oldest first, applied by [shownList]: the one that
  *   was tapped, until its answer arrives, and those AdGuard accepted while the re-read failed, so the page doesn't jump back
  *   to what is no longer stored. The next read that works ends them.
+ * @param outdated the last attempt to read the settings failed, so what is shown may no longer be what AdGuard has.
  */
 data class AdGuardSettingsPageUiState(
     val account: Account? = null,
@@ -83,7 +85,24 @@ data class AdGuardSettingsPageUiState(
     val saving: AdGuardSettingId? = null,
     val notice: AdGuardSettingsNotice? = null,
     val pending: List<AdGuardPendingListEdit<*>> = emptyList(),
+    val outdated: Boolean = false,
 ) {
+    /**
+     * Whether a link for automatic connection can be handed out. Without the switch AdGuard answers such a link too, but
+     * unfiltered and without an error, so an "on" counts only when AdGuard itself said so in the last read: not a tap still on
+     * its way, and not an old value after a read that failed.
+     */
+    val linkState: AdGuardLinkState
+        get() {
+            val setting = AdGuardSettingRegistry.autoConnectDevices.id
+            val on = values[setting]
+            return when {
+                on == false || saving == setting -> AdGuardLinkState.SwitchOff
+                on == null || outdated -> AdGuardLinkState.Unknown
+                else -> AdGuardLinkState.Ready
+            }
+        }
+
     /** The chosen server's name, for the page's "Server: …" line; `null` while no server is chosen. */
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
 
@@ -101,6 +120,9 @@ data class AdGuardSettingsPageUiState(
         }
     }
 }
+
+/** [Ready]: a new device with a link is added and filtered. [SwitchOff]: it would get unfiltered answers. */
+enum class AdGuardLinkState { Ready, SwitchOff, Unknown }
 
 /** A list change being saved: [edit] is the same pure function `editServerList` applies to AdGuard's fresh list. */
 class AdGuardPendingListEdit<E>(val list: AdGuardListSetting<E>, val edit: (List<E>) -> List<E>?)
@@ -245,7 +267,7 @@ class AdGuardServerSettingsPage<R : Any>(
                 } else {
                     state.show(if (applied) value else before)
                 }
-                shown.copy(saving = null)
+                shown.copy(saving = null, outdated = fresh == null)
             }
             if (!applied) fail(result)
         }
@@ -271,6 +293,7 @@ class AdGuardServerSettingsPage<R : Any>(
             when (outcome) {
                 is AdGuardListEdit.ReadFailed -> {
                     finishEdit(change)
+                    _state.update { it.copy(outdated = true) }
                     fail(outcome.result)
                 }
                 AdGuardListEdit.ListUnknown -> {
@@ -301,6 +324,7 @@ class AdGuardServerSettingsPage<R : Any>(
                                 outcome.applied -> it.pending
                                 else -> it.pending - change
                             },
+                            outdated = fresh == null,
                         )
                     }
                     if (!outcome.applied) fail(outcome.write)
@@ -347,6 +371,7 @@ class AdGuardServerSettingsPage<R : Any>(
                     gone = gone,
                     error = if (gone) null else result.settingsLoadError() ?: catalogResult?.settingsLoadError(),
                     pending = if (complete || gone) emptyList() else state.pending,
+                    outdated = !complete && !gone,
                 )
             }
         }

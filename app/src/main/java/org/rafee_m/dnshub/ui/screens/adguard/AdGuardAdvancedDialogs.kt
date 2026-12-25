@@ -128,6 +128,7 @@ internal fun AdGuardTtlDialog(
                 supportingText = { Text(rule) },
             )
             Note(stringResource(R.string.adguard_advanced_ttl_description))
+            Note(stringResource(R.string.adguard_advanced_ttl_adult))
         }
     }
 }

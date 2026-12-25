@@ -20,6 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlockingMode
@@ -37,6 +40,7 @@ import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLinkState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageViewModel
@@ -89,7 +93,7 @@ fun AdGuardAdvancedScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit
     val busy = state.saving != null
     val settings = state.settings
     when (overlay) {
-        AdvancedOverlay.Answer -> settings?.blockingMode?.let { stored ->
+        AdvancedOverlay.Answer -> OverlayFor(settings?.blockingMode, onMissing = { overlay = null }) { stored ->
             AdGuardAnswerDialog(
                 stored = stored,
                 busy = busy,
@@ -97,7 +101,7 @@ fun AdGuardAdvancedScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit
                 onDismiss = { overlay = null },
             )
         }
-        AdvancedOverlay.Ttl -> settings?.blockTtlSeconds?.let { stored ->
+        AdvancedOverlay.Ttl -> OverlayFor(settings?.blockTtlSeconds, onMissing = { overlay = null }) { stored ->
             AdGuardTtlDialog(
                 stored = stored,
                 busy = busy,
@@ -106,21 +110,23 @@ fun AdGuardAdvancedScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit
             )
         }
         AdvancedOverlay.Link -> {
-            val serverId = state.account?.profileId
-            if (state.linksWork && serverId != null) {
-                AdGuardLinkSheet(state.values[AdGuardSettingRegistry.autoConnectDevices.id], serverId, onDismiss = { overlay = null })
-            } else {
-                // Switched off on the website or another phone meanwhile: a link would work unfiltered from now on.
-                LaunchedEffect(Unit) { overlay = null }
+            // Switched off on the website or another phone meanwhile, or not known any more: the sheet goes, and its link with it.
+            val serverId = state.account?.profileId?.takeIf { state.linkState == AdGuardLinkState.Ready }
+            OverlayFor(serverId, onMissing = { overlay = null }) {
+                // Asked again when the sheet opens and whenever the app comes back to it.
+                val lifecycle = LocalLifecycleOwner.current.lifecycle
+                LaunchedEffect(lifecycle, viewModel) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.refresh() } }
+                AdGuardLinkSheet(autoConnect = true, serverId = it, onDismiss = { overlay = null })
             }
         }
         null -> Unit
     }
 }
 
-/** AdGuard adds a device that uses a link: known to be on, and not only just tapped. */
-private val AdGuardSettingsPageUiState.linksWork: Boolean
-    get() = AdGuardSettingRegistry.autoConnectDevices.id.let { values[it] == true && saving != it }
+/** Shows [content] while what it is about is known, and closes it otherwise, so it can't pop up later by itself. */
+@Composable
+private fun <T : Any> OverlayFor(value: T?, onMissing: () -> Unit, content: @Composable (T) -> Unit) =
+    if (value != null) content(value) else LaunchedEffect(Unit) { onMissing() }
 
 @Composable
 fun AdGuardAdvancedContent(
@@ -218,14 +224,19 @@ private fun LazyListScope.advancedItems(
                 title = stringResource(R.string.adguard_advanced_auto_connect),
                 description = stringResource(R.string.adguard_advanced_auto_connect_description),
             )
-            Column(Modifier.unavailable(!state.linksWork)) {
+            val link = state.linkState
+            Column(Modifier.unavailable(link != AdGuardLinkState.Ready)) {
                 NavigationSettingRow(
                     title = stringResource(R.string.adguard_advanced_link),
                     description = stringResource(
-                        if (state.linksWork) R.string.adguard_advanced_link_entry else R.string.adguard_advanced_link_off,
+                        when (link) {
+                            AdGuardLinkState.Ready -> R.string.adguard_advanced_link_entry
+                            AdGuardLinkState.SwitchOff -> R.string.adguard_advanced_link_off
+                            AdGuardLinkState.Unknown -> R.string.adguard_advanced_unknown
+                        },
                     ),
                     position = segmentPosition(1, 2),
-                    enabled = state.linksWork,
+                    enabled = link == AdGuardLinkState.Ready,
                     trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     onClick = onLink,
                 )
@@ -258,16 +269,19 @@ private fun AdvancedSwitch(
     description: String,
 ) {
     val value = state.values[setting.id]
-    ToggleSettingRow(
-        title = title,
-        description = description,
-        checked = value == true,
-        position = position,
-        enabled = state.saving == null && value != null,
-        saving = state.saving == setting.id,
-        toggle = { checked, change -> Switch(checked = checked, onCheckedChange = change) },
-        onCheckedChange = { onChange(setting, it) },
-    )
+    // An unknown switch looks like "off", so it has to say that it isn't known.
+    Column(Modifier.unavailable(value == null)) {
+        ToggleSettingRow(
+            title = title,
+            description = if (value == null) stringResource(R.string.adguard_advanced_unknown) else description,
+            checked = value == true,
+            position = position,
+            enabled = state.saving == null && value != null,
+            saving = state.saving == setting.id,
+            toggle = { checked, change -> Switch(checked = checked, onCheckedChange = change) },
+            onCheckedChange = { onChange(setting, it) },
+        )
+    }
 }
 
 /** "Zero IP address", "Custom IP: 203.0.113.9"…; an answer AdGuard adds later has no name here. */

@@ -729,6 +729,7 @@
     <string name="adguard_advanced_ip_one">Enter one address or both.</string>
     <string name="adguard_advanced_ttl">TTL of the blocked request (seconds)</string><!-- device_settings_input_label -->
     <string name="adguard_advanced_ttl_description">Time-to-live (TTL) sets the time period (in seconds) for a client device to cache the response to a DNS request and retrieve it from its cache without re-requesting the DNS server. If the TTL value is high, recently unblocked requests may still look blocked for a while. If TTL is 0, the device does not cache responses.</string><!-- device_settings_ttl_faq -->
+    <string name="adguard_advanced_ttl_adult">Doesn\'t apply to adult websites: devices remember that answer for an hour.</string>
     <string name="adguard_advanced_ttl_error">Enter a whole number from 0 to 3600.</string>
     <string name="adguard_advanced_bypass_group">Prevent bypassing</string>
     <string name="adguard_advanced_bypass_description">These also work while protection is off for this server.</string>
