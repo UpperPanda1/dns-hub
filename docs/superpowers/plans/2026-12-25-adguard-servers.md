@@ -5,6 +5,17 @@
 >
 > **Status: written 2026-12-25. SV1–SV4: yes to all, build it (owner, 2026-12-25).**
 
+> **Built 2026-12-25.** Found and changed while building:
+> - **The live check overturned the way of deleting.** Devices that AdGuard moves itself are unfiltered from about 15 s on, while its API calls them protected (F1 says "follow the default server": wrong). So the app moves them first with the official call, checks that none is left, and only then deletes. SV2 therefore needs no private call and
+>   works with an API key too. My first measurements had missed it: they compared the moved device only with a rule the default server doesn't have, so "open" looked right. The control must be asked for the **same name**.
+> - `serverMoveRisk` became `movingCutsOff`, yes or no; the warning stands in the "Server" dialog and its button says "Move anyway".
+> - `chosenServerAfter` compares id **and** name, so a rename during a read isn't undone; the result is stored with a compare-and-set (`replaceProfile`).
+> - The account page reads again when it is opened again: it would have gone on saying "1 of 2 servers".
+> - The pictures showed two sentences that contradicted each other, arrows on rows that can't be opened, and that the "Create server" button had no name for TalkBack.
+> - An independent review (Sonnet, owner's request) found four real holes, all fixed with a test that fails without the fix: a link device connecting while the question is open, an old device list after a failure, devices moved before a failure that nobody mentioned, a message lost when a read is interrupted. Left: a server's link typed into Android's settings isn't
+>   recognised as "this phone" (the app-wide rule `adGuardPhoneDeviceUse`).
+> - Not done: search (S5).
+
 **Goal:** an AdGuard user creates, renames and deletes servers on the phone, sees each server's numbers, and before deleting one learns what really happens to its devices, this phone first.
 
 **Architecture:** the Servers page gets a ViewModel of its own (`AdGuardServersViewModel`); today it borrows the account page's. What a deletion does to each device is decided by a pure function from one fresh read. Every write is followed by a read of the server list, and the list decides.

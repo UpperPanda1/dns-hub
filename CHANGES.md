@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2026-12-25 — Docs: Slice 8.8 done; 8.9 Device extras is next
+
+**What.** Handoff, AdGuard plan §0.17, the 8.8 plan (what changed while building), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, `docs/phone-test.md` (new section U), CLAUDE.md (never leave a move to AdGuard).
+**Verified.** 1,475 tests per flavor, none failed (1392 before). **Lint of the second gate run had not finished when this was pushed** (owner asked to push at once); the first run had failed there, fixed in the entry before.
+**Size.** foss release APK 4,954,745 → 4,988,189 bytes (+33,444; clean build).
+
+**What to test on your phone**
+The short run of `docs/phone-test.md`, then section U.
+
+---
+
 ## 2026-12-25 — Fix: "and N more" is a plural (Slice 8.8)
 
 **What.** "Tablet, Laptop, PC and 2 more" in the question before deleting a server is a plural now. In English nothing looks different.

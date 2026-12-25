@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 238 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 254 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -163,8 +163,8 @@ Use the device added in G5 (or the spare device).
 9. *Optional:* on a fresh install that skipped activation, open a device page. *Expected:* the button reads "Allow
    changing Private DNS" and opens Settings → Activation.
 10. **Remove device** on the spare device. *Expected:* the dialog shows the website's warning; Remove returns to the
-    list without it; the dashboard agrees. On the device this phone uses (after H7 again), the dialog also warns about
-    Private DNS; cancel it.
+    list without it; the dashboard agrees. On the device this phone uses (after H7 again), the dialog also says
+    that it may stay online without any filtering; cancel it.
 
 ## I. Look and accessibility
 
@@ -528,6 +528,27 @@ The account signed in with e-mail and password; keep the website's page (Server 
 10. Leave the link generator open, switch "Connect devices automatically" off on the website, press Home and come back to the app. *Expected:* the sheet closes, the switch is off. Then airplane mode, pull down: **Link generator** says "Couldn't be read".
 11. Light, dark, largest font. TalkBack: the group titles are headings; the paler Link generator is announced as disabled.
 12. An account signed in with an **API key**. *Expected:* the same page; "Log IP addresses" says that DNS Hub can't show them with an API key.
+
+## U. AdGuard: Servers (added 2026-12-25, Slice 8.8)
+
+You need room for one more server in the plan, and a spare device. Keep the website's Servers page open.
+
+1. Settings → **Server**. *Expected:* each server with its devices and "Blocked … of … requests", the same as on the website (up to a few requests). Another period: a thin line runs, then new numbers.
+2. **Create server** → an empty name. *Expected:* "Enter a name." Type "Test", turn the phone: the text is still there. **Save**. *Expected:* "Test created" with **Configure**; the old server is still chosen.
+3. Tap **Configure** (or the row). *Expected:* Test is chosen; Settings, Stats and Logs say Test.
+4. With the plan full: **Create server**. *Expected:* "You are out of server limit."
+5. The ⋮ of Test → **Rename** → "Test 2". *Expected:* the new name here, in Settings and on the website.
+6. The ⋮ of the default server. *Expected:* only **Rename**.
+7. Devices → add a device "Spare" to Test 2. Advanced → switch **Connect devices automatically** on, make a link "Linked", enter it on a second phone (or as Private DNS here), open a page.
+8. The ⋮ of Test 2 → **Delete server**. *Expected:* "Linked" stands in red (deleted with the server, online without any filtering), "Spare" moves to the default server. **Cancel**: nothing happened.
+9. Again → **Delete**. *Expected:* a moment's wait, "Server Test 2 has been removed. DNS Hub now configures …"; "Spare" is on the default server.
+10. On the phone with the link: wait a minute, open pages with adverts. **Nobody knows the result over DNS-over-TLS: please write down whether pages open, and whether adverts are blocked.** Then put its Private DNS back.
+11. **This phone on a server that is deleted:** create a server, move this phone's device to it (its page → Server), then delete the server. *Expected:* "This phone moves too"; two minutes later adverts are still blocked and Logs shows this phone's requests on the default server.
+12. Choose a second server, delete it **on the website**, open Home (or pull down). *Expected:* "The server you were configuring was deleted. DNS Hub now configures …"; Logs and Stats show the default server.
+13. The page of a device added by a link. *Expected:* "Added by a link" in the list; its type and server have no arrow and can't be tapped, the reason stands above.
+14. Airplane mode, Delete server. *Expected:* the devices can't be read, **Delete** is off, **Retry** works once you are online.
+15. Light, dark, largest font. TalkBack: "Actions for Kids", "Create server", the long question can be read to its end.
+16. An account signed in with an **API key**. *Expected:* everything works the same.
 
 ## Left out, and why
 

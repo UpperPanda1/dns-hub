@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-25, after Slice 8.2): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). **Next: for the owner checkpoint M1, for a session 8.8 Servers (plan `2026-12-25-adguard-servers.md`, waits for SV1–SV4)**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-25, after Slice 8.8): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). **Next: for the owner checkpoint M1, for a session 8.9 Device extras**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -805,6 +805,7 @@ Plan: `2026-12-25-adguard-servers.md`.
 | BB5 | Moving this phone to another server can lock it out as an Access entry can; 8.4 asked only on the pages where entries are written | `serverMoveRisk`, for deleting a server and for "Server" on the device page |
 | BB6 | **Three times now silence was the failure** (AA2, BB1, BB2): AdGuard answers an address it doesn't know like a public server without filters. Whatever removes or replaces an address can leave a device online and unfiltered | A rule in CLAUDE.md §9. It applies to B4 (new DoH password, "Deny other protocols"), C4 (remove all devices, import, reset) and account sign-out texts; each measures it first |
 | BB7 | Is the order still right? B3 to B7 don't depend on each other except B7. 8.8 is measured and corrects something untrue on a built page; 15 steps remain before the release | Order unchanged. The phone run weighs more than before: what a removed address does over DNS-over-TLS, the way Android asks, can be seen **only** there. One check added to the short run |
+| BB8 | *Found while building 8.8:* **devices AdGuard moves itself when their server is deleted stay unfiltered**, while every API answer calls them protected [live, 4 of 4; still so after 200 s] | The app moves them first, checks, then deletes. SV2 needed no private call any more. For C4: ask real DNS, not the API. *Idea for later:* the app could offer to assign such a device again (it cured it within 9 s) |
 
 **Order from here (complete; replaces every earlier list)**
 
@@ -819,8 +820,8 @@ Plan: `2026-12-25-adguard-servers.md`.
 | ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
 | ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
 | ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
-| **next, session: B3** | 8.8 | Servers: create, rename, delete, numbers per server; the device page corrected first (BB1–BB5). Plan `2026-12-25-adguard-servers.md`, waits for the owner's SV1–SV4 |
-| B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device" (its link generator is built, AA3), Setup ID. Measure first what each does to a link device and to an old address (BB6) |
+| ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
+| **next, session: B4** | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device" (its link generator is built, AA3), Setup ID. Measure first what each does to a link device and to an old address (BB6) |
 | B5 | 8.5b | User rules: import, export, text editor |
 | B7 | 8.3 | Server group: summaries and master switches |
 | C1 | 8b.1 | Parental categories and service groups |

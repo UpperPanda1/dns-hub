@@ -247,7 +247,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 
 ### 7.4 Servers — web: Servers, server name in Server settings
 - **Corrected 2026-12-25** (measured; screen and wording: plan `2026-12-25-adguard-servers.md`; where this list differs, the plan wins): numbers from the official `stats/devices` for both kinds of sign-in; deleting a server **deletes** the devices that were added by a link, and their link goes on unfiltered; the
-  devices can go to a server of your choice (private call); search later.
+  devices go to a server of your choice, moved by the app before it deletes (AdGuard leaves those it moves itself unfiltered); search later. **Built 2026-12-25.**
 - **Entry:** Settings → "Server: Main ▸"; sign-in step 4.
 - **Shows:** time-range chips (Last hour … Last 90 days); list of servers: name, "Default" chip, "2 devices",
   requests / blocked for the range (P `dns_servers/detailed?timespan`; API key: O `stats/time` per server, loaded
