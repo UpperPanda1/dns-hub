@@ -7,8 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,9 +17,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
-import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.accountOverview
-import org.rafee_m.dnshub.data.adguard.account.allServers
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -32,7 +28,6 @@ import org.rafee_m.dnshub.domain.account.DnsService
 /** The account reads these pages need, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardAccountReads {
     suspend fun overview(account: AccountId): ApiResult<AdGuardAccountOverview>
-    suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>>
 }
 
 /** Why a page couldn't load; each has its own message (screens design §4.2). */
@@ -47,7 +42,6 @@ data class AdGuardAccountUiState(
     val account: Account? = null,
     val method: AdGuardSignInMode? = null,
     val overview: AdGuardAccountOverview? = null,
-    val servers: List<AdGuardServer> = emptyList(),
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val error: AdGuardLoadError? = null,
@@ -55,12 +49,10 @@ data class AdGuardAccountUiState(
 )
 
 /**
- * The AdGuard account page and the servers page (screens design §7.4, §7.14). One ViewModel serves both, because
- * both show the same two answers (overview and servers).
+ * The AdGuard account page (screens design §7.14).
  *
- * **Battery and speed:** nothing loads until a page is opened ([open]); then the overview and the server list are
- * requested **at the same time**, once per account. Opening the page again shows the kept answers without a request;
- * pull-to-refresh ([refresh]) asks again. No polling, no background work.
+ * **Battery and speed:** nothing loads until the page is opened ([open]). Opening it again shows the kept answer and reads it again
+ * quietly, because a server or device may have been added since; pull-to-refresh ([refresh]) asks too. No polling, no background work.
  *
  * @param revoke ends a password sign-in's token pair at AdGuard; it runs in [appScope] so leaving the page can't
  *   cancel it half-way.
@@ -89,9 +81,8 @@ class AdGuardAccountViewModel(
             return
         }
         if (account.id == loadedFor && _state.value.error == null) {
-            // Same account, last load fine: refresh only what the account store knows (e.g. the server chosen
-            // elsewhere). After an error, opening the page again tries again.
             _state.update { it.copy(account = account) }
+            load(account.id)
             return
         }
         loadedFor = account.id
@@ -110,31 +101,16 @@ class AdGuardAccountViewModel(
     private fun load(id: AccountId) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            // `coroutineScope` + `async`: both requests run at once and are cancelled together.
-            val (overview, servers) = coroutineScope {
-                val overview = async { reads.overview(id) }
-                val servers = async { reads.servers(id) }
-                overview.await() to servers.await()
-            }
+            val overview = reads.overview(id)
             if (loadedFor != id) return@launch
             _state.update { state ->
                 state.copy(
                     loading = false,
                     refreshing = false,
                     overview = (overview as? ApiResult.Success)?.value ?: state.overview,
-                    servers = (servers as? ApiResult.Success)?.value ?: state.servers,
-                    error = loadError(overview) ?: loadError(servers),
+                    error = loadError(overview),
                 )
             }
-        }
-    }
-
-    /** Remembers [server] as the one to configure. Never touches the phone's Private DNS (S2). */
-    fun selectServer(server: AdGuardServer) {
-        val id = loadedFor ?: return
-        viewModelScope.launch {
-            accounts.setProfile(id, server.id, server.name)
-            _state.update { it.copy(account = accounts.accounts.value.firstOrNull { account -> account.id == id }) }
         }
     }
 
@@ -190,9 +166,6 @@ class AdGuardAccountViewModel(
                     reads = object : AdGuardAccountReads {
                         override suspend fun overview(account: AccountId) =
                             ApiClient.adGuardApiFor(account).accountOverview()
-
-                        override suspend fun servers(account: AccountId) =
-                            ApiClient.adGuardApiFor(account).allServers()
                     },
                     revoke = ApiClient.adGuardAuthRepository::revoke,
                     appScope = AppRuntimeRepositories.appScope,

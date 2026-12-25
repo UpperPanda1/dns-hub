@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,7 +38,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -255,3 +259,15 @@ internal fun adGuardSettingsNoticeText(notice: AdGuardSettingsNotice): String = 
  */
 internal fun adGuardServerSettingsUrl(page: String, serverId: String) =
     "https://adguard-dns.io/en/dashboard/settings/$page?server_id=${Uri.encode(serverId)}"
+
+/** "2 of 5 devices on your plan", under a list; [text] takes the two numbers. */
+@Composable
+internal fun AdGuardUsageLine(@StringRes text: Int, usage: AdGuardUsage) {
+    val format = remember { NumberFormat.getIntegerInstance() }
+    Text(
+        text = stringResource(text, format.format(usage.used), format.format(usage.limit)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+    )
+}

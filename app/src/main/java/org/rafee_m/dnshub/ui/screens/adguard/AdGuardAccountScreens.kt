@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -18,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +37,6 @@ import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
-import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -50,7 +47,6 @@ import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
-import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
@@ -64,7 +60,7 @@ internal const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/
 
 /**
  * Settings → AdGuard DNS settings (screens design §7.14): who is signed in, the plan, how much of each limit is used,
- * a link to the website, and Logout. The ViewModel is shared with the Servers page and loads once per account.
+ * a link to the website, and Logout. Shown again, the page reads quietly what may have changed.
  */
 @Composable
 fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
@@ -167,57 +163,6 @@ fun AdGuardAccountContent(
             },
             onDismiss = { confirmSignOut = false },
         )
-    }
-}
-
-/**
- * Settings → Server (screens design §7.4): which server Settings, Stats and Logs show. Choosing one never changes
- * the phone's Private DNS (S2).
- */
-@Composable
-fun AdGuardServersScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
-    val viewModel: AdGuardAccountViewModel = viewModel(factory = AdGuardAccountViewModel.Factory)
-    val state by viewModel.state.collectAsState()
-    LaunchedEffect(viewModel) { viewModel.open() }
-    AdGuardServersContent(
-        state = state,
-        onSelect = viewModel::selectServer,
-        onRefresh = viewModel::refresh,
-        onSignInAgain = { state.account?.id?.let(onSignInAgain) },
-        onBack = onBack,
-    )
-}
-
-@Composable
-fun AdGuardServersContent(
-    state: AdGuardAccountUiState,
-    onSelect: (AdGuardServer) -> Unit,
-    onRefresh: () -> Unit,
-    onSignInAgain: () -> Unit,
-    onBack: () -> Unit,
-) {
-    SettingsScreenScaffold(
-        onBack = onBack,
-        title = stringResource(R.string.adguard_servers_title),
-        description = stringResource(R.string.adguard_server_description),
-        refreshing = state.refreshing,
-        onRefresh = onRefresh,
-    ) {
-        loadStateItems(state, onRetry = onRefresh, onSignInAgain = onSignInAgain)
-        itemsIndexed(state.servers, key = { _, server -> server.id }) { index, server ->
-            val selected = server.id == state.account?.profileId
-            Column(Modifier.padding(bottom = 4.dp)) {
-                ResourceSettingRow(
-                    title = server.name,
-                    description = serverDescription(server),
-                    selected = selected,
-                    onClick = { onSelect(server) },
-                    leading = { RadioButton(selected = selected, onClick = null) },
-                    position = segmentPosition(index, state.servers.size),
-                    alignment = Alignment.CenterVertically,
-                )
-            }
-        }
     }
 }
 
@@ -343,11 +288,6 @@ private val previewOverview = AdGuardAccountOverview(
     accessRules = AdGuardUsage(0, 100),
     dedicatedIpv4 = AdGuardUsage(0, 0),
 )
-private val previewServerList = listOf(
-    AdGuardServer("s1", "Default", isDefault = true, devicesCount = 2, protectionEnabled = true),
-    AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 1, protectionEnabled = true),
-)
-
 @Preview(name = "AdGuard account · light", showBackground = true)
 @Preview(name = "AdGuard account · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -376,18 +316,6 @@ private fun AdGuardAccountOfflinePreview() {
                 error = AdGuardLoadError.Offline,
             ),
             onRefresh = {}, onOpenWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
-        )
-    }
-}
-
-@Preview(name = "AdGuard servers · light", showBackground = true)
-@Preview(name = "AdGuard servers · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun AdGuardServersContentPreview() {
-    AdnsTheme {
-        AdGuardServersContent(
-            state = AdGuardAccountUiState(account = previewAccount, servers = previewServerList),
-            onSelect = {}, onRefresh = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }

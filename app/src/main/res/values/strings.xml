@@ -1100,4 +1100,43 @@
     <string name="adguard_home_change_no_effect">Saved. It has no effect while protection is disabled for the whole account.</string> <!-- our wording: the website’s “Protection is disabled. This change won’t affect system operation” sounds like a failure -->
     <string name="adguard_home_change_not_allowed">This account isn’t allowed to change protection.</string> <!-- our wording -->
     <string name="adguard_home_change_unsure">AdGuard didn’t confirm the change. Pull down to check.</string> <!-- our wording -->
+
+    <!-- AdGuard Servers page (plan 2026-12-25-adguard-servers, Slice 8.8). D15: the dashboard's wording, its key in a comment
+         (string table read 2026-12-25); the rest is ours. -->
+    <string name="adguard_servers_create">Create server</string> <!-- servers_create -->
+    <string name="adguard_servers_create_body">It starts with AdGuard’s default settings and without devices.</string> <!-- our wording -->
+    <string name="adguard_servers_name">Server name</string> <!-- server_settings_input_label -->
+    <string name="adguard_servers_rename">Rename</string> <!-- our wording -->
+    <string name="adguard_servers_delete">Delete server</string> <!-- server_settings_danger_zone_del_server_btn -->
+    <string name="adguard_servers_actions">Actions for %1$s</string> <!-- our wording: the row’s menu for TalkBack -->
+    <string name="adguard_servers_usage">%1$s of %2$s servers on your plan</string> <!-- our wording, as on Devices -->
+    <string name="adguard_servers_limit_title">You are out of server limit.</string> <!-- limit_server_title -->
+    <string name="adguard_servers_limit_body">Delete a server first, or upgrade your plan to create more servers for your needs.</string> <!-- limit_server_text, the first part ours -->
+    <string name="adguard_servers_created">%1$s created</string> <!-- our wording -->
+    <string name="adguard_servers_configure">Configure</string> <!-- our wording -->
+    <string name="adguard_servers_deleted">Server %1$s has been removed</string> <!-- server_removed -->
+    <string name="adguard_servers_now_configured">DNS Hub now configures %1$s.</string> <!-- our wording -->
+    <string name="adguard_servers_chosen_gone">The server you were configuring was deleted. DNS Hub now configures %1$s.</string> <!-- our wording -->
+    <string name="adguard_servers_delete_title">Delete server?</string> <!-- server_settings_delete_server_title -->
+    <string name="adguard_servers_delete_confirm">Delete</string>
+    <string name="adguard_servers_delete_body">The server %1$s will be deleted along with its settings, user rules, and blocklists.</string> <!-- server_settings_delete_server_info, without its “All devices will be moved”, which isn’t true -->
+    <string name="adguard_servers_delete_reading">Checking what happens to its devices…</string> <!-- our wording -->
+    <string name="adguard_servers_delete_unread">Its devices couldn’t be read, so DNS Hub can’t say what would happen to them.</string> <!-- our wording -->
+    <string name="adguard_servers_delete_no_devices">No device uses it.</string> <!-- our wording -->
+    <plurals name="adguard_servers_delete_moved"> <!-- our wording -->
+        <item quantity="one">%1$d device moves to %2$s and follows its settings: %3$s.</item>
+        <item quantity="other">%1$d devices move to %2$s and follow its settings: %3$s.</item>
+    </plurals>
+    <plurals name="adguard_servers_delete_lost"> <!-- our wording; measured 2026-12-25 -->
+        <item quantity="one">%1$d device was added by a link and is deleted with the server: %2$s. It stays online, but without any filtering, until you set it up again.</item>
+        <item quantity="other">%1$d devices were added by a link and are deleted with the server: %2$s. They stay online, but without any filtering, until you set them up again.</item>
+    </plurals>
+    <string name="adguard_servers_and_more">%1$s and %2$d more</string> <!-- our wording: three names, then a number -->
+    <string name="adguard_servers_delete_phone_lost">This phone uses a link of this server: it would be online without any filtering.</string> <!-- our wording -->
+    <string name="adguard_servers_delete_phone_moves">This phone moves too. Its Private DNS keeps working.</string> <!-- our wording -->
+    <string name="adguard_servers_delete_way_back">To get back: switch Private DNS off, correct the settings of %1$s, then switch Private DNS on again.</string> <!-- our wording -->
+    <string name="adguard_servers_delete_move_to">Move devices to this server</string> <!-- server_settings_select_label -->
+    <string name="adguard_servers_error_not_allowed">This account isn’t allowed to manage servers.</string> <!-- our wording -->
+    <string name="adguard_servers_error_not_deleted">The server wasn’t deleted. Try again.</string> <!-- our wording -->
+    <string name="adguard_servers_error_target">The server wasn’t deleted. Choose the default server, or delete it on the AdGuard DNS website.</string> <!-- our wording -->
 </resources>

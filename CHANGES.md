@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard: create, rename and delete servers (Slice 8.8 Task 4)
+
+**What.** Settings → **Server** can now do what the website's Servers page does: requests and blocked for each server in a period you choose, **Create server**, and a menu (⋮) on each server with **Rename** and **Delete server**. With an API key too.
+**Better than the website, on purpose:** the website says "All devices will be moved to another DNS server". That isn't true for devices added by a link: they are deleted, and stay online without any filtering. The app names them, in red, before you confirm, and says it when this phone is one of them. If the new server would refuse this phone, it says so too.
+**Move devices to this server:** with an e-mail sign-in and at least three servers you choose where the devices go, as on the website.
+**Also:** a link device's page no longer shows arrows on the rows that can't be changed; the account page reads its numbers again when you come back to it (it would have gone on saying "1 of 2 servers"); the "Create server" button has a name for TalkBack.
+**How (for a beginner).** The dialog's "Delete" button has no rule of its own. `canConfirm` is worked out from what is known: as long as the devices weren't read, there is nothing to confirm. A screen can't forget a rule that is part of the data.
+**Verified.** In a throwaway copy: 22 checks, among them taps through the real page logic with a stand-in for AdGuard (delete, cancel, refused, devices unreadable and Retry, choose, create, limit, period), rendered light, dark and with 200 % font. The pictures showed two sentences that contradicted each other and a button TalkBack couldn't name: fixed.
+**Not verified:** gate (after the slice), on a phone, TalkBack itself.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section U of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard servers: create, rename and delete, page logic (Slice 8.8 Task 3)
 
 **What.** The app can now create, rename and delete an AdGuard server, add up the numbers of each, and notice that the server being configured was deleted or renamed elsewhere. Nothing visible yet.

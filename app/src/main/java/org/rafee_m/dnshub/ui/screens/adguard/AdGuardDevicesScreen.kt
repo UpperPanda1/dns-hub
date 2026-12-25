@@ -50,7 +50,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
@@ -173,7 +172,7 @@ fun AdGuardDevicesContent(
             }
         }
         state.usage?.takeIf { state.loaded && it.limit > 0 }?.let { usage ->
-            item { UsageLine(usage) }
+            item { AdGuardUsageLine(R.string.adguard_devices_usage, usage) }
         }
         // Room under the last row for the add button, as on the other list pages (GenericListScreen).
         if (canAdd) item { Spacer(Modifier.height(80.dp)) }
@@ -302,17 +301,6 @@ private fun Notice(text: String, icon: ImageVector) {
             }
         }
     }
-}
-
-@Composable
-private fun UsageLine(usage: AdGuardUsage) {
-    val format = NumberFormat.getIntegerInstance()
-    Text(
-        text = stringResource(R.string.adguard_devices_usage, format.format(usage.used), format.format(usage.limit)),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 8.dp, top = 12.dp),
-    )
 }
 
 @Composable

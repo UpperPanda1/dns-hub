@@ -22,7 +22,6 @@ import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
-import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.domain.ApiResult
@@ -30,7 +29,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 
 /**
- * The AdGuard account and servers pages (plan 2026-12-01-adguard-sign-in-and-account, Task 6), on a real account
+ * The AdGuard account page (plan 2026-12-01-adguard-sign-in-and-account, Task 6), on a real account
  * store with fake storage and fake reads.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,8 +38,6 @@ class AdGuardAccountViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val outerScope = CoroutineScope(dispatcher + Job())
     private val oauth = AdGuardCredential.OAuth("access", "refresh-1", 1L)
-    private val main = AdGuardServer("s1", "Default", isDefault = true, devicesCount = 2, protectionEnabled = true)
-    private val kids = AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = true)
     private val overview = AdGuardAccountOverview(
         plan = AdGuardPlan("STARTER", "VALID"),
         requests = AdGuardUsage(829, 300_000),
@@ -62,10 +59,8 @@ class AdGuardAccountViewModelTest {
 
     private inner class FakeReads : AdGuardAccountReads {
         var overviewResult: ApiResult<AdGuardAccountOverview> = ApiResult.Success(overview, 200)
-        var serversResult: ApiResult<List<AdGuardServer>> = ApiResult.Success(listOf(main, kids), 200)
         val calls = mutableListOf<String>()
         override suspend fun overview(account: AccountId) = overviewResult.also { calls += "overview:${account.value}" }
-        override suspend fun servers(account: AccountId) = serversResult.also { calls += "servers:${account.value}" }
     }
 
     private val reads = FakeReads()
@@ -84,20 +79,23 @@ class AdGuardAccountViewModelTest {
     )
 
     @Test
-    fun `opening loads the overview and the servers once`() = runTest(dispatcher) {
+    fun `opening again shows what is kept and reads it again quietly`() = runTest(dispatcher) {
         val vm = viewModel(accountsWith(oauth))
 
         vm.open()
         advanceUntilIdle()
+        val newer = overview.copy(servers = AdGuardUsage(3, 5))
+        reads.overviewResult = ApiResult.Success(newer, 200)
         vm.open()
+        assertEquals(overview, vm.state.value.overview)
+        assertEquals(false, vm.state.value.loading || vm.state.value.refreshing)
         advanceUntilIdle()
 
         val state = vm.state.value
-        assertEquals(overview, state.overview)
-        assertEquals(listOf(main, kids), state.servers)
+        assertEquals(newer, state.overview)
         assertEquals(AdGuardSignInMode.Password, state.method)
         assertEquals("me@example.com", state.account?.email)
-        assertEquals(listOf("overview:id-1", "servers:id-1"), reads.calls.sorted())
+        assertEquals(listOf("overview:id-1", "overview:id-1"), reads.calls)
     }
 
     @Test
@@ -109,7 +107,7 @@ class AdGuardAccountViewModelTest {
         vm.refresh()
         advanceUntilIdle()
 
-        assertEquals(4, reads.calls.size)
+        assertEquals(2, reads.calls.size)
         assertEquals(false, vm.state.value.refreshing)
     }
 
@@ -129,45 +127,29 @@ class AdGuardAccountViewModelTest {
 
     @Test
     fun `opening again after a failed load tries again`() = runTest(dispatcher) {
-        reads.serversResult = ApiResult.NetworkFailure(IOException("offline"))
+        reads.overviewResult = ApiResult.NetworkFailure(IOException("offline"))
         val vm = viewModel(accountsWith(oauth))
         vm.open()
         advanceUntilIdle()
         assertEquals(AdGuardLoadError.Offline, vm.state.value.error)
-        reads.serversResult = ApiResult.Success(listOf(main), 200)
+        reads.overviewResult = ApiResult.Success(overview, 200)
 
         vm.open()
         advanceUntilIdle()
 
         assertNull(vm.state.value.error)
-        assertEquals(listOf(main), vm.state.value.servers)
+        assertEquals(overview, vm.state.value.overview)
     }
 
     @Test
     fun `a refused credential reads as signed out`() = runTest(dispatcher) {
-        reads.serversResult = ApiResult.ServerFailure(status = 401, problems = emptyList())
+        reads.overviewResult = ApiResult.ServerFailure(status = 401, problems = emptyList())
         val vm = viewModel(accountsWith(oauth))
 
         vm.open()
         advanceUntilIdle()
 
         assertEquals(AdGuardLoadError.SignedOut, vm.state.value.error)
-    }
-
-    @Test
-    fun `choosing a server only remembers it on the account`() = runTest(dispatcher) {
-        val accounts = accountsWith(oauth)
-        val vm = viewModel(accounts)
-        vm.open()
-        advanceUntilIdle()
-
-        vm.selectServer(kids)
-        advanceUntilIdle()
-
-        val account = accounts.active.value
-        assertEquals("s2", account?.profileId)
-        assertEquals("Kids", account?.profileName)
-        assertEquals("s2", vm.state.value.account?.profileId)
     }
 
     @Test
@@ -218,7 +200,7 @@ class AdGuardAccountViewModelTest {
         advanceUntilIdle()
 
         assertEquals("other@example.com", vm.state.value.account?.email)
-        assertTrue(reads.calls.contains("servers:id-2"))
+        assertTrue(reads.calls.contains("overview:id-2"))
     }
 
     @Test

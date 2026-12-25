@@ -265,11 +265,13 @@ private fun LazyListScope.deviceItems(
             stringResource(R.string.adguard_device_by_link_fixed).takeIf { device.addedByLink },
         ) {
             val rows = 2 + if (state.canMove) 1 else 0
+            // The arrow says "opens something": not where AdGuard allows no change.
+            val opens: (@Composable () -> Unit)? = if (device.addedByLink) null else ({ Chevron() })
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_device_type),
                 description = typeLabel(device.type),
                 leading = { Icon(device.type.icon(), contentDescription = null) },
-                trailing = { Chevron() },
+                trailing = opens,
                 enabled = idle && !device.addedByLink,
                 position = segmentPosition(0, rows),
                 onClick = { actions.onStartEdit(AdGuardDeviceField.Type) },
@@ -286,7 +288,7 @@ private fun LazyListScope.deviceItems(
                 NavigationSettingRow(
                     title = stringResource(R.string.adguard_device_server),
                     description = state.serverName,
-                    trailing = { Chevron() },
+                    trailing = opens,
                     enabled = idle && !device.addedByLink,
                     position = segmentPosition(2, rows),
                     onClick = { actions.onStartEdit(AdGuardDeviceField.Server) },
