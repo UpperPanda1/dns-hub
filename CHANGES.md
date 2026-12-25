@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard servers: rules for names, deleting and the chosen server (Slice 8.8 Task 2)
+
+**What.** The rules behind the coming Servers page: which names AdGuard accepts, what deleting a server does to each of its devices and to this phone, and what to do when the server being configured is gone or has a new name. Nothing visible yet.
+**Why.** AdGuard says that all devices move when their server is deleted. Those added by a link are deleted, and their link goes on without filtering.
+**How (for a beginner).** A list of servers takes a moment to arrive. If you choose a new server meanwhile, the old list doesn't have it, and "not in the list" would wrongly mean "deleted". So `chosenServerAfter` gets the choice twice, when the read began and now, and says nothing when they differ.
+**Verified.** 13 tests, written first; three mutation checks, all caught. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — Refactor: one name check for AdGuard devices and servers (Slice 8.8, before Task 2)
 
 **What.** The check for a device's name (1–64 characters) moved to a place where servers can use it too, and lost "Device" from its name. Nothing looks or behaves differently.
