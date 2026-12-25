@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 213 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 226 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -488,6 +488,25 @@ The AdGuard account of sections P and Q, signed in with e-mail and password, thi
 20. With the whole account off change a server's switch. *Expected:* it is paler but moves; "Saved. It has no effect while protection is disabled for the whole account." Put both back.
 21. Airplane mode, switch a server off. *Expected:* the switch goes back and a message says "Network error". (Only when the connection breaks in the middle: "AdGuard didn’t confirm the change", and no switch until you pull down.)
 22. Switch a server off and turn the phone sideways while the message shows. *Expected:* the message with **Undo** is still there. TalkBack on a server's line: one switch, "Protection is enabled, Main".
+
+## S. AdGuard: Access settings (added 2026-12-25, Slice 8.4)
+
+Best with a **spare server** without devices you need; checks 9 and 10 cut this phone off on purpose. Keep the website's page (Server settings → Access settings) open. AdGuard needs up to about 15 seconds to take a change over.
+
+1. Settings, AdGuard server group → **Access settings**. *Expected:* the server's name, two switches as on the website, "Access rules added: … of …", three lists with "+".
+2. **Disallowed domains** → "+", type `example.com`. *Expected:* "Only this name, not its subdomains" and "Use ||example.com^ instead"; tap that: "This domain and all its subdomains". **Add**. *Expected:* on top of the list at once, also on the website after a reload.
+3. With this phone on that server, wait 15 seconds and open `example.com` in the browser. *Expected:* it can't be found, and **Logs** shows nothing about it.
+4. "+" again, paste three lines, one of them `https://a.example/`. *Expected:* "Invalid rule: https://a.example/" and the reason, **Add** is off. Correct it: "3 new entries", all three are added.
+5. Try `*`, `münchen.de`, `AS4200000000` (in a client list). *Expected:* the first and the last are refused with a reason; the second is stored as `xn--mnchen-3ya.de`.
+6. Add an entry on the website, then one here without refreshing. *Expected:* both are there. Tap an entry: edit it. The bin asks before it deletes.
+7. Switch **Access settings** off. *Expected:* a hint that the entries don't apply. The site of check 3 opens again after 15 seconds.
+8. Switch it on again. Airplane mode, add an entry. *Expected:* "Network error", the list is as before.
+9. **The way back.** With this phone on that server: Disallowed domains → `||adguard-dns.io^`. *Expected:* "Cut DNS Hub off from AdGuard?" with the way back. **Cancel**: your text is still there. Again, **Continue anyway**, wait 15 seconds, pull down. *Expected:* "Network error", the entry is still in the list, other
+   sites still open. Now Home → big switch off, Access settings → delete the entry, big switch on. *Expected:* everything works. **Please note exactly what you saw: only a phone can show this.**
+10. The same with Disallowed clients `0.0.0.0/0` and `::/0`. *Expected:* "Disallow nearly everyone?"; then no internet at all, until the big switch is off. Delete both entries, switch on.
+11. **Logs** → a request to `api.adguard-dns.io` → **Block domain**. *Expected:* the same question; **Cancel**. Settings → User rules → Add new rule → `adguard-dns.io`: the same.
+12. Light, dark, largest font. TalkBack: "Add to Disallowed clients", "Delete AS1234", the three lists are headings.
+13. An account signed in with an **API key**. *Expected:* the same page, everything works.
 
 ## Left out, and why
 

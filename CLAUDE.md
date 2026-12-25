@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-24, on Slice 9b]:** the gate passes: **1295 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-25, on Slice 8.4]:** the gate passes: **1350 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -315,8 +315,10 @@ it, in its own commit.
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
-- **The app sits behind the server it configures:** with Private DNS on, an Access entry or a user rule that covers this phone or `api.adguard-dns.io` cuts DNS Hub off from undoing it [live 2026-12-24]. Proposed (8.4 plan, A1, A2; not built): such a change asks first and says the way back (Private DNS off, remove,
-  on again). Refused by Access isn't blocked: an error, and in no log. An entry `example.com` covers only that name (`docs/API.md` §3.5).
+- **The app sits behind the server it configures:** with Private DNS on, an Access entry or a user rule that covers this phone or `api.adguard-dns.io` cuts DNS Hub off from undoing it [live 2026-12-24]. Such a change asks first and says the way back (Private DNS off, remove,
+  on again): compare the state **before and after** (`accessRisk`, `userRulesCutOff`), for a switch or a deleted exception locks out just as well. Refused by Access isn't blocked: an error, and in no log. An entry `example.com` covers only that name (`docs/API.md` §3.5).
+- **Stored isn't in force:** an AS number above 2147483647 in an Access list is stored with a 200, and AdGuard's DNS servers then take over **no** change to that server any more [live 2026-12-25]. A live check of a setting ends with a real DNS request that shows its effect, polled for 20 s, with a
+  control beside it; a re-read alone would have missed this.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
@@ -494,7 +496,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   `roborazzi.test.record=true` and `robolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2`, and
   render the `…Content` composables with `captureRoboImage` (`@GraphicsMode(NATIVE)`, SDK 34). `createComposeRule` runs taps,
   scrolling and rotation. An endless animation (a spinner) or a dialog with a text field hangs the capture
-  (for an endless animation `mainClock.autoAdvance = false` and `advanceTimeBy`; for the rest `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
+  (taps with a text field in a dialog: call the semantics actions directly, 8.4 plan "Built"; for an endless animation `mainClock.autoAdvance = false` and `advanceTimeBy`; for the rest `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 

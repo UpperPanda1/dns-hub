@@ -551,6 +551,8 @@ nothing applied.
   - **Disallowed domains hold for allowed clients too**; `allowed_clients` only beats `blocked_clients`. `AS<n>` of the asking network works in `blocked_clients` (in `allowed_clients` only the `/0` ranges were tried).
   - **`enabled: false`** switches all of it off and keeps the lists. The website has this switch in the page's title and on the server settings page; Save sends all three lists from the browser's memory.
   - **The app can cut itself off:** a disallowed domain or a **user rule** `||adguard-dns.io^` covers `api.adguard-dns.io` (error, or `0.0.0.0`). AdGuard's article: disconnect from the server first, then correct the entry.
+  - **An AS number above 2147483647 freezes the server [live 2026-12-25]:** the API answers 200 and stores it (up to `AS4294967294`), but from then on AdGuard's DNS servers take over **no** change to this server: a new disallowed domain and a new user rule
+    had no effect after 22 s, and worked 11 s after the entry was deleted. Same in `allowed_clients`. `AS2147483647` works. Malformed domain rules (`/(unclosed/`, `||x^$foo`, `||`, `/[/`) have no such effect. So an unexplained "saved but nothing happens" on a server: look here first.
   - More values: `AS01234`, `10.0.0.0/08`, `::ffff:1.2.3.4` accepted as typed; `01.2.3.4`, `1.2.3`, `AS4294967295` → 400. The limit is for all servers of the account together.
   - A new server starts with `enabled` and `block_known_scanners` on. The website checks clients on the page
     ("Invalid rule: bad value") and sends nothing while one is wrong.

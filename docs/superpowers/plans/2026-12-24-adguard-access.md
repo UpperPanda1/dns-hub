@@ -12,6 +12,18 @@
 > - A paste may contain entries that are stored already: they are skipped. `Duplicate` only when nothing new is left.
 > - The counter's reading (`AdGuardUserRulesViewModel`) moves into a small class both pages use, with the rename of Task 2, as a refactor commit first.
 
+> **Built 2026-12-25.** Found and changed while building:
+> - **An AS number above 2147483647 freezes the whole server** (stored with a 200, then no change to it takes effect, user rules included). Found only because the live check asked DNS and not just the API. Refused now, and a stored one is named on top of the page
+>   (`StopsServer`; facts in `docs/API.md` §3.5).
+> - **A saved change could vanish from the page** once the phone was cut off (shared page: `pending` is a list now), and User rules never showed such a change at all. Review focus 5 had asked only about the first change.
+> - A paste beyond the plan's limit is stopped in the dialog (`roomFor`), because AdGuard refuses the whole list and the text would be gone.
+> - Dialogs that only show a text scroll now (`BaseDialog`): at 200 % font the question lost its way back.
+> - An independent review (Sonnet, owner's request) found nothing critical; nine of its ten points are fixed. Left: "Undo" in Logs doesn't ask, it only goes back to a moment ago.
+> - Not taken over from the website: the link to the article about filtering rules, "Upgrade".
+> - **For 12c:** the floating "Add" buttons (User rules, Devices, ADNS's lists) have no name for TalkBack.
+> - **Seeing it without a phone:** Compose's test rule never gets idle with a text field in a dialog. What works: `Robolectric.buildActivity`, every window through `WindowInspector.getGlobalWindowViews()`, and the semantics actions called directly
+>   (`SetText`, `OnClick`), with `Snapshot.sendApplyNotifications()`, a layout and a draw after each.
+
 **Goal:** an AdGuard user decides on the phone who may use a server and which domains it refuses, understands what each entry really does, and is asked before an entry that would cut this app off from undoing it.
 
 **Architecture:** one more page on `AdGuardServerSettingsPage` (the logic Security, User rules, Blocklists and Parental share). Every list change is a pure edit through `editServerList`. What an entry means, whether it is valid and

@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Docs: Slice 8.4 done; 8.2 Advanced is next
+
+**What.** Handoff (state, next: M1 for the owner, 8.2 Advanced for a session), AdGuard plan §0.17, the 8.4 plan (what changed while building), PROJECT.md (how to ask before a risky change), `docs/API.md` §3.5 (the number that freezes a server), the inventory, the screens
+design, `docs/phone-test.md` (new section S, 13 checks), CLAUDE.md (stored isn't in force: a live check ends with a real DNS request).
+**Verified.** Gate from a clean build on the code of the entry before [run 2026-12-25, 10 min 53 s]: **1350 tests per flavor** (1295 before Slice 8.4), none failed, lint no new issues, both release APKs, instrumented tests compile; R8's mapping keeps the DTO class.
+**Size.** foss release APK 4,858,969 → **4,914,433** bytes (+55,464 for Slice 8.4; clean builds).
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`, then section S. Checks 9 and 10 show something nobody knows yet: what Android does when the server refuses this phone.
+
+---
+
 ## 2026-12-25 — Fix the review's findings about Access settings (Slice 8.4)
 
 **What.** (1) A paste with more entries than your plan has room for is stopped in the dialog, with the number that fits; before, AdGuard refused it and the text was gone. (2) The question before a lockout names the entry or rule that would be deleted. (3) `||münchen.de` and

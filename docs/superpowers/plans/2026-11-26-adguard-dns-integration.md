@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-24, after Slice 9b): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). **Next: for the owner checkpoint M1 and the answers A1–A3, for a session 8.4 Access (plan `2026-12-24-adguard-access.md`)**; M1 and 8.4 don't wait for each other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-25, after Slice 8.4): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). **Next: for the owner checkpoint M1, for a session 8.2 Advanced**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -788,8 +788,8 @@ wrong or silent in five places. Plan: `2026-12-24-adguard-access.md`.
 | **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
 | ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
 | R1 | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, any time, at the latest before anything is published (X5) |
-| **next, session: B1** | 8.4 | Access: plan written, waits for the owner's A1–A3 (`2026-12-24-adguard-access.md`; Z1–Z5). Its Task 5 also fixes User rules and Logs (Z2) |
-| B2 | 8.2 | Advanced; first a live check of the blocking answer (H9) |
+| ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
+| **next, session: B2** | 8.2 | Advanced; first a plan of its own and a live check of the blocking answer (H9) |
 | B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2). Needs a free server on the test account (Z6) |
 | B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device", Setup ID |
 | B5 | 8.5b | User rules: import, export, text editor |
@@ -800,7 +800,7 @@ wrong or silent in five places. Plan: `2026-12-24-adguard-access.md`.
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices; Clear log; device clear, linked IP, DDNS |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C7 | 8c | Members and custom domains, when a Team account can be used (*owner*) |
-| D1–D4 | 11, 12a–12c | Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
+| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
