@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard: Advanced settings (Slice 8.2 Task 3)
+
+**What.** Settings → **Advanced** for the AdGuard server you chose: how blocked domains are answered, how long devices remember that answer (TTL), three switches against ways around the server (iCloud Private Relay, Firefox, Chrome), **Log IP addresses**, and **Connect devices automatically**. With an API key too.
+**Better than the website, on purpose:** it says that dangerous and adult sites always get AdGuard's own block page, whatever is chosen; that the three switches go on working while protection is off; that switching the address log off doesn't erase anything; and that an API key can't show the addresses.
+**How (for a beginner).** What is open over the page is one value, an enum in `rememberSaveable`. Android can keep an enum when the phone is turned, so a dialog stays open with what was typed. The dialog closes only when the change was really started: `setValue` answers `false` while another one runs.
+**Also:** group titles on the account and device pages are headings for TalkBack now.
+**Verified.** Compiles; rendered in a throwaway copy: light, dark, API key, unknown values, 200 % font on a narrow phone. **Not verified:** the dialogs' taps (with the next entry), gate (after the slice), on a phone, TalkBack.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section T of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — Refactor: shared pieces of the AdGuard pages (Slice 8.2, before Task 3)
 
 **What.** A group with an explanation, a radio list, a chip for "one of a few" and an address with a copy icon moved from the screens that had them to the shared AdGuard parts. One copied group and one copied radio list are gone. Nothing looks or behaves differently.

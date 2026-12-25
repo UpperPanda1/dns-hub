@@ -38,6 +38,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccessScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAdvancedScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccountScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
@@ -95,6 +96,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
         page == SettingsViewModel.Page.ADGUARD_USER_RULES ||
         page == SettingsViewModel.Page.ADGUARD_ACCESS ||
+        page == SettingsViewModel.Page.ADGUARD_ADVANCED ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE
@@ -428,6 +430,13 @@ fun SettingsTabRouter(
             SettingsViewModel.Page.ADGUARD_ACCESS -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardAccessScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_ADVANCED -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                AdGuardAdvancedScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )

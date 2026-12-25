@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -141,7 +142,7 @@ internal fun AdGuardGroup(title: String, description: String? = null, content: @
             text = title,
             style = MaterialTheme.typography.settingsLabel,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, bottom = if (description == null) 8.dp else 4.dp),
+            modifier = Modifier.padding(start = 8.dp, bottom = if (description == null) 8.dp else 4.dp).semantics { heading() },
         )
         description?.let {
             Text(

@@ -705,6 +705,46 @@
     <string name="adguard_access_error_web_address">Enter only the domain name, without https:// and without a path.</string>
     <string name="adguard_access_error_no_effect">AdGuard would save this, but it would have no effect.</string>
     <string name="adguard_access_error_duplicate">This entry is already in the list.</string>
+    <!-- Advanced (plan 2026-12-25-adguard-advanced). AdGuard's own wording has its key beside it; everything else is ours. -->
+    <string name="adguard_advanced_title">Advanced</string><!-- device_settings_advanced -->
+    <string name="adguard_advanced_entry_description">Blocked responses, browsers, IP logging, device links</string>
+    <string name="adguard_advanced_unknown">Couldn\'t be read. Pull down to try again.</string>
+    <string name="adguard_advanced_blocked_group">Blocked requests</string><!-- dashboard_static_blocked_requests_title -->
+    <string name="adguard_advanced_answer">Respond to blocked domains</string><!-- server_settings_blocking_mode_label -->
+    <string name="adguard_advanced_answer_zero">Zero IP address</string><!-- server_settings_blocking_mode_zero_ip_address -->
+    <string name="adguard_advanced_answer_zero_hint">Respond with zero IP address (0.0.0.0 for A; :: for AAAA)</string><!-- server_settings_blocking_mode_null_ip_hint -->
+    <string name="adguard_advanced_answer_refused" translatable="false">REFUSED</string>
+    <string name="adguard_advanced_answer_nxdomain" translatable="false">NXDOMAIN</string>
+    <string name="adguard_advanced_answer_code_hint">Respond with %1$s code</string><!-- server_settings_blocking_mode_refused_hint -->
+    <string name="adguard_advanced_answer_custom">Custom IP</string><!-- server_settings_blocking_mode_custom_ip -->
+    <string name="adguard_advanced_answer_custom_hint">Respond with a manually set IP address</string><!-- server_settings_blocking_mode_custom_ip_hint -->
+    <string name="adguard_advanced_answer_custom_value">Custom IP: %1$s</string>
+    <string name="adguard_advanced_answer_other">Set to an answer this version doesn\'t know</string>
+    <string name="adguard_advanced_answer_scope">Applies to blocklists, user rules and blocked services. Dangerous and adult websites always get AdGuard\'s own block page.</string>
+    <string name="adguard_advanced_answer_forget">AdGuard deletes the custom addresses when you choose another answer.</string>
+    <string name="adguard_advanced_ipv4">IPv4 address</string>
+    <string name="adguard_advanced_ipv6">IPv6 address</string>
+    <string name="adguard_advanced_ipv4_error">IPv4 address is invalid</string><!-- server_settings_blocking_mode_ip_error -->
+    <string name="adguard_advanced_ipv6_error">IPv6 address is invalid</string><!-- server_settings_blocking_mode_ip_error -->
+    <string name="adguard_advanced_ip_one">Enter one address or both.</string>
+    <string name="adguard_advanced_ttl">TTL of the blocked request (seconds)</string><!-- device_settings_input_label -->
+    <string name="adguard_advanced_ttl_description">Time-to-live (TTL) sets the time period (in seconds) for a client device to cache the response to a DNS request and retrieve it from its cache without re-requesting the DNS server. If the TTL value is high, recently unblocked requests may still look blocked for a while. If TTL is 0, the device does not cache responses.</string><!-- device_settings_ttl_faq -->
+    <string name="adguard_advanced_ttl_error">Enter a whole number from 0 to 3600.</string>
+    <string name="adguard_advanced_bypass_group">Prevent bypassing</string>
+    <string name="adguard_advanced_bypass_description">These also work while protection is off for this server.</string>
+    <string name="adguard_advanced_relay">Block access to iCloud Private Relay</string><!-- device_settings_apple_relay -->
+    <string name="adguard_advanced_relay_description">Devices that use iCloud Private Relay may ignore their DNS settings, so AdGuard DNS cannot protect them.</string><!-- device_settings_apple_relay_faq -->
+    <string name="adguard_advanced_canary">Block Firefox canary domain</string><!-- device_settings_firefox_canary -->
+    <string name="adguard_advanced_canary_description">Prevents Firefox from switching to the DoH resolver from its settings when AdGuard DNS is configured system-wide</string><!-- device_settings_firefox_canary_faq -->
+    <string name="adguard_advanced_prefetch">Force preflight mode for prefetching in Chrome</string><!-- settings_block_prefetch_proxy -->
+    <string name="adguard_advanced_prefetch_description">Allows you to apply DNS filtering to resources preloaded through Chrome’s private prefetch proxy.</string><!-- settings_block_prefetch_proxy_faq, first sentence -->
+    <string name="adguard_advanced_privacy_group">Privacy</string>
+    <string name="adguard_advanced_log_ip">Log IP addresses</string><!-- device_settings_log_ip -->
+    <string name="adguard_advanced_log_ip_description">By default, AdGuard DNS doesn’t log IP addresses of incoming DNS requests. If you enable this setting, IP addresses will be logged and displayed in Query log.</string><!-- device_settings_log_ip_faq -->
+    <string name="adguard_advanced_log_ip_stay">Switching it off doesn\'t remove addresses already logged.</string>
+    <string name="adguard_advanced_log_ip_key">DNS Hub can show them only if you sign in with e-mail and password, not with an API key.</string>
+    <string name="adguard_advanced_auto_connect">Connect devices automatically</string><!-- devices_connect_title -->
+    <string name="adguard_advanced_auto_connect_description">Automatically add devices that connect using a specific link type</string><!-- devices_connect_desc -->
     <string name="adguard_lockout_everybody_title">Disallow nearly everyone?</string>
     <string name="adguard_lockout_everybody">If this phone uses this server, it loses its internet connection, and DNS Hub can\'t undo this. Only allowed clients can still use the server.</string>
     <string name="adguard_lockout_allowed_title">Take away this allowed client?</string>
