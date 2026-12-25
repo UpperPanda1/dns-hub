@@ -185,24 +185,44 @@ class AdGuardServerSettingsPage<R : Any>(
         if (setting !in rows || shown.saving != null || shown.loading || !shown.loaded) return
         val before = shown.values[setting.id] ?: return
         if (before == value) return
+        change(
+            key, setting.id, before, value,
+            read = setting::read,
+            show = { copy(values = values + (setting.id to it)) },
+            write = { calls.write(key.account, key.serverId, setting, value) },
+        )
+    }
+
+    /**
+     * Changes one setting from [before] to [value]: shown at once, then [write] and a re-read under the lock, and the re-read
+     * wins. [show] puts a value into the page's state, both the new one and, when the change didn't happen, the old one.
+     */
+    private fun <V : Any> change(
+        key: Key,
+        id: AdGuardSettingId,
+        before: V,
+        value: V,
+        read: (AdGuardServerSettingsSnapshot) -> V?,
+        show: AdGuardSettingsPageUiState.(V) -> AdGuardSettingsPageUiState,
+        write: suspend () -> ApiResult<Unit>,
+    ) {
         loadJob?.cancel()
-        _state.update { it.copy(saving = setting.id, refreshing = false, values = it.values + (setting.id to value)) }
+        _state.update { it.show(value).copy(saving = id, refreshing = false) }
         writeJob = scope.launch {
             val (result, reread) = writes.run(key.account, key.serverId) {
-                val result = calls.write(key.account, key.serverId, setting, value)
+                val result = write()
                 result to calls.read(key.account, key.serverId)
             }
             if (loadedFor != key) return@launch
             val fresh = (reread as? ApiResult.Success)?.value
-            val freshValues = fresh?.let(::rowValues)
-            val applied = freshValues?.get(setting.id)?.let { it == value } ?: (result is ApiResult.Success)
+            val applied = fresh?.let(read)?.let { it == value } ?: (result is ApiResult.Success)
             _state.update { state ->
-                state.copy(
-                    saving = null,
-                    settings = fresh ?: state.settings,
-                    pending = if (fresh != null) emptyList() else state.pending,
-                    values = freshValues ?: (state.values + (setting.id to if (applied) value else before)),
-                )
+                val shown = if (fresh != null) {
+                    state.copy(settings = fresh, values = rowValues(fresh), pending = emptyList())
+                } else {
+                    state.show(if (applied) value else before)
+                }
+                shown.copy(saving = null)
             }
             if (!applied) fail(result)
         }

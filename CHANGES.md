@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Refactor: one way to change a single AdGuard setting (Slice 8.2, before Task 2)
+
+**What.** "Show at once, write, read again, go back if it didn't happen" moved out of the switches' function into one of its own (`AdGuardServerSettingsPage.change`). Nothing behaves differently.
+**Why.** Advanced has settings that aren't switches (a number, an answer with addresses). They need exactly the same steps, and two copies would drift apart.
+**Verified.** The 705 AdGuard tests, unchanged. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-25 — AdGuard Advanced: rules for answers, TTL and links (Slice 8.2 Task 1)
 
 **What.** The rules behind the coming **Advanced** page: which answers for blocked domains AdGuard accepts, which TTL, and how the link is written with which a new device adds itself to a server. Nothing visible yet.
