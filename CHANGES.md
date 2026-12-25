@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard Advanced: the settings behind the page (Slice 8.2 Task 2)
+
+**What.** The app can now change all seven Advanced settings of a server: five switches, the TTL (a number) and the answer for blocked domains (an answer with up to two addresses). Nothing visible yet.
+**Why.** Until now a settings page knew only switches and lists. `AdGuardValueSetting` is the third kind, with the same promises: shown at once, only the changed field is sent, and what AdGuard says when it is read again decides.
+**How (for a beginner).** The page keeps AdGuard's settings as one immutable object. A change makes a **copy** with one other value (`settings.copy(blockTtlSeconds = 60)`), and going back means putting the old value into it again. So no separate list of "changes on their way" is needed.
+**Verified.** 15 tests, written first. Four mutation checks: three caught at once, the fourth showed a missing test (an answer that arrives after another server was chosen), now there. The other AdGuard settings tests unchanged. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-25 — Refactor: one way to change a single AdGuard setting (Slice 8.2, before Task 2)
 
 **What.** "Show at once, write, read again, go back if it didn't happen" moved out of the switches' function into one of its own (`AdGuardServerSettingsPage.change`). Nothing behaves differently.

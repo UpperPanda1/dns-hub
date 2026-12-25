@@ -16,6 +16,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -34,6 +35,9 @@ interface AdGuardServerSettingsCalls {
     /** One read of all of the server's settings. */
     suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot>
     suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit>
+
+    /** Writes one setting that is neither a switch nor a list. */
+    suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V): ApiResult<Unit>
 
     /** Changes one list of the server's settings, safely (production: `editServerList`, CLAUDE.md §9). */
     suspend fun <E> editList(
@@ -191,6 +195,25 @@ class AdGuardServerSettingsPage<R : Any>(
             show = { copy(values = values + (setting.id to it)) },
             write = { calls.write(key.account, key.serverId, setting, value) },
         )
+    }
+
+    /**
+     * Sets [setting] to [value], like a switch: shown at once, then AdGuard's re-read decides. `false`, doing nothing, while the
+     * page hasn't loaded, another change runs or the value is unknown: a dialog then stays open. The value already shown is done.
+     */
+    fun <V : Any> setValue(setting: AdGuardValueSetting<V>, value: V): Boolean {
+        val key = loadedFor ?: return false
+        val shown = _state.value
+        if (shown.saving != null || shown.loading || !shown.loaded) return false
+        val before = shown.settings?.let(setting::read) ?: return false
+        if (before == value) return true
+        change(
+            key, setting.id, before, value,
+            read = setting::read,
+            show = { copy(settings = settings?.let { settings -> setting.change(settings, it) }) },
+            write = { calls.writeValue(key.account, key.serverId, setting, value) },
+        )
+        return true
     }
 
     /**

@@ -6,6 +6,8 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDayDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardSchedulePeriodDto
+import org.rafee_m.dnshub.domain.adguard.AdGuardAnswerInput
+import org.rafee_m.dnshub.domain.adguard.AdGuardBlockingAnswer
 import org.rafee_m.dnshub.domain.adguard.AdGuardPause
 import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
 import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
@@ -74,7 +76,21 @@ data class AdGuardServerSettingsSnapshot(
 }
 
 /** How blocked domains are answered. `mode` is kept as AdGuard's text, so a mode the app doesn't know survives. */
-data class AdGuardBlockingMode(val mode: String? = null, val ipv4: String? = null, val ipv6: String? = null)
+data class AdGuardBlockingMode(val mode: String? = null, val ipv4: String? = null, val ipv6: String? = null) {
+    /** The answer the app has words for; `null` for one it doesn't know. */
+    val answer: AdGuardBlockingAnswer? get() = AdGuardBlockingAnswer.entries.firstOrNull { it.apiValue == mode }
+}
+
+/** What the dialog checked, as AdGuard stores it. */
+fun AdGuardAnswerInput.Valid.toBlockingMode() = AdGuardBlockingMode(answer.apiValue, ipv4, ipv6)
+
+private val AdGuardBlockingAnswer.apiValue: String
+    get() = when (this) {
+        AdGuardBlockingAnswer.ZeroIp -> "NULL_IP"
+        AdGuardBlockingAnswer.Refused -> "REFUSED"
+        AdGuardBlockingAnswer.NxDomain -> "NXDOMAIN"
+        AdGuardBlockingAnswer.CustomIp -> "CUSTOM_IP"
+    }
 
 /**
  * One entry of a list whose entries are switched on and off: a blocklist (`filter_id`) or a blocked service (`id`).

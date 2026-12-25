@@ -22,6 +22,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -65,6 +66,9 @@ class AdGuardServerSettingsPageCatalogTest {
         }
 
         override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean) =
+            error("not used here")
+
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
             error("not used here")
 
         @Suppress("UNCHECKED_CAST")

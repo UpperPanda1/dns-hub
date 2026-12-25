@@ -129,4 +129,36 @@ class AdGuardServerSettingsCallsTest {
                 api.setServerSetting("s1", AdGuardSettingRegistry.homoglyph, value = true) is ApiResult.NetworkFailure,
             )
         }
+
+    @Test
+    fun `a number or an answer is a PUT with only that field, and AdGuard's refusals keep their codes`() = runTest {
+        enqueue("")
+        assertTrue(api.setServerValue("s1", AdGuardSettingRegistry.blockTtl, 60) is ApiResult.Success)
+        val request = taken()
+        assertEquals("PUT", request.method)
+        assertEquals("/oapi/v1/dns_servers/s1/settings", request.requestUrl?.encodedPath)
+        assertEquals("""{"block_ttl_seconds":60}""", request.body.readUtf8())
+
+        enqueue("")
+        api.setServerValue("s1", AdGuardSettingRegistry.blockingAnswer, AdGuardBlockingMode("CUSTOM_IP", ipv4 = "203.0.113.9"))
+        assertEquals(
+            """{"blocking_mode_settings":{"blocking_mode":"CUSTOM_IP","ipv4_blocking_address":"203.0.113.9"}}""",
+            taken().body.readUtf8(),
+        )
+
+        enqueue(
+            """{"error_code":"BAD_REQUEST","message":null,"fields":[{"field":"block_ttl_seconds","error_code":"FIELD_WRONG_VALUE",
+               "message":"must be less than or equal to 3600"}]}""",
+            code = 400,
+        )
+        val refused = api.setServerValue("s1", AdGuardSettingRegistry.blockTtl, 3601) as ApiResult.ServerFailure
+        assertEquals(400, refused.status)
+        assertTrue(refused.problems.any { it.code == "FIELD_WRONG_VALUE" })
+        listOf(401, 403, 404).forEach { code ->
+            enqueue("", code = code)
+            assertEquals(code, (api.setServerValue("s1", AdGuardSettingRegistry.blockTtl, 1) as ApiResult.ServerFailure).status)
+        }
+        server.shutdown()
+        assertTrue(api.setServerValue("s1", AdGuardSettingRegistry.blockTtl, 1) is ApiResult.NetworkFailure)
+    }
 }

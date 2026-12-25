@@ -24,3 +24,7 @@ suspend fun AdGuardApi.serverSettings(serverId: String): ApiResult<AdGuardServer
  */
 suspend fun AdGuardApi.setServerSetting(serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit> =
     adGuardApiCall { updateDnsServerSettings(serverId, setting.body(value)).toAdGuardEmptyResult() }
+
+/** The same for a setting that is neither a switch nor a list, e.g. the TTL of blocked answers. */
+suspend fun <V : Any> AdGuardApi.setServerValue(serverId: String, setting: AdGuardValueSetting<V>, value: V): ApiResult<Unit> =
+    adGuardApiCall { updateDnsServerSettings(serverId, setting.body(value)).toAdGuardEmptyResult() }

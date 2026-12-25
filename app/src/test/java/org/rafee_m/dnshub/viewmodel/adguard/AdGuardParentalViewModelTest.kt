@@ -30,6 +30,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
 import org.rafee_m.dnshub.data.adguard.settings.editList
@@ -103,6 +104,9 @@ class AdGuardParentalViewModelTest {
             if (writeResult is ApiResult.Success) switches[setting] = value
             return writeResult
         }
+
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+            error("not used here")
 
         override suspend fun <E> editList(
             account: AccountId,

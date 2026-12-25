@@ -29,6 +29,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot.Access
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
@@ -81,6 +82,9 @@ class AdGuardAccessViewModelTest {
             stored[serverId] = if (setting == AdGuardSettingRegistry.accessEnabled) access.copy(enabled = value) else access.copy(blockKnownScanners = value)
             return ApiResult.Success(Unit, 200)
         }
+
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+            error("not used here")
 
         @Suppress("UNCHECKED_CAST")
         override suspend fun <E> editList(

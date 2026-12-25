@@ -12,15 +12,17 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
+import org.rafee_m.dnshub.data.adguard.settings.setServerValue
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.account.AccountId
 
 /**
  * One page of AdGuard server switches (plan 2026-12-17-adguard-settings-foundation-and-security, Task 2): the
- * Security page, with its [rows] from `AdGuardSettingRegistry`. Everything it does is [AdGuardServerSettingsPage]'s,
+ * Security page and Advanced, with their [rows] from `AdGuardSettingRegistry`. Everything it does is [AdGuardServerSettingsPage]'s,
  * run in this ViewModel's `viewModelScope` (plan 2026-12-18-adguard-user-rules, Task 1).
  */
 class AdGuardSettingsPageViewModel(
@@ -42,6 +44,9 @@ class AdGuardSettingsPageViewModel(
 
     /** Sets [setting] to [value]; ignored for a row of another page, an unknown value, or while a write runs. */
     fun set(setting: AdGuardBooleanSetting, value: Boolean) = page.set(setting, value)
+
+    /** Sets a number or an answer; `false`, doing nothing, while another change runs: the dialog stays open. */
+    fun <V : Any> setValue(setting: AdGuardValueSetting<V>, value: V): Boolean = page.setValue(setting, value)
 
     /** After the page showed [AdGuardSettingsPageUiState.notice]. */
     fun consumeNotice() = page.consumeNotice()
@@ -71,6 +76,9 @@ internal fun productionSettingsCalls(): AdGuardServerSettingsCalls = object : Ad
 
     override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean) =
         ApiClient.adGuardApiFor(account).setServerSetting(serverId, setting, value)
+
+    override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+        ApiClient.adGuardApiFor(account).setServerValue(serverId, setting, value)
 
     override suspend fun <E> editList(
         account: AccountId,

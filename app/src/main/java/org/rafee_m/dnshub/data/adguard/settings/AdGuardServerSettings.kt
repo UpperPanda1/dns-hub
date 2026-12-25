@@ -44,6 +44,22 @@ class AdGuardBooleanSetting(
     override fun toString(): String = "AdGuardBooleanSetting(${id.value})"
 }
 
+/**
+ * One setting of an AdGuard DNS server that is neither a switch nor a list: a number, or a small object that is written whole.
+ *
+ * @param reader reads the value from one settings read; `null` when the app doesn't know it.
+ * @param change the same settings read with another value in it, so a page can show a change before AdGuard has answered.
+ * @param body the write body: this one field and nothing else, as for [AdGuardBooleanSetting.body].
+ */
+class AdGuardValueSetting<V : Any>(
+    val id: AdGuardSettingId,
+    private val reader: (AdGuardServerSettingsSnapshot) -> V?,
+    val change: (AdGuardServerSettingsSnapshot, V) -> AdGuardServerSettingsSnapshot,
+    val body: (V) -> JsonObject,
+) {
+    fun read(settings: AdGuardServerSettingsSnapshot): V? = reader(settings)
+}
+
 /** Every AdGuard server setting the app knows, grouped by the page that shows it. */
 object AdGuardSettingRegistry {
 
@@ -139,8 +155,62 @@ object AdGuardSettingRegistry {
     /** The Access page's switches: its own first, then "Block known scanners". */
     val access: List<AdGuardBooleanSetting> = listOf(accessEnabled, blockKnownScanners)
 
+    // Advanced page (website: Server settings → Advanced; measured live 2026-12-25, plan 2026-12-25-adguard-advanced): its five
+    // switches in the page's order. The first three also work while the server's protection is off.
+    val blockPrivateRelay = AdGuardBooleanSetting(AdGuardSettingId("advanced.private_relay"), section = null, field = "block_private_relay") {
+        it.blockPrivateRelay
+    }
+    val blockFirefoxCanary = AdGuardBooleanSetting(AdGuardSettingId("advanced.firefox_canary"), section = null, field = "block_firefox_canary") {
+        it.blockFirefoxCanary
+    }
+    val blockChromePrefetch = AdGuardBooleanSetting(AdGuardSettingId("advanced.chrome_prefetch"), section = null, field = "block_chrome_prefetch") {
+        it.blockChromePrefetch
+    }
+    val logIpAddresses = AdGuardBooleanSetting(AdGuardSettingId("advanced.log_ip"), section = null, field = "ip_log_enabled") {
+        it.ipLogEnabled
+    }
+    val autoConnectDevices = AdGuardBooleanSetting(AdGuardSettingId("advanced.auto_connect"), section = null, field = "auto_connect_devices_enabled") {
+        it.autoConnectDevicesEnabled
+    }
+
+    val advanced: List<AdGuardBooleanSetting> =
+        listOf(blockPrivateRelay, blockFirefoxCanary, blockChromePrefetch, logIpAddresses, autoConnectDevices)
+
+    /** How long, in seconds, a device keeps the answer to a blocked request: 0 to 3600. */
+    val blockTtl = AdGuardValueSetting(
+        AdGuardSettingId("advanced.block_ttl"),
+        reader = { it.blockTtlSeconds },
+        change = { settings, seconds -> settings.copy(blockTtlSeconds = seconds) },
+        body = { JsonObject().apply { addProperty("block_ttl_seconds", it) } },
+    )
+
+    /**
+     * How blocked domains are answered. AdGuard wants `blocking_mode` in every write and refuses an empty address, so the
+     * object is written whole and an address that isn't there is left out. Any mode but `CUSTOM_IP` deletes the addresses.
+     */
+    val blockingAnswer = AdGuardValueSetting(
+        AdGuardSettingId("advanced.blocking_mode"),
+        reader = { it.blockingMode },
+        change = { settings, mode -> settings.copy(blockingMode = mode) },
+        body = { mode ->
+            JsonObject().apply {
+                add(
+                    "blocking_mode_settings",
+                    JsonObject().apply {
+                        addProperty("blocking_mode", mode.mode)
+                        mode.ipv4?.let { addProperty("ipv4_blocking_address", it) }
+                        mode.ipv6?.let { addProperty("ipv6_blocking_address", it) }
+                    },
+                )
+            }
+        },
+    )
+
+    /** The settings that are neither a switch nor a list. */
+    val values: List<AdGuardValueSetting<*>> = listOf(blockTtl, blockingAnswer)
+
     val all: List<AdGuardBooleanSetting> =
-        listOf(serverProtection) + security + blocklists + userRulesEnabled + parental + access
+        listOf(serverProtection) + security + blocklists + userRulesEnabled + parental + access + advanced
 
     // Lists, changed only through `editServerList` (plan 2026-12-18-adguard-settings-snapshot-and-list-writes).
     // Field names from the spec (v1.17.4); every one checked live on a throwaway server on 2026-12-18.

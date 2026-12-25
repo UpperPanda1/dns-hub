@@ -27,6 +27,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingId
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.ApiResult
@@ -89,6 +90,9 @@ class AdGuardSettingsPageViewModelTest {
             if (applies ?: (writeResult is ApiResult.Success)) servers[serverId]?.set(setting.id, value)
             return writeResult
         }
+
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+            error("not used here")
 
         override suspend fun <E> editList(
             account: AccountId,

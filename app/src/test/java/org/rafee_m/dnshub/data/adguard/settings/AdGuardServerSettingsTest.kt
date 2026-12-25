@@ -9,6 +9,8 @@ import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerPageDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
+import org.rafee_m.dnshub.domain.adguard.AdGuardAnswerInput
+import org.rafee_m.dnshub.domain.adguard.AdGuardBlockingAnswer
 
 /**
  * The AdGuard settings registry and the write body (plan 2026-12-17-adguard-settings-foundation-and-security,
@@ -109,8 +111,75 @@ class AdGuardServerSettingsTest {
     }
 
     @Test
+    fun `the five Advanced switches write one field at the top level and are known rows, in the page's order`() {
+        val expected = mapOf(
+            AdGuardSettingRegistry.blockPrivateRelay to """{"block_private_relay":true}""",
+            AdGuardSettingRegistry.blockFirefoxCanary to """{"block_firefox_canary":true}""",
+            AdGuardSettingRegistry.blockChromePrefetch to """{"block_chrome_prefetch":true}""",
+            AdGuardSettingRegistry.logIpAddresses to """{"ip_log_enabled":true}""",
+            AdGuardSettingRegistry.autoConnectDevices to """{"auto_connect_devices_enabled":true}""",
+        )
+        assertEquals(expected.keys.toList(), AdGuardSettingRegistry.advanced)
+        expected.forEach { (row, json) ->
+            assertEquals(JsonParser.parseString(json), row.body(true))
+            assertTrue(row in AdGuardSettingRegistry.all)
+        }
+    }
+
+    @Test
+    fun `the TTL is written as one number and shown in the settings read`() {
+        val ttl = AdGuardSettingRegistry.blockTtl
+
+        assertEquals("""{"block_ttl_seconds":60}""", ttl.body(60).toString())
+        assertEquals(10, ttl.read(fixtureSettings()))
+        assertEquals(fixtureSettings().copy(blockTtlSeconds = 60), ttl.change(fixtureSettings(), 60))
+        assertNull(ttl.read(AdGuardServerSettingsSnapshot()))
+    }
+
+    @Test
+    fun `the blocking answer is written whole, and an address left out isn't sent at all`() {
+        val answer = AdGuardSettingRegistry.blockingAnswer
+        fun body(mode: AdGuardBlockingMode) = answer.body(mode).toString()
+
+        assertEquals("""{"blocking_mode_settings":{"blocking_mode":"REFUSED"}}""", body(AdGuardBlockingMode("REFUSED")))
+        assertEquals(
+            """{"blocking_mode_settings":{"blocking_mode":"CUSTOM_IP","ipv4_blocking_address":"203.0.113.9"}}""",
+            body(AdGuardBlockingMode("CUSTOM_IP", ipv4 = "203.0.113.9")),
+        )
+        assertEquals(
+            """{"blocking_mode_settings":{"blocking_mode":"CUSTOM_IP","ipv6_blocking_address":"2001:db8::9"}}""",
+            body(AdGuardBlockingMode("CUSTOM_IP", ipv6 = "2001:db8::9")),
+        )
+        // The server's own answer, not the one inside safebrowsing_settings.
+        val settings = AdGuardServerSettingsSnapshot(
+            blockingMode = AdGuardBlockingMode("NXDOMAIN"),
+            safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(blockingMode = AdGuardBlockingMode("NONE")),
+        )
+        assertEquals(AdGuardBlockingMode("NXDOMAIN"), answer.read(settings))
+        assertEquals(settings.copy(blockingMode = AdGuardBlockingMode("REFUSED")), answer.change(settings, AdGuardBlockingMode("REFUSED")))
+    }
+
+    @Test
+    fun `an answer from the dialog becomes AdGuard's mode and back`() {
+        val modes = mapOf(
+            AdGuardBlockingAnswer.ZeroIp to "NULL_IP",
+            AdGuardBlockingAnswer.Refused to "REFUSED",
+            AdGuardBlockingAnswer.NxDomain to "NXDOMAIN",
+            AdGuardBlockingAnswer.CustomIp to "CUSTOM_IP",
+        )
+        assertEquals(AdGuardBlockingAnswer.entries.toSet(), modes.keys)
+        modes.forEach { (answer, mode) ->
+            assertEquals(AdGuardBlockingMode(mode, "1.2.3.4", null), AdGuardAnswerInput.Valid(answer, "1.2.3.4", null).toBlockingMode())
+            assertEquals(answer, AdGuardBlockingMode(mode).answer)
+        }
+        assertNull(AdGuardBlockingMode("SOMETHING_NEW").answer)
+        assertNull(AdGuardBlockingMode(null).answer)
+    }
+
+    @Test
     fun `every registry row has its own id`() {
-        val ids = AdGuardSettingRegistry.all.map { it.id }
+        // Of every kind: a page knows by the id which of its rows is being saved.
+        val ids = with(AdGuardSettingRegistry) { all.map { it.id } + lists.map { it.id } + values.map { it.id } }
 
         assertEquals(ids.distinct(), ids)
     }

@@ -21,6 +21,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
@@ -231,6 +232,13 @@ private fun AdGuardBlocklistCalls.asSettingsCalls(): AdGuardServerSettingsCalls 
             check(setting === AdGuardSettingRegistry.filterListsEnabled) { "Blocklists writes only its switch" }
             return calls.setMaster(account, serverId, value)
         }
+
+        override suspend fun <V : Any> writeValue(
+            account: AccountId,
+            serverId: String,
+            setting: AdGuardValueSetting<V>,
+            value: V,
+        ): ApiResult<Unit> = error("Blocklists has only its switch and its list")
 
         override suspend fun <E> editList(
             account: AccountId,
