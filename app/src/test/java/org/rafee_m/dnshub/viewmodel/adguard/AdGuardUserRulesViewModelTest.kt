@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +57,7 @@ class AdGuardUserRulesViewModelTest {
         var rules: List<String>? = listOf("||ads.example^", "! my note", "!rule@@||ok.example^")
         var enabled = true
         var writeFails: ApiResult.ServerFailure? = null
+        var rereadFails = false
         val sent = mutableListOf<List<String>>()
         val switchWrites = mutableListOf<Pair<AdGuardBooleanSetting, Boolean>>()
 
@@ -84,7 +86,8 @@ class AdGuardUserRulesViewModelTest {
             sent += after as List<String>
             val failure = writeFails
             if (failure == null) rules = after
-            return AdGuardListEdit.Written(failure ?: ApiResult.Success(Unit, 200), ApiResult.Success(snapshot(), 200), failure == null)
+            val reread = if (rereadFails) ApiResult.NetworkFailure(IOException("cut off")) else ApiResult.Success(snapshot(), 200)
+            return AdGuardListEdit.Written(failure ?: ApiResult.Success(Unit, 200), reread, failure == null)
         }
     }
 
@@ -378,5 +381,22 @@ class AdGuardUserRulesViewModelTest {
 
         assertTrue(vm.cutsOff(AdGuardUserRuleChange.Enable(true)))
         assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "api.adguard-dns.io")))
+    }
+
+    @Test
+    fun `a saved rule stays on screen when the re-read fails, for example because the rule cut the phone off`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.rereadFails = true
+
+        vm.add(AdGuardRuleType.BlockDomain, "adguard-dns.io")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("||adguard-dns.io^", vm.stored()?.first())
+        assertNull(vm.state.value.page.notice)
+        // And it can be deleted again, although AdGuard hasn't been read since.
+        calls.rereadFails = false
+        assertTrue(vm.delete("||adguard-dns.io^"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("||ads.example^", vm.stored()?.first())
     }
 }

@@ -63,8 +63,9 @@ sealed interface AdGuardSettingsNotice {
  * @param loaded set once one read worked for the server shown; until then the page shows its spinner or error.
  * @param gone AdGuard says the server doesn't exist (deleted on the website or another phone).
  * @param saving the setting being written now; only one at a time.
- * @param pending the list change that was tapped, shown by [shownList] until AdGuard's answer replaces it; also kept
- *   when AdGuard accepted it but the re-read failed, so the page doesn't jump back to what is no longer stored.
+ * @param pending the list changes AdGuard's last read doesn't show yet, oldest first, applied by [shownList]: the one that
+ *   was tapped, until its answer arrives, and those AdGuard accepted while the re-read failed, so the page doesn't jump back
+ *   to what is no longer stored. The next read that works ends them.
  */
 data class AdGuardSettingsPageUiState(
     val account: Account? = null,
@@ -77,22 +78,23 @@ data class AdGuardSettingsPageUiState(
     val gone: Boolean = false,
     val saving: AdGuardSettingId? = null,
     val notice: AdGuardSettingsNotice? = null,
-    val pending: AdGuardPendingListEdit<*>? = null,
+    val pending: List<AdGuardPendingListEdit<*>> = emptyList(),
 ) {
     /** The chosen server's name, for the page's "Server: …" line; `null` while no server is chosen. */
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
 
     /**
-     * [list] as the page shows it: the last read, with the [pending] change applied while it is being saved. `null`
+     * [list] as the page shows it: the last read, with the [pending] changes applied. `null`
      * while unknown (not read yet, or the read lacked the list: never shown as an empty list).
      */
     fun <E> shownList(list: AdGuardListSetting<E>): List<E>? {
         val stored = settings?.let(list::read) ?: return null
-        val change = pending?.takeIf { it.list === list } ?: return stored
-        // Safe: a pending edit is created only together with its own list (`AdGuardPendingListEdit(list, edit)`), so
-        // the same list object means the same entry type E. Kotlin can't see that through the star projection.
-        @Suppress("UNCHECKED_CAST")
-        return (change as AdGuardPendingListEdit<E>).edit(stored) ?: stored
+        return pending.filter { it.list === list }.fold(stored) { shown, change ->
+            // Safe: a pending edit is created only together with its own list (`AdGuardPendingListEdit(list, edit)`), so
+            // the same list object means the same entry type E. Kotlin can't see that through the star projection.
+            @Suppress("UNCHECKED_CAST")
+            (change as AdGuardPendingListEdit<E>).edit(shown) ?: shown
+        }
     }
 }
 
@@ -198,6 +200,7 @@ class AdGuardServerSettingsPage<R : Any>(
                 state.copy(
                     saving = null,
                     settings = fresh ?: state.settings,
+                    pending = if (fresh != null) emptyList() else state.pending,
                     values = freshValues ?: (state.values + (setting.id to if (applied) value else before)),
                 )
             }
@@ -217,26 +220,27 @@ class AdGuardServerSettingsPage<R : Any>(
         val shown = _state.value
         if (shown.saving != null || shown.loading || !shown.loaded) return false
         loadJob?.cancel()
-        _state.update { it.copy(saving = list.id, refreshing = false, pending = AdGuardPendingListEdit(list, edit)) }
+        val change = AdGuardPendingListEdit(list, edit)
+        _state.update { it.copy(saving = list.id, refreshing = false, pending = it.pending + change) }
         writeJob = scope.launch {
             val outcome = calls.editList(key.account, key.serverId, list, edit)
             if (loadedFor != key) return@launch
             when (outcome) {
                 is AdGuardListEdit.ReadFailed -> {
-                    finishEdit()
+                    finishEdit(change)
                     fail(outcome.result)
                 }
                 AdGuardListEdit.ListUnknown -> {
-                    finishEdit()
+                    finishEdit(change)
                     notify(AdGuardSettingWriteError.Unknown)
                 }
                 is AdGuardListEdit.Refused -> {
-                    finishEdit()
+                    finishEdit(change)
                     notify(AdGuardSettingWriteError.ChangedElsewhere)
                     refresh()
                 }
                 is AdGuardListEdit.Unchanged -> {
-                    finishEdit()
+                    finishEdit(change)
                     refresh()
                 }
                 is AdGuardListEdit.Written -> {
@@ -247,8 +251,13 @@ class AdGuardServerSettingsPage<R : Any>(
                             saving = null,
                             settings = fresh ?: it.settings,
                             values = fresh?.let(::rowValues) ?: it.values,
-                            // Accepted but the re-read failed: keep showing the change until the next read.
-                            pending = it.pending.takeIf { fresh == null && outcome.applied },
+                            // Accepted but the re-read failed: keep showing the change until the next read. A fresh
+                            // read shows everything that was accepted before it.
+                            pending = when {
+                                fresh != null -> emptyList()
+                                outcome.applied -> it.pending
+                                else -> it.pending - change
+                            },
                         )
                     }
                     if (!outcome.applied) fail(outcome.write)
@@ -262,7 +271,8 @@ class AdGuardServerSettingsPage<R : Any>(
     /** After the page showed [AdGuardSettingsPageUiState.notice]. */
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
-    private fun finishEdit() = _state.update { it.copy(saving = null, pending = null) }
+    /** [change] didn't happen; what AdGuard accepted before it stays on screen. */
+    private fun finishEdit(change: AdGuardPendingListEdit<*>) = _state.update { it.copy(saving = null, pending = it.pending - change) }
 
     private fun rowValues(settings: AdGuardServerSettingsSnapshot): Map<AdGuardSettingId, Boolean?> =
         rows.associate { it.id to it.read(settings) }
@@ -293,7 +303,7 @@ class AdGuardServerSettingsPage<R : Any>(
                     loaded = (state.loaded || complete) && !gone,
                     gone = gone,
                     error = if (gone) null else result.settingsLoadError() ?: catalogResult?.settingsLoadError(),
-                    pending = state.pending.takeUnless { complete || gone },
+                    pending = if (complete || gone) emptyList() else state.pending,
                 )
             }
         }

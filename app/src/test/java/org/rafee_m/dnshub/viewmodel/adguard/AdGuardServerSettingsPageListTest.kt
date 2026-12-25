@@ -253,4 +253,54 @@ class AdGuardServerSettingsPageListTest {
     private fun runCurrentCompat() = dispatcher.scheduler.runCurrent()
 
     private fun advanceUntilIdle() = dispatcher.scheduler.advanceUntilIdle()
+
+    // --- saved, but the re-read failed: the change stays on screen until a read tells more (Slice 8.4 review) ---
+
+    private val cutOff = ApiResult.NetworkFailure(IOException("cut off"))
+    private fun shown(page: AdGuardServerSettingsPage<*>) = page.state.value.shownList(rules)
+    private val add = { rule: String -> { list: List<String> -> listOf(rule) + list } }
+
+    @Test
+    fun `a saved change stays on screen when the next one can't even be tried`() = runTest(dispatcher) {
+        val page = opened()
+        calls.outcome = written(ApiResult.Success(Unit, 200), cutOff, applied = true)
+        page.editList(rules, add("||saved.example^"))
+        advanceUntilIdle()
+
+        for (next in listOf(AdGuardListEdit.ReadFailed(cutOff), AdGuardListEdit.ListUnknown, written(cutOff, cutOff, applied = false))) {
+            calls.outcome = next
+            page.editList(rules, add("||failed.example^"))
+            advanceUntilIdle()
+            assertEquals("$next", listOf("||saved.example^", "||a.example^"), shown(page))
+        }
+    }
+
+    @Test
+    fun `two saved changes both stay, in one list or in two`() = runTest(dispatcher) {
+        val page = opened()
+        calls.outcome = written(ApiResult.Success(Unit, 200), cutOff, applied = true)
+        page.editList(rules, add("||one.example^"))
+        advanceUntilIdle()
+        page.editList(rules, add("||two.example^"))
+        advanceUntilIdle()
+        page.editList(AdGuardSettingRegistry.blockedClients, { it + "AS1" })
+        advanceUntilIdle()
+
+        assertEquals(listOf("||two.example^", "||one.example^", "||a.example^"), shown(page))
+        assertEquals(3, page.state.value.pending.size)
+    }
+
+    @Test
+    fun `the next read that works ends it, as does a re-read`() = runTest(dispatcher) {
+        val page = opened()
+        calls.outcome = written(ApiResult.Success(Unit, 200), cutOff, applied = true)
+        page.editList(rules, add("||saved.example^"))
+        advanceUntilIdle()
+        calls.outcome = written(ApiResult.Success(Unit, 200), ApiResult.Success(snapshot("||now.example^"), 200), applied = true)
+        page.editList(rules, add("||now.example^"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("||now.example^"), shown(page))
+        assertTrue(page.state.value.pending.isEmpty())
+    }
 }

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: a saved change could vanish from an AdGuard settings page
+
+**What.** When AdGuard accepted a change to a list but couldn't be read afterwards, the change stays on screen until the next read that works, also when another change fails or is saved in between. **User rules** shows it now too: before, the page went back to the old list without
+a word. A side effect there: a new or deleted rule shows at once, as on Blocklists and Access settings.
+**Why.** That is exactly what happens when a change cuts this phone off: AdGuard has it, but doesn't answer any more. The page must not pretend that nothing is stored, or nobody finds the entry to delete.
+**How (for a beginner).** The page keeps AdGuard's last answer and, beside it, the changes that answer doesn't know yet (`pending`). It was one change, now it is a list; `fold` applies them one after the other to the last answer. A fresh answer empties the list.
+**Verified.** Four tests, written first; four mutation checks that put the old behaviour back, all caught. In a throwaway copy through the real page: cut off, the entry is there, and it can be deleted. **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section S of `docs/phone-test.md`, 9.
+
+---
+
 ## 2026-12-25 — Fix: long dialog texts were cut off with a large font
 
 **What.** A dialog that only shows a text scrolls when the text doesn't fit.

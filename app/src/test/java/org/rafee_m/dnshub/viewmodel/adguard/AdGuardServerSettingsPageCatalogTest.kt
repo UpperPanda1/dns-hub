@@ -227,7 +227,7 @@ class AdGuardServerSettingsPageCatalogTest {
         advanceUntilIdle()
 
         assertEquals(listOf("||b.example^", "||web.example^", "||a.example^"), page.shown())
-        assertNull(page.state.value.pending)
+        assertTrue(page.state.value.pending.isEmpty())
     }
 
     @Test
@@ -264,7 +264,7 @@ class AdGuardServerSettingsPageCatalogTest {
         advanceUntilIdle()
 
         assertEquals(listOf("||b.example^", "||a.example^", "||c.example^"), page.shown())
-        assertNull(page.state.value.pending)
+        assertTrue(page.state.value.pending.isEmpty())
     }
 
     @Test
@@ -276,7 +276,7 @@ class AdGuardServerSettingsPageCatalogTest {
         advanceUntilIdle()
 
         assertEquals(listOf("||a.example^"), page.shown())
-        assertNull(page.state.value.pending)
+        assertTrue(page.state.value.pending.isEmpty())
         assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.Offline), page.state.value.notice)
     }
 

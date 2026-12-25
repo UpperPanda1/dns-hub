@@ -90,7 +90,7 @@ class AdGuardUserRulesViewModel(
     val state: StateFlow<AdGuardUserRulesUiState> = combine(page.state, counter.last) { page, usage ->
         AdGuardUserRulesUiState(
             page = page,
-            rows = page.settings?.userRules?.rules?.map(::adGuardUserRuleRow),
+            rows = page.shownList(AdGuardSettingRegistry.userRules)?.map(::adGuardUserRuleRow),
             usage = usage?.of(page.account?.id),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AdGuardUserRulesUiState())
@@ -174,7 +174,7 @@ class AdGuardUserRulesViewModel(
     /** After the page showed the notice. */
     fun consumeNotice() = page.consumeNotice()
 
-    private fun shownRules(): List<String>? = page.state.value.settings?.userRules?.rules
+    private fun shownRules(): List<String>? = page.state.value.shownList(AdGuardSettingRegistry.userRules)
 
     private fun change(edit: () -> (List<String>) -> List<String>?): AdGuardRuleSubmit {
         val started = page.editList(AdGuardSettingRegistry.userRules, edit(), onDone = counter::load)
