@@ -521,7 +521,7 @@
     <string name="adguard_devices_usage">%1$s of %2$s devices on your plan</string>
     <string name="adguard_device_this_phone">This phone</string>
     <string name="adguard_device_protection_off">Protection off</string>
-    <string name="adguard_device_unknown_on_phone">This phone uses an AdGuard device that this server doesn\'t list. It may have been removed, or belong to another server or account.</string>
+    <string name="adguard_device_unknown_on_phone">This phone uses an AdGuard device that this server doesn\'t list. It may have been removed, or belong to another server or account. If it was removed, this phone may be online without any filtering.</string>
     <string name="adguard_device_type_android">Android</string>
     <string name="adguard_device_type_ios">iOS</string>
     <string name="adguard_device_type_windows">Windows</string>
@@ -556,6 +556,11 @@
     <string name="adguard_device_phone_needs_permission">To use this device on this phone, allow DNS Hub to change Private DNS.</string>
     <string name="adguard_device_phone_allow">Allow changing Private DNS</string>
     <string name="adguard_device_phone_no_hostname">AdGuard sent no DNS-over-TLS address for this device, so Android can\'t use it.</string>
+    <string name="adguard_device_by_link">Added by a link</string> <!-- our wording -->
+    <string name="adguard_device_by_link_fixed">This device was added by a link. AdGuard doesn’t allow changing its type or server.</string> <!-- our wording -->
+    <string name="adguard_move_may_cut_off">This phone may lose its connection: the Access settings or user rules of %1$s can refuse it, or refuse DNS Hub.</string> <!-- our wording -->
+    <string name="adguard_move_way_back">To get back: switch Private DNS off, choose the old server here, then switch Private DNS on again.</string> <!-- our wording -->
+    <string name="adguard_device_move_anyway">Move anyway</string> <!-- our wording -->
     <string name="adguard_device_section_device">Device</string>
     <string name="adguard_device_server">Server</string>
     <!-- device_settings_technical_title -->
@@ -587,7 +592,8 @@
     <string name="adguard_remove_device">Remove device</string>
     <!-- device_settings_delete_device_info_first_point -->
     <string name="adguard_remove_device_body">If you remove the device from the %1$s DNS server, it will stop using its rules and blocklists. All stats for this device will be deleted.</string>
-    <string name="adguard_remove_device_this_phone">This phone uses this device: Private DNS on this phone will stop working until you choose another provider in Settings.</string>
+    <string name="adguard_remove_device_this_phone">This phone uses this device. It may stay online without any filtering until you choose another device or provider.</string> <!-- our wording; measured over DoH 2026-12-25: a removed device's address goes on answering, unfiltered -->
+    <string name="adguard_remove_device_by_link">This device was added by a link. While “Connect devices automatically” is on, it comes back with its next request.</string> <!-- our wording -->
     <string name="adguard_device_gone">This device no longer exists. It may have been removed on the AdGuard DNS website.</string>
     <string name="adguard_device_saved">Saved</string>
     <string name="adguard_device_used_on_phone">This phone now uses %1$s.</string>
@@ -1057,7 +1063,7 @@
     <string name="adguard_home_api_key">With an API key, DNS Hub can’t see or change protection for the whole account.</string> <!-- our wording -->
     <string name="adguard_home_other_provider">This phone doesn’t use your AdGuard DNS account. Connect it with one of the account’s devices.</string> <!-- our wording -->
     <string name="adguard_home_private_dns_off">Private DNS is off, so AdGuard doesn’t filter this phone. Switch it on above.</string> <!-- our wording -->
-    <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account.</string> <!-- our wording; the website: dns_non_existing_device -->
+    <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account. If it was removed, this phone may be online without any filtering.</string> <!-- our wording; the website: dns_non_existing_device -->
     <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->

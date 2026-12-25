@@ -307,4 +307,35 @@ class AdGuardAccessTest {
         ).joinToString()
         assertFalse(shown, secret in shown)
     }
+
+    // --- moving this phone to another server ---
+
+    private fun gate(access: AdGuardAccessState = open, rulesOn: Boolean = true, rules: List<String> = emptyList()) =
+        AdGuardServerGate(access, rulesOn, rules)
+
+    @Test
+    fun `moving to a server that disallows everybody cuts this phone off`() {
+        val closed = gate(open.copy(disallowed = listOf("0.0.0.0/0")))
+        assertTrue(movingCutsOff(gate(), closed, host))
+        assertFalse(movingCutsOff(gate(), gate(closed.access.copy(enabled = false)), host))
+        // It works on such a server already, with the same exceptions.
+        assertFalse(movingCutsOff(closed, closed, host))
+        assertTrue(movingCutsOff(gate(closed.access.copy(allowed = listOf("203.0.113.7"))), closed, host))
+    }
+
+    @Test
+    fun `moving to a server that refuses AdGuard itself cuts the app off`() {
+        assertTrue(movingCutsOff(gate(), gate(open.copy(domains = listOf("||adguard-dns.io^"))), host))
+        assertTrue(movingCutsOff(gate(), gate(rules = listOf("||adguard-dns.io^")), host))
+        assertFalse(movingCutsOff(gate(), gate(rulesOn = false, rules = listOf("||adguard-dns.io^")), host))
+        assertFalse(movingCutsOff(gate(rules = listOf("||adguard-dns.io^")), gate(rules = listOf("||adguard-dns.io^")), host))
+        assertFalse(movingCutsOff(gate(), gate(rules = listOf("||ads.example^")), host))
+    }
+
+    @Test
+    fun `an unknown target may cut off, an unknown start hides nothing`() {
+        assertTrue(movingCutsOff(gate(), null, host))
+        assertFalse(movingCutsOff(null, gate(), host))
+        assertTrue(movingCutsOff(null, gate(rules = listOf("||adguard-dns.io^")), host))
+    }
 }

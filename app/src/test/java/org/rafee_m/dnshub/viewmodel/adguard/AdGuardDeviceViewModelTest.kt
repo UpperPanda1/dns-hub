@@ -30,6 +30,7 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
@@ -67,6 +68,16 @@ class AdGuardDeviceViewModelTest {
             dnsOverTls = "tls://d1.d.adguard-dns.com",
             dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
             dnsOverQuic = "quic://d1.d.adguard-dns.com",
+        ),
+    )
+
+    private fun settings(rules: List<String> = emptyList()) = AdGuardServerSettingsSnapshot(
+        userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = true, rules = rules),
+        access = AdGuardServerSettingsSnapshot.Access(
+            enabled = false,
+            allowedClients = emptyList(),
+            blockedClients = emptyList(),
+            blockedDomainRules = emptyList(),
         ),
     )
 
@@ -145,6 +156,15 @@ class AdGuardDeviceViewModelTest {
             return writeResult
         }
 
+        val settings = mutableMapOf("s1" to settings(), "s2" to settings())
+        var settingsGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
+            calls += "settings:$serverId"
+            settingsGate?.await()
+            return settings[serverId]?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(500, emptyList())
+        }
+
         override suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit> {
             calls += "remove:$deviceId"
             writeGate?.await()
@@ -184,7 +204,7 @@ class AdGuardDeviceViewModelTest {
         setProfile(AccountId("id-1"), "s1", "Default")
     }
 
-    private fun viewModel(accounts: AccountRepository) = AdGuardDeviceViewModel(accounts, calls, phone, writer)
+    private fun viewModel(accounts: AccountRepository) = AdGuardDeviceViewModel(accounts, calls, phone, writer, "api.adguard-dns.io")
 
     private suspend fun opened(): AdGuardDeviceViewModel = viewModel(accounts()).also {
         it.open("d1")
@@ -753,5 +773,119 @@ class AdGuardDeviceViewModelTest {
         vm.consumeNotice()
 
         assertNull(vm.state.value.notice)
+    }
+
+    // --- a device added by a link; this phone moving to another server (Slice 8.8 Task 1) ---
+
+    private fun linkDetail() = detail().let {
+        it.copy(device = it.device.copy(privateDnsHost = PrivateDnsHostname.parse("adr-s1-tv.d.adguard-dns.com")))
+    }
+
+    @Test
+    fun `AdGuard doesn't let a link device change its type or server, so the page doesn't offer it`() = runTest(dispatcher) {
+        calls.stored = linkDetail()
+        val vm = opened()
+        assertTrue(vm.state.value.detail?.device?.addedByLink == true)
+
+        vm.startEdit(AdGuardDeviceField.Type)
+        vm.startEdit(AdGuardDeviceField.Server)
+        assertNull(vm.state.value.edit)
+
+        vm.startEdit(AdGuardDeviceField.Name)
+        vm.setEditName("Living room")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        assertEquals(listOf("change:d1:Name(name=Living room)"), writes())
+    }
+
+    private suspend fun movingThisPhone(): AdGuardDeviceViewModel {
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+        return opened().also {
+            it.startEdit(AdGuardDeviceField.Server)
+            it.setEditServer("s2")
+            it.confirmEdit()
+            dispatcher.scheduler.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun `this phone moves without a question where nothing refuses it`() = runTest(dispatcher) {
+        val vm = movingThisPhone()
+
+        assertEquals(listOf("settings:s1", "settings:s2"), calls.calls.filter { it.startsWith("settings") }.sorted())
+        assertEquals(1, writes().size)
+        assertNull(vm.state.value.edit)
+    }
+
+    @Test
+    fun `this phone moves only after a second tap where it could be cut off`() = runTest(dispatcher) {
+        calls.settings["s2"] = settings(rules = listOf("||adguard-dns.io^"))
+        val vm = movingThisPhone()
+
+        assertEquals(AdGuardDeviceEdit.Server("s2", mayCutOff = true), vm.state.value.edit)
+        assertTrue(writes().isEmpty())
+
+        vm.confirmEdit()
+        advanceUntilIdle()
+        assertEquals("s2", vm.state.value.detail?.device?.serverId)
+        assertNull(vm.state.value.edit)
+    }
+
+    @Test
+    fun `choosing another server takes the warning back`() = runTest(dispatcher) {
+        calls.settings["s2"] = settings(rules = listOf("||adguard-dns.io^"))
+        val vm = movingThisPhone()
+
+        vm.setEditServer("s1")
+        assertEquals(AdGuardDeviceEdit.Server("s1"), vm.state.value.edit)
+        vm.setEditServer("s2")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        assertTrue(writes().isEmpty())
+        assertEquals(true, (vm.state.value.edit as AdGuardDeviceEdit.Server).mayCutOff)
+    }
+
+    @Test
+    fun `settings that can't be read are asked about too`() = runTest(dispatcher) {
+        calls.settings.remove("s2")
+        val vm = movingThisPhone()
+
+        assertEquals(AdGuardDeviceEdit.Server("s2", mayCutOff = true), vm.state.value.edit)
+        assertNull(vm.state.value.working)
+    }
+
+    @Test
+    fun `another device moves without reading any settings`() = runTest(dispatcher) {
+        calls.settings.clear()
+        val vm = opened()
+        vm.startEdit(AdGuardDeviceField.Server)
+        vm.setEditServer("s2")
+        vm.confirmEdit()
+        advanceUntilIdle()
+
+        assertEquals(1, writes().size)
+        assertTrue(calls.calls.none { it.startsWith("settings") })
+    }
+
+    @Test
+    fun `a move being checked is dropped with its account`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        calls.settingsGate = gate
+        val accounts = accounts()
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+        val vm = viewModel(accounts)
+        vm.open("d1")
+        advanceUntilIdle()
+        vm.startEdit(AdGuardDeviceField.Server)
+        vm.setEditServer("s2")
+        vm.confirmEdit()
+        advanceUntilIdle()
+        accounts.signOut(AccountId("id-1"))
+        vm.open("d1")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(writes().isEmpty())
+        assertNull(vm.state.value.edit)
     }
 }

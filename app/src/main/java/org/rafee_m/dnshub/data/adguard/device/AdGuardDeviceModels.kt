@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.data.adguard.device
 
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.adguard.AdGuardLinkDeviceType
+import org.rafee_m.dnshub.domain.adguard.isLinkHost
 
 /**
  * AdGuard's device types, in the order "Add device" offers them (this phone's type first). [apiValue] is the
@@ -59,7 +60,10 @@ data class AdGuardDevice(
     val serverId: String?,
     val protectionEnabled: Boolean?,
     val privateDnsHost: PrivateDnsHostname?,
-)
+) {
+    /** It added itself with a link: AdGuard doesn't let its type or server be changed, and deletes it with its server. */
+    val addedByLink: Boolean get() = isLinkHost(privateDnsHost?.ascii, serverId)
+}
 
 /** Why "Add device" refused a name before asking AdGuard (`DeviceCreate.name`, 1–64 characters, docs/API.md §3.3). */
 enum class AdGuardDeviceNameError { Required, TooLong }

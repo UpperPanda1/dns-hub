@@ -114,3 +114,13 @@ fun autoConnectLink(
         AdGuardLinkProtocol.DoQ -> AdGuardLinkInput.Valid("quic://$hostname", null)
     }
 }
+
+/**
+ * Whether [privateDnsHost] is a link for automatic connection (`<type>-<serverId>-<name>.…`) and not a device's own address
+ * (`<device id>.…`). The official API has no field that says how a device was added, but such a device keeps the link as its address.
+ * AdGuard treats it differently: its type and server can't be changed, and it is deleted with its server [live 2026-12-25].
+ */
+fun isLinkHost(privateDnsHost: String?, serverId: String?): Boolean {
+    if (privateDnsHost == null || serverId == null) return false
+    return AdGuardLinkDeviceType.entries.any { privateDnsHost.startsWith("${it.code}-$serverId-", ignoreCase = true) }
+}

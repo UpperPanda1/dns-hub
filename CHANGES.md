@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: what the AdGuard device page says about removing and moving (Slice 8.8 Task 1)
+
+**What.** (1) **Remove device** says what is true for the phone's own device: it may stay online **without any filtering**. Before, the app promised that Private DNS "will stop working". The notices for a phone whose device is gone say it too. (2) A device that **added itself with a link** is marked in the list, and its page no longer
+offers to change its type or server: AdGuard refuses both. (3) Moving the device **this phone** uses to another server asks first when that server's Access settings or user rules would refuse the phone or DNS Hub, and says the way back.
+**Why.** Measured live today: AdGuard answers an address it doesn't know any more like a public server without filters, and without an error.
+**How (for a beginner).** AdGuard's official API doesn't say how a device was added, but such a device keeps the link as its address (`tls://adr-<server>-<name>…` instead of `tls://<id>…`), so the app can tell. The question about the server is a pure function, `movingCutsOff(from, to)`: it compares what both servers refuse, and only what is new counts.
+If a server's settings can't be read, the app asks too.
+**Verified.** Tests written first (13 new); three mutation checks, all caught. **Not verified:** gate (after the slice), on a phone; what a removed address does over DNS-over-TLS, which Android uses (check 13 of the short run).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section U of `docs/phone-test.md` (added with the slice's last commit).
+
+---
+
 ## 2026-12-25 — Docs: fourteenth plan review; plan for Servers (8.8)
 
 **What.** A critical look at the plan before the next slice, and the plan for it: `docs/superpowers/plans/2026-12-25-adguard-servers.md` (create, rename and delete AdGuard servers, numbers per server). It waits for the owner's answers SV1–SV4. No code changed.

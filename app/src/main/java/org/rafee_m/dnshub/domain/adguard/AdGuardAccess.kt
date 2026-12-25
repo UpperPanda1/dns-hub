@@ -321,3 +321,22 @@ private fun userRulesBlock(on: Boolean, rules: List<String>, host: String): Bool
     val blocking = rules.filter { ruleCoversHost(it, host) }
     return blocking.any(::isImportant) || (blocking.isNotEmpty() && rules.none { isExceptionFor(it, host) })
 }
+
+/** What decides at a server's door whether a device, or a name it asks for, is let in at all. */
+data class AdGuardServerGate(val access: AdGuardAccessState, val rulesOn: Boolean, val rules: List<String>) {
+    override fun toString(): String = "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size})"
+}
+
+/**
+ * The same trap once more, without any entry being written: this phone's device moves from one server to another (or its server is
+ * deleted), and the new one refuses what the old one let through. As in [accessRisk], only what is **new** counts.
+ *
+ * @param from `null` when it couldn't be read: then everything the new server refuses counts as new.
+ * @param to `null` when it couldn't be read: then it may refuse, so the user is asked.
+ */
+fun movingCutsOff(from: AdGuardServerGate?, to: AdGuardServerGate?, apiHost: String): Boolean {
+    if (to == null) return true
+    val before = from ?: AdGuardServerGate(AdGuardAccessState(false, emptyList(), emptyList(), emptyList()), false, emptyList())
+    return accessRisk(before.access, to.access, apiHost) != null ||
+        userRulesCutOff(before.rulesOn, before.rules, to.rulesOn, to.rules, apiHost)
+}

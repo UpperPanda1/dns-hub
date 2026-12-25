@@ -42,6 +42,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -209,6 +212,7 @@ fun AdGuardDeviceContent(
                 stringResource(R.string.adguard_remove_device_body, state.serverName.orEmpty()),
                 stringResource(R.string.adguard_remove_device_this_phone)
                     .takeIf { state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice },
+                stringResource(R.string.adguard_remove_device_by_link).takeIf { detail.device.addedByLink },
             ).joinToString("\n\n"),
             confirmLabel = stringResource(R.string.adguard_remove_device),
             submitting = state.working == AdGuardDeviceAction.Remove,
@@ -256,14 +260,17 @@ private fun LazyListScope.deviceItems(
         PhoneCard(state.phoneUse, device.privateDnsHost != null, canControlPrivateDns, state.applyingPhone, actions)
     }
     item(key = "device") {
-        AdGuardGroup(stringResource(R.string.adguard_device_section_device)) {
+        AdGuardGroup(
+            stringResource(R.string.adguard_device_section_device),
+            stringResource(R.string.adguard_device_by_link_fixed).takeIf { device.addedByLink },
+        ) {
             val rows = 2 + if (state.canMove) 1 else 0
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_device_type),
                 description = typeLabel(device.type),
                 leading = { Icon(device.type.icon(), contentDescription = null) },
                 trailing = { Chevron() },
-                enabled = idle,
+                enabled = idle && !device.addedByLink,
                 position = segmentPosition(0, rows),
                 onClick = { actions.onStartEdit(AdGuardDeviceField.Type) },
             )
@@ -280,7 +287,7 @@ private fun LazyListScope.deviceItems(
                     title = stringResource(R.string.adguard_device_server),
                     description = state.serverName,
                     trailing = { Chevron() },
-                    enabled = idle,
+                    enabled = idle && !device.addedByLink,
                     position = segmentPosition(2, rows),
                     onClick = { actions.onStartEdit(AdGuardDeviceField.Server) },
                 )
@@ -427,9 +434,10 @@ private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, ac
             is AdGuardDeviceEdit.Server -> R.string.adguard_device_server
         },
     )
+    val mayCutOff = (edit as? AdGuardDeviceEdit.Server)?.takeIf { it.mayCutOff }?.selected
     FormDialog(
         title = title,
-        confirmLabel = stringResource(R.string.save),
+        confirmLabel = stringResource(if (mayCutOff == null) R.string.save else R.string.adguard_device_move_anyway),
         submitting = edit.submitting,
         errorMessage = edit.failure?.let { errorText(it) },
         onConfirm = actions.onConfirmEdit,
@@ -466,12 +474,23 @@ private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, ac
                 enabled = !edit.submitting,
                 onSelect = actions.onEditType,
             )
-            is AdGuardDeviceEdit.Server -> ScrollingChoices(
-                options = servers.map { it.id to it.name },
-                selected = edit.selected,
-                enabled = !edit.submitting,
-                onSelect = actions.onEditServer,
-            )
+            is AdGuardDeviceEdit.Server -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (mayCutOff != null) {
+                    val server = servers.firstOrNull { it.id == mayCutOff }?.name.orEmpty()
+                    Text(
+                        text = stringResource(R.string.adguard_move_may_cut_off, server) + "\n\n" +
+                            stringResource(R.string.adguard_move_way_back),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                AdGuardRadioRows(
+                    options = servers.map { AdGuardChoice(it.id, it.name) },
+                    selected = edit.selected,
+                    enabled = !edit.submitting,
+                    onSelect = actions.onEditServer,
+                )
+            }
         }
     }
 }
@@ -619,6 +638,22 @@ private fun AdGuardDeviceNoPermissionPreview() = PreviewContent(previewState, ca
 private fun AdGuardDeviceRenamePreview() = PreviewContent(
     previewState.copy(edit = AdGuardDeviceEdit.Name("", error = AdGuardDeviceNameError.Required)),
 )
+
+private val previewLinkState = previewState.copy(
+    detail = previewDetail.copy(
+        device = previewDetail.device.copy(name = "Living Room TV", type = AdGuardDeviceType.SmartTv, privateDnsHost = PrivateDnsHostname.parse("stv-s1-tv.d.adguard-dns.com")),
+    ),
+)
+
+@Preview(name = "AdGuard device · added by a link · light", showBackground = true, heightDp = 900)
+@Preview(name = "AdGuard device · added by a link · dark", showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceByLinkPreview() = PreviewContent(previewLinkState)
+
+@Preview(name = "AdGuard device · move may cut off · light", showBackground = true)
+@Preview(name = "AdGuard device · move may cut off · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceMovePreview() = PreviewContent(previewState.copy(edit = AdGuardDeviceEdit.Server("s2", mayCutOff = true)))
 
 @Preview(name = "AdGuard device · remove · light", showBackground = true)
 @Preview(name = "AdGuard device · remove · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

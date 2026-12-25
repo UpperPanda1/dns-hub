@@ -6,10 +6,12 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDayDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardScheduleDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardSchedulePeriodDto
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessState
 import org.rafee_m.dnshub.domain.adguard.AdGuardAnswerInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardBlockingAnswer
 import org.rafee_m.dnshub.domain.adguard.AdGuardPause
 import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
 import org.rafee_m.dnshub.domain.adguard.AdGuardWeekday
 
@@ -97,6 +99,21 @@ private val AdGuardBlockingAnswer.apiValue: String
  * The spec gives these entries no other field (v1.17.4), so an entry read here can be sent back whole.
  */
 data class AdGuardListEntry(val id: String, val enabled: Boolean)
+
+/** What this server refuses at its door; `null` when AdGuard left out any part of it. A switch that isn't known counts as on. */
+fun AdGuardServerSettingsSnapshot.gate(): AdGuardServerGate? {
+    val access = access ?: return null
+    return AdGuardServerGate(
+        access = AdGuardAccessState(
+            enabled = access.enabled ?: true,
+            allowed = access.allowedClients ?: return null,
+            disallowed = access.blockedClients ?: return null,
+            domains = access.blockedDomainRules ?: return null,
+        ),
+        rulesOn = userRules?.enabled ?: true,
+        rules = userRules?.rules ?: return null,
+    )
+}
 
 internal fun AdGuardDnsServerSettingsDto.toSnapshot(): AdGuardServerSettingsSnapshot = AdGuardServerSettingsSnapshot(
     protectionEnabled = protectionEnabled,

@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.domain.adguard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The rules of the Advanced page (plan 2026-12-25-adguard-advanced, Task 1); every limit measured live 2026-12-25. */
@@ -138,5 +139,26 @@ class AdGuardAdvancedTest {
     @Test
     fun `a link carries the server's id, so it never stands in a log line`() {
         assertFalse("d37dacd6" in link("a").toString())
+    }
+
+    // --- which device added itself with a link ---
+
+    @Test
+    fun `a device added by a link has the link as its address`() {
+        AdGuardLinkDeviceType.entries.forEach { type ->
+            assertTrue(type.name, isLinkHost("${type.code}-45295d9c-tv.d.adguard-dns.com", "45295d9c"))
+        }
+        assertTrue(isLinkHost("ADR-45295D9C-Living-Room.d.adguard-dns.com", "45295d9c"))
+    }
+
+    @Test
+    fun `any other address is not a link`() {
+        assertFalse(isLinkHost("d1f8a114.d.adguard-dns.com", "45295d9c"))
+        // Another server's link, a type AdGuard doesn't have, and the id without a name after it.
+        assertFalse(isLinkHost("adr-fbe8acab-tv.d.adguard-dns.com", "45295d9c"))
+        assertFalse(isLinkHost("xyz-45295d9c-tv.d.adguard-dns.com", "45295d9c"))
+        assertFalse(isLinkHost("adr-45295d9c.d.adguard-dns.com", "45295d9c"))
+        assertFalse(isLinkHost(null, "45295d9c"))
+        assertFalse(isLinkHost("adr-45295d9c-tv.d.adguard-dns.com", null))
     }
 }

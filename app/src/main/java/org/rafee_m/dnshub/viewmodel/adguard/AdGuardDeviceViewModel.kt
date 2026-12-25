@@ -33,7 +33,11 @@ import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
 import org.rafee_m.dnshub.data.adguard.device.removeDevice
 import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
+import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
+import org.rafee_m.dnshub.data.adguard.settings.gate
+import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
@@ -47,6 +51,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
+import org.rafee_m.dnshub.domain.adguard.movingCutsOff
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 
 /** The AdGuard calls one device's page makes, for one stored account (production: `ApiClient.adGuardApiFor`). */
@@ -61,6 +66,9 @@ interface AdGuardDevicePageCalls {
     suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
+
+    /** What a server refuses, before this phone moves to it. */
+    suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot>
 }
 
 /**
@@ -92,8 +100,10 @@ sealed interface AdGuardDeviceEdit {
         override val failure: AdGuardDeviceActionError? = null,
     ) : AdGuardDeviceEdit
 
+    /** @param mayCutOff [selected] may refuse this phone or DNS Hub: the dialog says so, and the next "Save" moves it all the same. */
     data class Server(
         val selected: String,
+        val mayCutOff: Boolean = false,
         override val submitting: Boolean = false,
         override val failure: AdGuardDeviceActionError? = null,
     ) : AdGuardDeviceEdit
@@ -216,6 +226,9 @@ data class AdGuardDeviceUiState(
  * value at once (an "optimistic" update), the words beside it wait. A load on its way when a write starts is dropped,
  * because its answer could be from before, and done again afterwards.
  *
+ * **This phone to another server:** its Access settings or user rules may refuse the phone, or AdGuard's API, which this app needs to
+ * undo it. So both servers' settings are read first, and the dialog asks when something new would be refused.
+ *
  * **Use on this phone** writes this phone's Private DNS with the device's own DoT hostname (never built from the id),
  * once however often tapped. It runs in `viewModelScope`, so leaving the page doesn't cancel it halfway.
  *
@@ -227,6 +240,7 @@ class AdGuardDeviceViewModel(
     private val calls: AdGuardDevicePageCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
     private val phoneDns: AdGuardPhoneDnsWriter,
+    private val apiHost: String,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AdGuardDeviceUiState())
@@ -311,6 +325,7 @@ class AdGuardDeviceViewModel(
     fun startEdit(field: AdGuardDeviceField) {
         val device = _state.value.detail?.device ?: return
         if (_state.value.working != null || _state.value.edit != null) return
+        if (device.addedByLink && field != AdGuardDeviceField.Name) return
         val edit = when (field) {
             AdGuardDeviceField.Name -> AdGuardDeviceEdit.Name(device.name)
             AdGuardDeviceField.Type -> AdGuardDeviceEdit.Type(device.type)
@@ -323,7 +338,9 @@ class AdGuardDeviceViewModel(
 
     fun setEditType(type: AdGuardDeviceType) = updateEdit { (it as? AdGuardDeviceEdit.Type)?.copy(selected = type, failure = null) }
 
-    fun setEditServer(serverId: String) = updateEdit { (it as? AdGuardDeviceEdit.Server)?.copy(selected = serverId, failure = null) }
+    fun setEditServer(serverId: String) = updateEdit { 
+        (it as? AdGuardDeviceEdit.Server)?.copy(selected = serverId, mayCutOff = false, failure = null)
+    }
 
     /** Closes the dialog; ignored while AdGuard is being asked, so the answer can't be lost. */
     fun dismissEdit() {
@@ -349,7 +366,16 @@ class AdGuardDeviceViewModel(
         if (change == null) return _state.update { it.copy(edit = null) }
         val loadAgain = dropLoading()
         _state.update { it.copy(working = AdGuardDeviceAction.Edit, edit = edit.submitting(true)) }
+        val moveTo = (change as? AdGuardDeviceChange.Server)?.serverId
+        val asksFirst = edit is AdGuardDeviceEdit.Server && !edit.mayCutOff && _state.value.phoneUse == AdGuardPhoneDeviceUse.ThisDevice
         writeJob = viewModelScope.launch {
+            if (asksFirst && moveTo != null && mayCutOff(key.account, device.serverId, moveTo)) {
+                if (loadedFor != key) return@launch
+                _state.update { it.copy(working = null, edit = AdGuardDeviceEdit.Server(moveTo, mayCutOff = true)) }
+                if (loadAgain) load(key)
+                return@launch
+            }
+            if (loadedFor != key) return@launch
             val result = calls.change(key.account, key.deviceId, change)
             if (loadedFor != key) return@launch
             val reread = calls.detail(key.account, key.deviceId)
@@ -368,6 +394,14 @@ class AdGuardDeviceViewModel(
             if (loadAgain) load(key)
         }
     }
+
+    private suspend fun mayCutOff(account: AccountId, from: String?, to: String): Boolean = coroutineScope {
+        val before = async { from?.let { calls.settings(account, it) } }
+        val after = async { calls.settings(account, to) }
+        movingCutsOff(before.await().gateOrNull(), after.await().gateOrNull(), apiHost)
+    }
+
+    private fun ApiResult<AdGuardServerSettingsSnapshot>?.gateOrNull() = (this as? ApiResult.Success)?.value?.gate()
 
     fun askRemove() {
         if (_state.value.detail == null || _state.value.working != null) return
@@ -566,11 +600,15 @@ class AdGuardDeviceViewModel(
 
                         override suspend fun remove(account: AccountId, deviceId: String) =
                             ApiClient.adGuardApiFor(account).removeDevice(deviceId)
+
+                        override suspend fun settings(account: AccountId, serverId: String) =
+                            ApiClient.adGuardApiFor(account).serverSettings(serverId)
                     },
                     phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
                     phoneDns = AdGuardPhoneDnsWriter { host ->
                         dns.changeEnhancedSelection(DnsProviderCatalog.ADGUARD_ACCOUNT, host.ascii)
                     },
+                    apiHost = ADGUARD_API_HOST,
                 )
             }
         }

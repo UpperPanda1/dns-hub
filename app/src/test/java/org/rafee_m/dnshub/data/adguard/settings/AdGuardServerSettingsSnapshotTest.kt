@@ -6,6 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessState
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /**
  * The settings snapshot (plan 2026-12-18-adguard-settings-snapshot-and-list-writes, Task 1): one read of a server's
@@ -142,5 +144,18 @@ class AdGuardServerSettingsSnapshotTest {
         assertNull(snapshot.userRules?.rules)
         assertEquals(emptyList<String>(), snapshot.access?.allowedClients)
         assertNull(snapshot.access?.blockedClients)
+    }
+
+    @Test
+    fun `what a server refuses is known only as a whole, and an unknown switch counts as on`() {
+        val access = AdGuardServerSettingsSnapshot.Access(null, listOf("a"), listOf("b"), listOf("c"))
+        val rules = AdGuardServerSettingsSnapshot.UserRules(enabled = false, rules = listOf("||x^"))
+        assertEquals(
+            AdGuardServerGate(AdGuardAccessState(true, listOf("a"), listOf("b"), listOf("c")), rulesOn = false, rules = listOf("||x^")),
+            AdGuardServerSettingsSnapshot(userRules = rules, access = access).gate(),
+        )
+        assertNull(AdGuardServerSettingsSnapshot(userRules = rules).gate())
+        assertNull(AdGuardServerSettingsSnapshot(access = access).gate())
+        assertNull(AdGuardServerSettingsSnapshot(userRules = rules, access = access.copy(blockedClients = null)).gate())
     }
 }
