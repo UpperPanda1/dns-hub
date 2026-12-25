@@ -74,9 +74,9 @@ class AdGuardServersViewModelTest {
         var countsResult: () -> ApiResult<Map<String, AdGuardCounts>> = { ApiResult.Success(mapOf("Tablet" to AdGuardCounts(100, 7), "TV" to AdGuardCounts(20, 24)), 200) }
         var countsGate: CompletableDeferred<Unit>? = null
 
-        /** The next list answers are taken from here first; a gate makes one arrive late with what it saw. */
+        /** The next list answers are taken from here first; its gate makes one arrive late with what it saw. */
         val listAnswers = ArrayDeque<ApiResult<List<AdGuardServer>>>()
-        var listGate: CompletableDeferred<Unit>? = null
+        val listGates = ArrayDeque<CompletableDeferred<Unit>?>()
 
         /** What a write answers; `null` = it works. */
         var refusal: ApiResult<Nothing>? = null
@@ -91,11 +91,31 @@ class AdGuardServersViewModelTest {
         override suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> {
             calls += "servers"
             val seen = listAnswers.removeFirstOrNull() ?: ApiResult.Success(stored, 200)
-            listGate?.let { gate -> listGate = null; gate.await() }
+            listGates.removeFirstOrNull()?.await()
             return seen
         }
 
+        /** Moves of these devices are refused. */
+        var stuck = emptySet<String>()
+
+        /** This device was removed on the website just before its move. */
+        var goneOnMove: String? = null
+
+        /** Moves are answered with 200 and not made. */
+        var movesIgnored = false
+
         override suspend fun devices(account: AccountId) = devices.also { calls += "devices" }
+
+        override suspend fun move(account: AccountId, deviceId: String, serverId: String): ApiResult<Unit> {
+            calls += "move:$deviceId:$serverId"
+            if (deviceId == goneOnMove) {
+                devices = (devices as ApiResult.Success).let { all -> all.copy(value = all.value.filterNot { it.id == deviceId }) }
+                return ApiResult.ServerFailure(404, emptyList())
+            }
+            if (deviceId in stuck) return ApiResult.ServerFailure(400, emptyList())
+            if (!movesIgnored) devices = (devices as ApiResult.Success).let { all -> all.copy(value = all.value.map { if (it.id == deviceId) it.copy(serverId = serverId) else it }) }
+            return ApiResult.Success(Unit, 200)
+        }
 
         override suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>> {
             calls += "counts:$span"
@@ -131,26 +151,24 @@ class AdGuardServersViewModelTest {
         override suspend fun rename(account: AccountId, serverId: String, name: String) =
             write("rename:$serverId:$name") { stored = stored.map { if (it.id == serverId) it.copy(name = name) else it } }
 
-        override suspend fun delete(account: AccountId, serverId: String, moveTo: String?) =
-            write("delete:$serverId:$moveTo") { stored = stored.filterNot { it.id == serverId } }
+        override suspend fun delete(account: AccountId, serverId: String) =
+            write("delete:$serverId") { stored = stored.filterNot { it.id == serverId } }
     }
 
     private val calls = FakeCalls()
     private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
     private lateinit var accounts: AccountRepository
 
-    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
-
-    private suspend fun signIn(credential: AdGuardCredential = AdGuardCredential.ApiKey("key"), server: AdGuardServer = kids) {
+    private suspend fun signIn(server: AdGuardServer = kids) {
         accounts = repository(ioDispatcher = dispatcher)
-        accounts.saveSignIn(DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(credential), activate = true, target = null)
+        accounts.saveSignIn(DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")), activate = true, target = null)
         accounts.setProfile(id, server.id, server.name)
     }
 
     private fun create() = AdGuardServersViewModel(accounts, calls, phone, AdGuardServerWrites(), "api.adguard-dns.io")
 
-    private suspend fun opened(credential: AdGuardCredential = AdGuardCredential.ApiKey("key"), server: AdGuardServer = kids): AdGuardServersViewModel {
-        signIn(credential, server)
+    private suspend fun opened(server: AdGuardServer = kids): AdGuardServersViewModel {
+        signIn(server)
         return create().also {
             it.open()
             idle()
@@ -158,7 +176,7 @@ class AdGuardServersViewModelTest {
     }
 
     private fun idle() = dispatcher.scheduler.advanceUntilIdle()
-    private fun writes() = calls.calls.filter { it.startsWith("create") || it.startsWith("rename") || it.startsWith("delete") }
+    private fun writes() = calls.calls.filter { it.substringBefore(':') in setOf("create", "rename", "delete", "move") }
     private fun chosen() = accounts.accounts.value.first { it.id == id }.let { it.profileId to it.profileName }
     private val AdGuardServersViewModel.now get() = state.value
     private val AdGuardServersViewModel.delete get() = state.value.dialog as AdGuardServersDialog.Delete
@@ -455,7 +473,7 @@ class AdGuardServersViewModelTest {
         vm.confirmDelete()
         vm.confirmDelete()
         idle()
-        assertEquals(listOf("delete:kids:null"), writes())
+        assertEquals(listOf("move:Tablet:main", "delete:kids"), writes())
         assertEquals("main" to "Default", chosen())
         assertEquals(AdGuardServersNotice.Deleted("Kids", nowConfigured = "Default"), vm.now.notice)
         assertEquals(listOf("main"), vm.now.rows.map { it.server.id })
@@ -498,7 +516,7 @@ class AdGuardServersViewModelTest {
         idle()
         vm.confirmDelete()
         idle()
-        assertEquals(AdGuardSettingWriteError.NotAllowed, vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.NotAllowed, moving = false), vm.delete.failure)
         assertTrue(vm.delete.canConfirm)
         assertEquals("kids" to "Kids", chosen())
     }
@@ -511,7 +529,7 @@ class AdGuardServersViewModelTest {
         calls.ignored = true
         vm.confirmDelete()
         idle()
-        assertEquals(AdGuardSettingWriteError.Unknown, vm.delete.failure)
+        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Unknown, moving = false), vm.delete.failure)
         assertEquals("kids" to "Kids", chosen())
     }
 
@@ -546,36 +564,109 @@ class AdGuardServersViewModelTest {
     }
 
     @Test
-    fun `with a password sign-in the devices can go to another server, through the website's call only`() = runTest(dispatcher) {
-        calls.stored = listOf(main, kids, office)
-        val vm = opened(password)
-        vm.askDelete(kids)
-        idle()
-        assertEquals(listOf("main", "office"), vm.delete.targets.map { it.id })
-        vm.setMoveTo("office")
-        assertEquals("office", vm.delete.moveTo?.id)
-        calls.refusal = ApiResult.ServerFailure(404, emptyList())
-        vm.confirmDelete()
-        idle()
-        // Never the official call afterwards: it would send the devices somewhere else.
-        assertEquals(listOf("delete:kids:office"), writes())
-        assertEquals(AdGuardSettingWriteError.Gone, vm.delete.failure)
-
-        calls.refusal = null
-        vm.confirmDelete()
-        idle()
-        assertEquals("office" to "Office", chosen())
-    }
-
-    @Test
-    fun `an API key has no choice of a server`() = runTest(dispatcher) {
+    fun `the app moves the devices itself, because AdGuard leaves those it moves unfiltered`() = runTest(dispatcher) {
         calls.stored = listOf(main, kids, office)
         val vm = opened()
         vm.askDelete(kids)
         idle()
-        assertEquals(listOf("main"), vm.delete.targets.map { it.id })
+        assertEquals(listOf("main", "office"), vm.delete.targets.map { it.id })
+        vm.setMoveTo("office")
+        vm.confirmDelete()
+        idle()
+        // The TV was added by a link: AdGuard refuses to move it.
+        assertEquals(listOf("move:Tablet:office", "delete:kids"), writes())
+        assertEquals("office" to "Office", chosen())
+    }
+
+    @Test
+    fun `a device added since the question is moved too`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.devices = ApiResult.Success(listOf(device("Tablet", "bb22", "kids"), device("Watch", "cc33", "kids")), 200)
+        vm.confirmDelete()
+        idle()
+        assertEquals(listOf("move:Tablet:main", "move:Watch:main", "delete:kids"), writes())
+    }
+
+    @Test
+    fun `while a device is left the server is not deleted`() = runTest(dispatcher) {
+        calls.stored = listOf(main, kids, office)
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        vm.setMoveTo("office")
+        calls.stuck = setOf("Tablet")
+        vm.confirmDelete()
+        idle()
+        assertTrue(writes().none { it.startsWith("delete") })
+        assertEquals(true, vm.delete.failure?.moving)
+        assertEquals("kids" to "Kids", chosen())
+        // What is left is read again, and the choice stays.
+        assertEquals("office", vm.delete.moveTo?.id)
+        assertTrue(vm.delete.canConfirm)
+
+        calls.stuck = emptySet()
+        vm.confirmDelete()
+        idle()
+        assertTrue(vm.now.notice is AdGuardServersNotice.Deleted)
+    }
+
+    @Test
+    fun `a move that is accepted but not made doesn't count`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.movesIgnored = true
+        vm.confirmDelete()
+        idle()
+        assertTrue(writes().none { it.startsWith("delete") })
+        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Unknown, moving = true), vm.delete.failure)
+    }
+
+    @Test
+    fun `a device removed elsewhere meanwhile doesn't stop the deletion`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.goneOnMove = "Tablet"
+        vm.confirmDelete()
+        idle()
+        assertTrue(vm.now.notice is AdGuardServersNotice.Deleted)
+    }
+
+    @Test
+    fun `after a failure nothing can be chosen until the devices were read again`() = runTest(dispatcher) {
+        calls.stored = listOf(main, kids, office)
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.refusal = ApiResult.ServerFailure(500, emptyList())
+        val slow = CompletableDeferred<Unit>()
+        // The devices were moved and the refusal was checked; the reads after that are on their way.
+        calls.listGates += listOf(null, slow, slow)
+        vm.confirmDelete()
+        idle()
+        assertTrue(vm.delete.reading)
         vm.setMoveTo("office")
         assertEquals("main", vm.delete.moveTo?.id)
+        slow.complete(Unit)
+        idle()
+        assertEquals(emptyList<String>(), vm.delete.deletion?.moved)
+        vm.setMoveTo("office")
+        assertEquals("office", vm.delete.moveTo?.id)
+    }
+
+    @Test
+    fun `if the devices can't be read, nothing is moved or deleted`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        calls.devices = offline
+        vm.confirmDelete()
+        idle()
+        assertTrue(writes().isEmpty())
+        assertEquals(AdGuardServerDeleteFailure(AdGuardSettingWriteError.Offline, moving = true), vm.delete.failure)
     }
 
     @Test
@@ -583,7 +674,7 @@ class AdGuardServersViewModelTest {
         calls.stored = listOf(main, kids, office)
         phone.value = AdGuardPhoneSetting(true, "bb22.d.adguard-dns.com")
         calls.gates["main"] = open.copy(rules = listOf("||adguard-dns.io^"))
-        val vm = opened(password)
+        val vm = opened()
         vm.askDelete(kids)
         idle()
         assertEquals(AdGuardPhoneFate.Moves, vm.delete.deletion?.phone)
@@ -669,7 +760,7 @@ class AdGuardServersViewModelTest {
         calls.stored = listOf(main)
         signIn(server = main)
         val late = CompletableDeferred<Unit>()
-        calls.listGate = late
+        calls.listGates += late
         val vm = create()
         vm.open()
         idle()

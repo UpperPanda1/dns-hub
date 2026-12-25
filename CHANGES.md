@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard servers: move the devices before deleting (Slice 8.8, found live)
+
+**What.** Before a server is deleted, DNS Hub now moves its devices to the other server itself, checks that none is left, and only then deletes it. If one can't be moved, nothing is deleted. You can choose the server with an API key too, and the website's private call for it isn't needed any more.
+**Why.** Found in the live check of this slice: a device that **AdGuard** moves when its server is deleted is **unfiltered** about 15 seconds later, without an error, while AdGuard shows it on the other server with protection on. It was still so after 200 seconds. Devices that were moved first stayed filtered all the time. The website has the same problem.
+**If it happened to you on the website:** assigning the device to its server once more ended it within 9 seconds in the test.
+**How (for a beginner).** "Move, then check, then delete" is a loop: read which devices are still there, move them, read again. Only an empty answer counts as done, because AdGuard also answers 200 to changes it doesn't make, and a device could have been added in between.
+**Verified.** Tests first (a move refused, a move answered with 200 but not made, a device added or removed meanwhile, devices that can't be read); three mutation checks, all caught. **Live through the app's own code** with a password and with an API key: create, configure, rename, limit, the question, delete; for 35 seconds the moved device stayed
+filtered, the link device went unfiltered as the question says, a control device beside them stayed filtered. Account compared equal, token and key checked (401). **Not verified:** gate (next entry), DNS-over-TLS, on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section U of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard: when the chosen server is gone (Slice 8.8 Task 5)
 
 **What.** If the server you are configuring was deleted on the website or on another phone, DNS Hub configures the default server from then on and says so, on Home and on the Servers page. If it was only renamed, the new name is taken over quietly.

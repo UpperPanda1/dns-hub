@@ -206,6 +206,24 @@ class AdGuardStatsViewModelTest {
     // --- accounts ---
 
     @Test
+    fun `another server of the same account starts afresh`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        assertTrue(vm.now.stats != null)
+
+        // As after its server was deleted: Home configures the default one.
+        accounts.setProfile(requireNotNull(accounts.active.value).id, "other", "Other")
+        advanceUntilIdle()
+        assertNull(vm.now.stats)
+        vm.open()
+        advanceUntilIdle()
+        assertTrue(vm.now.stats != null)
+        assertEquals("other", vm.now.account?.profileId)
+    }
+
+    @Test
     fun `another account starts afresh, with the same period`() = runTest(dispatcher) {
         val accounts = accounts()
         val vm = viewModel(accounts)

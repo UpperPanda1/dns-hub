@@ -1137,6 +1137,6 @@
     <string name="adguard_servers_delete_way_back">To get back: switch Private DNS off, correct the settings of %1$s, then switch Private DNS on again.</string> <!-- our wording -->
     <string name="adguard_servers_delete_move_to">Move devices to this server</string> <!-- server_settings_select_label -->
     <string name="adguard_servers_error_not_allowed">This account isn’t allowed to manage servers.</string> <!-- our wording -->
-    <string name="adguard_servers_error_not_deleted">The server wasn’t deleted. Try again.</string> <!-- our wording -->
-    <string name="adguard_servers_error_target">The server wasn’t deleted. Choose the default server, or delete it on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_servers_error_not_deleted">The server wasn’t deleted.</string> <!-- our wording -->
+    <string name="adguard_servers_error_not_moved">The server wasn’t deleted, because not all of its devices could be moved.</string> <!-- our wording -->
 </resources>

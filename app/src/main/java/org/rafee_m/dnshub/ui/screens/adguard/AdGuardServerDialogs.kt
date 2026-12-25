@@ -23,7 +23,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
-import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneFate
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerDeletion
@@ -31,6 +30,7 @@ import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
 import org.rafee_m.dnshub.ui.components.dialogs.ConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServerDeleteFailure
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServersDialog
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingWriteError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsNotice
@@ -111,7 +111,7 @@ private fun DeleteDialog(dialog: AdGuardServersDialog.Delete, actions: AdGuardSe
     onDismiss = actions.onDismiss,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        dialog.failure?.let { Text(deleteFailureText(it, dialog.moveTo), color = MaterialTheme.colorScheme.error) }
+        dialog.failure?.let { Text(deleteFailureText(it), color = MaterialTheme.colorScheme.error) }
         Text(stringResource(R.string.adguard_servers_delete_body, dialog.server.name))
         val deletion = dialog.deletion
         val target = dialog.moveTo?.name.orEmpty()
@@ -131,7 +131,7 @@ private fun DeleteDialog(dialog: AdGuardServersDialog.Delete, actions: AdGuardSe
                 AdGuardRadioRows(
                     options = dialog.targets.map { AdGuardChoice(it.id, it.name) },
                     selected = dialog.moveTo?.id,
-                    enabled = !dialog.submitting,
+                    enabled = dialog.canChoose,
                     onSelect = actions.onMoveTo,
                 )
             }
@@ -185,13 +185,15 @@ private fun nameFailureText(error: AdGuardSettingWriteError): String = when (err
 }
 
 @Composable
-private fun deleteFailureText(error: AdGuardSettingWriteError, target: AdGuardServer?): String = when {
-    error == AdGuardSettingWriteError.Offline -> stringResource(R.string.network_error_please_try_again)
-    // Another target needs the website's own call, which AdGuard can change without notice (AG-23).
-    target?.isDefault == false -> stringResource(R.string.adguard_servers_error_target)
-    error == AdGuardSettingWriteError.NotAllowed -> stringResource(R.string.adguard_servers_error_not_allowed)
-    error == AdGuardSettingWriteError.TooManyRequests -> stringResource(R.string.adguard_add_device_too_many_requests)
-    else -> stringResource(R.string.adguard_servers_error_not_deleted)
+private fun deleteFailureText(failure: AdGuardServerDeleteFailure): String {
+    val why = when (failure.error) {
+        AdGuardSettingWriteError.Offline -> stringResource(R.string.network_error_please_try_again)
+        AdGuardSettingWriteError.NotAllowed -> stringResource(R.string.adguard_servers_error_not_allowed)
+        AdGuardSettingWriteError.TooManyRequests -> stringResource(R.string.adguard_add_device_too_many_requests)
+        else -> null
+    }
+    val what = stringResource(if (failure.moving) R.string.adguard_servers_error_not_moved else R.string.adguard_servers_error_not_deleted)
+    return listOfNotNull(what, why).joinToString(" ")
 }
 
 // --- Previews (not seen on a phone) ---
@@ -259,4 +261,4 @@ private fun DeleteUnreadPreview() = PreviewDialog(AdGuardServersDialog.Delete(pr
 
 @Preview(name = "AdGuard servers · delete refused")
 @Composable
-private fun DeleteRefusedPreview() = PreviewDialog(previewDelete.copy(failure = AdGuardSettingWriteError.NotAllowed))
+private fun DeleteRefusedPreview() = PreviewDialog(previewDelete.copy(failure = AdGuardServerDeleteFailure(AdGuardSettingWriteError.TooManyRequests, moving = true)))

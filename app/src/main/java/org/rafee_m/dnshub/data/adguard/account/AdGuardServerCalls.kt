@@ -6,7 +6,6 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerUpdateDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
-import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
 
 // Creating, renaming and deleting a server (plan 2026-12-25-adguard-servers, Task 3). AdGuard also answers 200 to a rename that changed
@@ -25,12 +24,12 @@ suspend fun AdGuardApi.createServer(name: String): ApiResult<AdGuardServer> =
 suspend fun AdGuardApi.renameServer(id: String, name: String): ApiResult<Unit> =
     adGuardApiCall { renameDnsServer(id, AdGuardDnsServerUpdateDto(name)).toAdGuardEmptyResult() }
 
-/** Its devices go to the default server, except those added by a link: they are deleted. Never for the default server. */
+/**
+ * Deletes a server; never the default one. Move its devices away **first** (`changeDevice`). AdGuard moves those that are left to the
+ * default server only by name: about 15 seconds later their addresses answer without any filtering, while the API shows them there with
+ * protection on (live 2026-12-25). Devices added by a link can't be moved; they are deleted.
+ */
 suspend fun AdGuardApi.deleteServer(id: String): ApiResult<Unit> = adGuardApiCall { deleteDnsServer(id).toAdGuardEmptyResult() }
-
-/** The website's way: the devices go to [moveTo]. Password sign-ins only. */
-suspend fun AdGuardWebApi.deleteServer(id: String, moveTo: String): ApiResult<Unit> =
-    adGuardApiCall { deleteDnsServer(id, moveTo).toAdGuardEmptyResult() }
 
 /** "Servers: 1 of 2"; `null` when AdGuard didn't say. */
 suspend fun AdGuardApi.serverUsage(): ApiResult<AdGuardUsage?> = when (val limits = adGuardApiCall { getAccountLimits().toAdGuardResult() }) {

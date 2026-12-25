@@ -3,10 +3,8 @@ package org.rafee_m.dnshub.data.adguard.web
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
-import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PUT
-import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
@@ -109,11 +107,4 @@ interface AdGuardWebApi {
     /** Changes only the fields that are sent. AdGuard answers 200 without a body, also to a change that does nothing. */
     @PUT("api/v1/account/settings")
     suspend fun updateAccountSettings(@Body body: AdGuardWebAccountSettingsUpdateDto): Response<Unit>
-
-    /**
-     * Deletes a server and moves its devices to another one; the official call can only move them to the default server. Devices that
-     * were added by a link are deleted by both [live 2026-12-25].
-     */
-    @DELETE("api/v1/dns_servers/{id}")
-    suspend fun deleteDnsServer(@Path("id") id: String, @Query("to_dns_server_id") moveTo: String): Response<Unit>
 }

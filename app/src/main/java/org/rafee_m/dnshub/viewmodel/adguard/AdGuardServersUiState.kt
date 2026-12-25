@@ -8,6 +8,8 @@ import org.rafee_m.dnshub.data.adguard.account.deleteServer
 import org.rafee_m.dnshub.data.adguard.account.renameServer
 import org.rafee_m.dnshub.data.adguard.account.serverUsage
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
+import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.home.countsByServer
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
@@ -43,8 +45,10 @@ interface AdGuardServersCalls {
     suspend fun create(account: AccountId, name: String): ApiResult<AdGuardServer>
     suspend fun rename(account: AccountId, serverId: String, name: String): ApiResult<Unit>
 
-    /** @param moveTo where the devices go, password sign-ins only; `null` = the default server, through the official call. */
-    suspend fun delete(account: AccountId, serverId: String, moveTo: String?): ApiResult<Unit>
+    suspend fun move(account: AccountId, deviceId: String, serverId: String): ApiResult<Unit>
+
+    /** Only once its devices were moved away. */
+    suspend fun delete(account: AccountId, serverId: String): ApiResult<Unit>
 }
 
 /** What is open over the page. */
@@ -64,7 +68,7 @@ sealed interface AdGuardServersDialog {
     /**
      * @param reading the devices, or what the target server refuses, are being read: nothing can be confirmed yet.
      * @param deletion what happens to the devices; `null` until it was read.
-     * @param targets where the devices can go; only the default server with an API key.
+     * @param targets where the devices can go: every other server.
      * @param mayCutOff this phone moves to a server that may refuse it, or refuse DNS Hub.
      */
     data class Delete(
@@ -75,12 +79,18 @@ sealed interface AdGuardServersDialog {
         val moveTo: AdGuardServer? = null,
         val mayCutOff: Boolean = false,
         val submitting: Boolean = false,
-        val failure: AdGuardSettingWriteError? = null,
+        val failure: AdGuardServerDeleteFailure? = null,
     ) : AdGuardServersDialog {
         val canConfirm: Boolean get() = deletion != null && moveTo != null && !reading && !submitting
         val readFailed: Boolean get() = deletion == null && !reading
+
+        /** Not while the devices are read again after a failure: some may have been moved, and the list on screen is old. */
+        val canChoose: Boolean get() = !submitting && !(reading && failure != null)
     }
 }
+
+/** @param moving a device couldn't be moved, so the server wasn't deleted; some may have been moved already. */
+data class AdGuardServerDeleteFailure(val error: AdGuardSettingWriteError, val moving: Boolean)
 
 /** A one-off message, cleared by [AdGuardServersViewModel.consumeNotice]. */
 sealed interface AdGuardServersNotice {
@@ -165,10 +175,8 @@ internal fun productionServersCalls(): AdGuardServersCalls = object : AdGuardSer
     override suspend fun rename(account: AccountId, serverId: String, name: String) =
         ApiClient.adGuardApiFor(account).renameServer(serverId, name)
 
-    override suspend fun delete(account: AccountId, serverId: String, moveTo: String?): ApiResult<Unit> =
-        if (moveTo == null) {
-            ApiClient.adGuardApiFor(account).deleteServer(serverId)
-        } else {
-            ApiClient.adGuardWebApiFor(account).deleteServer(serverId, moveTo)
-        }
+    override suspend fun move(account: AccountId, deviceId: String, serverId: String) =
+        ApiClient.adGuardApiFor(account).changeDevice(deviceId, AdGuardDeviceChange.Server(serverId))
+
+    override suspend fun delete(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).deleteServer(serverId)
 }

@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
-import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
@@ -24,14 +23,12 @@ class AdGuardServerCallsTest {
 
     private lateinit var server: MockWebServer
     private lateinit var api: AdGuardApi
-    private lateinit var web: AdGuardWebApi
 
     @Before
     fun setUp() {
         server = MockWebServer().also { it.start() }
-        val retrofit = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(GsonConverterFactory.create()).build()
-        api = retrofit.create(AdGuardApi::class.java)
-        web = retrofit.create(AdGuardWebApi::class.java)
+        api = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(GsonConverterFactory.create()).build()
+            .create(AdGuardApi::class.java)
     }
 
     @After
@@ -81,20 +78,13 @@ class AdGuardServerCallsTest {
     }
 
     @Test
-    fun `the website's call says where the devices go`() = runTest {
-        answer(200)
-        assertTrue(web.deleteServer("5389bdf8", moveTo = "f5e9e1be") is ApiResult.Success)
-        assertEquals("DELETE /api/v1/dns_servers/5389bdf8?to_dns_server_id=f5e9e1be" to "", sent())
-    }
-
-    @Test
     fun `refusals keep their reason`() = runTest {
         answer(400, """{"error_code":"BAD_REQUEST","message":null,"fields":[{"field":"name","error_code":"FIELD_WRONG_VALUE","message":"size must be between 1 and 64"}]}""")
         assertTrue(api.renameServer("s", "x").adGuardProblem() is AdGuardProblem.Invalid)
         answer(404, """{"message":"Not Found","status":"404"}""")
         assertEquals(AdGuardProblem.NotFound, api.deleteServer("s").adGuardProblem())
         answer(401)
-        assertEquals(AdGuardProblem.Expired, web.deleteServer("s", "t").adGuardProblem())
+        assertEquals(AdGuardProblem.Expired, api.deleteServer("s").adGuardProblem())
         answer(403)
         assertEquals(AdGuardProblem.Forbidden, api.renameServer("s", "x").adGuardProblem())
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
