@@ -670,6 +670,7 @@
     <string name="adguard_access_disallowed_clients_description">Devices and networks that can\'t use this server.</string>
     <string name="adguard_access_disallowed_domains">Disallowed domains</string><!-- access_settings_disallowed_domains -->
     <string name="adguard_access_disallowed_domains_description">Domains this server refuses to look up, for everyone.</string>
+    <string name="adguard_access_stops_server">%1$s stops this server from taking over any change you make, on every page. AdGuard can\'t use AS numbers above 2147483647. Delete the entry.</string>
     <string name="adguard_access_unknown">These entries couldn\'t be read. Pull down to try again.</string>
     <string name="adguard_access_kind_address">IP address</string>
     <string name="adguard_access_kind_range">Range of IP addresses</string>
@@ -678,6 +679,7 @@
     <string name="adguard_access_kind_below_only">Only its subdomains, not the domain itself</string>
     <string name="adguard_access_kind_name_and_below">This domain and all its subdomains</string>
     <string name="adguard_access_kind_no_effect">Has no effect in this form</string>
+    <string name="adguard_access_kind_stops_server">AdGuard can\'t use this number. Delete it.</string>
     <string name="adguard_access_kind_custom">Custom rule</string>
     <string name="adguard_access_add_to">Add to %1$s</string>
     <string name="adguard_access_edit">Edit entry</string>
@@ -694,6 +696,7 @@
     </plurals>
     <string name="adguard_access_invalid">Invalid rule: %1$s</string><!-- access_settings_invalid_rule -->
     <string name="adguard_access_error_client">Enter an IP address, a range (192.168.0.0/24) or an AS number (AS1234).</string>
+    <string name="adguard_access_error_stops_server">AdGuard can\'t use AS numbers above 2147483647. It would save this one, but then no change to this server would take effect any more.</string>
     <string name="adguard_access_error_domain">Enter a domain name (example.org) or a rule.</string>
     <string name="adguard_access_error_web_address">Enter only the domain name, without https:// and without a path.</string>
     <string name="adguard_access_error_no_effect">AdGuard would save this, but it would have no effect.</string>

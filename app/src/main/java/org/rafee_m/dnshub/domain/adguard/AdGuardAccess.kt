@@ -11,8 +11,11 @@ package org.rafee_m.dnshub.domain.adguard
 /** The page's three lists, in the website's order. */
 enum class AdGuardAccessList { AllowedClients, DisallowedClients, DisallowedDomains }
 
-/** What an entry covers. [Custom] is anything only AdGuard can judge (a pattern, an exception, extra options). */
-enum class AdGuardAccessKind { Address, Range, Network, NameOnly, BelowOnly, NameAndBelow, NoEffect, Custom }
+/**
+ * What an entry covers. [Custom] is anything only AdGuard can judge (a pattern, an exception, extra options). [StopsServer] is
+ * a network number that AdGuard stores but can't use; see [MAX_NETWORK_NUMBER].
+ */
+enum class AdGuardAccessKind { Address, Range, Network, NameOnly, BelowOnly, NameAndBelow, NoEffect, StopsServer, Custom }
 
 /** One stored entry; [stored] is the text exactly as AdGuard keeps it, and every change finds the entry by it. */
 data class AdGuardAccessRow(val stored: String, val kind: AdGuardAccessKind) {
@@ -21,7 +24,7 @@ data class AdGuardAccessRow(val stored: String, val kind: AdGuardAccessKind) {
 }
 
 /** Why a typed entry can't be saved. */
-enum class AdGuardAccessError { NotClient, NotDomain, WebAddress, NoEffect, TooLong, Duplicate }
+enum class AdGuardAccessError { NotClient, StopsServer, NotDomain, WebAddress, NoEffect, TooLong, Duplicate }
 
 /** What the dialog would store: every entry typed (one per line), or the first line that can't be stored. */
 sealed interface AdGuardAccessInput {
@@ -38,7 +41,8 @@ fun adGuardAccessRow(list: AdGuardAccessList, stored: String): AdGuardAccessRow 
     AdGuardAccessRow(stored, if (list == AdGuardAccessList.DisallowedDomains) domainKind(stored) else clientKind(stored))
 
 private fun clientKind(stored: String): AdGuardAccessKind = when {
-    NETWORK_NUMBER.matches(stored) -> AdGuardAccessKind.Network
+    NETWORK_NUMBER.matches(stored) ->
+        if (networkNumber(stored) in 1..MAX_NETWORK_NUMBER) AdGuardAccessKind.Network else AdGuardAccessKind.StopsServer
     '/' in stored -> AdGuardAccessKind.Range
     isIpv4Strict(stored) || isIpv6Strict(stored) -> AdGuardAccessKind.Address
     else -> AdGuardAccessKind.Custom
@@ -101,14 +105,26 @@ private sealed interface Entry {
 /** `1234`, `AS1234`, `as 1234`: the number of a provider's or company's network (https://en.wikipedia.org/wiki/Autonomous_system_(Internet)). */
 private val NETWORK_NUMBER = Regex("""(?:ASN? ?)?0*([0-9]{1,10})""", RegexOption.IGNORE_CASE)
 
-/** AdGuard refuses 0 and the highest 32-bit number (4294967295), both reserved [live 2026-12-24]. */
-private const val MAX_NETWORK_NUMBER = 4_294_967_294L
+/**
+ * The highest network number AdGuard's DNS servers can use: 2^31 - 1 [live 2026-12-25]. The API also stores the ones up to
+ * 4294967294, which real private networks have, but from then on the DNS servers take over **no change at all** to this server,
+ * not even a user rule, until the entry is gone. Neither AdGuard's API nor its website says so.
+ */
+private const val MAX_NETWORK_NUMBER = 2_147_483_647L
+
+/** The highest number AdGuard's API stores; it refuses 0 and 4294967295, both reserved [live 2026-12-24]. */
+private const val MAX_STORED_NETWORK_NUMBER = 4_294_967_294L
+
+private fun networkNumber(text: String): Long? = NETWORK_NUMBER.matchEntire(text)?.groupValues?.get(1)?.toLong()
 
 /** AdGuard stores `1234` as `AS1234`, so that is what is written: the re-read is compared with it (AdGuard plan §0.14 L8). */
 private fun clientEntry(text: String): Entry {
-    NETWORK_NUMBER.matchEntire(text)?.let { match ->
-        val number = match.groupValues[1].toLong()
-        return if (number in 1..MAX_NETWORK_NUMBER) Entry.Good("AS$number") else Entry.Bad(AdGuardAccessError.NotClient)
+    networkNumber(text)?.let { number ->
+        return when (number) {
+            in 1..MAX_NETWORK_NUMBER -> Entry.Good("AS$number")
+            in MAX_NETWORK_NUMBER..MAX_STORED_NETWORK_NUMBER -> Entry.Bad(AdGuardAccessError.StopsServer)
+            else -> Entry.Bad(AdGuardAccessError.NotClient)
+        }
     }
     val range = clientRange(text) ?: return Entry.Bad(AdGuardAccessError.NotClient)
     return Entry.Good(if ('/' in text) "${range.address}/${range.prefix}" else range.address)

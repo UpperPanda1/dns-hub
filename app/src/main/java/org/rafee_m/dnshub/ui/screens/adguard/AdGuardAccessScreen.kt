@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Icon
@@ -204,11 +205,20 @@ fun AdGuardAccessContent(
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
         if (page.loaded) {
+            stoppingEntry(state)
             accessSwitches(state, onEnabledChange, onBlockScannersChange)
             AdGuardAccessList.entries.forEach { list ->
                 accessList(list, state.rows(list), enabled = page.saving == null, onAdd, onEdit, onDelete)
             }
         }
+    }
+}
+
+/** On top, because it concerns every page of this server, not only this one: nothing changed anywhere takes effect. */
+private fun LazyListScope.stoppingEntry(state: AdGuardAccessUiState) {
+    val entry = state.lists.values.flatten().firstOrNull { it.kind == AdGuardAccessKind.StopsServer } ?: return
+    item(key = "stops-server") {
+        AdGuardNoticeCard(stringResource(R.string.adguard_access_stops_server, entry.stored), Icons.Filled.ErrorOutline)
     }
 }
 
@@ -349,6 +359,7 @@ internal fun AdGuardAccessKind.label(): Int = when (this) {
     AdGuardAccessKind.BelowOnly -> R.string.adguard_access_kind_below_only
     AdGuardAccessKind.NameAndBelow -> R.string.adguard_access_kind_name_and_below
     AdGuardAccessKind.NoEffect -> R.string.adguard_access_kind_no_effect
+    AdGuardAccessKind.StopsServer -> R.string.adguard_access_kind_stops_server
     AdGuardAccessKind.Custom -> R.string.adguard_access_kind_custom
 }
 
@@ -408,6 +419,13 @@ private fun AdGuardAccessUnknownPreview() = PreviewContent(previewState(emptyMap
 @Composable
 private fun AdGuardAccessSavingPreview() = PreviewContent(
     previewState().let { it.copy(page = it.page.copy(saving = AdGuardSettingRegistry.blockedClients.id)) },
+)
+
+@Preview(name = "AdGuard access · an entry stops the server · light", showBackground = true, heightDp = 1200)
+@Preview(name = "AdGuard access · an entry stops the server · dark", showBackground = true, heightDp = 1200, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardAccessStopsServerPreview() = PreviewContent(
+    previewState(mapOf(AdGuardAccessList.DisallowedClients to listOf(adGuardAccessRow(AdGuardAccessList.DisallowedClients, "AS4200000000")))),
 )
 
 @Preview(name = "AdGuard access · offline · light", showBackground = true)

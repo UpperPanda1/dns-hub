@@ -132,6 +132,7 @@ private fun coverage(list: AdGuardAccessList, entries: List<String>): String =
 
 private fun AdGuardAccessError.message(): Int = when (this) {
     AdGuardAccessError.NotClient -> R.string.adguard_access_error_client
+    AdGuardAccessError.StopsServer -> R.string.adguard_access_error_stops_server
     AdGuardAccessError.NotDomain -> R.string.adguard_access_error_domain
     AdGuardAccessError.WebAddress -> R.string.adguard_access_error_web_address
     AdGuardAccessError.NoEffect -> R.string.adguard_access_error_no_effect

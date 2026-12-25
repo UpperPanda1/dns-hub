@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard Access: refuse network numbers that freeze the server (Slice 8.4, found in the live check)
+
+**What.** An AS number above 2147483647 can't be added, with the reason; one that is stored already (from the website) is named on top of the Access page, with "Delete the entry".
+**Why.** AdGuard's API and website accept such a number and say "saved". But from then on AdGuard's DNS servers take over **no change at all** to this server: not the Access settings, and not a new user rule either, until the entry is deleted [live 2026-12-25]. Private
+networks really use numbers above 4.2 billion, so somebody could type one.
+**How (for a beginner).** 2147483647 is 2³¹ − 1, the largest value of a signed 32-bit number (`Int.MAX_VALUE`). AS numbers go up to twice that. The likely cause is that somewhere behind the API a number is kept in a type that is too small (a guess: only AdGuard can know).
+**Found by** checking twice: every step through the app's own code had worked, the entries were stored, the page showed them; only the DNS requests that should have been refused were still answered.
+**Verified.** Boundary measured with real requests: 2147483647 works, 2147483648, 4200000000, 4294967293 and 4294967294 don't; malformed domain rules have no such effect. Test and two mutation checks. **Live through the app's own code**, with a password and with an API
+key: entries in each list, five at once, changes from outside that survive, edit, delete, both switches, the limit (nothing of a paste of 100 stays); then DNS requests for what the forms cover. Everything put back and compared equal, device and key deleted, tokens revoked and
+checked (401). **Not verified:** gate (after the slice), phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section S of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — Fix: a user rule could cut DNS Hub off from AdGuard (Slice 8.4 Task 5)
 
 **What.** On **User rules** and in the details of a request in **Logs**, a change that would block `api.adguard-dns.io` is asked about first, with the way back: "Cut DNS Hub off from AdGuard?". That goes for a new or edited rule, switching a rule or all user rules on, "Block

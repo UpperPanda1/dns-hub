@@ -29,6 +29,16 @@ class AdGuardAccessTest {
     }
 
     @Test
+    fun `a number AdGuard stores but can't use is refused, a stored one is named`() {
+        assertEquals(valid("AS2147483647"), build(DisallowedClients, "2147483647"))
+        assertEquals(AdGuardAccessKind.Network, adGuardAccessRow(DisallowedClients, "AS2147483647").kind)
+        for (high in listOf("AS2147483648", "AS4200000000", "AS4294967294")) {
+            assertEquals(invalid(high, AdGuardAccessError.StopsServer), build(AllowedClients, high))
+            assertEquals(AdGuardAccessKind.StopsServer, adGuardAccessRow(AllowedClients, high).kind)
+        }
+    }
+
+    @Test
     fun `addresses and ranges keep the user's spelling, a prefix loses its zeros`() {
         for (typed in listOf("1.1.1.1", "192.168.1.5/24", "2001:DB8::/32", "::1", "::ffff:1.2.3.4", "0.0.0.0/0", "::/0", "10.0.0.1/32", "::1/128")) {
             assertEquals(valid(typed), build(AllowedClients, typed))
