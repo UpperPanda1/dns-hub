@@ -132,8 +132,9 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 ### 3.6 Servers (`/servers`)
 - **Shows:** time selector, ↻, "+ Create server", search, table *Name · Requests · Blocked · Devices* (links).
 - **Requests:** `dns_servers/detailed?timespan&limit&cursor&search`.
-- **Native:** server sheet/list (context chip, plan §2.1) with per-server requests/blocked/devices; create, rename,
-  delete (O).
+- **Dialogs [site 2026-12-25]:** "Create server" and "Server name" (one field, Save, Cancel). "Delete server?" (on the server's settings page, not for the default one): "… will be deleted along with its settings, user rules, and blocklists. All devices will be moved to another DNS
+  server", a list "Move devices to this server", Delete, Cancel. Not true for devices added by a link (`docs/API.md` §3.5 "Servers, measured").
+- **Native:** Settings → Server with requests, blocked and devices per server; create, rename, delete (O; another target than the default server: P). Plan `2026-12-25-adguard-servers.md`.
 
 ### 3.7 Server settings (`/settings/server`)
 - **Shows:** breadcrumb; **General:** Server name (✎), Devices "Connected: 2" ›, Blocklists "Enabled: 1 of 1" › +
@@ -319,7 +320,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Accounts, limits | `GET accessible_accounts` · `GET account` · `GET dns_servers` | built (official) |
 | Sign-out | `POST logout` | built (official `revoke_token`) |
 | Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules, Access, Advanced (official) |
-| Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}` | 8.8 |
+| Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}?to_dns_server_id` | 8.8 |
 | Parental | `GET dns_servers/{id}/settings/parental` · `PUT dns_servers/{id}/settings/parental` · `GET dns_servers/settings/web_services` · `PUT dns_servers/{id}/settings/parental/web_services` · `PUT dns_servers/{id}/settings/services` · `GET dns_servers/{id}/settings/parental/schedule` · `PUT dns_servers/{id}/settings/parental/schedule/{id}` · `DELETE dns_servers/{id}/settings/parental/schedule/{id}` | built (official) |
 | Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 |
 | Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8c (Team/Enterprise only) |

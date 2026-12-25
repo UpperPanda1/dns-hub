@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 238 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 238 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -28,6 +28,9 @@ fails, stop and report it; the rest can wait. You need the AdGuard account with 
 10. The device's page → **Protection** off, back to Home; then on again. *Expected:* Home's headline and card change both times (R5).
 11. Turn the phone sideways on Home, Stats, Logs and Settings; then the largest font. *Expected:* everything can be read and reached (R13, R15).
 12. If you have a NextDNS account: Change Account → add it, choose a profile, look at Home, Stats and Logs. *Expected:* its own numbers, never AdGuard's (B1, R13).
+
+13. Last (added 2026-12-25): the device this phone uses → **Remove device**, wait one minute, then open two sites you haven't visited today. *Nobody knows the result:* please write down whether they open. If they do, this phone is online without AdGuard's filters, and the app has to say so
+    (over DNS-over-HTTPS that is what happens). Afterwards add a device again and tap **Use on this phone**.
 
 **Before the next build:** set the `CI_*` secrets once (RELEASE.md §3b). Without them every build has another key, so each one has to be uninstalled first and you sign in again.
 

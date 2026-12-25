@@ -235,7 +235,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 | `POST /oapi/v1/dns_servers` | ADMIN | `DNSServerCreate {name 1–64, settings?: DNSServerSettingsUpdate}` | `DNSServer`; 400 `ErrorResponse`; 429 limit | v1: create server |
 | `GET /oapi/v1/dns_servers/{id}` | VIEWER | — | `DNSServer`; 404 | v1 (refresh one server) |
 | `PUT /oapi/v1/dns_servers/{id}` | ADMIN | `DNSServerUpdate {name}`; "Only the specified fields will be modified" | 200 empty; 400; 404 | v1: rename |
-| `DELETE /oapi/v1/dns_servers/{id}` | ADMIN | — | 200; 404. "All devices … moved to the default DNS server. Deleting the default DNS server is forbidden." | v1: delete (hide for `default`) |
+| `DELETE /oapi/v1/dns_servers/{id}` | ADMIN | — | 200; 404. "All devices … moved to the default DNS server. Deleting the default DNS server is forbidden." **Not true for devices added by a link: they are deleted** (§3.5 "Servers, measured") | 8.8: delete (never for `default`) |
 | `GET /oapi/v1/dns_servers/{id}/settings` | VIEWER | — | `DNSServerSettings` (13 fields, §3.4) | v1: settings screens |
 | `PUT /oapi/v1/dns_servers/{id}/settings` | ADMIN | `DNSServerSettingsUpdate` (all optional) | 200 empty; 400; 404 | v1: every toggle (send only the changed part, §3.5) |
 
@@ -635,7 +635,15 @@ nothing applied.
 - **In the app (2026-12-25, Slice 8.2) [run, the app's own code on a server made for it, password and API key]:** every answer, the TTL and the five switches were stored and read back; `CUSTOM_IP`, `REFUSED`, `NXDOMAIN` and `NULL_IP` with TTL 60 and the three switches
   off showed in DNS answers after 4–20 s; 3601 came back as refused with the old value; a generated link was filtered from its first request, and the device appeared as "Living Room TV-2", type `SMART_TV`.
 - **Servers, measured** [live 2026-12-25]: `POST dns_servers {name}` at the plan's limit → 400 `RESOURCE_REACHED_LIMIT`; otherwise 200 with the server, which filters after about 12 s. Rename: 1–64 characters, spaces at the ends are dropped **after** that check, so `" "` is stored as an empty name;
-  the same name twice is allowed. `DELETE` moves the devices to the default server (the spec forbids deleting that one). A device moved with `PUT devices/{id} {dns_server_id}` keeps its addresses, so a phone needs no change.
+  the same name twice is allowed. The length counts UTF-16 units (33 emoji → 400); a tab is stored as an empty name, a line break stays; `{}` and `{"name":null}` → 200, no change. The default server can be renamed. All three calls work with an API key.
+  A new server has AdGuard's default settings. A device moved with `PUT devices/{id} {dns_server_id}` keeps its addresses, so a phone needs no change.
+  - **`DELETE dns_servers/{id}`** (200; again → 404; the spec forbids it for the default server, not tried) moves only devices that were **added by hand** to the default server; they keep their addresses and follow its settings after about 10 s. **A device that added itself with a link is deleted**
+    (six of six, on five servers), and after 6–14 s its link answers **unfiltered, without an error** (`mask.icloud.com` open; NXDOMAIN on a device of the same default server).
+  - The website's dialog has "Move devices to this server" and sends the private `DELETE /api/v1/dns_servers/{id}?to_dns_server_id=<id>`; it deletes link devices just the same, though it says "All devices will be moved to another DNS server".
+  - Log and statistics of a deleted server: 200 and empty, never 404. `GET`, `PUT` and settings: 404 `{"message":"Not Found","status":"404"}`.
+- **Devices added by a link, measured** [live 2026-12-25]: `dns_server_id` and `device_type` can't be changed (400 `FIELD_WRONG_VALUE`, "Can't change DNS server for auto devices"); the name can, and the link stays the same. The official API has no field for them (private: `auto_device`), but
+  their addresses carry the link (`tls://adr-<serverId>-tv.d.adguard-dns.com`), not the device's id. They have no plain IPv6 addresses. Removed while the server's switch is on, they are back with their next request.
+- **A removed device's address goes on answering** [live 2026-12-25, DoH]: filtered for about 11–17 s, then **unfiltered without an error**, like any unknown id. DNS-over-TLS (Android) can't be tried from here.
 
 ### 3.6 Icons and privacy
 

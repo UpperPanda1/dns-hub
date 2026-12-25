@@ -246,6 +246,8 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Notes:** the website's "This device is not protected" banner = our verification line (no web probe).
 
 ### 7.4 Servers — web: Servers, server name in Server settings
+- **Corrected 2026-12-25** (measured; screen and wording: plan `2026-12-25-adguard-servers.md`; where this list differs, the plan wins): numbers from the official `stats/devices` for both kinds of sign-in; deleting a server **deletes** the devices that were added by a link, and their link goes on unfiltered; the
+  devices can go to a server of your choice (private call); search later.
 - **Entry:** Settings → "Server: Main ▸"; sign-in step 4.
 - **Shows:** time-range chips (Last hour … Last 90 days); list of servers: name, "Default" chip, "2 devices",
   requests / blocked for the range (P `dns_servers/detailed?timespan`; API key: O `stats/time` per server, loaded
@@ -371,7 +373,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   "New password" (O `PUT …/doh_password/reset`), "Deny other protocols" (`detect_doh_auth_only`); **Plain DNS:**
   IPv4/IPv6 addresses + bootstrap (copy); dedicated IPv4 (O `devices/{id}/dedicated_addresses`; Starter: "Not in your
   plan" + website link); linked IP (P, password logins); **Actions:** Clear logs / Clear statistics (P), Remove device
-  (destructive; if it is this phone's device: "Private DNS on this phone will stop working. Turn it off first?").
+  (destructive; if it is this phone's device: ~~"Private DNS on this phone will stop working"~~ wrong: it may stay online **unfiltered**, corrected 2026-12-25).
 - **Notes:** AdGuard's "Connect device" wizard for other platforms → "Set up another device" page with the addresses and
   the automatic-link generator (inventory §3.15); no setup ID (§8).
 - **Revision 2026-12-13 (AdGuard plan §0.8):** how "Use on this phone" stores the device's hostname is decision

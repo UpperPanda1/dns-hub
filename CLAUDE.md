@@ -321,6 +321,9 @@ it, in its own commit.
   control beside it; a re-read alone would have missed this.
 - **Advanced settings** [live 2026-12-25, `docs/API.md` §3.5]: never show a link for automatic connection unless `auto_connect_devices_enabled` is known to be on (`linkState`, never the switch's value: that may be a tap on its way, or old after a failed read): off, the link answers **unfiltered without an error**. A server can't have the blocking answer `NONE`; leave out an empty
   address, never send `""`. After any change AdGuard's servers can disagree for up to 17 s: poll until the answers agree.
+- **An unknown address isn't an error** [live 2026-12-25, DoH]: AdGuard answers a removed device, a deleted server's link or a wrong id like a public server **without filters**. So whatever removes or replaces an address (device, server, password, import, reset) first says which devices would stay online unfiltered, this phone
+  above all. Deleting a server also deletes the devices added by a link (`tls://<type>-<serverId>-<name>.…`), whatever the spec and the website say; AdGuard refuses to move them (`docs/API.md` §3.5 "Servers, measured").
+- **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique

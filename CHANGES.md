@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-25 — Docs: fourteenth plan review; plan for Servers (8.8)
+
+**What.** A critical look at the plan before the next slice, and the plan for it: `docs/superpowers/plans/2026-12-25-adguard-servers.md` (create, rename and delete AdGuard servers, numbers per server). It waits for the owner's answers SV1–SV4. No code changed.
+**Why.** The next step was right, but what our notes said about deleting a server was wrong. AdGuard's documentation, its website and our own "measured" note say that the devices move to another server. Devices that added themselves with a link are **deleted** instead, and their link goes on answering
+**without any filtering and without an error**. The same happens to the address of a removed device, where the app says today that Private DNS "will stop working".
+**Also found:** the device page offers to change the type and server of a device added by a link, which AdGuard refuses; the website lets you choose where the devices go; a server deleted elsewhere just looks like "no requests" in Logs and Stats.
+**How (for a beginner).** To see whether an address is filtered, ask it for a name that a filter answers differently (`mask.icloud.com`), and ask a second address, known to be filtered, at the same moment. Without that second one, the control, a wrong test looks like a result: the first name tried here is refused with and without filters.
+**Docs.** AdGuard plan §0.17 (fourteenth review, order), `docs/API.md` §3.5, inventory §3.6 and §7, screens design §7.4 and §7.11, CLAUDE.md §9, handoff, `docs/phone-test.md` (one check more in the short run).
+**Verified.** Live on the owner's throwaway account with real DNS requests: six servers made and deleted, devices of both kinds, password and API key; the website used signed in with every write aborted. The account compared equal to the copy made before; token and key are revoked and checked (401). **Not verified:** DNS-over-TLS, the way
+Android asks (port 853 is closed here). Gate not run (owner; no code changed).
+**Size.** unchanged.
+
+**What to test on your phone**
+Check 13 of the short run in `docs/phone-test.md`: nobody knows its result yet.
+
+---
+
 ## 2026-12-25 — Docs: Slice 8.2 done; 8.8 Servers is next
 
 **What.** Handoff (state, next: M1 for the owner, 8.8 Servers for a session), AdGuard plan §0.17, the 8.2 plan (what changed while building), PROJECT.md (how to add a setting that is neither a switch nor a list), `docs/API.md` §3.5, the inventory, `docs/phone-test.md` (new section T, 12 checks), CLAUDE.md (after adding a
