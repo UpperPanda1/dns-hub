@@ -14,10 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleAction
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleWarning
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleType
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleChange
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleMessage
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleViewModel
@@ -31,22 +33,29 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
 internal fun AdGuardLogRuleHost(rules: AdGuardLogRuleViewModel, names: AdGuardLogNames, account: Account?, snackbar: SnackbarHostState) {
     val state by rules.state.collectAsState()
     var creating by rememberSaveable { mutableStateOf(false) }
+    // A change that would cut the app off from AdGuard, waiting for an answer.
+    var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun request(change: AdGuardLogRuleChange, make: () -> Unit) = if (rules.cutsOff(change)) asking = make else make()
     AdGuardLogDetailsSheet(
         state = state,
         names = names,
         account = account,
         actions = remember(rules) {
             AdGuardLogRuleActions(
-                onAct = rules::act,
-                onRemove = rules::removeRule,
+                onAct = { request(AdGuardLogRuleChange.Act, rules::act) },
+                onRemove = { request(AdGuardLogRuleChange.Remove, rules::removeRule) },
                 onCreate = { creating = true },
-                onEnable = rules::enableRules,
+                onEnable = { request(AdGuardLogRuleChange.Enable, rules::enableRules) },
                 onRetry = rules::retry,
             )
         },
         onDismiss = rules::close,
     )
     if (creating) CreateRule(state, rules, onDismiss = { creating = false })
+    asking?.let { make ->
+        // The details it was about are gone (closed, or another account): so is the question.
+        if (state.row == null) LaunchedEffect(Unit) { asking = null } else LockoutQuestion(state, onDismiss = { asking = null }, make)
+    }
     // Not while details are open (another row's, opened while the change ran): the sheet would cover it until it is over.
     RuleMessage(state.message.takeIf { state.row == null }, snackbar, onShown = rules::consumeMessage, onUndo = rules::undo)
 }
@@ -63,16 +72,23 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
     val unblockWarning = options.warning?.let { stringResource(it.text()) }
     // The unblocking rule typed for a dangerous site, until the question about it is answered.
     var asking by remember { mutableStateOf<String?>(null) }
+    // The rule typed that would cut the app off from AdGuard, likewise.
+    var cuttingOff by remember { mutableStateOf<Pair<AdGuardRuleType, String>?>(null) }
     AdGuardUserRuleDialog(
         editing = null,
         busy = state.saving,
         check = rules::check,
         onSubmit = { type, text ->
-            if (type == AdGuardRuleType.UnblockDomain && options.warning == AdGuardLogRuleWarning.Dangerous) {
-                asking = text.trim()
-                AdGuardRuleSubmit.Busy // stays open under the question
-            } else {
-                rules.create(type, text)
+            when {
+                type == AdGuardRuleType.UnblockDomain && options.warning == AdGuardLogRuleWarning.Dangerous -> {
+                    asking = text.trim()
+                    AdGuardRuleSubmit.Busy // stays open under the question
+                }
+                rules.cutsOff(AdGuardLogRuleChange.Create(type, text)) -> {
+                    cuttingOff = type to text
+                    AdGuardRuleSubmit.Busy
+                }
+                else -> rules.create(type, text)
             }
         },
         onDismiss = onDismiss,
@@ -97,7 +113,24 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
             onDismiss = { asking = null },
         )
     }
+    cuttingOff?.let { (type, text) ->
+        LockoutQuestion(state, onDismiss = { cuttingOff = null }) {
+            if (rules.create(type, text) == AdGuardRuleSubmit.Sent) onDismiss()
+        }
+    }
 }
+
+/** "Cut DNS Hub off from AdGuard?", as on the Access page; [make] is what the user asked for. */
+@Composable
+private fun LockoutQuestion(state: AdGuardLogRuleUiState, onDismiss: () -> Unit, make: () -> Unit) = AdGuardLockoutDialog(
+    risk = AdGuardAccessRisk.AdGuardItself,
+    busy = state.saving,
+    onConfirm = {
+        onDismiss()
+        make()
+    },
+    onDismiss = onDismiss,
+)
 
 /** What became of a change, with "Undo". It is on the tab, because the details close once a change worked. */
 @Composable

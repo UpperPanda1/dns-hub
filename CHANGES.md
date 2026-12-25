@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-25 — Fix: a user rule could cut DNS Hub off from AdGuard (Slice 8.4 Task 5)
+
+**What.** On **User rules** and in the details of a request in **Logs**, a change that would block `api.adguard-dns.io` is asked about first, with the way back: "Cut DNS Hub off from AdGuard?". That goes for a new or edited rule, switching a rule or all user rules on, "Block
+domain", "Create rule", and deleting the exception that kept the address reachable. Everything else works as before, without a question.
+**Why.** With Private DNS on, DNS Hub finds AdGuard through the very server it configures. Its own requests stand in Logs, so "Block domain" on `api.adguard-dns.io` was one tap away, and afterwards the app couldn't undo it [live 2026-12-24].
+**How (for a beginner).** The check runs the same pure function that would change the list (`addUserRule`, `removeUserRule`, …) on a copy and compares: could the address be reached before, and after? So the check can't disagree with what is really done.
+**Known limits.** A pattern (`/adguard/`) or a line in hosts format isn't recognised: only AdGuard can tell what it matches. "Undo" in Logs doesn't ask: it only goes back to how it was.
+**Verified.** Five tests written first; four mutation checks, three caught at once, the fourth showed a missing test (the exception is edited into something else), now there. In a throwaway copy, taps went through both real screens: Cancel keeps the dialog and the text,
+Continue saves and closes both. **Not verified:** gate (after the slice), on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section S of `docs/phone-test.md`, the last checks.
+
+---
+
 ## 2026-12-25 — AdGuard: Access settings (Slice 8.4 Task 4)
 
 **What.** Settings → **Access settings**, the website's page of that name for the server you chose: its switch, "Block known scanners", "Access rules added: 3 of 100", and the three lists **Allowed clients**, **Disallowed clients** and **Disallowed domains**. "+" adds one

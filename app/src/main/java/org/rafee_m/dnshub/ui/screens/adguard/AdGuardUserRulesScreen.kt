@@ -50,6 +50,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleKind
 import org.rafee_m.dnshub.domain.adguard.AdGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.adGuardUserRuleRow
@@ -63,7 +64,9 @@ import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRuleChange
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRulesUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRulesViewModel
 
@@ -99,16 +102,30 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
     var editing by remember { mutableStateOf<AdGuardUserRuleRow?>(null) }
     var deleting by remember { mutableStateOf<AdGuardUserRuleRow?>(null) }
 
+    // A change that would cut the app off from AdGuard, waiting for an answer; it runs over the dialog it came from.
+    var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun request(change: AdGuardUserRuleChange, make: () -> Unit) = if (viewModel.cutsOff(change)) asking = make else make()
+
+    /** For the dialog: "Busy" keeps it open under the question; the answer "yes" saves and closes it. */
+    fun submit(change: AdGuardUserRuleChange.Save, close: () -> Unit, save: () -> AdGuardRuleSubmit): AdGuardRuleSubmit {
+        if (!viewModel.cutsOff(change)) return save()
+        asking = { if (save() == AdGuardRuleSubmit.Sent) close() }
+        return AdGuardRuleSubmit.Busy
+    }
+
     AdGuardUserRulesContent(
         state = state,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
-        onEnabledChange = viewModel::setEnabled,
+        onEnabledChange = { on -> request(AdGuardUserRuleChange.Enable(on)) { viewModel.setEnabled(on) } },
         onAdd = { adding = true },
         onEdit = { editing = it },
-        onRuleOnChange = { row, on -> viewModel.setOn(row.stored, on) },
-        onDelete = { deleting = it },
+        onRuleOnChange = { row, on -> request(AdGuardUserRuleChange.SetOn(row.stored, on)) { viewModel.setOn(row.stored, on) } },
+        onDelete = { row ->
+            // One question is enough: the one about the app replaces the ordinary confirmation.
+            if (viewModel.cutsOff(AdGuardUserRuleChange.Delete(row.stored))) asking = { viewModel.delete(row.stored) } else deleting = row
+        },
         snackbarHostState = snackbarHostState,
     )
 
@@ -118,7 +135,7 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
             editing = null,
             busy = busy,
             check = { type, text -> viewModel.check(type, text) },
-            onSubmit = viewModel::add,
+            onSubmit = { type, text -> submit(AdGuardUserRuleChange.Save(type, text), { adding = false }) { viewModel.add(type, text) } },
             onDismiss = { adding = false },
         )
     }
@@ -127,7 +144,9 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
             editing = row.editType() to row.editText(),
             busy = busy,
             check = { type, text -> viewModel.check(type, text, replacing = row.stored) },
-            onSubmit = { type, text -> viewModel.edit(row.stored, type, text) },
+            onSubmit = { type, text ->
+                submit(AdGuardUserRuleChange.Save(type, text, replacing = row.stored), { editing = null }) { viewModel.edit(row.stored, type, text) }
+            },
             onDismiss = { editing = null },
         )
     }
@@ -139,6 +158,17 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
             confirmEnabled = !busy,
             onConfirm = { if (viewModel.delete(row.stored)) deleting = null },
             onDismiss = { deleting = null },
+        )
+    }
+    asking?.let { make ->
+        AdGuardLockoutDialog(
+            risk = AdGuardAccessRisk.AdGuardItself,
+            busy = busy,
+            onConfirm = {
+                asking = null
+                make()
+            },
+            onDismiss = { asking = null },
         )
     }
 }

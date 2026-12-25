@@ -15,6 +15,7 @@ import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.data.adguard.account.userRulesUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInput
@@ -27,6 +28,15 @@ import org.rafee_m.dnshub.domain.adguard.buildAdGuardRule
 import org.rafee_m.dnshub.domain.adguard.removeUserRule
 import org.rafee_m.dnshub.domain.adguard.replaceUserRule
 import org.rafee_m.dnshub.domain.adguard.setUserRuleOn
+import org.rafee_m.dnshub.domain.adguard.userRulesCutOff
+
+/** One change of this page, for [AdGuardUserRulesViewModel.cutsOff]. */
+sealed interface AdGuardUserRuleChange {
+    data class Enable(val on: Boolean) : AdGuardUserRuleChange
+    class Save(val type: AdGuardRuleType, val typed: String, val replacing: String? = null) : AdGuardUserRuleChange
+    class SetOn(val stored: String, val on: Boolean) : AdGuardUserRuleChange
+    class Delete(val stored: String) : AdGuardUserRuleChange
+}
 
 /** What became of a rule the user saved in the dialog. */
 sealed interface AdGuardRuleSubmit {
@@ -69,6 +79,7 @@ class AdGuardUserRulesViewModel(
     calls: AdGuardServerSettingsCalls,
     usageCalls: AdGuardRulesUsageCalls,
     writes: AdGuardServerWrites,
+    private val apiHost: String = ADGUARD_API_HOST,
 ) : ViewModel() {
 
     private val enabledRow = AdGuardSettingRegistry.userRulesEnabled
@@ -138,6 +149,27 @@ class AdGuardUserRulesViewModel(
 
     /** Switches one rule on or off, as the website's checkbox does. Returns `false` when another change runs. */
     fun setOn(stored: String, on: Boolean): Boolean = change { setUserRuleOn(stored, on) } == AdGuardRuleSubmit.Sent
+
+    /**
+     * Whether [change] would block the address the app itself needs to reach AdGuard, so that the screen asks first: on a
+     * phone that uses this server the app couldn't take it back (plan 2026-12-24-adguard-access, Task 5). A pure check, made
+     * with the same edit the change would make.
+     */
+    fun cutsOff(change: AdGuardUserRuleChange): Boolean {
+        val rules = shownRules() ?: return false
+        val on = page.state.value.values[enabledRow.id] ?: true
+        val after = when (change) {
+            is AdGuardUserRuleChange.Enable -> rules
+            is AdGuardUserRuleChange.Save -> when (val input = check(change.type, change.typed, change.replacing)) {
+                is AdGuardRuleInput.Invalid -> null
+                is AdGuardRuleInput.Valid ->
+                    (change.replacing?.let { replaceUserRule(it, input.rule) } ?: addUserRule(input.rule))(rules)
+            }
+            is AdGuardUserRuleChange.SetOn -> setUserRuleOn(change.stored, change.on)(rules)
+            is AdGuardUserRuleChange.Delete -> removeUserRule(change.stored)(rules)
+        } ?: return false
+        return userRulesCutOff(on, rules, if (change is AdGuardUserRuleChange.Enable) change.on else on, after, apiHost)
+    }
 
     /** After the page showed the notice. */
     fun consumeNotice() = page.consumeNotice()

@@ -22,6 +22,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.network.isPublicSuffix
 import org.rafee_m.dnshub.domain.ApiResult
@@ -44,6 +45,7 @@ import org.rafee_m.dnshub.domain.adguard.ruleWinningOver
 import org.rafee_m.dnshub.domain.adguard.unblockDomainEdit
 import org.rafee_m.dnshub.domain.adguard.undoUserRulesEdit
 import org.rafee_m.dnshub.domain.adguard.userRulesChange
+import org.rafee_m.dnshub.domain.adguard.userRulesCutOff
 
 /** What was changed, for the message on the Logs tab. */
 enum class AdGuardLogRuleDone { Blocked, Unblocked, CustomAdded, Removed, Undone }
@@ -52,6 +54,15 @@ enum class AdGuardLogRuleDone { Blocked, Unblocked, CustomAdded, Removed, Undone
 sealed interface AdGuardLogRuleMessage {
     data class Done(val what: AdGuardLogRuleDone, val canUndo: Boolean) : AdGuardLogRuleMessage
     data class Failed(val error: AdGuardSettingWriteError, val canUndo: Boolean = false) : AdGuardLogRuleMessage
+}
+
+/** One change the details can make, for [AdGuardLogRuleViewModel.cutsOff]. */
+sealed interface AdGuardLogRuleChange {
+    /** "Block domain" or "Unblock domain", whichever is offered. */
+    data object Act : AdGuardLogRuleChange
+    data object Remove : AdGuardLogRuleChange
+    data object Enable : AdGuardLogRuleChange
+    class Create(val type: AdGuardRuleType, val typed: String) : AdGuardLogRuleChange
 }
 
 /** The change on its way, so that its own button shows the progress; [Other] has none (Enable, Create rule, Undo). */
@@ -114,6 +125,7 @@ class AdGuardLogRuleViewModel(
     private val writes: AdGuardServerWrites,
     private val isPublicSuffix: (String) -> Boolean,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val apiHost: String = ADGUARD_API_HOST,
 ) : ViewModel() {
 
     private data class Target(val account: AccountId, val serverId: String)
@@ -230,6 +242,31 @@ class AdGuardLogRuleViewModel(
             AdGuardRuleType.Custom, AdGuardRuleType.Comment -> AdGuardLogRuleDone.CustomAdded
         }
         return if (change(done, addUserRule(rule))) AdGuardRuleSubmit.Sent else AdGuardRuleSubmit.Busy
+    }
+
+    /**
+     * Whether [change] would block the address the app itself needs to reach AdGuard, so that the screen asks first (plan
+     * 2026-12-24-adguard-access, Task 5). The app's own requests stand in this log, one tap from "Block domain". Pure, made
+     * with the same edit the change would make.
+     */
+    fun cutsOff(change: AdGuardLogRuleChange): Boolean {
+        val rules = _state.value.rules ?: return false
+        val on = _state.value.rulesOn ?: true
+        val options = _state.value.options
+        val after = when (change) {
+            AdGuardLogRuleChange.Act -> options?.name?.let { name ->
+                when (options.action) {
+                    AdGuardLogRuleAction.Block -> blockDomainEdit(name)(rules)
+                    AdGuardLogRuleAction.Unblock -> unblockDomainEdit(name)(rules)
+                    null -> null
+                }
+            }
+            AdGuardLogRuleChange.Remove -> options?.own?.let { removeUserRuleCopies(it.stored)(rules) }
+            AdGuardLogRuleChange.Enable -> rules
+            is AdGuardLogRuleChange.Create ->
+                (check(change.type, change.typed) as? AdGuardRuleInput.Valid)?.let { addUserRule(it.rule)(rules) }
+        } ?: return false
+        return userRulesCutOff(on, rules, on || change == AdGuardLogRuleChange.Enable, after, apiHost)
     }
 
     /** Takes the last change back, on the server it was made on. */

@@ -577,4 +577,43 @@ class AdGuardLogRuleViewModelTest {
         settle()
         assertTrue(calls.log.isEmpty())
     }
+
+    // --- AdGuard's own API (plan 2026-12-24-adguard-access, Task 5) ---
+
+    @Test
+    fun `blocking the app's own way to AdGuard is noticed, blocking anything else isn't`() = runTest(dispatcher) {
+        val vm = opened(row(domain = "api.adguard-dns.io"))
+        assertEquals(AdGuardLogRuleAction.Block, vm.now.options?.action)
+        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Act))
+        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
+        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.Custom, "||adguard-dns.io^")))
+        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.UnblockDomain, "adguard-dns.io")))
+        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "not a domain")))
+
+        vm.open(row())
+        settle()
+        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Act))
+        assertTrue(calls.log.none { it.startsWith("write") })
+    }
+
+    @Test
+    fun `removing the exception that keeps AdGuard's API reachable is noticed, and switching user rules on`() = runTest(dispatcher) {
+        calls.rules["s1"] = listOf("@@||api.adguard-dns.io^", "||adguard-dns.io^")
+        val vm = opened(row(domain = "api.adguard-dns.io", result = AdGuardLogResult.Unblocked, source = AdGuardLogSource.UserRule))
+        assertEquals("@@||api.adguard-dns.io^", vm.now.options?.own?.stored)
+        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Remove))
+
+        calls.rules["s1"] = listOf("||adguard-dns.io^")
+        calls.rulesOn = false
+        vm.retry()
+        settle()
+        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Enable))
+    }
+
+    @Test
+    fun `with no details open nothing is noticed`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        settle()
+        for (change in listOf(AdGuardLogRuleChange.Act, AdGuardLogRuleChange.Remove, AdGuardLogRuleChange.Enable)) assertFalse(vm.cutsOff(change))
+    }
 }

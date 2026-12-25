@@ -347,4 +347,36 @@ class AdGuardUserRulesViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(2L, vm.state.value.usage?.rules?.used)
     }
+
+    @Test
+    fun `a change that blocks AdGuard's own API is noticed, whichever control makes it`() = runTest(dispatcher) {
+        calls.rules = listOf("@@||api.adguard-dns.io^", "!rule||adguard-dns.io^\$important", "||io^", "||ads.example^")
+        val vm = opened()
+
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important")))
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important", replacing = "||ads.example^")))
+        // The exception itself is edited into something else.
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.UnblockDomain, "x.example", replacing = "@@||api.adguard-dns.io^")))
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.SetOn("!rule||adguard-dns.io^\$important", on = true)))
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.SetOn("@@||api.adguard-dns.io^", on = false)))
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Delete("@@||api.adguard-dns.io^")))
+
+        // The exception still wins, or the rule is about another site, or it goes.
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "my-adguard-dns.io")))
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "not a domain")))
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Delete("||io^")))
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Enable(false)))
+        assertTrue(calls.sent.isEmpty())
+    }
+
+    @Test
+    fun `switching all user rules on is noticed when a stored one blocks AdGuard's API, and nothing while they are off`() = runTest(dispatcher) {
+        calls.enabled = false
+        calls.rules = listOf("||adguard-dns.io^")
+        val vm = opened()
+
+        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Enable(true)))
+        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "api.adguard-dns.io")))
+    }
 }
