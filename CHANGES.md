@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard: link generator (Slice 8.2 Task 4)
+
+**What.** Settings → Advanced → **Link generator**: choose the type of a new device, the protocol and a name, and copy the link (for Android also the hostname that its Private DNS setting wants). The device adds itself to the server with its first request; nobody has to create it first.
+**Why it can't be opened while "Connect devices automatically" is off:** AdGuard answers such a link then too, but without any filtering and without an error [live 2026-12-25]. The website hands it out all the same. If the switch is turned off elsewhere while the sheet is open, the sheet closes.
+**Also different from the website:** the link is there while you type, without a "Generate" button and without asking AdGuard; the sheet says that a new device gets no answers at all when the plan has no room for it.
+**How (for a beginner).** The sheet doesn't decide anything. `autoConnectLink` gets the switch, type, protocol and name and returns one of four outcomes (a sealed interface), and the sheet draws the one it gets.
+**Verified.** In a throwaway copy, taps went through the real page and ViewModel with a stand-in for AdGuard: every answer, a wrong address, Cancel, turning the phone with a half-filled dialog, TTL 3601 and an empty field, Save while another change runs, the generator with the switch off, on,
+and turned off meanwhile, copying. Rendered light, dark and with 200 % font. The pictures showed the Android hostname for every device type: fixed. **Not verified:** gate (after the slice), on a phone, TalkBack.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section T of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard: Advanced settings (Slice 8.2 Task 3)
 
 **What.** Settings → **Advanced** for the AdGuard server you chose: how blocked domains are answered, how long devices remember that answer (TTL), three switches against ways around the server (iCloud Private Relay, Firefox, Chrome), **Log IP addresses**, and **Connect devices automatically**. With an API key too.

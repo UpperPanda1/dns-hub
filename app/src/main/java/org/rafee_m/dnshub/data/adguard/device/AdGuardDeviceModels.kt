@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.device
 
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
+import org.rafee_m.dnshub.domain.adguard.AdGuardLinkDeviceType
 
 /**
  * AdGuard's device types, in the order "Add device" offers them (this phone's type first). [apiValue] is the
@@ -25,6 +26,20 @@ enum class AdGuardDeviceType(val apiValue: String) {
             entries.firstOrNull { it.apiValue.equals(value?.trim(), ignoreCase = true) } ?: Other
     }
 }
+
+/** The same type as the link for automatic connection writes it. */
+val AdGuardDeviceType.linkType: AdGuardLinkDeviceType
+    get() = when (this) {
+        AdGuardDeviceType.Android -> AdGuardLinkDeviceType.Android
+        AdGuardDeviceType.Ios -> AdGuardLinkDeviceType.Ios
+        AdGuardDeviceType.Windows -> AdGuardLinkDeviceType.Windows
+        AdGuardDeviceType.Mac -> AdGuardLinkDeviceType.Mac
+        AdGuardDeviceType.Linux -> AdGuardLinkDeviceType.Linux
+        AdGuardDeviceType.Router -> AdGuardLinkDeviceType.Router
+        AdGuardDeviceType.SmartTv -> AdGuardLinkDeviceType.SmartTv
+        AdGuardDeviceType.GameConsole -> AdGuardLinkDeviceType.GameConsole
+        AdGuardDeviceType.Other -> AdGuardLinkDeviceType.Other
+    }
 
 /**
  * One device of an AdGuard DNS server, as the Devices list shows it (plan 2026-12-13, Task 3).

@@ -42,7 +42,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageViewModel
 
 /** What is open over the page. An enum can be saved, so a rotation doesn't close it. */
-private enum class AdvancedOverlay { Answer, Ttl }
+private enum class AdvancedOverlay { Answer, Ttl, Link }
 
 /**
  * Settings → Advanced: the *Advanced* part of the website's server settings for the AdGuard server being configured (screens
@@ -81,6 +81,7 @@ fun AdGuardAdvancedScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit
         onChange = viewModel::set,
         onAnswer = { overlay = AdvancedOverlay.Answer },
         onTtl = { overlay = AdvancedOverlay.Ttl },
+        onLink = { overlay = AdvancedOverlay.Link },
         snackbarHostState = snackbarHostState,
     )
 
@@ -104,9 +105,22 @@ fun AdGuardAdvancedScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit
                 onDismiss = { overlay = null },
             )
         }
+        AdvancedOverlay.Link -> {
+            val serverId = state.account?.profileId
+            if (state.linksWork && serverId != null) {
+                AdGuardLinkSheet(state.values[AdGuardSettingRegistry.autoConnectDevices.id], serverId, onDismiss = { overlay = null })
+            } else {
+                // Switched off on the website or another phone meanwhile: a link would work unfiltered from now on.
+                LaunchedEffect(Unit) { overlay = null }
+            }
+        }
         null -> Unit
     }
 }
+
+/** AdGuard adds a device that uses a link: known to be on, and not only just tapped. */
+private val AdGuardSettingsPageUiState.linksWork: Boolean
+    get() = AdGuardSettingRegistry.autoConnectDevices.id.let { values[it] == true && saving != it }
 
 @Composable
 fun AdGuardAdvancedContent(
@@ -117,6 +131,7 @@ fun AdGuardAdvancedContent(
     onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
     onAnswer: () -> Unit,
     onTtl: () -> Unit,
+    onLink: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     SettingsScreenScaffold(
@@ -132,7 +147,7 @@ fun AdGuardAdvancedContent(
         if (state.gone) {
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
-        if (state.loaded) advancedItems(state, onChange, onAnswer, onTtl)
+        if (state.loaded) advancedItems(state, onChange, onAnswer, onTtl, onLink)
     }
 }
 
@@ -141,6 +156,7 @@ private fun LazyListScope.advancedItems(
     onChange: (AdGuardBooleanSetting, Boolean) -> Unit,
     onAnswer: () -> Unit,
     onTtl: () -> Unit,
+    onLink: () -> Unit,
 ) {
     item(key = "blocked") {
         AdGuardGroup(stringResource(R.string.adguard_advanced_blocked_group)) {
@@ -198,10 +214,22 @@ private fun LazyListScope.advancedItems(
     item(key = "devices") {
         AdGuardGroup(stringResource(R.string.adguard_devices_title)) {
             AdvancedSwitch(
-                state, AdGuardSettingRegistry.autoConnectDevices, SegmentPosition.Single, onChange,
+                state, AdGuardSettingRegistry.autoConnectDevices, segmentPosition(0, 2), onChange,
                 title = stringResource(R.string.adguard_advanced_auto_connect),
                 description = stringResource(R.string.adguard_advanced_auto_connect_description),
             )
+            Column(Modifier.unavailable(!state.linksWork)) {
+                NavigationSettingRow(
+                    title = stringResource(R.string.adguard_advanced_link),
+                    description = stringResource(
+                        if (state.linksWork) R.string.adguard_advanced_link_entry else R.string.adguard_advanced_link_off,
+                    ),
+                    position = segmentPosition(1, 2),
+                    enabled = state.linksWork,
+                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    onClick = onLink,
+                )
+            }
         }
     }
 }
@@ -262,7 +290,7 @@ internal val previewAdvancedState = AdGuardSettingsPageUiState(
 
 @Composable
 private fun PreviewContent(state: AdGuardSettingsPageUiState) = AdnsTheme {
-    AdGuardAdvancedContent(state, onBack = {}, onRefresh = {}, onSignInAgain = {}, onChange = { _, _ -> }, onAnswer = {}, onTtl = {})
+    AdGuardAdvancedContent(state, onBack = {}, onRefresh = {}, onSignInAgain = {}, onChange = { _, _ -> }, onAnswer = {}, onTtl = {}, onLink = {})
 }
 
 @Preview(name = "AdGuard advanced · light", showBackground = true, heightDp = 1300)
