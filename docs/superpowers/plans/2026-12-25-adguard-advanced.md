@@ -5,6 +5,18 @@
 >
 > **Status: written 2026-12-25. AD1, AD2 and AD3: yes, build it (owner, 2026-12-25).**
 
+> **Built 2026-12-25.** Found and changed while building:
+> - **"Known to be on" needed more than the switch's value.** An independent review (Sonnet, owner's request) found two holes: a refresh that failed, or an unclear answer to switching off, left an old "on", and with it the link. Now `linkState` needs AdGuard's "on" from the last read (`outdated`), and the switch is read again when the sheet
+>   opens and when the app comes back. Review focus 4 had asked only about a read that works.
+> - `autoConnectLink` returns why there is no link (`SwitchOff`, `Empty`, `Invalid`), not just `null`.
+> - Device types and protocols are chips, not twelve radio rows, so the name and the link stay in view.
+> - The hostname line shows for Android only: its label names Android's setting.
+> - A disabled settings row was never announced as disabled, anywhere in the app: fixed in the shared row.
+> - An unknown switch says so instead of looking like "off". The other AdGuard pages still show it as "off" (for 12c).
+> - Not done: a preview "saving", because it looks like the page itself; no AdGuard page shows a spinner in the row (12c).
+> - The update check (Task 0) parses with Gson: `org.json` is an empty stub in JVM tests.
+> - **A new function in an interface:** Gradle's incremental build missed an implementation in another file and the tests ran green. After such a change compile once with `--rerun`.
+
 **Goal:** an AdGuard user decides on the phone how the server answers blocked requests and which ways around it are closed, reads what each choice really does, and can connect another device with a link that is filtered from its first request.
 
 **Architecture:** one more page on `AdGuardServerSettingsPage`, with the ViewModel Security uses. New: a setting that isn't a switch or a list (a number, an object), written like a switch: one field, then the re-read decides.

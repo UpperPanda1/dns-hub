@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-25, after Slice 8.4): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). **Next: for the owner checkpoint M1, for a session R1 and 8.2 Advanced** (plan `2026-12-25-adguard-advanced.md`); neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-25, after Slice 8.2): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). **Next: for the owner checkpoint M1, for a session 8.8 Servers**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -803,9 +803,9 @@ The seven Advanced settings measured with real DNS requests on a server made for
 | **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
 | ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
 | ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
-| **next, session: R1** | — | Update check: only a really newer version, never a crash (roadmap 2.4). One small commit, first in the 8.2 session (X5, AA8) |
-| **then: B2** | 8.2 | Advanced and the link generator (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` (AD1–AD3: yes, owner, 2026-12-25) |
-| B3 | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2). Facts measured, a server is free on the test account (AA7) |
+| ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
+| ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
+| **next, session: B3** | 8.8 | Servers: create, rename, delete, numbers per server (§0.16 N8; from 6.1's official read, V2). First a plan of its own. Facts measured, a server is free on the test account (AA7) |
 | B4 | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device" (its link generator comes with 8.2, AA3), Setup ID |
 | B5 | 8.5b | User rules: import, export, text editor |
 | B7 | 8.3 | Server group: summaries and master switches |

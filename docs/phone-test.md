@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 226 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 238 checks; these 12 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -507,6 +507,24 @@ Best with a **spare server** without devices you need; checks 9 and 10 cut this 
 11. **Logs** → a request to `api.adguard-dns.io` → **Block domain**. *Expected:* the same question; **Cancel**. Settings → User rules → Add new rule → `adguard-dns.io`: the same.
 12. Light, dark, largest font. TalkBack: "Add to Disallowed clients", "Delete AS1234", the three lists are headings.
 13. An account signed in with an **API key**. *Expected:* the same page, everything works.
+
+## T. AdGuard: Advanced settings (added 2026-12-25, Slice 8.2)
+
+The account signed in with e-mail and password; keep the website's page (Server settings, "Advanced") open. AdGuard needs up to 20 seconds to take a change over, and its servers can give old and new answers side by side meanwhile.
+
+1. Settings, AdGuard server group → **Advanced**. *Expected:* the server's name and the same values as on the website.
+2. **Respond to blocked domains** → REFUSED → **Save**. *Expected:* the row says REFUSED, the website too after a reload. Wait 20 seconds, open a page with adverts and a site that is blocked. *Expected:* still blocked. **Please note what the browser says, and whether anything feels slower: only a phone can show this.**
+3. The same with NXDOMAIN, then back to Zero IP address.
+4. Custom IP. *Expected:* **Save** is off until there is an address; `1.2.3` → "IPv4 address is invalid". Type `203.0.113.9`, turn the phone: the dialog and the text are still there. **Cancel**: nothing changed.
+5. **TTL** → `3601`. *Expected:* red, **Save** is off. `60` → **Save**: the row says 60. Put 10 back.
+6. Switch **Log IP addresses** on, open a site, wait 15 seconds, Logs → that request → "Show network details". *Expected:* an IP address. Switch it off again.
+7. With **Connect devices automatically** off. *Expected:* **Link generator** is paler, can't be tapped and says why.
+8. Switch it on, tap **Link generator**, type "Test phone". *Expected:* "Private DNS hostname (Android)" and a `tls://…` address; a tap copies. Choose Smart TV: the hostname line goes. Name `Büro`: a reason, no link.
+9. Wait half a minute, then enter the copied hostname by hand in Android's Private DNS (a second phone is best). *Expected:* the internet works, adverts are blocked, and **Devices** shows "Test phone". **This is the first try of such a link over DNS-over-TLS.** Afterwards put your own Private DNS back (Home → big switch off
+   and on) and remove the device "Test phone".
+10. Leave the link generator open, switch "Connect devices automatically" off on the website, press Home and come back to the app. *Expected:* the sheet closes, the switch is off. Then airplane mode, pull down: **Link generator** says "Couldn't be read".
+11. Light, dark, largest font. TalkBack: the group titles are headings; the paler Link generator is announced as disabled.
+12. An account signed in with an **API key**. *Expected:* the same page; "Log IP addresses" says that DNS Hub can't show them with an API key.
 
 ## Left out, and why
 

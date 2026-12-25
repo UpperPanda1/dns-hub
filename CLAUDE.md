@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-25, on Slice 8.4]:** the gate passes: **1350 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-25, on Slice 8.2]:** the gate passes: **1392 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -319,7 +319,7 @@ it, in its own commit.
   on again): compare the state **before and after** (`accessRisk`, `userRulesCutOff`), for a switch or a deleted exception locks out just as well. Refused by Access isn't blocked: an error, and in no log. An entry `example.com` covers only that name (`docs/API.md` §3.5).
 - **Stored isn't in force:** an AS number above 2147483647 in an Access list is stored with a 200, and AdGuard's DNS servers then take over **no** change to that server any more [live 2026-12-25]. A live check of a setting ends with a real DNS request that shows its effect, polled for 20 s, with a
   control beside it; a re-read alone would have missed this.
-- **Advanced settings** [live 2026-12-25, `docs/API.md` §3.5]: never show a link for automatic connection unless `auto_connect_devices_enabled` is known to be on: off, the link answers **unfiltered without an error**. A server can't have the blocking answer `NONE`; leave out an empty
+- **Advanced settings** [live 2026-12-25, `docs/API.md` §3.5]: never show a link for automatic connection unless `auto_connect_devices_enabled` is known to be on (`linkState`, never the switch's value: that may be a tap on its way, or old after a failed read): off, the link answers **unfiltered without an error**. A server can't have the blocking answer `NONE`; leave out an empty
   address, never send `""`. After any change AdGuard's servers can disagree for up to 17 s: poll until the answers agree.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
@@ -492,6 +492,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
+- **After adding a function to an interface, compile once with `--rerun`** [run 2026-12-25]: Gradle's incremental build missed an implementation in another file; 519 tests ran green on code that didn't compile from scratch.
 - **A surviving mutation isn't proof that a line is useless** [2026-12-24]: twice the test was missing, not the need. Look for the sequence in which the line matters (a change **during** another one) before removing it.
 - **Seeing a screen without a phone** [run 2026-12-23]: copy the project into the scratchpad, add there (never in the
   repository) Robolectric 4.16 and Roborazzi 1.50.0 as test libraries, `isIncludeAndroidResources`, the system properties

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-25 — Docs: Slice 8.2 done; 8.8 Servers is next
+
+**What.** Handoff (state, next: M1 for the owner, 8.8 Servers for a session), AdGuard plan §0.17, the 8.2 plan (what changed while building), PROJECT.md (how to add a setting that is neither a switch nor a list), `docs/API.md` §3.5, the inventory, `docs/phone-test.md` (new section T, 12 checks), CLAUDE.md (after adding a
+function to an interface compile once with `--rerun`).
+**Verified.** Gate from a clean build on the code of the entries before [run 2026-12-25, 16 min 49 s]: **1392 tests per flavor** (1350 before), none failed, lint no new issues, both release APKs, instrumented tests compile; R8's mapping keeps the settings DTO; the `foss` APK still contains nothing of the update check.
+**Live through the app's own code** (page logic, registry and API calls) on a server made for it, with a password and with an API key: every answer, the TTL, all five switches, a refused value; then DNS requests: each answer and the TTL showed after 11–20 s, and a generated link was filtered from its first request, with the right name and type.
+Server, devices and key deleted, `Default` compared equal, tokens and key checked (401).
+**Size.** foss release APK 4,914,433 → **4,954,745** bytes (+40,312 for Slice 8.2 and the update check; clean builds).
+
+**What to test on your phone**
+The short run at the top of `docs/phone-test.md`, then section T. Checks 2 and 9 show something nobody knows yet: how a phone behaves when blocked sites answer REFUSED or NXDOMAIN, and whether a link works as Android's Private DNS.
+
+---
+
 ## 2026-12-25 — Fix the review's findings about Advanced settings (Slice 8.2)
 
 **What.** (1) **A link could still be handed out on an old "on":** after a refresh that failed, or when switching off got an unclear answer. Now a link needs AdGuard's own "on" from the last read; otherwise the row says "Couldn't be read". (2) The switch is asked again when the link generator

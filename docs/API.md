@@ -632,6 +632,8 @@ nothing applied.
     The website builds the link with the private `POST …/auto_connect_address`; it isn't needed, the format is documented (https://adguard-dns.io/kb/private-dns/connect-devices/other-options/automatic-connection/).
   - A change is complete after up to 17 s; until then AdGuard's servers give old and new answers side by side.
   - `safebrowsing_settings.blocking_mode_settings` and the private `…/settings/parental/blocking_mode`: 400 `INSUFFICIENT_LICENSE_TYPE` on Starter.
+- **In the app (2026-12-25, Slice 8.2) [run, the app's own code on a server made for it, password and API key]:** every answer, the TTL and the five switches were stored and read back; `CUSTOM_IP`, `REFUSED`, `NXDOMAIN` and `NULL_IP` with TTL 60 and the three switches
+  off showed in DNS answers after 4–20 s; 3601 came back as refused with the old value; a generated link was filtered from its first request, and the device appeared as "Living Room TV-2", type `SMART_TV`.
 - **Servers, measured** [live 2026-12-25]: `POST dns_servers {name}` at the plan's limit → 400 `RESOURCE_REACHED_LIMIT`; otherwise 200 with the server, which filters after about 12 s. Rename: 1–64 characters, spaces at the ends are dropped **after** that check, so `" "` is stored as an empty name;
   the same name twice is allowed. `DELETE` moves the devices to the default server (the spec forbids deleting that one). A device moved with `PUT devices/{id} {dns_server_id}` keeps its addresses, so a phone needs no change.
 
