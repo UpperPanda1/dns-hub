@@ -58,12 +58,12 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
@@ -461,8 +461,8 @@ private fun EditDialog(edit: AdGuardDeviceEdit, servers: List<AdGuardServer>, ac
                     edit.error?.let { error ->
                         Text(
                             when (error) {
-                                AdGuardDeviceNameError.Required -> stringResource(R.string.adguard_device_name_required)
-                                AdGuardDeviceNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
+                                AdGuardNameError.Required -> stringResource(R.string.adguard_device_name_required)
+                                AdGuardNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
                             },
                         )
                     }
@@ -636,7 +636,7 @@ private fun AdGuardDeviceNoPermissionPreview() = PreviewContent(previewState, ca
 @Preview(name = "AdGuard device · rename · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AdGuardDeviceRenamePreview() = PreviewContent(
-    previewState.copy(edit = AdGuardDeviceEdit.Name("", error = AdGuardDeviceNameError.Required)),
+    previewState.copy(edit = AdGuardDeviceEdit.Name("", error = AdGuardNameError.Required)),
 )
 
 private val previewLinkState = previewState.copy(

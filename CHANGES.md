@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-25 — Refactor: one name check for AdGuard devices and servers (Slice 8.8, before Task 2)
+
+**What.** The check for a device's name (1–64 characters) moved to a place where servers can use it too, and lost "Device" from its name. Nothing looks or behaves differently.
+**Why.** AdGuard has the same rule for the names of servers.
+**Verified.** The 112 tests of the device pages, unchanged except for the name. **Not verified:** gate (after the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-25 — Fix: what the AdGuard device page says about removing and moving (Slice 8.8 Task 1)
 
 **What.** (1) **Remove device** says what is true for the phone's own device: it may stay online **without any filtering**. Before, the app promised that Private DNS "will stop working". The notices for a phone whose device is gone say it too. (2) A device that **added itself with a link** is marked in the list, and its page no longer

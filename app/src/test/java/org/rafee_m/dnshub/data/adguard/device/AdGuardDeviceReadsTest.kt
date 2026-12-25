@@ -17,6 +17,8 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
 import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -255,11 +257,11 @@ class AdGuardDeviceReadsTest {
 
     @Test
     fun `a name is 1 to 64 characters once trimmed`() {
-        assertEquals(AdGuardDeviceNameError.Required, adGuardDeviceNameError(""))
-        assertEquals(AdGuardDeviceNameError.Required, adGuardDeviceNameError("   "))
-        assertNull(adGuardDeviceNameError("a"))
-        assertNull(adGuardDeviceNameError("x".repeat(64)))
-        assertNull(adGuardDeviceNameError("  " + "x".repeat(64) + "  "))
-        assertEquals(AdGuardDeviceNameError.TooLong, adGuardDeviceNameError("x".repeat(65)))
+        assertEquals(AdGuardNameError.Required, adGuardNameError(""))
+        assertEquals(AdGuardNameError.Required, adGuardNameError("   "))
+        assertNull(adGuardNameError("a"))
+        assertNull(adGuardNameError("x".repeat(64)))
+        assertNull(adGuardNameError("  " + "x".repeat(64) + "  "))
+        assertEquals(AdGuardNameError.TooLong, adGuardNameError("x".repeat(65)))
     }
 }

@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.data.adguard.device
 
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.adguard.AdGuardLinkDeviceType
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.isLinkHost
 
 /**
@@ -65,26 +66,6 @@ data class AdGuardDevice(
     val addedByLink: Boolean get() = isLinkHost(privateDnsHost?.ascii, serverId)
 }
 
-/** Why "Add device" refused a name before asking AdGuard (`DeviceCreate.name`, 1–64 characters, docs/API.md §3.3). */
-enum class AdGuardDeviceNameError { Required, TooLong }
-
-const val ADGUARD_DEVICE_NAME_MAX_LENGTH = 64
-
-/**
- * Checks a device name the way AdGuard's API documents it: 1–64 characters, after leading and trailing spaces are
- * trimmed (the name sent is the trimmed one). Counted in UTF-16 units, which is never more lenient than counting
- * characters, so a name refused by AdGuard for its length is refused here first; AdGuard's own answer (400) still
- * covers anything else it refuses.
- */
-fun adGuardDeviceNameError(name: String): AdGuardDeviceNameError? {
-    val trimmed = name.trim()
-    return when {
-        trimmed.isEmpty() -> AdGuardDeviceNameError.Required
-        trimmed.length > ADGUARD_DEVICE_NAME_MAX_LENGTH -> AdGuardDeviceNameError.TooLong
-        else -> null
-    }
-}
-
 /**
  * A device's encrypted addresses, as the website's "Encrypted DNS server addresses" lists them (plan Task 4a). Each is
  * `null` when AdGuard sent none, or one that isn't a plain address of the expected kind (see `deviceDetail`): a value
@@ -121,7 +102,7 @@ data class AdGuardDedicatedAddresses(
  * these and the body builder lists them all without an `else` (CLAUDE.md §9 "Outcomes are types").
  */
 sealed interface AdGuardDeviceChange {
-    /** Trimmed before sending; checked with [adGuardDeviceNameError] first. */
+    /** Trimmed before sending; checked with [adGuardNameError] first. */
     data class Name(val name: String) : AdGuardDeviceChange
     data class Type(val type: AdGuardDeviceType) : AdGuardDeviceChange
 

@@ -54,12 +54,12 @@ import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
@@ -232,8 +232,8 @@ private fun AddDeviceDialog(
                     form.nameError?.let { error ->
                         Text(
                             when (error) {
-                                AdGuardDeviceNameError.Required -> stringResource(R.string.adguard_device_name_required)
-                                AdGuardDeviceNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
+                                AdGuardNameError.Required -> stringResource(R.string.adguard_device_name_required)
+                                AdGuardNameError.TooLong -> stringResource(R.string.adguard_device_name_too_long)
                             },
                         )
                     }

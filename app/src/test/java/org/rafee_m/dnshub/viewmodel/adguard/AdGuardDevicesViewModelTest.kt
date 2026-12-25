@@ -23,13 +23,13 @@ import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 
 /**
  * The AdGuard Devices list and "Add device" (plan 2026-12-13-adguard-devices-and-phone-use, Task 3), on a real
@@ -377,12 +377,12 @@ class AdGuardDevicesViewModelTest {
         vm.setAddName("   ")
         vm.confirmAdd()
         advanceUntilIdle()
-        assertEquals(AdGuardDeviceNameError.Required, vm.state.value.addForm?.nameError)
+        assertEquals(AdGuardNameError.Required, vm.state.value.addForm?.nameError)
 
         vm.setAddName("x".repeat(65))
         vm.confirmAdd()
         advanceUntilIdle()
-        assertEquals(AdGuardDeviceNameError.TooLong, vm.state.value.addForm?.nameError)
+        assertEquals(AdGuardNameError.TooLong, vm.state.value.addForm?.nameError)
 
         assertEquals(0, creates())
         assertEquals(1, calls.calls.count { it.startsWith("usage") }) // only the page's own read

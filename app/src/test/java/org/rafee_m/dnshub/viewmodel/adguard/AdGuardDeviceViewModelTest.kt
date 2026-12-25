@@ -28,7 +28,6 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
@@ -39,6 +38,7 @@ import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 
@@ -634,7 +634,7 @@ class AdGuardDeviceViewModelTest {
         vm.setEditName("   ")
         vm.confirmEdit()
         advanceUntilIdle()
-        assertEquals(AdGuardDeviceNameError.Required, (vm.state.value.edit as AdGuardDeviceEdit.Name).error)
+        assertEquals(AdGuardNameError.Required, (vm.state.value.edit as AdGuardDeviceEdit.Name).error)
         assertTrue(writes().isEmpty())
 
         vm.setEditName("  Kitchen tablet ")

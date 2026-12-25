@@ -23,9 +23,7 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
-import org.rafee_m.dnshub.data.adguard.device.adGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.dedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.deviceDetail
@@ -46,9 +44,11 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 import org.rafee_m.dnshub.domain.adguard.movingCutsOff
@@ -89,7 +89,7 @@ sealed interface AdGuardDeviceEdit {
 
     data class Name(
         val text: String,
-        val error: AdGuardDeviceNameError? = null,
+        val error: AdGuardNameError? = null,
         override val submitting: Boolean = false,
         override val failure: AdGuardDeviceActionError? = null,
     ) : AdGuardDeviceEdit
@@ -355,7 +355,7 @@ class AdGuardDeviceViewModel(
         if (edit.submitting || _state.value.working != null) return
         val change = when (edit) {
             is AdGuardDeviceEdit.Name -> {
-                val error = adGuardDeviceNameError(edit.text)
+                val error = adGuardNameError(edit.text)
                 if (error != null) return _state.update { it.copy(edit = edit.copy(error = error)) }
                 AdGuardDeviceChange.Name(edit.text.trim()).takeIf { it.name != device.name }
             }

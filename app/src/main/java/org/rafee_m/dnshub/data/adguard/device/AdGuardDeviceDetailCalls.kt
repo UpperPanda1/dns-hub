@@ -11,6 +11,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 
 // One device's page on the official AdGuard API (plan 2026-12-13-adguard-devices-and-phone-use, Task 4a; docs/API.md
 // §3.3): extension functions on AdGuardApi like the list reads in `AdGuardDeviceReads.kt`, every call through
@@ -132,7 +133,7 @@ suspend fun AdGuardApi.setDeviceProtection(id: String, enabled: Boolean): ApiRes
 suspend fun AdGuardApi.changeDevice(id: String, change: AdGuardDeviceChange): ApiResult<Unit> {
     val body = when (change) {
         is AdGuardDeviceChange.Name -> {
-            if (adGuardDeviceNameError(change.name) != null) {
+            if (adGuardNameError(change.name) != null) {
                 return ApiResult.SerializationFailure(IllegalArgumentException("Device name must be 1–64 characters"))
             }
             AdGuardDeviceUpdateDto(name = change.name.trim())

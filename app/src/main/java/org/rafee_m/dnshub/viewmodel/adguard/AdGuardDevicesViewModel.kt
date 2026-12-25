@@ -21,11 +21,8 @@ import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
-import org.rafee_m.dnshub.data.adguard.device.ADGUARD_DEVICE_NAME_MAX_LENGTH
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
-import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
-import org.rafee_m.dnshub.data.adguard.device.adGuardDeviceNameError
 import org.rafee_m.dnshub.data.adguard.device.createDevice
 import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
 import org.rafee_m.dnshub.data.adguard.device.deviceUsage
@@ -39,8 +36,11 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.ADGUARD_NAME_MAX_LENGTH
+import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 
@@ -99,7 +99,7 @@ enum class AdGuardAddDeviceError {
 data class AdGuardAddDeviceForm(
     val name: String,
     val type: AdGuardDeviceType = AdGuardDeviceType.Android,
-    val nameError: AdGuardDeviceNameError? = null,
+    val nameError: AdGuardNameError? = null,
     val submitting: Boolean = false,
     val error: AdGuardAddDeviceError? = null,
 )
@@ -179,7 +179,7 @@ class AdGuardDevicesViewModel(
     private val _state = MutableStateFlow(AdGuardDevicesUiState())
     val state: StateFlow<AdGuardDevicesUiState> = _state.asStateFlow()
 
-    private val suggestedName = suggestedName.trim().take(ADGUARD_DEVICE_NAME_MAX_LENGTH)
+    private val suggestedName = suggestedName.trim().take(ADGUARD_NAME_MAX_LENGTH)
 
     /** The account and server the kept answers belong to; another pair means they are stale. */
     private var loadedFor: Pair<AccountId, String>? = null
@@ -242,7 +242,7 @@ class AdGuardDevicesViewModel(
         val key = loadedFor ?: return
         val form = _state.value.addForm ?: return
         if (form.submitting) return
-        val nameError = adGuardDeviceNameError(form.name)
+        val nameError = adGuardNameError(form.name)
         if (nameError != null) {
             updateForm { it.copy(nameError = nameError) }
             return

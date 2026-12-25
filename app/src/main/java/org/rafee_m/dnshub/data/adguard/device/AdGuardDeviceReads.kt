@@ -7,6 +7,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardDeviceDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 
 // Device reads and "Add device" on the official AdGuard API (docs/API.md §3.3), built like the account reads in
 // `AdGuardAccountReads.kt`: extension functions on AdGuardApi, every call through `adGuardApiCall`, so no exception
@@ -65,7 +66,7 @@ suspend fun AdGuardApi.createDevice(
     type: AdGuardDeviceType,
     serverId: String,
 ): ApiResult<AdGuardDevice> {
-    if (adGuardDeviceNameError(name) != null) {
+    if (adGuardNameError(name) != null) {
         return ApiResult.SerializationFailure(IllegalArgumentException("Device name must be 1–64 characters"))
     }
     val body = AdGuardDeviceCreateDto(name = name.trim(), deviceType = type.apiValue, dnsServerId = serverId)
