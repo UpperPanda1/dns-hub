@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.LockPerson
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsSuggest
 import androidx.compose.material.icons.filled.SwitchAccount
@@ -182,6 +183,7 @@ fun MainSettingsScreen(
     val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
     val onAdGuardBlocklistsClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_BLOCKLISTS) } }
     val onAdGuardUserRulesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_USER_RULES) } }
+    val onAdGuardAccessClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCESS) } }
     val onAdGuardParentalClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_PARENTAL) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
@@ -337,6 +339,14 @@ fun MainSettingsScreen(
                                         description = stringResource(R.string.adguard_user_rules_entry_description),
                                         icon = Icons.AutoMirrored.Filled.Rule,
                                         onClick = onAdGuardUserRulesClick,
+                                    ),
+                                )
+                                add(
+                                    SettingsNavigationEntry(
+                                        title = stringResource(R.string.adguard_access_title),
+                                        description = stringResource(R.string.adguard_access_entry_description),
+                                        icon = Icons.Filled.LockPerson,
+                                        onClick = onAdGuardAccessClick,
                                     ),
                                 )
                             }

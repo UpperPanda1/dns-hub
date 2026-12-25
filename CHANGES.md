@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-25 — AdGuard: Access settings (Slice 8.4 Task 4)
+
+**What.** Settings → **Access settings**, the website's page of that name for the server you chose: its switch, "Block known scanners", "Access rules added: 3 of 100", and the three lists **Allowed clients**, **Disallowed clients** and **Disallowed domains**. "+" adds one
+entry or a pasted list, a tap edits, the bin deletes. With an API key too.
+**Better than the website, on purpose:** every entry says what it covers ("Only this name, not its subdomains"), with the wider form one tap away; entries that would do nothing are refused with the reason; each change is saved at once on the list as AdGuard
+has it now, so nothing added elsewhere is lost; and before a change that would lock out this phone or DNS Hub itself, the app asks and says how to get back.
+**Not taken over:** the link to AdGuard's article about filtering rules, and "Upgrade" beside the counter (payment stays on the website).
+**How (for a beginner).** Two dialogs can be open at once: the one you type in, and the question above it. The screen keeps the change as a **value** (`asking`) while the question is open. "Cancel" only forgets that value, so the dialog below is still there
+with your text; "Continue anyway" makes exactly that change and closes both.
+**Verified.** Rendered in a throwaway copy: light, dark, 200 % font on a narrow phone, empty, off, unknown lists, and each dialog. There, taps went through the real screen and ViewModel: three lines at once (one already stored), a wrong line, the wider
+form, edit, delete, the question with Cancel (the text stays) and Continue, an allowed client while everybody else is disallowed (one question, not two), switching on with a risky entry stored, the limit. **Not verified:** gate (after the slice), on a phone, TalkBack.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section S of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-25 — AdGuard Access: switches, counter and the page's state (Slice 8.4 Tasks 2 and 3)
 
 **What.** Two rows in `AdGuardSettingRegistry` (Access settings on or off, Block known scanners), `accessRulesUsage()` for "Access rules added: 3 of 100", and `AdGuardAccessViewModel`: the three lists, checking what is typed, whether a change is
