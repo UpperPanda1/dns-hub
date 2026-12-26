@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: gaps between the rows of Security and Parental control
+
+**What.** The rows of these two pages touched each other. They now have the 4 dp gap of all other pages.
+**Why.** ADNS's look is the standard (D4), and the pages should look like one app.
+**Verified.** Pictures before and after; only these two pages changed (251 of 272 pictures are identical; 13 are these two pages, the other 8 only show another time of day). No unit test: it is a distance. **Not verified:** on a phone.
+**Size.** see the first entry of this day.
+
+**What to test on your phone**
+Section V, step 2.
+
+---
+
 ## 2026-12-26 — Fix: rows that open a page are no radio buttons for screen readers
 
 **What.** Rows like "Devices ›" were read out as "radio button, not selected"; now only rows of a choice are.

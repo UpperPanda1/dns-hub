@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -179,7 +180,7 @@ private fun LazyListScope.parentalItems(
         }
     }
     item(key = "protections") {
-        Column(Modifier.padding(bottom = 20.dp)) {
+        Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             protections.forEachIndexed { index, (setting, title, description) ->
                 val value = page.values[setting.id]
                 ToggleSettingRow(

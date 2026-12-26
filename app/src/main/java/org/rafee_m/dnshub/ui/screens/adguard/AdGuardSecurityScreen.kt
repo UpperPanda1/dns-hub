@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -131,7 +132,7 @@ private fun LazyListScope.securityItems(state: AdGuardSettingsPageUiState, onCha
         item(key = "off-hint") { AdGuardNoticeCard(stringResource(R.string.adguard_security_off_hint), Icons.Filled.Info) }
     }
     item(key = "protections") {
-        Column(Modifier.padding(bottom = 20.dp)) {
+        Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             protections.forEachIndexed { index, (setting, labels) ->
                 val value = state.values[setting.id]
                 ToggleSettingRow(
