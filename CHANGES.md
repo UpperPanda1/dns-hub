@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: "Undo" in Logs can cut the app off without a question
+
+**What.** Logs → remove a rule that blocked `api.adguard-dns.io` → **Undo**: the app now asks first, as before any change that blocks its own way to AdGuard.
+**Why.** The second review found the gap in the new undo of User rules; Logs has had the same one since 2026-12-25.
+**How (for a beginner).** The app compares the rules before and after the change once more, the other way round, at the moment the change is made, and remembers the answer with the undo.
+**Verified.** Test first; mutation (never asks), caught. **Not verified:** on a phone.
+**Size.** see the last entry of the slice.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-26 — AdGuard: import and export user rules, and edit them as text (Slice 8.5b, Tasks 4 and 5)
 
 **What.** Settings → User rules has three new rows, as the website: **Open editor**, **Import**, **Export**. The editor shows all rules as text with line numbers, *Wrap lines*, its own Import and Export, and the website's examples.

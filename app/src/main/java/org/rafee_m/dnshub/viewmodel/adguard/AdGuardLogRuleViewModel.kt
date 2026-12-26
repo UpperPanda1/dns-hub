@@ -130,7 +130,8 @@ class AdGuardLogRuleViewModel(
 
     private data class Target(val account: AccountId, val serverId: String)
 
-    private class Undo(val target: Target, val change: AdGuardUserRulesChange)
+    /** @param cutsOff whether taking [change] back would block the address the app needs. */
+    private class Undo(val target: Target, val change: AdGuardUserRulesChange, val cutsOff: Boolean)
 
     private val _state = MutableStateFlow(AdGuardLogRuleUiState())
     val state: StateFlow<AdGuardLogRuleUiState> = _state.asStateFlow()
@@ -269,6 +270,9 @@ class AdGuardLogRuleViewModel(
         return userRulesCutOff(on, rules, on || change == AdGuardLogRuleChange.Enable, after, apiHost)
     }
 
+    /** Whether [undo] would cut the app off from AdGuard, so that it is asked about first, as every change. */
+    fun undoCutsOff(): Boolean = undo?.cutsOff == true
+
     /** Takes the last change back, on the server it was made on. */
     fun undo() {
         val last = undo ?: return
@@ -325,10 +329,12 @@ class AdGuardLogRuleViewModel(
             // `editList` applies the edit exactly once, to AdGuard's fresh list; what it did there is what undo takes back.
             var change: AdGuardUserRulesChange? = null
             var limit = AdGuardSettingWriteError.LimitReached
+            var cutsOffBack = false
             val outcome = calls.editList(to.account, to.serverId, AdGuardSettingRegistry.userRules) { list ->
                 edit(list)?.also {
                     change = userRulesChange(list, it)
                     limit = userRulesLimitError(list, it)
+                    cutsOffBack = userRulesCutOff(true, it, true, list, apiHost)
                 }
             }
             if (begun != generation) return@launch
@@ -350,7 +356,7 @@ class AdGuardLogRuleViewModel(
                     load()
                 }
                 is AdGuardListEdit.Written -> if (outcome.applied) {
-                    undo = change?.takeIf { done != AdGuardLogRuleDone.Undone }?.let { Undo(to, it) }
+                    undo = change?.takeIf { done != AdGuardLogRuleDone.Undone }?.let { Undo(to, it, cutsOffBack) }
                     val message = AdGuardLogRuleMessage.Done(done, canUndo = undo != null)
                     // Other details may be open by now: they stay, and their rules are read again, for they changed.
                     if (_state.value.row === row) close() else load()

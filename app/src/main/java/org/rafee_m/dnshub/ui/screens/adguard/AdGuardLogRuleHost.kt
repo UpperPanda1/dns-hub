@@ -57,7 +57,11 @@ internal fun AdGuardLogRuleHost(rules: AdGuardLogRuleViewModel, names: AdGuardLo
         if (state.row == null) LaunchedEffect(Unit) { asking = null } else LockoutQuestion(state, onDismiss = { asking = null }, make)
     }
     // Not while details are open (another row's, opened while the change ran): the sheet would cover it until it is over.
-    RuleMessage(state.message.takeIf { state.row == null }, snackbar, onShown = rules::consumeMessage, onUndo = rules::undo)
+    var undoing by remember { mutableStateOf(false) }
+    RuleMessage(state.message.takeIf { state.row == null }, snackbar, onShown = rules::consumeMessage) {
+        if (rules.undoCutsOff()) undoing = true else rules.undo()
+    }
+    if (undoing) LockoutQuestion(state, onDismiss = { undoing = false }, make = rules::undo)
 }
 
 /** The website's "Create user rule", over the details. It closes with them. */

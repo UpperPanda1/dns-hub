@@ -585,6 +585,22 @@ class AdGuardLogRuleViewModelTest {
     // --- AdGuard's own API (plan 2026-12-24-adguard-access, Task 5) ---
 
     @Test
+    fun `an undo that brings back a rule blocking AdGuard's API is noticed`() = runTest(dispatcher) {
+        calls.rules["s1"] = listOf("||api.adguard-dns.io^")
+        val vm = opened(row(domain = "api.adguard-dns.io"))
+        vm.removeRule()
+        settle()
+        assertEquals(emptyList<String>(), calls.rules["s1"])
+        assertTrue(vm.undoCutsOff())
+
+        vm.open(row())
+        settle()
+        vm.act()
+        settle()
+        assertFalse(vm.undoCutsOff())
+    }
+
+    @Test
     fun `blocking the app's own way to AdGuard is noticed, blocking anything else isn't`() = runTest(dispatcher) {
         val vm = opened(row(domain = "api.adguard-dns.io"))
         assertEquals(AdGuardLogRuleAction.Block, vm.now.options?.action)
