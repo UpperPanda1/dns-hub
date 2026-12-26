@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-26, on the walkthrough fixes]:** the gate passes: **1476 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-26, on Slice 8.9]:** the gate passes: **1524 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -325,6 +325,7 @@ it, in its own commit.
   above all. Deleting a server also deletes the devices added by a link (`tls://<type>-<serverId>-<name>.…`), whatever the spec and the website say; AdGuard refuses to move them (`docs/API.md` §3.5 "Servers, measured").
 - **"Deny other protocols" denies nothing** [live 2026-12-26, DoH]: with `detect_doh_auth_only` on, a device's normal addresses answer unfiltered, without an error, in no log; an old or wrong DoH password does the same. So "protected" needs it known to be off, and AdGuard's own sentences about both aren't taken over.
   The address with the password is passed on exactly as AdGuard sent it (percent-encoded), and the app never calls the password a protection.
+- **After an unclear answer the worse case counts:** "unknown" isn't "fine". Said for the switches (`protectionAfterChange`), forgotten twice for "Deny other protocols" (2026-12-26): once in the rule for Home, once after a write whose read failed (`afterUnclear`). For every new field ask what the page offers while it is unknown.
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
@@ -491,7 +492,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   dashboard's sign-in is a two-step form (e-mail, Enter, then password). Revoke a session's token with
   `POST /oapi/v1/revoke_token?refresh_token=…` and check that the token gets 401 **before** deleting it (that day a
   wrong form answered 400 and the token was deleted unrevoked, AdGuard plan §0.13 K12). It answers **200 also for a token it doesn't know**: a newline at the
-  end of the value was enough to revoke nothing [run 2026-12-23]. Later the same day both answered
+  end of the value was enough to revoke nothing [run 2026-12-23], and on 2026-12-26 it answered 502 while the script went on and deleted the token: the deletion belongs **behind** the check for 401. Later the same day both answered
   again, and the signed-in web dashboard (User rules page, owner's throwaway account) and its public bundle
   (`st2.adguardcdn.com`) could be read with headless Chromium (AdGuard plan §0.11).
 - **Live checks put things back in a `finally`** and compare with a copy that is written once, before the first change: on 2026-12-24 a failed step left the throwaway account switched off for
@@ -499,6 +500,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **AdGuard web dashboard strings** [run 2026-12-15]: the signed-in dashboard exposes its English string table as
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
+- **A wrapper must not have the name of the Retrofit function it wraps** [2026-12-26]: Kotlin prefers the member, so an extension `AdGuardApi.enableDohPassword(id)` is never called and the raw `Response` comes back. Name it differently (`turnDohPasswordOn`).
 - **After adding a function to an interface, compile once with `--rerun`** [run 2026-12-25]: Gradle's incremental build missed an implementation in another file; 519 tests ran green on code that didn't compile from scratch.
 - **A surviving mutation isn't proof that a line is useless** [2026-12-24]: twice the test was missing, not the need. Look for the sequence in which the line matters (a change **during** another one) before removing it.
 - **Seeing a screen without a phone** [run 2026-12-23]: copy the project into the scratchpad, add there (never in the

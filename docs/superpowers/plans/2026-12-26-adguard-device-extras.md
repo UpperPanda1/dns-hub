@@ -5,6 +5,16 @@
 >
 > **Status: written 2026-12-26. DE1–DE5: yes to all, build it (owner, 2026-12-26).**
 
+> **Built 2026-12-26**, Tasks 1–6. Found and changed while building:
+> - Home's card opens the **device's own page**, not the list: the way back is one tap away there.
+> - The group's question for the password uses AdGuard's word "Regenerate address" (D15), the text is ours (F4).
+> - The section "Encrypted DNS server addresses" went on promising filtering while "Deny" was on: seen in the pictures, corrected; the plain addresses too.
+> - **TVs:** Android TV and Google TV mostly have no menu for Private DNS (web search, community guides; no page of Google's found), so they get IP addresses, not a hostname. AdGuard has no guide for TVs.
+> - Two traps of Kotlin and Retrofit: an extension with the name of an interface's own function is never called (`turnDohPasswordOn` and not `enableDohPassword`); and an open `profileStep` survived leaving the page.
+> - **Independent review** (Sonnet, owner's request): no critical fault, no leak of the password; two important ones and six smaller ones fixed with a test each. The important ones: "unknown" after an unclear answer to "Deny" was treated as "open" (the same mistake as F2, one step further), and "Last activity" asked only the configured server.
+> - Not done: the 1 MB limit for the profile (its bytes are in memory before the app could refuse them). Left for later: `confirmEdit` says "Saved" after a 200 whose read failed (2026-12-13, older than this slice).
+> - Measuring numbers with `mask.icloud.com` shows zero: AdGuard doesn't count what a server answers itself (`docs/API.md` §3.5).
+
 **Goal:** on a device's page an AdGuard user sees what the device does, can use DNS-over-HTTPS with a password and set the device up elsewhere, and the app never calls a phone protected whose address AdGuard no longer recognises.
 
 **Architecture:** the slice extends the built Devices and Device pages; no new page except one sheet. Whether this phone's address still counts is one more input of the pure rule `adGuardPhoneStatus`. The address with the password is a type of its own that can't be printed.

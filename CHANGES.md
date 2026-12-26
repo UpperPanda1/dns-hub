@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: Slice 8.9 done; 8.5b rules import and export is next
+
+**What.** Handoff, AdGuard plan §0.17, the 8.9 plan (what changed while building), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, `docs/phone-test.md` (new section W), CLAUDE.md (after an unclear answer the worse case counts; a wrapper's name). Three things lint refused in the first gate run are fixed: an example address in a preview that looked like a real login, and two calls that Android's KTX library writes shorter.
+**Verified.** Gate from a clean build: passed, **1,524 tests per flavor**, none failed (1,476 before); lint no new issues; both release APKs build. All previews drawn before and after the change of the rows: identical but for the time of day.
+**Not clean:** AdGuard answered 502 when the token of the live check was to be revoked, and the script deleted its copy all the same. It stays valid for up to 7 days, or until the throwaway account's password changes.
+**Not verified:** on a phone, as everything so far.
+**Size.** foss release APK 4,988,189 → 5,045,597 bytes (+57,408; clean build).
+
+**What to test on your phone**
+The short run of `docs/phone-test.md`, then section V step 5 and section W.
+
+---
+
 ## 2026-12-26 — Fix the review's findings about device extras (Slice 8.9)
 
 **What.** (1) If AdGuard couldn't be asked whether "Deny other protocols" was really switched on, the device now counts as closed: before, "Use on this phone" and "Set up this device" went on offering addresses that may be unfiltered. (2) A device on another server than the configured one showed "No requests in the last 90 days" beside its real numbers; "Last activity" is now asked for the whole account.

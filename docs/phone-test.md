@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 255 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 270 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -559,6 +559,26 @@ You need room for one more server in the plan, and a spare device. Keep the webs
 
 5. (Added 2026-12-26.) *Nobody knows the result:* on AdGuard's website, on the page of the device this phone uses, switch **DNS-over-HTTPS with authentication** on, then **Deny other protocols**. Wait one minute, open two sites you haven't visited today, then look at Home and Logs. *Please write down:* do the sites open? Are they in Logs?
    *Expected in the app* (since 2026-12-26): Home says "Protection is disabled" and why; **Open device** → **Allow other protocols** puts it right within half a minute.
+
+## W. AdGuard: Device extras (added 2026-12-26, Slice 8.9)
+
+You need a spare device in the plan. Keep the website's page of that device open.
+
+1. Settings → **Devices**. *Expected:* a period menu above the list; each device with "Blocked … of … requests", the same as on the website (up to a few). Another period: a thin line runs, then new numbers.
+2. This phone's device. *Expected:* "Connection protocol: DNS-over-TLS", "Requests in the last 24 hours". Tap that row: Logs shows this device's requests, about as many. **Back**: the device's page again; Back once more: Devices.
+3. Another device → **Use a password** on. *Expected:* three more rows. **Address with password** says "Tap to show"; a tap shows it, another hides it. Leave the page and return: hidden again.
+4. Show it, copy it. *Expected on Android 13 and newer:* the little preview after copying shows dots, not the address. **Share** opens Android's share sheet.
+5. **Regenerate address** → read the question → **Regenerate**. *Expected:* "Here is the new address…", hidden; tapped, it differs from the old one.
+6. **Deny other protocols** → **Deny**. *Expected:* the switch is on, "Set up this device" can't be tapped, "Use on this phone" is replaced by **Allow other protocols**, and Devices says "DoH with password only". Tap **Allow other protocols**: all back within a moment.
+7. This phone's device, with a password on. *Expected:* **Deny other protocols** can't be switched, and says why.
+8. **Use a password** off: the three rows go, without a question.
+9. A device of type iOS or Mac → **Set up this device** → **Save the profile**. *Expected:* Android asks where; save it to Downloads. "Profile saved…". The file ends in `.mobileconfig` and has about 12 KB. Again, but go back without saving: nothing happens, no file.
+10. If you have an iPhone, iPad or Mac: send it the file and install it. *Nobody knows the result:* please write down whether its requests show up in Logs on this device.
+11. **Set up this device** for Windows, Android, a TV. *Expected:* other steps each; **Step-by-step guide** opens AdGuard's page in the browser.
+12. Devices → **Let devices add themselves**: Advanced settings opens; **Back** leads to Devices. Settings → Advanced settings → **Back** leads to Settings.
+13. Home while this phone's device is closed (section V, step 5): **Open device** leads to its page.
+14. TalkBack: "Use a password, switch, off"; the hidden address isn't read out. Light, dark, largest font, sideways.
+15. An account signed in with an **API key**. *Expected:* everything works the same.
 
 ## Left out, and why
 

@@ -398,7 +398,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   "Left for later"): DoH with authentication, linked IP, clear logs/statistics, connection protocol, dedicated IPv4
   Assign. Not seen on a phone.
 
-- **Revision 2026-12-26 (plan `2026-12-26-adguard-device-extras.md`, not built yet):** "Deny other protocols" doesn't deny: the device's other addresses go on **unfiltered**. So the app asks with that sentence, doesn't offer it for this phone's device, and Home and this page stop saying "protected" when it is on. A new password leaves the
+- **Revision and built 2026-12-26 (Slice 8.9, plan `2026-12-26-adguard-device-extras.md`):** numbers per device with a period menu, protocol, a way to Logs, the DoH password, "Set up this device" with the Apple profile. "Deny other protocols" doesn't deny: the device's other addresses go on **unfiltered**. So the app asks with that sentence, doesn't offer it for this phone's device, and Home and this page stop saying "protected" when it is on. A new password leaves the
   old address unfiltered as well. Assign for dedicated IPv4 → C7 (a paid plan is needed); Setup ID → 8.9b.
 
 ### 7.12 Stats tab (AdGuard) — web: Statistics, Traffic destination, Companies

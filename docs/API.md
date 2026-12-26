@@ -653,6 +653,9 @@ nothing applied.
   - `DELETE …/doh_password` also sets `detect_doh_auth_only: false`; the normal addresses are filtered after 4–7 s, and an address with any password is too (the spec says it stops working).
   - A device added by a link: 400 "Unable to enable DoH authorization for auto device".
   - `GET …/doh.mobileconfig` and `…/dot.mobileconfig` (signed profiles for Apple devices, 11.6 KB): always the **normal** address, also with "Deny other protocols" on; installed then, it is unfiltered.
+  - **In the app (2026-12-26, Slice 8.9) [run, the app's own ViewModel and calls, password and API key]:** on, regenerate, deny, allow, off, each followed by a read that showed it and by DNS answers as above (old address unfiltered after 3 s, others after 15 s, filtered again after 13–14 s). Requests, blocked and protocol per device: official `stats/devices` and
+    the newest row of the official `query_log?devices=<id>&limit=1` = the website's `devices_detailed?timespan=LAST_HOUR_24`; the log had as many rows as the number.
+- **Not counted and not logged** [live 2026-12-26]: names that a server answers by itself for *Block access to iCloud Private Relay* (`mask.icloud.com`): hundreds of requests, no statistics, no log row, no "last activity". Use ordinary names to test numbers. Statistics follow the log by up to about 15 s.
 - **Setup ID, measured** [live-private 2026-12-26]: `POST /api/v1/devices/{id}/setup_id` and `…/dns_servers/{id}/setup_id` → `{"setup_id": "<16 characters>"}`, the same one until `DELETE` (200, also twice); `GET` → 405, so looking creates one. The website calls the server's one private: with it anyone can add devices.
 - **A removed device's address goes on answering** [live 2026-12-25, DoH]: filtered for about 11–17 s, then **unfiltered without an error**, like any unknown id. DNS-over-TLS (Android) can't be tried from here.
 
