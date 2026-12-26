@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: the big switch on Home has a name for screen readers
+
+**What.** The big switch on Home had no name for TalkBack; it now says "Private DNS, switch, on".
+**Why.** Someone who can't see the screen couldn't tell what the most important button of the app does.
+**How (for a beginner).** Compose keeps a second description of the screen, the *semantics*, for screen readers. `clickable` only says "can be tapped"; `toggleable` with `Role.Switch` also says what it is and whether it is on.
+**Verified.** New screen test `mainSwitchHasANameARoleAndAState`: failed on the old code, passes now (run on the computer with Robolectric; the gate only compiles it). No picture changed. **Not verified:** real TalkBack on a phone.
+**Size.** see the first entry of this day.
+
+**What to test on your phone**
+Section V, step 1.
+
+---
+
 ## 2026-12-25 — Docs: Slice 8.8 done; 8.9 Device extras is next
 
 **What.** Handoff, AdGuard plan §0.17, the 8.8 plan (what changed while building), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, `docs/phone-test.md` (new section U), CLAUDE.md (never leave a move to AdGuard).

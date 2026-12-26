@@ -8,12 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shield
@@ -34,11 +34,16 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
+import org.rafee_m.dnshub.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -72,6 +77,7 @@ fun DnsSwitch(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val name = stringResource(R.string.private_dns)
     val backgroundColor by animateColorAsState(
         targetValue = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
         label = "backgroundColor",
@@ -142,7 +148,9 @@ fun DnsSwitch(
             .graphicsLayer { rotationZ = rotation.value }
             .background(backgroundColor, animatedShape)
             .clip(animatedShape)
-            .clickable(enabled = enabled) { onToggle() },
+            // A switch for a screen reader too: its name, "on"/"off", and what a double tap does. The icon says it only to the eye.
+            .toggleable(value = isEnabled, enabled = enabled, role = Role.Switch) { onToggle() }
+            .semantics { contentDescription = name },
         contentAlignment = Alignment.Center
     ) {
         Icon(
