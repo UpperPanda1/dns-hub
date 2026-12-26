@@ -82,6 +82,20 @@ owner's server `Default` has its two devices and its settings as before.
 4. The question before deleting a switched-off user rule showed AdGuard's internal mark (`!rule||…`).
 5. A dialog with a long field label at a large font measured itself again on every frame for as long as it was open.
 
+## Checked again (2026-12-26, next session)
+
+Each fix read against the code around it and the source of the libraries (material3 1.5.0-alpha16, ui 1.11.0-beta02, Android 14's `ViewRootImpl` and `DecorView`), and the other pages searched for the same fault. Nothing was broken by them.
+
+| Fix | Verdict | Evidence |
+|---|---|---|
+| 1 Home's switch | right | one node with name, role and state; the icon has no text of its own; `enabled` is passed on. The only use of `DnsSwitch` |
+| 2 Radio button | **right, but only half** | Rows without `selected` are fixed. **Every row with a switch (24 places), the blocklist rows and this phone's row in Devices still say "radio button"**: they pass `selected`, and Material's list item with it always is one. "Now only rows of a choice are" (CHANGES) is wrong. The new tests looked at a plain row and a choice, not at a switch. Fix: 8.9 plan, Task 1 |
+| 3 Gaps | right and complete | every other group of rows has its 4 dp, from the group or from each row |
+| 4 Rule in the question | right and complete | deleting still sends the stored text; the lockout question can't meet a switched-off rule, because removing one changes nothing |
+| 5 Dialog | right, and it happens on real phones | Not a fault of the test tool: `measureHierarchy` measures at 320 dp and `DecorView.onMeasure` again with the theme's minimum width, in the same pass. The last pass is always the widest, so nothing shown changes; a new window size resets the stored width |
+
+Also read again: deleting a server (8.8 and its review fixes). It reads, moves, reads that none is left, then deletes, and a device the question didn't name stops it. No fault found.
+
 ## For the owner to decide
 
 - **NextDNS has a category the app doesn't show:** `mixed-content-platforms` is in the live list, not in the bundled texts (D6). The blocklists `nextdns-youtube` and

@@ -5,8 +5,8 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-25, after Slice 8.8): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). **Next: for the owner checkpoint M1, for a session 8.9 Device extras**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-26, after the screen walkthrough): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). **Next: for the owner checkpoint M1, for a session 8.9 Device extras** (plan `2026-12-26-adguard-device-extras.md`); neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -807,6 +807,20 @@ Plan: `2026-12-25-adguard-servers.md`.
 | BB7 | Is the order still right? B3 to B7 don't depend on each other except B7. 8.8 is measured and corrects something untrue on a built page; 15 steps remain before the release | Order unchanged. The phone run weighs more than before: what a removed address does over DNS-over-TLS, the way Android asks, can be seen **only** there. One check added to the short run |
 | BB8 | *Found while building 8.8:* **devices AdGuard moves itself when their server is deleted stay unfiltered**, while every API answer calls them protected [live, 4 of 4; still so after 200 s] | The app moves them first, checks, then deletes. SV2 needed no private call any more. For C4: ask real DNS, not the API. *Idea for later:* the app could offer to assign such a device again (it cured it within 9 s) |
 
+**Fifteenth review, 2026-12-26 (after the screen walkthrough, at `65e4b14`).** GitHub: 167 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 51876784073); spec still v1.17.4, 48 official operations. The walkthrough's five fixes checked again; the password for DoH, "Deny other protocols", the Apple
+profiles and Setup ID measured with real DNS requests on devices made for it. No gate, no build (owner). The next step for a session stays **8.9**; its description was wrong in four places. Plan: `2026-12-26-adguard-device-extras.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| CC1 | **"Deny other protocols" denies nothing** (N13 and the website are wrong): the device's normal addresses go on answering, unfiltered, without an error, in no log [live, DoH] | The question says so; not offered for this phone's device (*owner:* DE2) |
+| CC2 | **A built screen makes a false promise:** with that switch on (set on the website), Home and the device page call this phone protected; the app receives the setting and ignores it [src, live] | Its own fix, before anything new (*owner:* DE1). For every slice: a field about protection that AdGuard sends and the app doesn't use is a finding |
+| CC3 | **One of the walkthrough's five fixes is half done:** rows with a switch are still "radio button" for TalkBack, 24 places. The other four are right (`2026-12-26-screen-walkthrough.md`, "Checked again") | Task 1 of the 8.9 plan; it also settles most of 12c's list, because it is the same place in the code |
+| CC4 | **8.9 was six things.** Assigning an IPv4 address can't be tested (limit 0; the read-only row is built); Setup ID is a private call that creates a secret and serves only AdGuard's own app | Assign → C7 (DE3), Setup ID → after C1 (DE4). What stays needs no private call |
+| CC5 | Fourth time that silence was the failure (AA2, BB1, BB2, CC1): it is AdGuard's normal way | A plan starts from "AdGuard answers unfiltered, without an error" and looks for the exceptions |
+| CC6 | This review's first run said "a new password never works while the switch is on": the check had not decoded a `%` in the password | Repeated and corrected before it was written down. A surprising result is measured twice, the check's own code suspected first |
+| CC7 | **Still nothing run on Android, 167 commits** (tenth time). What a phone does with such an address can be seen **only** there | *Owner:* the short run, and phone test V, 5. It weighs more than 8.9 |
+| CC8 | Is the order still right? 8.5b and 8.3 don't depend on 8.9, but CC2 is wrong today and lives on the same pages | Order unchanged; Tasks 1 and 2 of the 8.9 plan are fixes and can go first, alone, whatever is decided about the rest |
+
 **Order from here (complete; replaces every earlier list)**
 
 | Step | Slice | What |
@@ -821,15 +835,16 @@ Plan: `2026-12-25-adguard-servers.md`.
 | ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
 | ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
 | ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
-| **next, session: B4** | 8.9, 8.9b | Device extras: DoH password, "Deny other protocols" with its warning (N13), dedicated IPv4, numbers per device (from 6.1's official read, V2), "Set up another device" (its link generator is built, AA3), Setup ID. Measure first what each does to a link device and to an old address (BB6) |
+| **next, session: B4** | 8.9 | Device extras. **Planned 2026-12-26, DE1–DE5: yes to all (owner):** first two fixes (switch rows for TalkBack, CC3; "protected" with "Deny other protocols" on, CC2), then numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
 | B5 | 8.5b | User rules: import, export, text editor |
 | B7 | 8.3 | Server group: summaries and master switches |
 | C1 | 8b.1 | Parental categories and service groups |
+| C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
 | C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
-| C7 | 8c | Members and custom domains, "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*) |
+| C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*) |
 | D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a row with a switch is two TalkBack stops, a few NextDNS icon buttons have no name, cards that use the "selected" colour only for looks are read out as chosen, plan `2026-12-26-screen-walkthrough.md`) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: the last fixes checked again; plan for Device extras (8.9)
+
+**What.** No code changed. (1) The five fixes of this day were checked against the source of the libraries and of Android (`2026-12-26-screen-walkthrough.md`, "Checked again"): four are right, one is **half done**: rows with a switch are still read out as "radio button". The entry below that says "now only rows of a choice are" promised too much.
+(2) A plan for the next slice, `docs/superpowers/plans/2026-12-26-adguard-device-extras.md`, with five questions for the owner. (3) The fifteenth review in the AdGuard plan (§0.17), new facts in `docs/API.md` §3.5, two rules in CLAUDE.md, one check in the phone test.
+**Why.** The owner asked for a critical look before the next step. It found something untrue in the app as it is: if "Deny other protocols" is switched on on AdGuard's website, Home goes on saying "protected", but this phone's requests are no longer filtered (measured over DNS-over-HTTPS). The plan corrects that first.
+**How (for a beginner).** A fix can be right and still not enough: the test of the "radio button" fix looked at one kind of row, but three kinds use the same component. And a setting that arrives in an answer but is never looked at is easy to miss: the code compiles, nothing fails, and the screen says something wrong.
+**Verified.** Measured with real DNS requests on a server and devices made for it, a control device beside each, the surprising result twice; everything deleted, the account compared equal, the token revoked and checked (401). CI green on the tip before. **Not verified:** gate and build (not run, owner; documents only); DNS-over-TLS, which Android uses; on a phone.
+**Size.** unchanged.
+
+**What to test on your phone**
+Section V, step 5 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — Docs: every built screen walked through and compared with its dashboard
 
 **What.** `docs/superpowers/plans/2026-12-26-screen-walkthrough.md`: how each screen was checked, a verdict per screen, what real DNS answered, what is missing, what nobody could check here. A new section V in `docs/phone-test.md`. Two new facts in CLAUDE.md §12.

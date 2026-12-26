@@ -251,9 +251,9 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 | `DELETE /oapi/v1/devices/{id}` | ADMIN | — | 200 empty; a second delete → 404 empty [live 2026-12-15] | v1: Remove device (`removeDevice`) |
 | `GET /oapi/v1/devices/{id}/settings` | VIEWER | — | `DeviceSettings {protection_enabled, detect_doh_auth_only, doh_auth_enabled}` | v1 |
 | `PUT /oapi/v1/devices/{id}/settings` | ADMIN | `DeviceSettingsUpdate {protection_enabled?, detect_doh_auth_only?}` | 200 empty body, a re-read shows the change [live 2026-12-15]; 400 (auth-only without a DoH password → 400, v1.17.1); 404 empty | v1: per-device protection switch (`setDeviceProtection`) |
-| `POST /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 ("refetch the device to obtain the authenticated address"); 400; 404 | later (DoH is not usable for Android Private DNS) |
-| `DELETE /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200; 404 | later |
-| `PUT /oapi/v1/devices/{id}/doh_password/reset` | ADMIN | — | 200; 400; 404 | later |
+| `POST /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 empty ("refetch the device to obtain the authenticated address"); 400 for a device added by a link; 404 | 8.9 (§3.5 "DNS-over-HTTPS with a password, measured"; Android's Private DNS can't use it) |
+| `DELETE /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 empty, also without a password; 404 | 8.9 |
+| `PUT /oapi/v1/devices/{id}/doh_password/reset` | ADMIN | — | 200 empty; 400 without a password; 404 | 8.9 |
 | `GET /oapi/v1/devices/{id}/doh.mobileconfig`, `…/dot.mobileconfig` | VIEWER | `exclude_wifi_networks[]`, `exclude_domain[]` | file (Apple profile) | later: "share setup with an iPhone/Mac" via the share sheet |
 | `GET /oapi/v1/devices/{id}/dedicated_addresses` | VIEWER | — | `DedicatedIps {ipv4[], ipv6[], ipv4_limit}`; Starter [live 2026-12-15]: `ipv4: []`, **two per-device IPv6**, `ipv4_limit {used: 0, limit: 2}` (the account's own `dedicated_ipv4` limit is 0) | v1: device page "Plain DNS server addresses" (`dedicatedAddresses`) |
 | `POST /oapi/v1/devices/{id}/dedicated_addresses/ipv4` | ADMIN | `LinkDedicatedIPv4 {ip}` | 200; 400; 404; 429 | later |
@@ -645,6 +645,15 @@ nothing applied.
 - **In the app (2026-12-25, Slice 8.8) [run, the app's own code, password and API key]:** create, configure, rename, the plan's limit, then delete with one device of each kind: the app moved the one, AdGuard deleted the other; for 35 s the moved one stayed filtered beside a control device, the link went unfiltered.
 - **Devices added by a link, measured** [live 2026-12-25]: `dns_server_id` and `device_type` can't be changed (400 `FIELD_WRONG_VALUE`, "Can't change DNS server for auto devices"); the name can, and the link stays the same. The official API has no field for them (private: `auto_device`), but
   their addresses carry the link (`tls://adr-<serverId>-tv.d.adguard-dns.com`), not the device's id. They have no plain IPv6 addresses. Removed while the server's switch is on, they are back with their next request.
+- **DNS-over-HTTPS with a password, measured** [live 2026-12-26, three devices made for it, a control beside each, DoH]:
+  - `POST …/doh_password` → `doh_auth_enabled: true` and `dns_over_https_with_auth_url` = `https://<id>:<password>@d.adguard-dns.com/dns-query` (HTTP Basic), in `GET devices/{id}` and `v2/devices`. Again → the same password. 8 characters, also `% * - . _ ~`; `%` is percent-encoded, so pass the address on as it is.
+    The normal addresses stay filtered. A **wrong** password answers **unfiltered, without an error**.
+  - `PUT …/reset` → a new password. The old one is unfiltered after 4–15 s, the new one filtered after 8–15 s; in between the servers disagree.
+  - `detect_doh_auth_only: true` ("Deny other protocols"; without a password 400) **denies nothing**: after 8–14 s `…/dns-query/<id>` and `<id>.d.adguard-dns.com` answer **unfiltered, without an error**, and those requests are in no log. The website says "All other protocols will be blocked". DNS-over-TLS (Android) can't be tried from here.
+  - `DELETE …/doh_password` also sets `detect_doh_auth_only: false`; the normal addresses are filtered after 4–7 s, and an address with any password is too (the spec says it stops working).
+  - A device added by a link: 400 "Unable to enable DoH authorization for auto device".
+  - `GET …/doh.mobileconfig` and `…/dot.mobileconfig` (signed profiles for Apple devices, 11.6 KB): always the **normal** address, also with "Deny other protocols" on; installed then, it is unfiltered.
+- **Setup ID, measured** [live-private 2026-12-26]: `POST /api/v1/devices/{id}/setup_id` and `…/dns_servers/{id}/setup_id` → `{"setup_id": "<16 characters>"}`, the same one until `DELETE` (200, also twice); `GET` → 405, so looking creates one. The website calls the server's one private: with it anyone can add devices.
 - **A removed device's address goes on answering** [live 2026-12-25, DoH]: filtered for about 11–17 s, then **unfiltered without an error**, like any unknown id. DNS-over-TLS (Android) can't be tried from here.
 
 ### 3.6 Icons and privacy

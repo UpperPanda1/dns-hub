@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 254 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 255 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -556,6 +556,9 @@ You need room for one more server in the plan, and a spare device. Keep the webs
 2. Settings → **Security**, then **Parental control**. *Expected:* a thin gap between the rows, as on Settings.
 3. User rules → add `ads.example.com`, switch it off, tap the bin. *Expected:* the question shows `||ads.example.com^`, without `!rule`. **Cancel** or delete it.
 4. Android's font size at the largest, User rules → **Add new rule**. *Expected:* the dialog opens at once and typing is smooth. If you know Developer options: with "Show surface updates" on, the screen doesn't flash while nothing happens.
+
+5. (Added 2026-12-26.) *Nobody knows the result:* on AdGuard's website, on the page of the device this phone uses, switch **DNS-over-HTTPS with authentication** on, then **Deny other protocols**. Wait one minute, open two sites you haven't visited today, then look at Home and Logs. *Please write down:* do the sites open? Are they in Logs?
+   Until Task 2 of the 8.9 plan is built, Home says "protected" although this phone isn't. Afterwards switch both off again on the website.
 
 ## Left out, and why
 
