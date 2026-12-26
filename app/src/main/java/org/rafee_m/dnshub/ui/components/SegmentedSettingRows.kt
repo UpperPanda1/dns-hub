@@ -35,7 +35,12 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -147,13 +152,17 @@ fun BetaBadge(
 }
 
 /**
- * Material's list item, in the kind that says the right thing to a screen reader. They look the same, but the one with
- * a selected state is read out as a "radio button, not selected": right for a choice, wrong for "Devices ›".
+ * Material's list item, in the kind that says the right thing to a screen reader. The three look the same, but
+ * - with a `selected` state it is read out as a "radio button": right for one choice of several, wrong for "Devices ›";
+ * - with a `checked` state as a "checkbox", or as a "switch" when [checkedRole] says so;
+ * - without either it is just a row that can be tapped.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingListItem(
     selected: Boolean?,
+    checked: Boolean?,
+    checkedRole: Role,
     onClick: () -> Unit,
     shapes: ListItemShapes,
     colors: ListItemColors,
@@ -163,8 +172,23 @@ private fun SettingListItem(
     supportingContent: (@Composable () -> Unit)?,
     modifier: Modifier,
     content: @Composable () -> Unit,
-) = if (selected == null) {
-    SegmentedListItem(
+) = when {
+    checked != null -> SegmentedListItem(
+        checked = checked,
+        onCheckedChange = { onClick() },
+        shapes = shapes,
+        // The outer semantics win over Material's own "checkbox".
+        modifier = modifier.semantics { role = checkedRole },
+        leadingContent = leadingContent,
+        // The row itself is the switch. A second one in it, without a name, would be one more stop that says nothing.
+        trailingContent = trailingContent?.let { control -> { Box(Modifier.clearAndSetSemantics {}) { control() } } },
+        supportingContent = supportingContent,
+        verticalAlignment = verticalAlignment,
+        colors = colors,
+        content = content,
+    )
+
+    selected == null -> SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier,
@@ -175,8 +199,8 @@ private fun SettingListItem(
         colors = colors,
         content = content,
     )
-} else {
-    SegmentedListItem(
+
+    else -> SegmentedListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes,
@@ -190,7 +214,24 @@ private fun SettingListItem(
     )
 }
 
-/** @param selected whether the row is chosen or on, for a row of a choice; `null` for a row that opens or does something. */
+/** The colours of a chosen row for a row that isn't a choice: the look alone, nothing for a screen reader. */
+private fun ListItemColors.highlighted() = copy(
+    containerColor = selectedContainerColor,
+    contentColor = selectedContentColor,
+    leadingContentColor = selectedLeadingContentColor,
+    trailingContentColor = selectedTrailingContentColor,
+    supportingContentColor = selectedSupportingContentColor,
+)
+
+/**
+ * A row in ADNS's look. At most one of [selected] and [checked] is given; both `null` is a row that opens or does something.
+ *
+ * @param selected one choice of several: is it this one?
+ * @param checked a row that is switched on and off by a tap anywhere on it; [trailing] draws the switch or the tick, and the row
+ *   speaks for it. A row whose tap does something else keeps its switch as a control of its own, with a name.
+ * @param checkedRole `Role.Switch`, or `Role.Checkbox` for things to tick in a list.
+ * @param highlighted the colour of a chosen row, for the eye only: what it means must also be written.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SegmentedSettingRow(
@@ -201,6 +242,9 @@ fun SegmentedSettingRow(
     shape: Shape? = null,
     enabled: Boolean = true,
     selected: Boolean? = null,
+    checked: Boolean? = null,
+    checkedRole: Role = Role.Switch,
+    highlighted: Boolean = false,
     maturity: FeatureMaturity = FeatureMaturity.STABLE,
     isBeta: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -216,9 +260,12 @@ fun SegmentedSettingRow(
     val containerColor = MaterialTheme.colorScheme.surfaceContainer
     val itemColors = ListItemDefaults.colors(containerColor = containerColor,
         selectedContainerColor = selectedColor ?: MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f))
+        .let { if (highlighted) it.highlighted() else it }
 
     SettingListItem(
         selected = selected,
+        checked = checked,
+        checkedRole = checkedRole,
         onClick = { if (enabled) onClick() },
         shapes = ListItemDefaults.shapes(shape = rowShape, selectedShape = rowShape),
         colors = itemColors,
@@ -382,7 +429,7 @@ fun ToggleSettingRow(
         description = description,
         position = position,
         enabled = enabled,
-        selected = checked,
+        checked = checked,
         maturity = maturity,
         isBeta = isBeta,
         leading = leading,
@@ -451,6 +498,9 @@ fun ResourceSettingRow(
     shape: Shape? = null,
     enabled: Boolean = true,
     selected: Boolean? = null,
+    checked: Boolean? = null,
+    checkedRole: Role = Role.Switch,
+    highlighted: Boolean = false,
     maturity: FeatureMaturity = FeatureMaturity.STABLE,
     isBeta: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -468,6 +518,9 @@ fun ResourceSettingRow(
     shape = shape,
     enabled = enabled,
     selected = selected,
+    checked = checked,
+    checkedRole = checkedRole,
+    highlighted = highlighted,
     maturity = maturity,
     isBeta = isBeta,
     leading = leading,
@@ -501,14 +554,16 @@ fun ExpandableResourceSettingRow(
     val selectedColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
 
     SegmentedListItem(
-        selected = selected,
         onClick = { if (enabled) onClick() },
-        shapes = ListItemDefaults.shapes(shape = shape, selectedShape = shape),
+        shapes = ListItemDefaults.shapes(shape = shape),
         colors = ListItemDefaults.colors(
             containerColor = containerColor,
             selectedContainerColor = selectedColor
-        ),
-        modifier = modifier.then(
+        ).let { if (selected) it.highlighted() else it },
+        // Opened or closed, not chosen: a screen reader says "collapsed" and offers to expand it.
+        modifier = modifier.semantics {
+            if (expanded) collapse { onClick(); true } else expand { onClick(); true }
+        }.then(
             if (indicatorColor != null) {
                 Modifier
                     .clip(shape)

@@ -230,7 +230,7 @@ private fun AccessRow(
 ) {
     ResourceSettingRow(
         title = entry.email,
-        selected = true,
+        highlighted = true,
         description = buildString {
             append(entry.role.label())
             if (entry.pending) {

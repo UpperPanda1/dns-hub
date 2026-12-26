@@ -163,7 +163,7 @@ fun GenericStatsListCard(
                             val domain = if (card.kind == ListKind.DOMAINS) row.title else null
                             ResourceSettingRow(
                                 title = row.title,
-                                selected = true,
+                                highlighted = true,
                                 titleContent = {
                                     if (domain != null) {
                                         DomainTitleText(

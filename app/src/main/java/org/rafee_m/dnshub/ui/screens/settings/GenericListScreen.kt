@@ -67,6 +67,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -489,13 +491,15 @@ private fun ResourceItemRow(
             ResourceSettingRow(
                 title = item.name,
                 description = item.description,
-                selected = selected,
+                // A tap opens the item; only the box on the right ticks it.
+                highlighted = selected,
                 onClick = { if (canEdit) onEditItem() },
                 leading = if (item.icon !is ListIcon.None) {
                     { ListIconView(item.icon, modifier = Modifier.size(36.dp)) }
                 } else null,
                 trailing = {
                     Checkbox(
+                        modifier = Modifier.semantics { contentDescription = item.name },
                         checked = selected,
                         enabled = canEdit,
                         onCheckedChange = { if (canEdit) onToggleMembership() },
@@ -543,7 +547,8 @@ private fun ResourceItemRow(
             ResourceSettingRow(
                 title = item.name,
                 description = item.description,
-                selected = selected,
+                checked = selected,
+                checkedRole = Role.Checkbox,
                 onClick = { if (canEdit) onToggleMembership() },
                 leading = if (item.icon !is ListIcon.None) {
                     { ListIconView(item.icon, modifier = Modifier.size(36.dp)) }

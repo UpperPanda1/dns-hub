@@ -552,7 +552,7 @@ You need room for one more server in the plan, and a spare device. Keep the webs
 
 ## V. Screens: small fixes (added 2026-12-26)
 
-1. Switch TalkBack on. Home: move to the big switch. *Expected:* "Private DNS", "switch", "on" or "off"; a double tap changes it. Settings → move to **Devices**. *Expected:* no "radio button". Settings → Change Account: here "radio button" and "selected" are right.
+1. Switch TalkBack on. Home: move to the big switch. *Expected:* "Private DNS", "switch", "on" or "off"; a double tap changes it. Settings → move to **Devices**. *Expected:* no "radio button". Security → any switch row (corrected 2026-12-26): one stop, its name, "switch", "on" or "off"; the drawn switch isn't a second stop. Blocklists → "checkbox". Settings → Change Account: here "radio button" and "selected" are right.
 2. Settings → **Security**, then **Parental control**. *Expected:* a thin gap between the rows, as on Settings.
 3. User rules → add `ads.example.com`, switch it off, tap the bin. *Expected:* the question shows `||ads.example.com^`, without `!rule`. **Cancel** or delete it.
 4. Android's font size at the largest, User rules → **Add new rule**. *Expected:* the dialog opens at once and typing is smooth. If you know Developer options: with "Show surface updates" on, the screen doesn't flash while nothing happens.

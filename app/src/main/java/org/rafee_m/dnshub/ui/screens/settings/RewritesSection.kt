@@ -187,7 +187,7 @@ private fun RewriteRow(
 ) {
     ResourceSettingRow(
         title = "*.${rewrite.name} → ${rewrite.content}",
-        selected = true,
+        highlighted = true,
         description = rewrite.type,
         onClick = {},
         trailing = {

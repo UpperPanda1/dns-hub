@@ -162,7 +162,7 @@ fun AdGuardDevicesContent(
                     title = row.device.name,
                     description = deviceDescription(row.device, row.isThisPhone, row.lastActivityMillis),
                     // "This phone" is also written in the description, so the mark isn't colour alone.
-                    selected = row.isThisPhone,
+                    highlighted = row.isThisPhone,
                     leading = { Icon(row.device.type.icon(), contentDescription = null) },
                     trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     position = segmentPosition(index, rows.size),

@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: rows with a switch are switches for screen readers (Slice 8.9, Task 1)
+
+**What.** Every settings row with a switch was read out as "radio button, selected", and the drawn switch in it was a second stop without a name. Now the row is one stop: "Safe search, switch, on". Rows to tick in a list say "checkbox". Rows that only have the colour of a chosen row (this phone in Devices, the lists on Stats, rewrites, shared access)
+say nothing about being chosen, and the days of the recreation time say "collapsed" or "expanded". In a NextDNS parental list, where a tap opens the item, the box to tick is named after it.
+**Why.** The fix of this morning looked at rows without a state and at choices. Rows with a switch, the most frequent kind, use the same component and stayed wrong.
+**How (for a beginner).** Material's list item comes in three kinds that look the same: plain, `selected` (a radio button) and `checked` (a checkbox). `ToggleSettingRow` used the second. `Modifier.semantics { role = … }` on the outside turns "checkbox" into "switch", and `clearAndSetSemantics {}` hides the drawn switch from the screen reader only: a finger still finds it.
+**Verified.** Five new screen tests; three failed on the old code for the right reason (run on the computer with Robolectric; the gate only compiles them). Mutation: leaving out `clearAndSetSemantics` failed `rowWithASwitchIsOneSwitch` and `rowOfAListToTickIsACheckbox`. Pictures of 276 previews before and after: identical, except for seven that show the time of day.
+**Not verified:** real TalkBack on a phone; gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section V, step 1 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — Docs: the last fixes checked again; plan for Device extras (8.9)
 
 **What.** No code changed. (1) The five fixes of this day were checked against the source of the libraries and of Android (`2026-12-26-screen-walkthrough.md`, "Checked again"): four are right, one is **half done**: rows with a switch are still read out as "radio button". The entry below that says "now only rows of a choice are" promised too much.
