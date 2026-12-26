@@ -92,7 +92,8 @@ internal fun AdGuardSetUpContent(detail: AdGuardDeviceDetail, dedicated: AdGuard
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
         SheetTitle(stringResource(R.string.adguard_set_up_title, detail.device.name))
         Text(
-            text = stringResource(type.setUpSteps()),
+            // "Enter this name" makes no sense without one.
+            text = stringResource(if (rows.isEmpty()) R.string.adguard_set_up_none else type.setUpSteps()),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp),

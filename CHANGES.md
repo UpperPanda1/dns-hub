@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix the review's findings about device extras (Slice 8.9)
+
+**What.** (1) If AdGuard couldn't be asked whether "Deny other protocols" was really switched on, the device now counts as closed: before, "Use on this phone" and "Set up this device" went on offering addresses that may be unfiltered. (2) A device on another server than the configured one showed "No requests in the last 90 days" beside its real numbers; "Last activity" is now asked for the whole account.
+(3) The requests of a device open in Logs whatever server it was on. (4) A sign-in that ended during such a change offers "Sign in" instead of "AdGuard didn't confirm". (5) Whoever leaves the page while the profile is on its way isn't asked for a place later, and a profile that couldn't be written leaves no empty file. (6) The plain addresses don't look usable while "Deny" is on, and the set-up sheet doesn't say "enter this name" when there is none.
+**Why.** An independent review (a separate reviewer, owner's request) looked for what the author doesn't see. (1) was the same mistake Task 2 corrected, one step further: "not known" had been treated as "fine".
+**How (for a beginner).** After an unclear answer there are two ways to be wrong. Saying "closed" for a device that is open costs a tap on "Allow"; saying "open" for one that is closed leaves somebody unfiltered without knowing. So the worse case counts until a read says otherwise.
+**Left as it is:** a limit for the profile's size (its bytes are in memory before the app could refuse them); "Saved" after renaming a device when the read afterwards fails (older than this slice, noted in the plan).
+**Verified.** A test for each; four mutations, all caught. **Live through the app's own code, with a password and with an API key**, on devices made for it, a control device beside them, real DNS requests: password on, new, deny, allow, off; the old address was unfiltered 3 seconds later, the device's other addresses 15 seconds after "Deny" and filtered again 13–14 seconds after "Allow", and the page said so each time. Requests, blocked and protocol were
+the website's, and Logs had as many rows as the number counted. Account compared equal, key and token checked (401). **Not verified:** on a phone; the profile on an Apple device.
+**Size.** see the last entry of the slice.
+
+**What to test on your phone**
+Section W of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — AdGuard device: how to set it up elsewhere (Slice 8.9, Task 5)
 
 **What.** A device's page has "Set up this device": what to enter on that kind of device and where, with copy and share, and a link to AdGuard's guide for it. For iPhone, iPad and Mac the app saves AdGuard's configuration profile to a place you choose. Devices has a way to the link generator ("Let devices add themselves"), and Back returns to Devices.

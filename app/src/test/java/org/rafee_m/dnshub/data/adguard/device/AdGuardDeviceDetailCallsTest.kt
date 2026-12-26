@@ -257,6 +257,14 @@ class AdGuardDeviceDetailCallsTest {
     // --- deviceLastActivity ---
 
     @Test
+    fun `without a server the activity of the whole account is asked`() = runTest {
+        enqueue("""{"stats":[{"device_id":"d1","last_activity_time_millis":5,"value":{"queries":1}}]}""")
+
+        assertEquals(mapOf("d1" to 5L), api.deviceLastActivity(null).value())
+        assertFalse(taken().pathAndQuery().contains("dns_servers"))
+    }
+
+    @Test
     fun `reads the last activity of a server's devices over 90 days`() = runTest {
         enqueue(adGuardFixture("official/stats_devices.json"))
 

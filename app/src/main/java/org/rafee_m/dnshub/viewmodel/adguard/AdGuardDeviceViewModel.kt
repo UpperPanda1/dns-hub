@@ -70,7 +70,8 @@ import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 interface AdGuardDevicePageCalls {
     suspend fun detail(account: AccountId, deviceId: String): ApiResult<AdGuardDeviceDetail>
     suspend fun dedicatedAddresses(account: AccountId, deviceId: String): ApiResult<AdGuardDedicatedAddresses>
-    suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>>
+    /** Of all devices: this one may be on another server than the configured one. */
+    suspend fun lastActivity(account: AccountId): ApiResult<Map<String, Long>>
 
     /** Requests and blocked of every device of the account in the last 24 hours, by device id. */
     suspend fun counts(account: AccountId): ApiResult<Map<String, AdGuardCounts>>
@@ -103,8 +104,11 @@ fun interface AdGuardPhoneDnsWriter {
 }
 
 /** Writes the profile to the place the user chose (a `content://` address from Android's "Save as"); `false` when it couldn't. */
-fun interface AdGuardProfileWriter {
+interface AdGuardProfileWriter {
     suspend fun write(destination: String, profile: ByteArray): Boolean
+
+    /** Removes the file again that "Save as" has already created, when nothing could be written into it. */
+    suspend fun discard(destination: String)
 }
 
 /** Saving the profile: it is read **before** the user chooses a place, so a failed read leaves no empty file behind. */
@@ -292,14 +296,10 @@ data class AdGuardDeviceUiState(
     val logFilter: AdGuardLogFilter?
         get() {
             val device = detail?.device ?: return null
-            val serverId = device.serverId
             return AdGuardLogFilter(
                 period = AdGuardLogPeriod.Last(AdGuardStatsSpan.Hours24.logRange),
-                servers = when (serverId) {
-                    null -> AdGuardLogServers.All
-                    account?.profileId -> AdGuardLogServers.Current
-                    else -> AdGuardLogServers.Some(mapOf(serverId to (serverName ?: serverId)))
-                },
+                // The number counts the device wherever it was: it may have been moved to another server since.
+                servers = AdGuardLogServers.All,
                 devices = mapOf(device.id to device.name),
             )
         }
@@ -344,12 +344,13 @@ class AdGuardDeviceViewModel(
     private val _state = MutableStateFlow(AdGuardDeviceUiState())
     val state: StateFlow<AdGuardDeviceUiState> = _state.asStateFlow()
 
-    private data class Key(val account: AccountId, val deviceId: String, val serverId: String?)
+    private data class Key(val account: AccountId, val deviceId: String)
 
     private var loadedFor: Key? = null
     private var loadJob: Job? = null
     private var writeJob: Job? = null
     private var profile: ByteArray? = null
+    private var profileJob: Job? = null
 
     init {
         viewModelScope.launch { phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } } }
@@ -364,7 +365,7 @@ class AdGuardDeviceViewModel(
             reset()
             return
         }
-        val key = Key(account.id, deviceId, account.profileId)
+        val key = Key(account.id, deviceId)
         val kept = _state.value
         if (key == loadedFor && kept.error == null && !kept.gone && !kept.removed) {
             _state.update { it.copy(account = account) }
@@ -473,22 +474,29 @@ class AdGuardDeviceViewModel(
                 AdGuardDohChange.AllowOthers -> calls.setDohPasswordOnly(key.account, key.deviceId, false)
             }
             if (loadedFor != key) return@launch
-            val fresh = (calls.detail(key.account, key.deviceId) as? ApiResult.Success)?.value
+            val reread = calls.detail(key.account, key.deviceId)
             if (loadedFor != key) return@launch
+            if (result.adGuardProblem() == AdGuardProblem.Expired || reread.adGuardProblem() == AdGuardProblem.Expired) {
+                _state.update { it.copy(working = null, dohChange = null) }
+                return@launch signedOut()
+            }
+            val fresh = (reread as? ApiResult.Success)?.value
             // Without the read it isn't known any more, unless nothing was sent.
             val unsure = fresh == null && !result.wasNeverSent()
+            val notice = when {
+                fresh != null && change.isShownBy(before, fresh) -> change.done()
+                unsure -> AdGuardDeviceNotice.NotConfirmed
+                else -> null
+            }
             _state.update { state ->
                 state.copy(
                     working = null,
                     dohChange = null,
-                    detail = fresh ?: if (unsure) state.detail?.withDohUnknown() else state.detail,
+                    detail = fresh ?: if (unsure) state.detail?.afterUnclear(change) else state.detail,
+                    notice = notice,
                 )
             }
-            when {
-                fresh != null && change.isShownBy(before, fresh) -> _state.update { it.copy(notice = change.done()) }
-                unsure -> _state.update { it.copy(notice = AdGuardDeviceNotice.NotConfirmed) }
-                else -> fail(result)
-            }
+            if (notice == null) fail(result)
             if (loadAgain) load(key)
         }
     }
@@ -506,7 +514,7 @@ class AdGuardDeviceViewModel(
         val key = loadedFor ?: return
         if (_state.value.profileStep != null || _state.value.closedToPrivateDns) return
         _state.update { it.copy(profileStep = AdGuardProfileStep.Loading) }
-        viewModelScope.launch {
+        profileJob = viewModelScope.launch {
             val result = calls.appleProfile(key.account, key.deviceId)
             if (loadedFor != key) return@launch
             profile = (result as? ApiResult.Success)?.value
@@ -518,6 +526,13 @@ class AdGuardDeviceViewModel(
     /** After the page opened Android's "Save as". */
     fun profileAsked() = _state.update { it.copy(profileStep = null) }
 
+    /** The user went away from the page: a profile still on its way must not ask for a place when they come back later. */
+    fun pageLeft() {
+        profileJob?.cancel()
+        profile = null
+        _state.update { it.copy(profileStep = null) }
+    }
+
     /** @param destination `null` when the user went back without choosing a place. */
     fun saveProfile(destination: String?) {
         val bytes = profile
@@ -525,6 +540,7 @@ class AdGuardDeviceViewModel(
         if (destination == null) return
         viewModelScope.launch {
             val saved = bytes != null && files.write(destination, bytes)
+            if (!saved) files.discard(destination)
             _state.update { it.copy(notice = if (saved) AdGuardDeviceNotice.ProfileSaved else AdGuardDeviceNotice.ProfileNotSaved) }
         }
     }
@@ -671,7 +687,7 @@ class AdGuardDeviceViewModel(
             val answers = coroutineScope {
                 val detail = async { calls.detail(key.account, key.deviceId) }
                 val dedicated = async { calls.dedicatedAddresses(key.account, key.deviceId) }
-                val activity = async { key.serverId?.let { calls.lastActivity(key.account, it) } }
+                val activity = async { calls.lastActivity(key.account) }
                 val counts = async { calls.counts(key.account) }
                 val protocol = async { calls.lastProtocol(key.account, key.deviceId) }
                 val servers = async { calls.servers(key.account) }
@@ -706,7 +722,7 @@ class AdGuardDeviceViewModel(
     private class Answers(
         val detail: ApiResult<AdGuardDeviceDetail>,
         val dedicated: ApiResult<AdGuardDedicatedAddresses>,
-        val activity: ApiResult<Map<String, Long>>?,
+        val activity: ApiResult<Map<String, Long>>,
         val counts: ApiResult<Map<String, AdGuardCounts>>,
         val protocol: ApiResult<String?>,
         val servers: ApiResult<List<AdGuardServer>>,
@@ -719,6 +735,7 @@ class AdGuardDeviceViewModel(
     private fun reset() {
         loadJob?.cancel()
         writeJob?.cancel()
+        profileJob?.cancel()
         profile = null
         loadedFor = null
         _state.update { AdGuardDeviceUiState(phone = it.phone, applyingPhone = it.applyingPhone) }
@@ -800,8 +817,8 @@ class AdGuardDeviceViewModel(
                         override suspend fun dedicatedAddresses(account: AccountId, deviceId: String) =
                             ApiClient.adGuardApiFor(account).dedicatedAddresses(deviceId)
 
-                        override suspend fun lastActivity(account: AccountId, serverId: String) =
-                            ApiClient.adGuardApiFor(account).deviceLastActivity(serverId)
+                        override suspend fun lastActivity(account: AccountId) =
+                            ApiClient.adGuardApiFor(account).deviceLastActivity(serverId = null)
 
                         override suspend fun counts(account: AccountId) =
                             ApiClient.adGuardApiFor(account).deviceCounts(AdGuardStatsSpan.Hours24)

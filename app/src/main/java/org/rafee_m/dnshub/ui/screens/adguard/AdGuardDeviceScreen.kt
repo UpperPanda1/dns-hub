@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.res.Configuration
 import android.text.format.DateUtils
@@ -38,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -184,6 +186,10 @@ fun AdGuardDeviceScreen(
     var settingUp by rememberSaveable(deviceId) { mutableStateOf(false) }
     val saveAs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(APPLE_PROFILE_TYPE)) { destination ->
         viewModel.saveProfile(destination?.toString())
+    }
+    DisposableEffect(viewModel, context) {
+        // Not when Android only builds the page again, as after turning the phone.
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true) viewModel.pageLeft() }
     }
     LaunchedEffect(state.profileStep) {
         if (state.profileStep != AdGuardProfileStep.AskWhere) return@LaunchedEffect
@@ -423,7 +429,7 @@ private fun LazyListScope.deviceItems(
     }
     if (state.offersDohPassword) item(key = "doh password") { AdGuardDohPasswordGroup(state, actions.doh) }
     state.dedicated?.let { dedicated ->
-        item(key = "plain") { PlainAddresses(dedicated, actions.onCopy) }
+        item(key = "plain") { PlainAddresses(dedicated, state.closedToPrivateDns, actions.onCopy) }
     }
     item(key = "actions") {
         AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
@@ -547,10 +553,10 @@ private fun ConnectionInformation(state: AdGuardDeviceUiState, onOpenLogs: () ->
 }
 
 @Composable
-private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, onCopy: (String) -> Unit) {
+private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, closed: Boolean, onCopy: (String) -> Unit) {
     AdGuardGroup(
         stringResource(R.string.adguard_device_plain_title),
-        stringResource(R.string.adguard_device_plain_description),
+        stringResource(if (closed) R.string.adguard_device_plain_closed else R.string.adguard_device_plain_description),
     ) {
         val ipv4Label = stringResource(R.string.adguard_device_dedicated_ipv4)
         val ipv6Label = stringResource(R.string.adguard_device_dedicated_ipv6)

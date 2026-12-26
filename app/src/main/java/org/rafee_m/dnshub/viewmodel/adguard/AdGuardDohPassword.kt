@@ -23,6 +23,14 @@ internal fun AdGuardDohChange.isShownBy(before: AdGuardDeviceDetail, after: AdGu
     AdGuardDohChange.AllowOthers -> after.device.dohPasswordOnly == false
 }
 
-/** The device when nobody knows whether a change was made: an address that may be the old one mustn't be shown as valid. */
-internal fun AdGuardDeviceDetail.withDohUnknown() =
-    copy(device = device.copy(dohPassword = null, dohPasswordOnly = null), dohWithPassword = null)
+/**
+ * The device when nobody knows whether [change] was made. The worse case counts: an address that may be the old one isn't shown as
+ * valid, and a device that may be closed to other protocols is treated as closed, so that nothing is set up with an unfiltered address.
+ */
+internal fun AdGuardDeviceDetail.afterUnclear(change: AdGuardDohChange): AdGuardDeviceDetail = when (change) {
+    AdGuardDohChange.DenyOthers -> copy(device = device.copy(dohPasswordOnly = true))
+    AdGuardDohChange.AllowOthers -> this
+    // These three can't close a device; one that was closed may still be.
+    AdGuardDohChange.PasswordOn, AdGuardDohChange.PasswordOff, AdGuardDohChange.NewPassword ->
+        copy(device = device.copy(dohPassword = null), dohWithPassword = null)
+}

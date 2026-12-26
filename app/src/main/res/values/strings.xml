@@ -573,6 +573,7 @@
     <string name="adguard_set_up_windows">Windows 11: open the network’s settings → DNS server assignment → Edit → Manual. Enter the DNS-over-HTTPS address as the template; the guide has the two IP addresses Windows also asks for.</string>
     <string name="adguard_set_up_plain">TVs and consoles mostly take only IP addresses. If your network has IPv6, enter the ones below. For IPv4, the guide shows how to link your home’s IP address.</string>
     <string name="adguard_set_up_other">Enter one of these addresses in its DNS settings. If it offers a choice, take the first.</string>
+    <string name="adguard_set_up_none">DNS Hub has no address for this kind of device right now. The guide shows other ways.</string>
     <string name="adguard_set_up_profile">Save the profile</string>
     <string name="adguard_set_up_profile_description">For iPhone, iPad and Mac</string>
     <string name="adguard_set_up_profile_saved">Profile saved. Send it to the device and open it there.</string>
@@ -631,6 +632,7 @@
     <!-- if_your_device_doesnt_support_encrypted_dns (second sentence) -->
     <string name="adguard_device_plain_description">Use plain DNS addresses only if you have no other options: this reduces the security of DNS requests. If you decide to use plain DNS, we recommend choosing dedicated IP addresses</string>
     <!-- account_dedicated_ipv4_title -->
+    <string name="adguard_device_plain_closed">“Deny other protocols” is on: AdGuard doesn’t recognize the device by these addresses.</string> <!-- our wording; for plain DNS not measured -->
     <string name="adguard_device_dedicated_ipv4">Dedicated IPv4 addresses</string>
     <!-- dedicated_addresses_ipv4_not_available (without the link) -->
     <string name="adguard_device_dedicated_ipv4_none">No dedicated IPv4 addresses available</string>

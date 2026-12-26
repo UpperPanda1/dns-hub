@@ -59,13 +59,13 @@ suspend fun AdGuardApi.dedicatedAddresses(id: String): ApiResult<AdGuardDedicate
     }
 
 /**
- * When each device of server [serverId] last sent a request, in epoch milliseconds, over the last 90 days
+ * When each device of server [serverId] (`null`: of the whole account) last sent a request, in epoch milliseconds, over the last 90 days
  * (`GET /oapi/v1/stats/devices?timespan=LAST_DAYS_90&dns_servers=<id>`). A device with no request in that window has
  * **no entry** (AdGuard sends `null`; 0 is treated the same, so the UI never shows 1970). The cursor is followed as in
  * `devicesOf`, at most [maxPages] pages; a failing page fails the read, because a partial map would wrongly say
  * "no activity" for the devices on the missing pages.
  */
-suspend fun AdGuardApi.deviceLastActivity(serverId: String, maxPages: Int = 20): ApiResult<Map<String, Long>> {
+suspend fun AdGuardApi.deviceLastActivity(serverId: String?, maxPages: Int = 20): ApiResult<Map<String, Long>> {
     return when (val rows = deviceStatsRows(ACTIVITY_TIMESPAN, serverId, maxPages)) {
         is ApiResult.Success -> {
             val activity = LinkedHashMap<String, Long>()

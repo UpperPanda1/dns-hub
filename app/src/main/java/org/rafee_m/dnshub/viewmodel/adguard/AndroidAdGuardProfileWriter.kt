@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.viewmodel.adguard
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,8 @@ internal class AndroidAdGuardProfileWriter(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AdGuardProfileWriter {
+    // Drive, Downloads and so on are other apps: what goes wrong there Android throws here again, in several kinds.
+    // https://developer.android.com/reference/android/os/Parcel#readException()
     override suspend fun write(destination: String, profile: ByteArray): Boolean = withContext(ioDispatcher) {
         try {
             val stream = context.contentResolver.openOutputStream(Uri.parse(destination), "wt")
@@ -23,9 +26,20 @@ internal class AndroidAdGuardProfileWriter(
             stream != null
         } catch (_: IOException) {
             false
-        } catch (_: SecurityException) {
-            // The app that keeps the files took the permission back.
+        } catch (_: RuntimeException) {
             false
+        }
+    }
+
+    override suspend fun discard(destination: String) {
+        withContext(ioDispatcher) {
+            try {
+                DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(destination))
+            } catch (_: IOException) {
+                // Then an empty file stays: the message says that saving didn't work.
+            } catch (_: RuntimeException) {
+                // The same.
+            }
         }
     }
 }

@@ -126,8 +126,8 @@ class AdGuardDeviceViewModelTest {
             ApiResult.Success(AdGuardDedicatedAddresses(emptyList(), listOf("2001:db8::d1")), 200)
                 .also { calls += "dedicated:$deviceId" }
 
-        override suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>> {
-            calls += "activity:$serverId"
+        override suspend fun lastActivity(account: AccountId): ApiResult<Map<String, Long>> {
+            calls += "activity"
             return ApiResult.Success(mapOf("d1" to 1_000L, "d2" to 2_000L), 200)
         }
 
@@ -259,6 +259,12 @@ class AdGuardDeviceViewModelTest {
         var works = true
         val written = mutableListOf<Pair<String, List<Byte>>>()
 
+        val discarded = mutableListOf<String>()
+
+        override suspend fun discard(destination: String) {
+            discarded += destination
+        }
+
         override suspend fun write(destination: String, profile: ByteArray): Boolean {
             if (works) written += destination to profile.toList()
             return works
@@ -304,7 +310,7 @@ class AdGuardDeviceViewModelTest {
         assertEquals(servers, state.servers)
         assertFalse(state.loading)
         assertEquals(
-            listOf("activity:s1", "counts", "dedicated:d1", "detail:id-1:d1", "protocol:d1", "servers"),
+            listOf("activity", "counts", "dedicated:d1", "detail:id-1:d1", "protocol:d1", "servers"),
             calls.calls.sorted(),
         )
     }
@@ -408,18 +414,12 @@ class AdGuardDeviceViewModelTest {
         assertEquals(
             AdGuardLogFilter(
                 period = AdGuardLogPeriod.Last(AdGuardLogRange.Hours24),
-                servers = AdGuardLogServers.Current,
+                // Whatever server it was on: its number counts them all.
+                servers = AdGuardLogServers.All,
                 devices = mapOf("d1" to "Pixel"),
             ),
             vm.state.value.logFilter,
         )
-    }
-
-    @Test
-    fun `on another server than the configured one the log is asked for that server`() = runTest(dispatcher) {
-        calls.stored = detail(server = "s2")
-
-        assertEquals(AdGuardLogServers.Some(mapOf("s2" to "Kids")), opened().state.value.logFilter?.servers)
     }
 
     @Test
@@ -519,7 +519,53 @@ class AdGuardDeviceViewModelTest {
         advanceUntilIdle()
 
         assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
-        assertNull("no longer known", vm.state.value.detail?.device?.dohPasswordOnly)
+        assertTrue("it may still be closed, so nothing is offered that needs it open", vm.state.value.closedToPrivateDns)
+    }
+
+    @Test
+    fun `denying that couldn't be checked counts as done - this phone isn't pointed at the device`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        vm.setDenyOthers(true)
+        vm.confirmDoh()
+        advanceUntilIdle()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
+        assertTrue(vm.state.value.closedToPrivateDns)
+        assertEquals("the address is the same whatever happened", secret(1), vm.state.value.detail?.dohWithPassword)
+        assertEquals(emptyList<String>(), writer.written)
+    }
+
+    @Test
+    fun `a new password that couldn't be checked doesn't close the device`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        vm.askNewPassword()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertEquals(false, vm.state.value.detail?.device?.dohPasswordOnly)
+    }
+
+    @Test
+    fun `the sign-in ended during a change - the page offers to sign in`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        calls.writeResult = ApiResult.ServerFailure(401, emptyList())
+        calls.detailResult = { ApiResult.ServerFailure(401, emptyList()) }
+
+        vm.setDohPassword(false)
+        advanceUntilIdle()
+
+        assertEquals(AdGuardLoadError.SignedOut, vm.state.value.error)
+        assertNull(vm.state.value.notice)
+        assertNull(vm.state.value.working)
     }
 
     // --- DNS-over-HTTPS with a password ---
@@ -777,10 +823,27 @@ class AdGuardDeviceViewModelTest {
         advanceUntilIdle()
         assertEquals(AdGuardDeviceNotice.ProfileNotSaved, vm.state.value.notice)
 
-        // Android ended the app while the place was chosen: the profile is gone, the chosen file stays empty.
+        // Android ended the app while the place was chosen: the profile is gone.
         vm.saveProfile("content://again")
         advanceUntilIdle()
         assertEquals(AdGuardDeviceNotice.ProfileNotSaved, vm.state.value.notice)
+        assertEquals("no empty file stays behind", listOf("content://full", "content://again"), files.discarded)
+    }
+
+    @Test
+    fun `leaving the page forgets the profile - nobody is asked for a place later`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.loadProfile()
+
+        vm.pageLeft()
+        advanceUntilIdle()
+        vm.open("d1")
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.profileStep)
+        vm.loadProfile()
+        advanceUntilIdle()
+        assertEquals("a new tap works", AdGuardProfileStep.AskWhere, vm.state.value.profileStep)
     }
 
     @Test
