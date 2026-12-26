@@ -256,6 +256,10 @@ private fun AddRulePreview() = AdnsTheme {
     AdGuardUserRuleDialog(editing = null, busy = false, check = previewCheck, onSubmit = { _, _ -> AdGuardRuleSubmit.Sent }, onDismiss = {})
 }
 
+@Preview(name = "Add user rule · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun AddRuleLargeFontPreview() = AddRulePreview()
+
 @Preview(name = "Create user rule from the log · light", showBackground = true, heightDp = 900)
 @Preview(name = "Create user rule from the log · dark", showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable

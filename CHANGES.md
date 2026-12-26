@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: dialogs with a long label come to rest
+
+**What.** With a large font (150 % and more), "Add user rule" worked without a pause for as long as it was open. It now measures itself once and rests.
+**Why.** You see nothing wrong, but a phone that draws a still picture 60 times a second gets warm and loses battery.
+**How (for a beginner).** Compose draws only when a *state* changes. Android measures a dialog twice for each layout: with 320 dp, then with its real width. A label that doesn't fit into 320 dp got another size each time, the text field stored the size as state, and a changed state asks for a new layout: an endless loop. `sameWidthInEveryPass` in `BaseDialog.kt` measures with the
+same width both times, so the size no longer changes. All dialogs built on `BaseDialog` get it.
+**Verified.** New screen test `dialogWithALongLabelComesToRest`: before the fix it failed with "Compose did not get idle" after 100,000 tries, now it passes (run on the computer with Robolectric; the gate only compiles it). Pictures of all previews before and after: the dialogs are the same to the pixel. New preview at 200 % font. **Not verified:** on a phone, the battery use included.
+**Size.** see the first entry of this day.
+
+**What to test on your phone**
+Section V, step 4.
+
+---
+
 ## 2026-12-26 — Fix: the question before deleting a rule shows the rule only
 
 **What.** A switched-off user rule was named as `!rule||ads.example^` in the question; now `||ads.example^`.

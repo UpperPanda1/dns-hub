@@ -14,9 +14,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import org.rafee_m.dnshub.data.Locales
@@ -43,7 +46,7 @@ fun BaseDialog(
         onDismissRequest = {
             if (!submitting) onDismiss()
         },
-        modifier = modifier,
+        modifier = modifier.sameWidthInEveryPass(),
         properties = properties,
         containerColor = backgroundColor,
         title = { Text(title) },
@@ -96,6 +99,28 @@ fun BaseDialog(
             }
         },
     )
+}
+
+/**
+ * Measures the dialog with the full width of its window each time.
+ *
+ * Android finds a dialog window's size by measuring its content twice for every new layout: first with 320 dp, then with
+ * the width the window really gets. A text field label that is longer than fits into 320 dp (a large font, or a long
+ * translation) comes out with another size each time, the text field remembers the new size as state, and a changed state
+ * asks for a new layout: the dialog kept measuring on every frame for as long as it was open. With one width there is
+ * one size, so it comes to rest. What is shown is the last pass, as before.
+ */
+@Composable
+private fun Modifier.sameWidthInEveryPass(): Modifier {
+    // Not a Compose state on purpose: writing it must not ask for another layout. Rotating the phone starts it afresh.
+    val widest = remember(LocalConfiguration.current) { intArrayOf(0) }
+    return layout { measurable, constraints ->
+        if (constraints.hasBoundedWidth) widest[0] = maxOf(widest[0], constraints.maxWidth)
+        val dialog = measurable.measure(
+            if (constraints.hasBoundedWidth) constraints.copy(maxWidth = widest[0]) else constraints,
+        )
+        layout(dialog.width, dialog.height) { dialog.place(0, 0) }
+    }
 }
 
 @Composable
