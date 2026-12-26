@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard rules: from text to rules and back (Slice 8.5b, Task 2)
+
+**What.** No change on the screen yet. `domain/adguard/AdGuardRuleText.kt` turns a text file, or the text of the coming editor, into clean rules, says which lines can't be stored, and works out what an import would do.
+**Why.** Copied from the website, a file from Windows would add every rule twice, and over the limit the end of the list would be cut off (AdGuard plan §0.17, DD1).
+**How (for a beginner).** Windows ends a line with two invisible characters, Linux with one, and some programs put an invisible mark in front of the first letter. AdGuard stores all of it. One function removes it, and everything else uses that function. A file is decoded strictly: a photo chosen by mistake is "not a text file" instead of a list of nonsense rules.
+**Verified.** 16 tests; six mutations, all caught (the mark kept; replacing without comparing; the length before converting; a switched-off rule not recognised as the same; all unblocking rules counted; zero bytes accepted). **Not verified:** gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Fix: "Rule limit exceeded" when it was the comments (Slice 8.5b, Task 1)
 
 **What.** AdGuard has a second limit: comments and switched-off rules together, 199 per server on the free plan. If a change runs into that one, User rules and Logs now say so.
