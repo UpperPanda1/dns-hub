@@ -75,6 +75,9 @@ private fun activeRow(text: String): AdGuardUserRuleRow {
 /** The rule without the website's "switched off" mark: what it does when it is on. */
 internal fun activeForm(stored: String): String = stored.replaceFirst(OFF, "")
 
+/** The rule as the delete question names it: what it does, without the mark of a switched-off one (the list says "Off"). */
+fun AdGuardUserRuleRow.ruleText(): String = activeForm(stored).ifBlank { stored }
+
 /** The dialog type an edit of this row opens with. */
 fun AdGuardUserRuleRow.editType(): AdGuardRuleType = when (kind) {
     AdGuardRuleKind.Blocked -> AdGuardRuleType.BlockDomain

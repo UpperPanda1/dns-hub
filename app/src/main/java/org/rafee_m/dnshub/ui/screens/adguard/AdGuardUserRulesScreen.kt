@@ -56,6 +56,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.adGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.editText
 import org.rafee_m.dnshub.domain.adguard.editType
+import org.rafee_m.dnshub.domain.adguard.ruleText
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
@@ -159,7 +160,7 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
     deleting?.let { row ->
         DestructiveConfirmationDialog(
             title = stringResource(R.string.adguard_user_rules_delete_title),
-            body = row.stored,
+            body = row.ruleText(),
             confirmLabel = stringResource(R.string.adguard_user_rules_delete),
             confirmEnabled = !busy,
             onConfirm = { if (viewModel.delete(row.stored)) deleting = null },

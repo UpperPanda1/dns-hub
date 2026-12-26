@@ -156,6 +156,16 @@ class AdGuardUserRulesTest {
     // --- list edits (each gets the fresh list; null = refuse) ---
 
     @Test
+    fun `the delete question names the rule itself, without the mark of a switched-off one`() {
+        assertEquals("||ads.example^", adGuardUserRuleRow("||ads.example^").ruleText())
+        assertEquals("||ads.example^", adGuardUserRuleRow("!rule||ads.example^").ruleText())
+        assertEquals("@@||ok.example^", adGuardUserRuleRow("#rule@@||ok.example^").ruleText())
+        assertEquals("! my note", adGuardUserRuleRow("! my note").ruleText())
+        // Nothing but the mark: better the stored text than an empty question.
+        assertEquals("!rule", adGuardUserRuleRow("!rule").ruleText())
+    }
+
+    @Test
     fun `adding puts the rule first`() {
         assertEquals(listOf("||new^", "||a^", "||b^"), addUserRule("||new^")(listOf("||a^", "||b^")))
     }

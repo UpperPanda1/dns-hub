@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: the question before deleting a rule shows the rule only
+
+**What.** A switched-off user rule was named as `!rule||ads.example^` in the question; now `||ads.example^`.
+**Why.** `!rule` is how AdGuard stores "switched off". Nobody typed it, so nobody should have to read it.
+**Verified.** Test first (failed with the stored text), then the fix; walked on the computer. Deleting still sends the stored text. **Not verified:** on a phone.
+**Size.** see the first entry of this day.
+
+**What to test on your phone**
+Section V, step 3.
+
+---
+
 ## 2026-12-26 — Fix: gaps between the rows of Security and Parental control
 
 **What.** The rows of these two pages touched each other. They now have the 4 dp gap of all other pages.
