@@ -830,7 +830,7 @@ Plan: `2026-12-25-adguard-servers.md`.
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C7 | 8c | Members and custom domains, "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*) |
-| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
+| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a row with a switch is two TalkBack stops, a few NextDNS icon buttons have no name, cards that use the "selected" colour only for looks are read out as chosen, plan `2026-12-26-screen-walkthrough.md`) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility (a settings row with a switch is two TalkBack stops on every page: 6.2 plan) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.

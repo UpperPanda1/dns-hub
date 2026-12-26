@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: every built screen walked through and compared with its dashboard
+
+**What.** `docs/superpowers/plans/2026-12-26-screen-walkthrough.md`: how each screen was checked, a verdict per screen, what real DNS answered, what is missing, what nobody could check here. A new section V in `docs/phone-test.md`. Two new facts in CLAUDE.md §12.
+**Why.** The owner asked for proof that the app works as intended before going on.
+**Verified.** AdGuard's dashboard read page by page; test rules, parental control and a blocked service tried on a server of our own with real DNS requests, then deleted. The app's real code walked on the computer against stand-in servers. **Not verified:** on a phone; the app's code against the live API; NextDNS beside its dashboard (no sign-in, `my.nextdns.io` closed here).
+**Gate** (once, after all five fixes of this day): passed, **1,476 tests per flavor**, none failed (1,475 before); lint no new issues; both release APKs build.
+**Size.** foss release APK 4,988,189 → 4,988,189 bytes (±0; clean build; the new code is in it, checked in the R8 mapping; most likely the few bytes fit into the alignment padding).
+
+**What to test on your phone**
+Section V of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — Fix: dialogs with a long label come to rest
 
 **What.** With a large font (150 % and more), "Add user rule" worked without a pause for as long as it was open. It now measures itself once and rests.

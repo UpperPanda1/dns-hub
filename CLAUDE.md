@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-25, on Slice 8.2]:** the gate passes: **1392 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-26, on the walkthrough fixes]:** the gate passes: **1476 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -505,6 +505,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   render the `…Content` composables with `captureRoboImage` (`@GraphicsMode(NATIVE)`, SDK 34). `createComposeRule` runs taps,
   scrolling and rotation. An endless animation (a spinner) or a dialog with a text field hangs the capture
   (taps with a text field in a dialog: call the semantics actions directly, 8.4 plan "Built"; for an endless animation `mainClock.autoAdvance = false` and `advanceTimeBy`; for the rest `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
+- **A dialog is measured twice per layout** [run 2026-12-26, Robolectric]: first 320 dp wide, then with the window's real width. Whatever stores a measured size as state (Material's text field label) can loop for ever; `sameWidthInEveryPass` in `BaseDialog.kt` prevents it, so build dialogs on `BaseDialog`. A walk or test that "hangs" on a dialog may be this, not the tool.
+- **NextDNS's lists are public** [live 2026-12-26]: blocklists, native trackers, services, categories, TLDs and tracker information answer without a key; compare them with the bundled texts (D6) when either changes.
 - **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
   Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
 
