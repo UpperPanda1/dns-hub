@@ -13,7 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -144,6 +146,51 @@ fun BetaBadge(
     }
 }
 
+/**
+ * Material's list item, in the kind that says the right thing to a screen reader. They look the same, but the one with
+ * a selected state is read out as a "radio button, not selected": right for a choice, wrong for "Devices ›".
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingListItem(
+    selected: Boolean?,
+    onClick: () -> Unit,
+    shapes: ListItemShapes,
+    colors: ListItemColors,
+    leadingContent: (@Composable () -> Unit)?,
+    trailingContent: (@Composable () -> Unit)?,
+    verticalAlignment: Alignment.Vertical,
+    supportingContent: (@Composable () -> Unit)?,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) = if (selected == null) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        supportingContent = supportingContent,
+        verticalAlignment = verticalAlignment,
+        colors = colors,
+        content = content,
+    )
+} else {
+    SegmentedListItem(
+        selected = selected,
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        supportingContent = supportingContent,
+        verticalAlignment = verticalAlignment,
+        colors = colors,
+        content = content,
+    )
+}
+
+/** @param selected whether the row is chosen or on, for a row of a choice; `null` for a row that opens or does something. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SegmentedSettingRow(
@@ -153,7 +200,7 @@ fun SegmentedSettingRow(
     position: SegmentPosition = SegmentPosition.Single,
     shape: Shape? = null,
     enabled: Boolean = true,
-    selected: Boolean = false,
+    selected: Boolean? = null,
     maturity: FeatureMaturity = FeatureMaturity.STABLE,
     isBeta: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -170,7 +217,7 @@ fun SegmentedSettingRow(
     val itemColors = ListItemDefaults.colors(containerColor = containerColor,
         selectedContainerColor = selectedColor ?: MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f))
 
-    SegmentedListItem(
+    SettingListItem(
         selected = selected,
         onClick = { if (enabled) onClick() },
         shapes = ListItemDefaults.shapes(shape = rowShape, selectedShape = rowShape),
@@ -403,7 +450,7 @@ fun ResourceSettingRow(
     position: SegmentPosition = SegmentPosition.Single,
     shape: Shape? = null,
     enabled: Boolean = true,
-    selected: Boolean = false,
+    selected: Boolean? = null,
     maturity: FeatureMaturity = FeatureMaturity.STABLE,
     isBeta: Boolean = false,
     leading: (@Composable () -> Unit)? = null,

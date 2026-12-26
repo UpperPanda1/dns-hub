@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: rows that open a page are no radio buttons for screen readers
+
+**What.** Rows like "Devices ›" were read out as "radio button, not selected"; now only rows of a choice are.
+**Why.** The wrong word promises a choice where there is a page.
+**How (for a beginner).** Material's list item comes in several kinds that look the same: the one with `selected` is a radio button for the *semantics*. `selected = null` (the new default of our rows) takes the plain one.
+**Verified.** Two new screen tests: `rowThatOpensSomethingIsNoRadioButton` failed on the old code and passes now; `rowOfAChoiceSaysWhetherItIsChosen` holds the other side (run on the computer with Robolectric; the gate only compiles them). No picture changed. **Not verified:** real TalkBack on a phone.
+**Left as it is (12c):** a row with a switch is still two stops; a few NextDNS cards use the "selected" colour only for looks and are still read out as chosen.
+**Size.** see the first entry of this day.
+
+**What to test on your phone**
+Section V, step 1.
+
+---
+
 ## 2026-12-26 — Fix: the big switch on Home has a name for screen readers
 
 **What.** The big switch on Home had no name for TalkBack; it now says "Private DNS, switch, on".
