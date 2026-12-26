@@ -347,4 +347,23 @@ class AdGuardAccessTest {
         assertFalse(movingCutsOff(null, gate(), host))
         assertTrue(movingCutsOff(null, gate(rules = listOf("||adguard-dns.io^")), host))
     }
+
+    // --- protection switched on ---
+
+    @Test
+    fun `protection that wakes a rule against AdGuard cuts the app off`() {
+        val rule = "||adguard-dns.io^"
+        assertTrue(protectionCutsOff(gate(rules = listOf(rule)), host))
+        assertFalse("switched off, the rules stay asleep", protectionCutsOff(gate(rulesOn = false, rules = listOf(rule)), host))
+        assertFalse("excepted", protectionCutsOff(gate(rules = listOf(rule, "@@$rule")), host))
+        assertFalse("another site", protectionCutsOff(gate(rules = listOf("||ads.example^")), host))
+    }
+
+    @Test
+    fun `Access refuses with protection off too, so protection changes nothing about it`() {
+        assertFalse(protectionCutsOff(gate(open.copy(domains = listOf("||adguard-dns.io^"), disallowed = listOf("0.0.0.0/0"))), host))
+    }
+
+    @Test
+    fun `settings that couldn't be read count as the worse case`() = assertTrue(protectionCutsOff(null, host))
 }

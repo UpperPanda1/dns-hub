@@ -189,6 +189,29 @@ internal fun AdGuardLockoutDialog(
     )
 }
 
+/**
+ * The question before this phone comes under a server's Access settings and user rules again, though neither is changed: protection goes
+ * on, *Use on this phone*, other protocols are allowed.
+ *
+ * @param certain a rule does block AdGuard's address; otherwise the server may refuse the phone, or its settings couldn't be read.
+ */
+@Composable
+internal fun AdGuardPhoneLockoutDialog(server: String, certain: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+    if (certain) {
+        AdGuardLockoutDialog(AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = onConfirm, onDismiss = onDismiss)
+    } else {
+        DestructiveConfirmationDialog(
+            title = stringResource(R.string.adguard_lockout_phone_title),
+            body = listOf(
+                stringResource(R.string.adguard_move_may_cut_off, server),
+                stringResource(R.string.adguard_lockout_way_back),
+            ).joinToString("\n\n"),
+            confirmLabel = stringResource(R.string.adguard_lockout_confirm),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+        )
+    }
+
 @Composable
 fun AdGuardAccessContent(
     state: AdGuardAccessUiState,
@@ -470,3 +493,8 @@ private fun AdGuardLockoutLargeFontPreview() = AdnsTheme {
 private fun AdGuardLockoutAppPreview() = AdnsTheme {
     AdGuardLockoutDialog(risk = AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = {}, onDismiss = {})
 }
+
+@Preview(name = "AdGuard, this phone may be refused · light", showBackground = true)
+@Preview(name = "AdGuard, this phone may be refused · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardPhoneLockoutPreview() = AdnsTheme { AdGuardPhoneLockoutDialog("Kids", certain = false, onConfirm = {}, onDismiss = {}) }

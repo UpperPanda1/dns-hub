@@ -34,6 +34,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessState
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
@@ -42,6 +43,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget.Account
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget.Device
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget.Server
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
@@ -63,6 +65,9 @@ class AdGuardHomeProtectionTest {
     private fun failure(status: Int): ApiResult<Nothing> = ApiResult.ServerFailure(status, emptyList())
     private val offline: ApiResult<Nothing> = ApiResult.NetworkFailure(IOException("offline"))
 
+    private fun gate(vararg rules: String) =
+        AdGuardServerGate(AdGuardAccessState(true, emptyList(), emptyList(), emptyList()), rulesOn = true, rules = rules.toList())
+
     private inner class FakeAdGuard : AdGuardHomeCalls {
         val calls = mutableListOf<String>()
         val stored = mutableMapOf<AdGuardProtectionTarget, Boolean>(
@@ -80,6 +85,14 @@ class AdGuardHomeProtectionTest {
 
         /** The answer is taken before the wait, as when a slow network delivers an old one. */
         var readGate: CompletableDeferred<Unit>? = null
+
+        /** What each server refuses; read before protection goes on. */
+        val gates = mutableMapOf<String, ApiResult<AdGuardServerGate?>>("s1" to ok(gate()), "s2" to ok(gate()))
+
+        override suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?> {
+            calls += "gate ${account.value} $serverId"
+            return gates.getValue(serverId)
+        }
 
         val changes get() = calls.filter { it.startsWith("set") }
         val lists get() = calls.filter { it.startsWith("servers") }
@@ -145,7 +158,7 @@ class AdGuardHomeProtectionTest {
 
     /** Home, read once; what follows is counted from zero. */
     private suspend fun TestScope.home(accounts: AccountRepository? = null): AdGuardHomeViewModel {
-        val vm = AdGuardHomeViewModel(accounts ?: accounts(), adGuard, phone, writes) { 1_000_000L }
+        val vm = AdGuardHomeViewModel(accounts ?: accounts(), adGuard, phone, writes, "api.adguard-dns.io") { 1_000_000L }
         vm.open()
         advanceUntilIdle()
         adGuard.calls.clear()
@@ -599,5 +612,140 @@ class AdGuardHomeProtectionTest {
         vm.undo()
         advanceUntilIdle()
         assertEquals("the undo went with it", 1, adGuard.changes.size)
+    }
+
+    // --- protection that wakes a rule against AdGuard itself (measured 2026-12-26) ---
+
+    private val cutsOff = ok<AdGuardServerGate?>(gate("||adguard-dns.io^"))
+
+    @Test
+    fun `every way to switch this phone's protection on asks first when a rule blocks AdGuard`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = cutsOff
+        for (target in listOf(Account, Server("s1"), Device("d1"))) {
+            adGuard.stored[target] = false
+            val vm = home()
+            vm.setProtection(target, true)
+            advanceUntilIdle()
+
+            val change = AdGuardProtectionChange(target, true)
+            assertEquals("$target", AdGuardProtectionQuestion(change, rulesKnown = true), vm.now.askingLockout)
+            assertEquals("only looked", listOf("gate id-1 s1"), adGuard.calls)
+            assertNull(vm.now.saving)
+            assertEquals("the switch is back", false, vm.now.protectionOf(target))
+
+            vm.dismissLockout()
+            advanceUntilIdle()
+            assertNull(vm.now.askingLockout)
+            assertEquals(emptyList<String>(), adGuard.changes)
+
+            vm.setProtection(target, true)
+            advanceUntilIdle()
+            vm.confirmLockout()
+            vm.confirmLockout()
+            advanceUntilIdle()
+            assertEquals("sent once, not asked again", listOf("set id-1 $target true"), adGuard.changes)
+            assertNull(vm.now.askingLockout)
+            assertEquals(true, vm.now.protectionOf(target))
+        }
+    }
+
+    @Test
+    fun `undo switches on too, so it asks`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = cutsOff
+        val vm = home()
+        vm.setProtection(Server("s1"), false)
+        advanceUntilIdle()
+        assertTrue("switching off looks at nothing", adGuard.calls.none { it.startsWith("gate") })
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionChange(Server("s1"), true), vm.now.askingLockout?.change)
+        assertEquals(1, adGuard.changes.size)
+    }
+
+    @Test
+    fun `what isn't about this phone is switched on without a look`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = cutsOff
+        adGuard.gates["s2"] = cutsOff
+        adGuard.stored[Server("s2")] = false
+        val other = home()
+        other.setProtection(Server("s2"), true)
+        advanceUntilIdle()
+        assertEquals(listOf("set id-1 Server(id=s2) true"), adGuard.changes)
+        assertTrue("the phone is on s1", adGuard.calls.none { it.startsWith("gate") })
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = "d1.d.adguard-dns.com")
+        adGuard.stored[Server("s1")] = false
+        val elsewhere = home()
+        elsewhere.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertTrue("the phone uses another provider", adGuard.calls.none { it.startsWith("gate") })
+        assertEquals(true, adGuard.stored[Server("s1")])
+    }
+
+    @Test
+    fun `without the device list this phone may be behind any server`() = runTest(dispatcher) {
+        adGuard.devicesFail = true
+        adGuard.stored[Server("s2")] = false
+        adGuard.gates["s2"] = cutsOff
+        val vm = home()
+        vm.setProtection(Server("s2"), true)
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionChange(Server("s2"), true), vm.now.askingLockout?.change)
+    }
+
+    @Test
+    fun `rules that can't be read are asked about, but not without a connection`() = runTest(dispatcher) {
+        adGuard.stored[Server("s1")] = false
+        for (unreadable in listOf(failure(500), offline, ok(null))) {
+            adGuard.gates["s1"] = unreadable
+            val vm = home()
+            vm.setProtection(Server("s1"), true)
+            advanceUntilIdle()
+            assertEquals("$unreadable", false, vm.now.askingLockout?.rulesKnown)
+        }
+        // Nothing could be sent at all: the change fails the same way, and says so.
+        val nowhere: ApiResult<Nothing> = ApiResult.NetworkFailure(UnknownHostException())
+        adGuard.gates["s1"] = nowhere
+        adGuard.answer = nowhere
+        adGuard.applies = false
+        adGuard.reread = nowhere
+        val vm = home()
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertNull(vm.now.askingLockout)
+        assertEquals(AdGuardSettingWriteError.Offline, (vm.now.notice as AdGuardProtectionNotice.Failed).error)
+    }
+
+    @Test
+    fun `the look waits for a change to the same server`() = runTest(dispatcher) {
+        adGuard.stored[Server("s1")] = false
+        val vm = home()
+        val rulesBeingSaved = CompletableDeferred<Unit>()
+        launch { writes.run(AccountId("id-1"), "s1") { rulesBeingSaved.await() } }
+        advanceUntilIdle()
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.calls)
+        assertEquals("a second tap waits", AdGuardProtectionChange(Server("s1"), true), vm.now.saving)
+        adGuard.gates["s1"] = cutsOff
+        rulesBeingSaved.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionChange(Server("s1"), true), vm.now.askingLockout?.change)
+    }
+
+    @Test
+    fun `another account ends the question about a lockout`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = cutsOff
+        adGuard.stored[Server("s1")] = false
+        val accounts = accounts()
+        val vm = home(accounts)
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE))
+        advanceUntilIdle()
+        assertNull(vm.now.askingLockout)
+        vm.confirmLockout()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.changes)
     }
 }

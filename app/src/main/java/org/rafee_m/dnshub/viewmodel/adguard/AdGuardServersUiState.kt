@@ -13,8 +13,7 @@ import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.home.countsByServer
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
-import org.rafee_m.dnshub.data.adguard.settings.gate
-import org.rafee_m.dnshub.data.adguard.settings.serverSettings
+import org.rafee_m.dnshub.data.adguard.settings.serverGate
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
@@ -179,14 +178,7 @@ internal fun productionServersCalls(): AdGuardServersCalls = object : AdGuardSer
     override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
     override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).serverUsage()
 
-    override suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?> =
-        when (val result = ApiClient.adGuardApiFor(account).serverSettings(serverId)) {
-            is ApiResult.Success -> ApiResult.Success(result.value.gate(), result.status)
-            is ApiResult.ServerFailure -> result
-            is ApiResult.NetworkFailure -> result
-            is ApiResult.SerializationFailure -> result
-        }
-
+    override suspend fun gate(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).serverGate(serverId)
     override suspend fun create(account: AccountId, name: String) = ApiClient.adGuardApiFor(account).createServer(name)
     override suspend fun rename(account: AccountId, serverId: String, name: String) =
         ApiClient.adGuardApiFor(account).renameServer(serverId, name)

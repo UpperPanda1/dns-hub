@@ -223,6 +223,15 @@ fun AdGuardDeviceScreen(
         )
     }
 
+    state.lockout?.let { question ->
+        AdGuardPhoneLockoutDialog(
+            server = state.serverName.orEmpty(),
+            certain = question.certain,
+            onConfirm = viewModel::confirmLockout,
+            onDismiss = viewModel::dismissLockout,
+        )
+    }
+
     AdGuardDeviceContent(
         state = state,
         canControlPrivateDns = canControlPrivateDns,

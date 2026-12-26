@@ -21,6 +21,7 @@ import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 import org.rafee_m.dnshub.domain.ApiResult
@@ -38,6 +39,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.forStatsPick
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
+import org.rafee_m.dnshub.domain.adguard.protectionCutsOff
 
 /** How long Home's answers count as current. */
 private const val FRESH_MILLIS = 5 * 60_000L
@@ -63,6 +65,7 @@ class AdGuardHomeViewModel(
     private val calls: AdGuardHomeCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
     private val writes: AdGuardServerWrites,
+    private val apiHost: String,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -194,6 +197,15 @@ class AdGuardHomeViewModel(
         }
     }
 
+    fun confirmLockout() {
+        val asked = _state.value.askingLockout ?: return
+        dismissLockout()
+        // Asked again because a read may have changed it while the question was open.
+        if (_state.value.saving == null && _state.value.protectionOf(asked.change.target) == false) send(asked.change, canUndo = false)
+    }
+
+    fun dismissLockout() = _state.update { it.copy(askingLockout = null) }
+
     fun dismissAccountOff() = _state.update { it.copy(askingAccountOff = false) }
 
     /** Takes back the change the message on screen is about. */
@@ -205,7 +217,31 @@ class AdGuardHomeViewModel(
 
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
+    /** Every change goes through here, Undo included, so that none forgets to look. */
     private fun change(change: AdGuardProtectionChange, canUndo: Boolean) {
+        val serverId = if (change.on) _state.value.phoneServerBehind(change.target) else null
+        if (serverId == null) send(change, canUndo) else lookFirst(change, serverId, canUndo)
+    }
+
+    /**
+     * Protection wakes the user rules of this phone's server. If one of them blocks AdGuard's own address, the app couldn't take the change
+     * back, so the user is asked. The switch shows the change meanwhile, as if it were under way.
+     */
+    private fun lookFirst(change: AdGuardProtectionChange, serverId: String, canUndo: Boolean) {
+        val key = loadedFor ?: return
+        _state.update { it.copy(saving = change, notice = null) }
+        writeJob = viewModelScope.launch {
+            // Under the lock: the rules may be being saved on another page.
+            val read = writes.run(key, serverId) { calls.gate(key, serverId) }
+            val gate = read.valueOrNull()
+            // Without any connection the change can't be sent either, and says so.
+            if (read.wasNeverSent() || !protectionCutsOff(gate, apiHost)) return@launch send(change, canUndo)
+            _state.update { it.copy(saving = null, askingLockout = AdGuardProtectionQuestion(change, rulesKnown = gate != null)) }
+            if (readAfterChange) read(all = true)
+        }
+    }
+
+    private fun send(change: AdGuardProtectionChange, canUndo: Boolean) {
         val key = loadedFor ?: return
         val before = _state.value.protectionOf(change.target)
         // Its answer may be from before this change, and of another period than the one chosen meanwhile.
@@ -370,6 +406,7 @@ class AdGuardHomeViewModel(
                     calls = productionHomeCalls(),
                     phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
                     writes = ApiClient.adGuardServerWrites,
+                    apiHost = ADGUARD_API_HOST,
                 )
             }
         }

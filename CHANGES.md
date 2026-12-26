@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: switching protection on can cut the app off without a question (Slice 8.3, Task 1)
+
+**What.** Home (server, whole account, "Enable protection", **Undo**) and the device page now look at the server's user rules before this phone's protection goes on. If one of them blocks `api.adguard-dns.io`, the app asks first, as User rules does. The same question comes before two other things that put this phone behind a server without changing it: **Use on this phone** and "Allow other protocols".
+**Why.** A user rule sleeps while protection is off and works again 5–7 seconds after it goes on. If it covers AdGuard's own address, the app can't switch anything back while this phone uses the server. Moving a device to another server already asked; these ways didn't.
+**How (for a beginner).** All ways to change protection on Home end in one function, so the look sits there and *Undo* can't forget it. Reading the rules happens under the same lock as saving them: a rule being saved on another page at that moment is seen. If the rules can't be read, the app asks too, for "unknown" isn't "fine"; only without any connection it doesn't, because then the change itself fails and says so.
+**Verified.** 15 new tests; eight mutations, all caught (Undo past the look, no lock, `null` harmless, every device treated as this phone's, Access asked too, …). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Docs: seventeenth review of the plan; plan for the server group (8.3)
 
 **What.** No code changed. (1) A plan for the next slice, `docs/superpowers/plans/2026-12-26-adguard-server-group.md`; the owner said yes to its two questions. (2) The seventeenth review in the AdGuard plan (§0.17, EE1–EE9); the order has one new row, two fixes before 8.3. (3) New facts in `docs/API.md` §3.5; the screens design §7.0, the inventory, one rule in CLAUDE.md, PROJECT.md and the handoff.

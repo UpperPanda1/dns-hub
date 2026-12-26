@@ -341,6 +341,16 @@ private fun userRulesBlock(on: Boolean, rules: List<String>, host: String): Bool
     return blocking.any(::isImportant) || (blocking.isNotEmpty() && rules.none { isExceptionFor(it, host) })
 }
 
+/**
+ * The same trap without a new rule: protection goes **on** for this phone, and with it the user rules that slept while it was off (they
+ * work again after 5 to 7 seconds). Access isn't asked about: it refuses with protection off too, so nothing about it is new
+ * [both live 2026-12-26, docs/API.md §3.5].
+ *
+ * @param gate `null` when it couldn't be read: then a rule may be there, so the user is asked.
+ */
+fun protectionCutsOff(gate: AdGuardServerGate?, apiHost: String): Boolean =
+    gate == null || userRulesCutOff(beforeOn = false, before = emptyList(), afterOn = gate.rulesOn, after = gate.rules, host = apiHost)
+
 /** What decides at a server's door whether a device, or a name it asks for, is let in at all. */
 data class AdGuardServerGate(val access: AdGuardAccessState, val rulesOn: Boolean, val rules: List<String>) {
     override fun toString(): String = "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size})"

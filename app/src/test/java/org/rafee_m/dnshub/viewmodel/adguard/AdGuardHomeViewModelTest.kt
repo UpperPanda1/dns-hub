@@ -107,6 +107,7 @@ class AdGuardHomeViewModelTest {
 
         // Changing something: AdGuardHomeProtectionTest.
         override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange) = error("Home only reads here")
+        override suspend fun gate(account: AccountId, serverId: String) = error("Home only reads here")
         override suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget) = error("Home only reads here")
     }
 
@@ -125,7 +126,7 @@ class AdGuardHomeViewModelTest {
         setProfile(requireNotNull(active.value).id, "s1", "Main")
     }
 
-    private fun viewModel(accounts: AccountRepository) = AdGuardHomeViewModel(accounts, calls, phone, AdGuardServerWrites()) { now }
+    private fun viewModel(accounts: AccountRepository) = AdGuardHomeViewModel(accounts, calls, phone, AdGuardServerWrites(), "api.adguard-dns.io") { now }
     private val AdGuardHomeViewModel.now get() = state.value
 
     private val everything = setOf(

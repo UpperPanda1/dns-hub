@@ -1427,4 +1427,137 @@ class AdGuardDeviceViewModelTest {
         assertTrue(writes().isEmpty())
         assertNull(vm.state.value.edit)
     }
+
+    // --- what puts this phone behind a server that refuses AdGuard (measured 2026-12-26) ---
+
+    private val againstAdGuard = settings(rules = listOf("||adguard-dns.io^"))
+    private fun useThisDevice() {
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+    }
+    private fun looks() = calls.calls.filter { it.startsWith("settings") }
+
+    @Test
+    fun `this phone's protection goes on only after a question when a rule blocks AdGuard`() = runTest(dispatcher) {
+        useThisDevice()
+        calls.stored = detail(protection = false)
+        calls.settings["s1"] = againstAdGuard
+        val vm = opened()
+        vm.setProtection(true)
+        assertEquals("the switch moves at once", true, vm.state.value.protectionSwitch)
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.Protection, certain = true), vm.state.value.lockout)
+        assertNull(vm.state.value.working)
+        assertEquals("and back", false, vm.state.value.protectionSwitch)
+        assertEquals(emptyList<String>(), writes())
+
+        vm.dismissLockout()
+        assertNull(vm.state.value.lockout)
+        vm.confirmLockout()
+        advanceUntilIdle()
+        assertEquals("no question, no change", emptyList<String>(), writes())
+
+        vm.setProtection(true)
+        advanceUntilIdle()
+        vm.confirmLockout()
+        vm.confirmLockout()
+        advanceUntilIdle()
+        assertEquals(listOf("protection:d1:true"), writes())
+        assertEquals(true, vm.state.value.protectionSwitch)
+        assertNull(vm.state.value.lockout)
+    }
+
+    @Test
+    fun `protection asks nothing for another device, for off, and without such a rule`() = runTest(dispatcher) {
+        calls.settings["s1"] = againstAdGuard
+        val vm = opened()
+        vm.setProtection(false)
+        advanceUntilIdle()
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals("another device", emptyList<String>(), looks())
+
+        useThisDevice()
+        vm.setProtection(false)
+        advanceUntilIdle()
+        assertEquals("off", emptyList<String>(), looks())
+        calls.settings["s1"] = settings()
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(listOf("settings:s1"), looks())
+        assertNull(vm.state.value.lockout)
+        assertEquals(4, writes().size)
+    }
+
+    @Test
+    fun `settings that can't be read are asked about`() = runTest(dispatcher) {
+        useThisDevice()
+        calls.stored = detail(protection = false)
+        calls.settings.remove("s1")
+        val vm = opened()
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.Protection, certain = false), vm.state.value.lockout)
+        assertEquals(emptyList<String>(), writes())
+    }
+
+    @Test
+    fun `use on this phone asks when the server would refuse the phone or the app`() = runTest(dispatcher) {
+        val refusing = listOf(againstAdGuard, settings().let { it.copy(access = it.access?.copy(enabled = true, blockedClients = listOf("0.0.0.0/0"))) }, null)
+        for (server in refusing) {
+            if (server == null) calls.settings.remove("s1") else calls.settings["s1"] = server
+            val vm = opened()
+            vm.useOnThisPhone()
+            assertTrue(vm.state.value.applyingPhone)
+            advanceUntilIdle()
+            assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.UseOnPhone, certain = false), vm.state.value.lockout)
+            assertFalse(vm.state.value.applyingPhone)
+            assertEquals(emptyList<String>(), writer.written)
+        }
+        val vm = opened()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+        vm.confirmLockout()
+        vm.confirmLockout()
+        advanceUntilIdle()
+        assertEquals(listOf("d1.d.adguard-dns.com"), writer.written)
+        assertEquals(AdGuardDeviceNotice.UsedOnPhone, vm.state.value.notice)
+    }
+
+    @Test
+    fun `allowing other protocols asks for this phone, for then its server's rules count again`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        calls.settings["s1"] = againstAdGuard
+        val other = opened()
+        other.allowOtherProtocols()
+        advanceUntilIdle()
+        assertEquals("another device", emptyList<String>(), looks())
+
+        useThisDevice()
+        calls.calls.clear()
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+        vm.allowOtherProtocols()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockoutAction.AllowOthers, vm.state.value.lockout?.action)
+        assertNull(vm.state.value.dohChange)
+        assertEquals(emptyList<String>(), writes())
+        vm.confirmLockout()
+        advanceUntilIdle()
+        assertEquals(listOf("only:d1:false"), writes())
+    }
+
+    @Test
+    fun `another device's page doesn't inherit the question`() = runTest(dispatcher) {
+        calls.settings["s1"] = againstAdGuard
+        val vm = opened()
+        calls.settingsGate = CompletableDeferred()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+        vm.open("d2")
+        calls.settingsGate?.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.lockout)
+        assertFalse(vm.state.value.applyingPhone)
+        assertEquals(emptyList<String>(), writer.written)
+    }
 }

@@ -5,6 +5,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 // A server's settings on the official AdGuard API (docs/API.md §3.5), as extension functions on AdGuardApi like the
 // device calls; every call through `adGuardApiCall`, so no exception reaches the caller (CLAUDE.md §8 "Results").
@@ -13,6 +14,15 @@ import org.rafee_m.dnshub.domain.ApiResult
 suspend fun AdGuardApi.serverSettings(serverId: String): ApiResult<AdGuardServerSettingsSnapshot> =
     when (val result = adGuardApiCall { getDnsServerSettings(serverId).toAdGuardResult() }) {
         is ApiResult.Success -> ApiResult.Success(result.value.toSnapshot(), result.status)
+        is ApiResult.ServerFailure -> result
+        is ApiResult.NetworkFailure -> result
+        is ApiResult.SerializationFailure -> result
+    }
+
+/** What server [serverId] refuses at its door; a success with `null` when AdGuard left out a part of it. */
+suspend fun AdGuardApi.serverGate(serverId: String): ApiResult<AdGuardServerGate?> =
+    when (val result = serverSettings(serverId)) {
+        is ApiResult.Success -> ApiResult.Success(result.value.gate(), result.status)
         is ApiResult.ServerFailure -> result
         is ApiResult.NetworkFailure -> result
         is ApiResult.SerializationFailure -> result

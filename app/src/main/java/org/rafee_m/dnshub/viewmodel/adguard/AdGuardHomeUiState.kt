@@ -15,6 +15,7 @@ import org.rafee_m.dnshub.data.adguard.home.isDeviceProtected
 import org.rafee_m.dnshub.data.adguard.home.isServerProtected
 import org.rafee_m.dnshub.data.adguard.home.setAccountProtected
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.serverGate
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -25,6 +26,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
@@ -54,9 +56,19 @@ interface AdGuardHomeCalls {
     /** The account's switch only for password sign-ins. */
     suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit>
 
+    /** What a server refuses, before this phone's protection goes on; `null` when AdGuard left out a part of it. */
+    suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?>
+
     /** One switch alone, read again after it was changed. */
     suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget): ApiResult<Boolean?>
 }
+
+/**
+ * Asked before [change] switches protection on for this phone, when a user rule of its server then blocks the address the app needs.
+ *
+ * @param rulesKnown `false` when the rules couldn't be read: there may be such a rule.
+ */
+data class AdGuardProtectionQuestion(val change: AdGuardProtectionChange, val rulesKnown: Boolean)
 
 /** What became of a change of protection, or of the server being configured, for one message. */
 sealed interface AdGuardProtectionNotice {
@@ -103,6 +115,7 @@ data class AdGuardHomeServer(
  * @param saving the change of protection under way. Only the switches show it already: what is said comes from [accountOn], [servers] and
  *   [devices], which change when AdGuard has answered. So a change that failed needs no undoing.
  * @param askingAccountOff the question before the whole account is switched off.
+ * @param askingLockout the question before protection goes on and cuts the app off.
  * @param refreshing the user pulled down. Reading again on its own shows nothing: Home would twitch at every visit.
  */
 data class AdGuardHomeUiState(
@@ -121,6 +134,7 @@ data class AdGuardHomeUiState(
     val error: AdGuardLoadError? = null,
     val saving: AdGuardProtectionChange? = null,
     val askingAccountOff: Boolean = false,
+    val askingLockout: AdGuardProtectionQuestion? = null,
     val notice: AdGuardProtectionNotice? = null,
 ) {
     /** The device this phone is set to, if the account has it. */
@@ -128,6 +142,19 @@ data class AdGuardHomeUiState(
         get() = phone?.takeIf { it.providerIsAdGuardAccount }?.savedHost?.let { host ->
             devices?.firstOrNull { it.privateDnsHost?.ascii.equals(host, ignoreCase = true) }
         }
+
+    /**
+     * The server whose user rules would count for this phone again if [target] went on; `null` when it isn't about this phone. Without
+     * the list of devices the phone may be behind any server.
+     */
+    fun phoneServerBehind(target: AdGuardProtectionTarget): String? {
+        if (phone?.providerIsAdGuardAccount != true) return null
+        return when (target) {
+            AdGuardProtectionTarget.Account -> phoneServer?.id
+            is AdGuardProtectionTarget.Server -> target.id.takeIf { devices == null || it == phoneServer?.id }
+            is AdGuardProtectionTarget.Device -> phoneServer?.id.takeIf { target.id == phoneDevice?.id }
+        }
+    }
 
     val phoneServer: AdGuardServer? get() = phoneDevice?.serverId?.let { id -> servers?.firstOrNull { it.id == id } }
 
@@ -203,6 +230,8 @@ internal fun productionHomeCalls(): AdGuardHomeCalls = object : AdGuardHomeCalls
     override suspend fun servers(account: AccountId) = ApiClient.adGuardApiFor(account).allServers()
     override suspend fun devices(account: AccountId) = ApiClient.adGuardApiFor(account).devicesOf(emptyList())
     override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
+
+    override suspend fun gate(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).serverGate(serverId)
 
     override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit> =
         when (val target = change.target) {

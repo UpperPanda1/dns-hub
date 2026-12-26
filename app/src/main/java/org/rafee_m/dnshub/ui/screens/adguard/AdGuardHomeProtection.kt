@@ -125,6 +125,15 @@ internal fun AdGuardHomeOverlay(
     onOpenWebsite: () -> Unit,
 ) {
     if (state.askingAccountOff) AccountOffDialog(viewModel::confirmAccountOff, viewModel::dismissAccountOff)
+    state.askingLockout?.let { question ->
+        val server = question.change.target as? AdGuardProtectionTarget.Server
+        AdGuardPhoneLockoutDialog(
+            server = server?.let { state.nameOf(it) } ?: state.phoneServer?.name.orEmpty(),
+            certain = question.rulesKnown,
+            onConfirm = viewModel::confirmLockout,
+            onDismiss = viewModel::dismissLockout,
+        )
+    }
 
     val notice = state.notice
     val text = notice?.let { protectionNoticeText(it) }

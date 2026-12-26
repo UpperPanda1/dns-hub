@@ -65,6 +65,7 @@ import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 import org.rafee_m.dnshub.domain.adguard.movingCutsOff
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
+import org.rafee_m.dnshub.domain.adguard.protectionCutsOff
 
 /** The AdGuard calls one device's page makes, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardDevicePageCalls {
@@ -105,6 +106,16 @@ fun interface AdGuardPhoneDnsWriter {
 
 /** Saving the profile: it is read **before** the user chooses a place, so a failed read leaves no empty file behind. */
 enum class AdGuardProfileStep { Loading, AskWhere }
+
+/** What puts this phone behind its server's Access settings and user rules, though neither is changed. */
+enum class AdGuardDeviceLockoutAction { Protection, UseOnPhone, AllowOthers }
+
+/**
+ * The question before [action], when the server may then refuse this phone, or refuse AdGuard's own address.
+ *
+ * @param certain a user rule does block AdGuard's address; otherwise "may", also when the settings couldn't be read.
+ */
+data class AdGuardDeviceLockout(val action: AdGuardDeviceLockoutAction, val certain: Boolean)
 
 /** The device fields changed through a dialog (website: Device type, Device name, Connected to … server). */
 enum class AdGuardDeviceField { Name, Type, Server }
@@ -183,6 +194,7 @@ sealed interface AdGuardDeviceNotice {
  * @param lastActivityMillis when the device last sent a request in the last 90 days; meaningful once [activityKnown].
  * @param counts its requests in the last 24 hours, [protocol] that of its newest one; `null` when unknown.
  * @param servers the account's servers, for "Connected to … server"; empty when unknown (no move then).
+ * @param lockout the question before something that may cut this phone or the app off.
  * @param gone AdGuard says the device doesn't exist (removed on the website or another phone).
  * @param removed set once "Remove device" worked: the page goes back to the list.
  */
@@ -210,6 +222,7 @@ data class AdGuardDeviceUiState(
     val applyingPhone: Boolean = false,
     val edit: AdGuardDeviceEdit? = null,
     val confirmingRemove: Boolean = false,
+    val lockout: AdGuardDeviceLockout? = null,
     val removed: Boolean = false,
     val notice: AdGuardDeviceNotice? = null,
 ) {
@@ -318,6 +331,9 @@ data class AdGuardDeviceUiState(
  * **This phone to another server:** its Access settings or user rules may refuse the phone, or AdGuard's API, which this app needs to
  * undo it. So both servers' settings are read first, and the dialog asks when something new would be refused.
  *
+ * The same is asked before three things that put this phone behind its server's rules without moving it: its protection going on, *Use on
+ * this phone*, and allowing other protocols again ([AdGuardDeviceLockoutAction]).
+ *
  * **Use on this phone** writes this phone's Private DNS with the device's own DoT hostname (never built from the id),
  * once however often tapped. It runs in `viewModelScope`, so leaving the page doesn't cancel it halfway.
  *
@@ -381,9 +397,14 @@ class AdGuardDeviceViewModel(
     }
 
     fun setProtection(enabled: Boolean) {
-        val key = loadedFor ?: return
         val shown = _state.value.detail ?: return
         if (_state.value.working != null || shown.device.protectionEnabled == enabled) return
+        if (enabled && _state.value.phoneUse == AdGuardPhoneDeviceUse.ThisDevice) lookFirst(AdGuardDeviceLockoutAction.Protection) else sendProtection(enabled)
+    }
+
+    private fun sendProtection(enabled: Boolean) {
+        val key = loadedFor ?: return
+        val shown = _state.value.detail ?: return
         val before = shown.device.protectionEnabled
         val loadAgain = dropLoading()
         _state.update { it.copy(working = AdGuardDeviceAction.Protection, savingProtection = enabled) }
@@ -435,7 +456,8 @@ class AdGuardDeviceViewModel(
         val state = _state.value
         if (state.working != null) return
         if (!on) {
-            if (state.closedToPrivateDns) changeDoh(AdGuardDohChange.AllowOthers)
+            if (!state.closedToPrivateDns) return
+            if (state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice) lookFirst(AdGuardDeviceLockoutAction.AllowOthers) else changeDoh(AdGuardDohChange.AllowOthers)
         } else if (state.canDenyOthers) {
             _state.update { it.copy(dohQuestion = AdGuardDohQuestion.DenyOthers) }
         }
@@ -643,9 +665,72 @@ class AdGuardDeviceViewModel(
     }
 
     fun useOnThisPhone() {
+        val host = _state.value.detail?.device?.privateDnsHost
+        if (host == null || _state.value.applyingPhone || _state.value.closedToPrivateDns) return
+        lookFirst(AdGuardDeviceLockoutAction.UseOnPhone)
+    }
+
+    /**
+     * Reads what this device's server refuses, and asks when [action] would let it refuse this phone, or AdGuard's address, which the app
+     * needs to take it back. Meanwhile the page shows [action] as if it were under way.
+     */
+    private fun lookFirst(action: AdGuardDeviceLockoutAction) {
+        val key = loadedFor ?: return
+        val serverId = _state.value.detail?.device?.serverId
+        _state.update { it.looking(action, true) }
+        val look = viewModelScope.launch {
+            val read = serverId?.let { calls.settings(key.account, it) }
+            _state.update { it.looking(action, false) }
+            if (loadedFor != key) return@launch
+            val gate = read.gateOrNull()
+            val cutsOff = when (action) {
+                AdGuardDeviceLockoutAction.Protection -> protectionCutsOff(gate, apiHost)
+                // The phone comes from somewhere else, where the app reaches AdGuard now: whatever this server refuses is new.
+                AdGuardDeviceLockoutAction.UseOnPhone, AdGuardDeviceLockoutAction.AllowOthers -> movingCutsOff(null, gate, apiHost)
+            }
+            // Without any connection a change can't be sent either, and says so. The phone's own setting needs none.
+            val hopeless = action != AdGuardDeviceLockoutAction.UseOnPhone && read?.wasNeverSent() == true
+            if (cutsOff && !hopeless) {
+                val certain = action == AdGuardDeviceLockoutAction.Protection && gate != null
+                _state.update { it.copy(lockout = AdGuardDeviceLockout(action, certain)) }
+            } else {
+                carryOut(action)
+            }
+        }
+        // Another device's page ends it, as it ends a change. Not the phone's setting, whose mark has to be taken off again.
+        if (action != AdGuardDeviceLockoutAction.UseOnPhone) writeJob = look
+    }
+
+    private fun AdGuardDeviceUiState.looking(action: AdGuardDeviceLockoutAction, now: Boolean) = when (action) {
+        AdGuardDeviceLockoutAction.Protection ->
+            copy(working = AdGuardDeviceAction.Protection.takeIf { now }, savingProtection = true.takeIf { now })
+        AdGuardDeviceLockoutAction.AllowOthers ->
+            copy(working = AdGuardDeviceAction.Doh.takeIf { now }, dohChange = AdGuardDohChange.AllowOthers.takeIf { now })
+        AdGuardDeviceLockoutAction.UseOnPhone -> copy(applyingPhone = now)
+    }
+
+    fun dismissLockout() = _state.update { it.copy(lockout = null) }
+
+    fun confirmLockout() {
+        val asked = _state.value.lockout ?: return
+        dismissLockout()
+        carryOut(asked.action)
+    }
+
+    /** Checks again what the tap checked: a read may have come while the question was open. */
+    private fun carryOut(action: AdGuardDeviceLockoutAction) {
+        val state = _state.value
+        when (action) {
+            AdGuardDeviceLockoutAction.Protection ->
+                if (state.working == null && state.detail?.device?.protectionEnabled != true) sendProtection(true)
+            AdGuardDeviceLockoutAction.AllowOthers -> if (state.closedToPrivateDns) changeDoh(AdGuardDohChange.AllowOthers)
+            AdGuardDeviceLockoutAction.UseOnPhone -> if (!state.applyingPhone && !state.closedToPrivateDns) applyToPhone()
+        }
+    }
+
+    private fun applyToPhone() {
         val key = loadedFor ?: return
         val host = _state.value.detail?.device?.privateDnsHost ?: return
-        if (_state.value.applyingPhone || _state.value.closedToPrivateDns) return
         _state.update { it.copy(applyingPhone = true) }
         viewModelScope.launch {
             val notice = when (val result = phoneDns.useOnThisPhone(host)) {
