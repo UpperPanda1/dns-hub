@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: seventeenth review of the plan; plan for the server group (8.3)
+
+**What.** No code changed. (1) A plan for the next slice, `docs/superpowers/plans/2026-12-26-adguard-server-group.md`; the owner said yes to its two questions. (2) The seventeenth review in the AdGuard plan (§0.17, EE1–EE9); the order has one new row, two fixes before 8.3. (3) New facts in `docs/API.md` §3.5; the screens design §7.0, the inventory, one rule in CLAUDE.md, PROJECT.md and the handoff.
+**Why.** The owner asked for a critical look before the next step. The step stays the same. But it would have put five switches side by side of which four together turn off all filtering, and looking at that showed that Home would go on saying "protected". The second flaw: switching protection on can cut the app off from AdGuard, and nothing asks.
+**How (for a beginner).** AdGuard has a main switch, "protection", and four pages that do the work. The app looked only at the main switch. That is like calling a house locked because the alarm is on while every door stands open. The plan makes "protected" depend on both.
+**Verified.** Measured with real DNS requests on a server and two devices made for it, with a control name beside each; the website's page used with every write aborted. Afterwards all three deleted, the settings of `Default` compared equal, both tokens refused (401) before their copy was deleted. CI green on the tip before.
+**Not verified:** gate and build (not run, owner; documents only); the account's switch together with rules and Access; DNS-over-TLS; on a phone.
+**Size.** unchanged.
+
+**What to test on your phone**
+Nothing new. The short run of `docs/phone-test.md` is still the most useful step.
+
+---
+
 ## 2026-12-26 — Docs: Slice 8.5b done; 8.3 Server group is next
 
 **What.** (Two commits: the first one, `4a0b2cf`, by mistake held only this entry and a part of the plan.) Handoff with the prompt for the next session, AdGuard plan §0.17, the 8.5b plan (what came out differently), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, CLAUDE.md (writing many rules at once), and section X of `docs/phone-test.md` with 16 checks.

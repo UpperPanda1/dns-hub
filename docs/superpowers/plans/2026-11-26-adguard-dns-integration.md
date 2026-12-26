@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-26, after Slice 8.5b): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
+**Status (2026-12-26, after Slice 8.5b and the seventeenth review): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
 when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). 8.9 (Device extras, 2026-12-26, plan `2026-12-26-adguard-device-extras.md`). **Next: for the owner checkpoint M1, for a session 8.5b User rules import, export and editor**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -701,20 +701,21 @@ one branch make every later problem harder to find.
 | ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
 | ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
 | ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
-| **next, session: B7** | 8.3 | Server group: summaries and master switches. Needs a plan first |
+| **next, session: B6b** | — | Two fixes to built screens: protection switched on can cut the app off (EE2); "protected" by a server that filters nothing (EE1). Tasks 1 and 2 of the 8.3 plan (SG1: yes) |
+| **then B7** | 8.3 | Server group: numbers and the switch of each page (SG2: yes). Plan `2026-12-26-adguard-server-group.md`, Tasks 3–6 |
 | C1 | 8b.1 | Parental categories and service groups |
 | C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
-| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |
+| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself: ask, or say so (EE7) |
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
-| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5) |
+| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
-| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility |
+| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7); performance; ease of use and accessibility |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to sixteenth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to seventeenth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -866,6 +867,21 @@ website's import and editor used signed in with every write aborted. No gate, no
 | DD7 | **`GET dns_servers` (v1 and v2) shows `rules: []` for a server that has rules** [live]. The app reads rules only from `…/settings` [src] | A rule in CLAUDE.md §9; matters for B7 and C4 |
 | DD8 | **Still nothing run on Android, 176 commits** (eleventh time). 8.5b adds Android's file picker and a page-high text field above the keyboard, which only a phone shows | *Owner:* the short run. Findings go first |
 | DD9 | Is the order still right? B7 sums up the pages, so it stays last of B; C needs none of it. The first session in January reads spec and changelog again (AdGuard removes the old v1 lists, Q10) | Order unchanged |
+
+**Seventeenth review, 2026-12-26 (after 8.5b, at `fbc8a24`).** GitHub: 188 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip; spec still v1.17.4, 48 official operations. The website's server settings page used signed in with every write aborted; page switches and protection measured with real DNS requests on a
+server and two devices made for it. No gate, no build (owner). The next step for a session stays **8.3**, but two fixes go first (B6b), and its description was wrong in three places. Plan: `2026-12-26-adguard-server-group.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| EE1 | **A built screen makes a false promise, the second time** (CC2): with Blocklists, Security, Parental control and User rules off a server filters nothing, but all three protection switches say "on", so Home says "protected" [live, src]. The list Home reads has the fields; the app drops them. 8.3 would put these switches side by side | Its own fix, first (SG1: yes) |
+| EE2 | **Switching protection *on* can cut the app off:** a user rule against AdGuard's address sleeps while protection is off and works again 5–7 s after it goes on [live]. Home (with its Undo) and the device page don't ask [src] | Its own fix, first (SG1: yes) |
+| EE3 | **Access refuses with protection off too** [live]; no document had it | `docs/API.md` §3.5. Nothing to ask there |
+| EE4 | **8.3's description was wrong three times:** one read isn't enough (the settings have no number of devices), `v2/filter_lists` isn't needed, and a row with two touch targets isn't new (User rules has one) | Design §7.0 and handoff corrected |
+| EE5 | Copied 1:1, "User rules · Enabled: 3 of 5" counts notes: two rules on, one off, two notes [live] | "2 of 3" |
+| EE6 | A page can read the settings while another page's write is under way, and keep the old value [src] | Task 3 of the 8.3 plan; every page gains |
+| EE7 | **What else puts sleeping rules in force again?** Custom blocklists (C2: a list of one's own can hold `adguard-dns.io`), the server's import (C4). And three times now (BB2, CC2, EE1) a sentence of the app was untrue, found by chance | Notes in C2 and C4; 12a gets a part of its own: **every sentence that promises something** ("protected", "saved", "removed") against real DNS |
+| EE8 | **Still nothing run on Android, 188 commits** (twelfth time), and three answers are open: DD3, DD4, DD6. Seventeen reviews found flaws by reading and measuring; none can show whether the app starts on a phone | *Owner:* the short run (20 minutes) weighs more than 8.3; DD4 needs only a yes |
+| EE9 | Is the order still right? 8.3 closes B; nothing in C depends on it, and nothing in C is untrue today | Order unchanged. The first session in January reads spec and changelog again (Q10) |
 
 ---
 

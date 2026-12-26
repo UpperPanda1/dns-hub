@@ -315,6 +315,8 @@ it, in its own commit.
 - **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an
   unclear answer "off" may stay "off", but "on" becomes unknown (`protectionAfterChange`). A read on its way when a change starts is dropped and done again; words follow answers, only the switch follows the tap; before
   saying "protected" after switching something on, all three switches are read again. DNS answers follow a switch 4–15 s later [live 2026-12-24].
+- **Protection on isn't filtering** [live 2026-12-26]: with Blocklists, Security, Parental control and User rules off, nothing is blocked and every protection switch still says on. And switching protection **on** wakes the user rules, so it can cut the app off like a new rule; Access refuses with protection off too (`docs/API.md` §3.5 "Page switches and protection, measured").
+  Not in the app yet: Tasks 1 and 2 of `2026-12-26-adguard-server-group.md`.
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.

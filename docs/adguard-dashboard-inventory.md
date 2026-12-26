@@ -147,7 +147,8 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   domain · Force preflight mode for prefetching in Chrome · Log IP addresses (each with ⓘ); **Actions:** Export
   settings · Import settings · Clear statistics · Clear logs · Reset settings · Delete server · Remove all devices (last five red).
 - **Requests:** `dns_servers/{id}`, `dns_servers/{id}/settings`, `filters`.
-- **Native:** the Settings tab's server group, same order and grouping (General / Advanced / Actions), rows from the
+- **[site 2026-12-26]:** each switch sends only its page's `enabled`, without a question or an undo, also when a stored rule or entry then refuses AdGuard itself. "User rules · Enabled: 3 of 5" for two rules on, one off and two notes (`docs/API.md` §3.5 "Page switches and protection, measured").
+- **Native:** (plan `2026-12-26-adguard-server-group.md`) the Settings tab's server group, same order and grouping (General / Advanced / Actions), rows from the
   AdGuard registry (O settings). Export/Import/Reset/Clear/Remove-all: P (destructive ones behind
   `DestructiveConfirmationDialog`).
 
