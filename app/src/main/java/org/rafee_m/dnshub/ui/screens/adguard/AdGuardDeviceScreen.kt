@@ -781,10 +781,12 @@ private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
     previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
 )
 
+private const val PREVIEW_LOGIN = "d1:example"
+
 private val previewPassword = previewState.copy(
     detail = previewDetail.copy(
         device = previewDetail.device.copy(dohPassword = true, dohPasswordOnly = false),
-        dohWithPassword = AdGuardSecretAddress("https://d1:example@d.adguard-dns.com/dns-query"),
+        dohWithPassword = AdGuardSecretAddress("https://$PREVIEW_LOGIN@d.adguard-dns.com/dns-query"),
     ),
 )
 

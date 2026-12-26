@@ -1,8 +1,8 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import android.content.Context
-import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +21,7 @@ internal class AndroidAdGuardProfileWriter(
     // https://developer.android.com/reference/android/os/Parcel#readException()
     override suspend fun write(destination: String, profile: ByteArray): Boolean = withContext(ioDispatcher) {
         try {
-            val stream = context.contentResolver.openOutputStream(Uri.parse(destination), "wt")
+            val stream = context.contentResolver.openOutputStream(destination.toUri(), "wt")
             stream?.use { it.write(profile) }
             stream != null
         } catch (_: IOException) {
@@ -34,7 +34,7 @@ internal class AndroidAdGuardProfileWriter(
     override suspend fun discard(destination: String) {
         withContext(ioDispatcher) {
             try {
-                DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(destination))
+                DocumentsContract.deleteDocument(context.contentResolver, destination.toUri())
             } catch (_: IOException) {
                 // Then an empty file stays: the message says that saving didn't work.
             } catch (_: RuntimeException) {
