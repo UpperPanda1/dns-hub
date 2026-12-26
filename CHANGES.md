@@ -21,7 +21,7 @@ Template:
 
 ## 2026-12-26 — Docs: Slice 8.5b done; 8.3 Server group is next
 
-**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8.5b plan (what came out differently), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, CLAUDE.md (writing many rules at once), and section X of `docs/phone-test.md` with 16 checks.
+**What.** (Two commits: the first one, `4a0b2cf`, by mistake held only this entry and a part of the plan.) Handoff with the prompt for the next session, AdGuard plan §0.17, the 8.5b plan (what came out differently), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, CLAUDE.md (writing many rules at once), and section X of `docs/phone-test.md` with 16 checks.
 **Verified.** Gate from a clean build: passed, **1,583 tests per flavor**, none failed (1,524 before); lint no new issues; both release APKs build. The first run was refused by lint: it wanted a dash for the two hyphens in `xn--`; the two texts are marked as meant that way.
 **Not verified:** on a phone, as everything so far.
 **Size.** foss release APK 5,045,597 → 5,168,025 bytes (+122,428; clean build). More than other slices; probably Compose's newer text field, which the editor is the first to use (not measured apart).

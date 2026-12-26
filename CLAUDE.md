@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-26, on Slice 8.9]:** the gate passes: **1524 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-26, on Slice 8.5b]:** the gate passes: **1,583 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -298,6 +298,7 @@ it, in its own commit.
   answered 500 yet applied).
 - **Rules have two limits, and one read lacks them** [live 2026-12-26, `docs/API.md` §3.5]: `!` lines (comments and switched-off rules) are free of the rule limit but have a limit of their own per server, which no call shows; so "limit reached" can mean either. The list calls `GET dns_servers` (v1, v2) answer `rules: []` for a server that has rules: read lists
   from `…/{id}/settings` only.
+- **Writing many rules at once** goes through `replaceAllUserRules(expected, new)`: only while AdGuard has the list the user saw. An *Undo* writes too, so it asks about a lockout like every change (forgotten twice, found by the second review of 8.5b). A function given to `editList` must not remember what it saw: the page also applies it to the list on screen; `onDone` has the lists before and after.
 - **International names:** a rule or access entry is written with the ASCII name (`xn--…`); AdGuard stores a Unicode one but
   never matches it [live 2026-12-23]. The query log shows Unicode, so a lookalike must also be shown as `xn--…`.
 - **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to

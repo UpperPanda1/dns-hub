@@ -570,6 +570,7 @@ nothing applied.
     - Request size: 900 KB is read, 1.1 MB → 413 (HTML, not JSON).
     - Website: *Import* (`text/plain`) splits at `\n` only, drops blank lines, refuses the file when one line is over 1,024 characters, writes names in ASCII (in comments too); *Add* appends what isn't there, exact text compared; *Replace* sends the file; over the limit "Out of limit" cuts the end off and counts comments as rules. *Editor* sends its text, blank lines included,
       without looking whether the list changed. *Export* = `rules.txt`, entries joined with `\n`. All through `PUT /api/v1/dns_servers/{id}/settings`.
+    - **In the app (Slice 8.5b) [run 2026-12-26, the app's own code, password and API key]:** `adGuardRuleLines` turns text into rules, `replaceAllUserRules` writes a whole list only while AdGuard has the one the user saw (official PUT, `editServerList`). `$client='name'` works in AdGuard DNS with a device's name (AdGuard's article, read 2026-12-26), so it is never converted to `xn--`.
   - **Off rules:** the website stores a rule switched off as `!rule<rule>` (`!rule||ads.example^`) and strips the
     prefix to switch it on; its bundle tests `/^[!#]rule/` (off) and `/^[!#]/` (comment). Off rules don't count.
   - **Website helpers:** Block domain → `||<input>^`, Unblock domain → `@@||<input>^` (input = domain or IP, case

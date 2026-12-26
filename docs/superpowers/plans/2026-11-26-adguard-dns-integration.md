@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-26, after Slice 8.9): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
+**Status (2026-12-26, after Slice 8.5b): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
 when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). 8.9 (Device extras, 2026-12-26, plan `2026-12-26-adguard-device-extras.md`). **Next: for the owner checkpoint M1, for a session 8.5b User rules import, export and editor**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -700,8 +700,8 @@ one branch make every later problem harder to find.
 | ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
 | ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
 | ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
-| **next, session: B5** | 8.5b | User rules: import, export, text editor. Three fixes of built code first (DD2). Plan `2026-12-26-adguard-rules-import-export.md`, waits for RI1–RI4 (*owner*) |
-| B7 | 8.3 | Server group: summaries and master switches |
+| ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
+| **next, session: B7** | 8.3 | Server group: summaries and master switches. Needs a plan first |
 | C1 | 8b.1 | Parental categories and service groups |
 | C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
 | C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |

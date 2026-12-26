@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 270 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 286 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -579,6 +579,27 @@ You need a spare device in the plan. Keep the website's page of that device open
 13. Home while this phone's device is closed (section V, step 5): **Open device** leads to its page.
 14. TalkBack: "Use a password, switch, off"; the hidden address isn't read out. Light, dark, largest font, sideways.
 15. An account signed in with an **API key**. *Expected:* everything works the same.
+
+## X. AdGuard: rules from a file and as text (added 2026-12-26, Slice 8.5b)
+
+Use a server with a few rules, among them one that is switched off and a comment; keep its **User rules** page open on the computer. Write a small text file on the computer, in Windows Notepad if you can: a line `# test`, a line `||ads.example.com^`, a rule you have already, and `@@||example.org^`. Put it on the phone.
+
+1. Settings → User rules → **Import**. *Expected:* Android's file picker. Go back without choosing: nothing happens. Again, choose the file: "Import user rules" with what is new, what is there already, and that one rule unblocks a site.
+2. **Add**. *Expected:* "Rules imported" with **Undo**; the website (reload) shows the new rules at the end and `! test`. Tap **Undo**: they are gone there too.
+3. Import again → **Replace existing rules**. *Expected:* it says how many lines of yours are deleted; after **Replace** only the file's rules are left. **Undo** brings all back, the switched-off one still off.
+4. Import a photo. *Expected:* "This isn't a text file (UTF-8)."
+5. **Export**. *Expected:* "Save as" with "<server> rules.txt"; "Rules saved to the file". Open the file: one rule per line. Import it: "These are the rules you have."
+6. Delete a rule. *Expected:* "You have deleted 1 user rule." with **Undo**, which works.
+7. Add new rule → Add custom rule → `/adguard-dns\.io$/`. *Expected:* the question that this would cut the app off. **Cancel**.
+8. Add new rule → Add custom rule → `||münchen.de^$important`. *Expected:* the list shows `xn--mnchen-3ya.de`; after 15 seconds the site doesn't open. Delete the rule.
+9. **Open editor**, tap into the text. *Expected:* the keyboard takes its room from the page: title, text and **Save** can all be seen. *Only a phone shows this.*
+10. Type a rule at the end, **Save**. *Expected:* back on User rules, "Rules saved" with **Undo**, the rule is in the list.
+11. Open editor, change something, **Back**. *Expected:* "Discard changes?"; **Cancel** keeps the text. Turn the phone: the text is still there.
+12. Open editor, add a rule on the website, change something here, **Save**. *Expected:* "The rules have changed", nothing saved; **Copy my text**, then **Load again** shows the website's rule.
+13. **Wrap lines** off, with a long rule. *Expected:* the text scrolls sideways and follows the cursor; the line numbers stay.
+14. In the editor: **Import** replaces the text ("It isn't saved yet", **Undo**), **Export** saves what is on the screen, the question mark shows examples, **Learn more** opens the browser.
+15. TalkBack in the editor: the rules are read, "Wrap lines" is a checkbox. Dark, largest font, sideways.
+16. An account signed in with an **API key**. *Expected:* everything works the same.
 
 ## Left out, and why
 

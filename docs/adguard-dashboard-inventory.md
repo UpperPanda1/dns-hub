@@ -179,9 +179,9 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   rules". "Rules added: N of 100" counts the whole account. Writes: private `PUT /api/v1/dns_servers/{id}/settings`
   with `{"user_rules_settings":{"enabled":…,"rules":[…]}}`.
 - **[site 2026-12-26], import and editor:** with own rules *Import* first asks "Add imported rules to the existing ones?" ("Current number of rules: 1", "Rule limit: 100"; **Add** · **Replace existing rules**), then opens the file picker; without rules the picker at once. Over the limit "Out of limit": "You're about to import
-  108 rules", "Total rules: 109", "8 rules over the limit will be deleted", **Add** · **Open editor**. A line over 1,024 characters: "Rules file is invalid". *Export* saves `rules.txt`. The editor: line numbers, **Save**, wrap lines, Import, Export, "You can create 99 rules". No undo for any of them. What to do better: plan `2026-12-26-adguard-rules-import-export.md`.
+  108 rules", "Total rules: 109", "8 rules over the limit will be deleted", **Add** · **Open editor**. A line over 1,024 characters: "Rules file is invalid". *Export* saves `rules.txt`. The editor: line numbers, **Save**, wrap lines, Import, Export, "You can create 99 rules". No undo for any of them.
 - **Native:** Rules screen (screens design §7.8, revised 2026-12-18; plan `2026-12-18-adguard-user-rules.md`);
-  Import/Export/editor after M1 (8.5b); "Check a domain" (P `filtering_info`, read-only) in 8b.
+  **Import, Export, editor: built 2026-12-26** (8.5b, plan `2026-12-26-adguard-rules-import-export.md`, with a table of every function and where it is); "Check a domain" (P `filtering_info`, read-only) in 8b.
 
 ### 3.11 Parental control (`/settings/parental`, `/schedule`, `/services`, `/categories`)
 - **Shows:** master switch; **Pause schedule** "Set when to pause Parental control" ›; **Settings:** Block adult
