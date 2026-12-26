@@ -242,6 +242,7 @@ private fun AdGuardRuleInputError.message(): Int = when (this) {
     AdGuardRuleInputError.TooLong -> R.string.adguard_user_rules_error_too_long
     AdGuardRuleInputError.Duplicate -> R.string.adguard_user_rules_error_duplicate
     AdGuardRuleInputError.LineBreak -> R.string.adguard_user_rules_error_line_break
+    AdGuardRuleInputError.NoAsciiForm -> R.string.adguard_user_rules_error_name
 }
 
 // --- Previews (not seen on a phone; plan Task 5) ---

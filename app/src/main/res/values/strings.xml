@@ -714,6 +714,7 @@
     <string name="adguard_user_rules_error_too_long">A rule can be at most 1024 characters long.</string>
     <string name="adguard_user_rules_error_duplicate">This rule is already in the list.</string>
     <string name="adguard_user_rules_error_line_break">One rule per line: remove the line breaks.</string>
+    <string name="adguard_user_rules_error_name">A name in this rule can\'t be converted safely. Write it in its xn-- form.</string>
     <string name="adguard_access_title">Access settings</string><!-- access_settings -->
     <string name="adguard_access_entry_description">Configure clients and domains</string><!-- access_settings_subtitle -->
     <string name="adguard_access_description">Your DNS server will only accept a request if it is allowed by the rules below. Denied requests don\'t show up in the Query log, and AdGuard doesn\'t charge for them.</string><!-- access_settings_desc, "we" named -->

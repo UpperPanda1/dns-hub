@@ -95,6 +95,21 @@ class AdGuardUserRulesTest {
     }
 
     @Test
+    fun `a custom rule gets its names in the form DNS carries`() {
+        val built = buildAdGuardRule(AdGuardRuleType.Custom, "||münchen.de^\$important", emptyList())
+        assertEquals(AdGuardRuleInput.Valid("||xn--mnchen-3ya.de^\$important"), built)
+        assertEquals("0.0.0.0 xn--mnchen-3ya.de", adGuardAsciiRule("0.0.0.0 münchen.de"))
+        assertEquals("!rule@@||xn--mnchen-3ya.de^", adGuardAsciiRule("!rule@@||münchen.de^"))
+        // One wrong conversion would block another site, so the four doubtful letters are refused as in "Block domain".
+        assertEquals(AdGuardRuleInput.Invalid(AdGuardRuleInputError.NoAsciiForm), buildAdGuardRule(AdGuardRuleType.Custom, "||straße.de^\$important", emptyList()))
+    }
+
+    @Test
+    fun `comments and patterns keep their letters`() {
+        for (rule in listOf("! münchen", "# münchen", "/мир/", "@@/мир/\$important", "||example.org^")) assertEquals(rule, adGuardAsciiRule(rule))
+    }
+
+    @Test
     fun `a comment gets the comment mark`() {
         assertEquals(AdGuardRuleInput.Valid("!hello note"), buildAdGuardRule(AdGuardRuleType.Comment, "hello note", emptyList()))
     }
@@ -285,8 +300,7 @@ class AdGuardUserRulesTest {
     }
 
     @Test
-    fun `custom rules and comments stay as typed`() {
-        assertEquals(AdGuardRuleInput.Valid("||münchen.de^\$important"), built(AdGuardRuleType.Custom, "||münchen.de^\$important"))
+    fun `a comment stays as typed`() {
         assertEquals(AdGuardRuleInput.Valid("!münchen"), built(AdGuardRuleType.Comment, "münchen"))
     }
 }

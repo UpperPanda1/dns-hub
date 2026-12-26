@@ -34,9 +34,10 @@ enum class AdGuardRuleType { BlockDomain, UnblockDomain, Custom, Comment }
 
 /**
  * Why the dialog can't save what was typed. [LineBreak]: AdGuard stores one rule per list entry, so text with a line
- * break (e.g. pasted) would be one entry holding two lines, which the website shows and edits as two.
+ * break (e.g. pasted) would be one entry holding two lines, which the website shows and edits as two. [NoAsciiForm]: a custom
+ * rule holds a name the app can't write safely in the form DNS carries ([adGuardAsciiDomain]).
  */
-enum class AdGuardRuleInputError { Empty, NotDomainOrIp, TooLong, Duplicate, LineBreak }
+enum class AdGuardRuleInputError { Empty, NotDomainOrIp, TooLong, Duplicate, LineBreak, NoAsciiForm }
 
 /** What the dialog would store: [Valid.rule] is the exact text to write, or why it can't. */
 sealed interface AdGuardRuleInput {
@@ -113,7 +114,8 @@ fun buildAdGuardRule(
                 ?: return AdGuardRuleInput.Invalid(AdGuardRuleInputError.NotDomainOrIp)
             if (type == AdGuardRuleType.BlockDomain) "||$name^" else "@@||$name^"
         }
-        AdGuardRuleType.Custom -> text
+        AdGuardRuleType.Custom ->
+            adGuardAsciiRule(text) ?: return AdGuardRuleInput.Invalid(AdGuardRuleInputError.NoAsciiForm)
         // "!rule of thumb" would read as a switched-off rule " of thumb", so such a comment gets a space.
         AdGuardRuleType.Comment -> ("!$text").let { if (OFF.containsMatchIn(it)) "! $text" else it }
     }
@@ -197,6 +199,27 @@ fun adGuardAsciiDomain(domain: String): String? {
     }
     return ascii.takeIf(::isDomain)
 }
+
+/**
+ * [rule] with every international name in it as DNS carries it ([adGuardAsciiDomain]), else unchanged; `null` when a name has
+ * no safe form. Without this a rule like `||münchen.de^$important` is stored, counted and never applies.
+ *
+ * The name can stand anywhere (`||name^`, `0.0.0.0 name`, `$denyallow=name`), so every word with such letters is converted, as
+ * the website does. Not in a comment, where words are only words, and not in a `/pattern/`: there it would change its meaning.
+ */
+fun adGuardAsciiRule(rule: String): String? {
+    if (rule.all { it.code < 0x80 }) return rule
+    val active = activeForm(rule).trimStart()
+    if (active.startsWith("!") || active.startsWith("#") || active.removePrefix("@@").startsWith("/")) return rule
+    var safe = true
+    val ascii = NAME_WORD.replace(rule) { word ->
+        adGuardAsciiDomain(word.value) ?: word.value.also { safe = false }
+    }
+    return ascii.takeIf { safe }
+}
+
+/** Letters, digits, marks and hyphens of any script, and the two invisible joiners a name may hold. */
+private val NAME_WORD = Regex("[\\p{L}\\p{N}\\p{M}\\u200C\\u200D-]+")
 
 private const val IDNA_DEVIATIONS = "ßς\u200C\u200D"
 

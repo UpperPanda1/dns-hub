@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: a custom rule with an international name did nothing (Slice 8.5b, Task 1)
+
+**What.** "Add custom rule" with `||münchen.de^$important` now stores `||xn--mnchen-3ya.de^$important`. Comments and `/patterns/` keep their letters. A name that can't be converted safely (`straße.de`) is refused with a hint.
+**Why.** DNS carries only plain letters, so AdGuard compares rules with the `xn--…` form. "Block domain" converted already, a custom rule was stored as typed: saved, counted and without any effect. The website converts it too.
+**How (for a beginner).** The name can stand anywhere in a rule, so every word with such letters is converted, one by one, with the function "Block domain" already used.
+**Verified.** Tests first; one old test had written the wrong behaviour down and is replaced; two mutations (an unsafe name let through, comments converted), both caught. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Fix: a pattern can cut the app off without a question (Slice 8.5b, Task 1)
 
 **What.** Before a change that would block the address the app needs to reach AdGuard, the app asks. It now also notices a rule written as a pattern, such as `/adguard-dns\.io$/`, on User rules, in Logs and in Access; and one with spaces around it.
