@@ -255,7 +255,7 @@ class AdGuardDeviceViewModelTest {
         }
     }
 
-    private inner class FakeFiles : AdGuardProfileWriter {
+    private inner class FakeFiles : AdGuardDocuments {
         var works = true
         val written = mutableListOf<Pair<String, List<Byte>>>()
 
@@ -265,8 +265,8 @@ class AdGuardDeviceViewModelTest {
             discarded += destination
         }
 
-        override suspend fun write(destination: String, profile: ByteArray): Boolean {
-            if (works) written += destination to profile.toList()
+        override suspend fun write(destination: String, content: ByteArray): Boolean {
+            if (works) written += destination to content.toList()
             return works
         }
     }

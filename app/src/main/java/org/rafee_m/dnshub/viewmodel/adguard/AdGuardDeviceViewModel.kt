@@ -103,14 +103,6 @@ fun interface AdGuardPhoneDnsWriter {
     suspend fun useOnThisPhone(host: PrivateDnsHostname): DnsConfigurationResult
 }
 
-/** Writes the profile to the place the user chose (a `content://` address from Android's "Save as"); `false` when it couldn't. */
-interface AdGuardProfileWriter {
-    suspend fun write(destination: String, profile: ByteArray): Boolean
-
-    /** Removes the file again that "Save as" has already created, when nothing could be written into it. */
-    suspend fun discard(destination: String)
-}
-
 /** Saving the profile: it is read **before** the user chooses a place, so a failed read leaves no empty file behind. */
 enum class AdGuardProfileStep { Loading, AskWhere }
 
@@ -337,7 +329,7 @@ class AdGuardDeviceViewModel(
     private val calls: AdGuardDevicePageCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
     private val phoneDns: AdGuardPhoneDnsWriter,
-    private val files: AdGuardProfileWriter,
+    private val files: AdGuardDocuments,
     private val apiHost: String,
 ) : ViewModel() {
 
@@ -863,7 +855,7 @@ class AdGuardDeviceViewModel(
                     phoneDns = AdGuardPhoneDnsWriter { host ->
                         dns.changeEnhancedSelection(DnsProviderCatalog.ADGUARD_ACCOUNT, host.ascii)
                     },
-                    files = AndroidAdGuardProfileWriter(application),
+                    files = AndroidAdGuardDocuments(application),
                     apiHost = ADGUARD_API_HOST,
                 )
             }

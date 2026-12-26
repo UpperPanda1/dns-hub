@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard: one way to write files (Slice 8.5b, Task 4, refactor)
+
+**What.** The class that saves the profile for iPhone and Mac is now called `AdGuardDocuments` and has a file of its own. Nothing else changed.
+**Why.** Exported rules are saved the same way, so the name "profile writer" no longer fits.
+**Verified.** `AdGuardDeviceViewModelTest`, 72 tests, unchanged but for the names.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-26 — AdGuard rules: from text to rules and back (Slice 8.5b, Task 2)
 
 **What.** No change on the screen yet. `domain/adguard/AdGuardRuleText.kt` turns a text file, or the text of the coming editor, into clean rules, says which lines can't be stored, and works out what an import would do.
