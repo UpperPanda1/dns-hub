@@ -110,6 +110,7 @@ class AdGuardHomeProtectionTest {
             listOf(
                 AdGuardDevice(
                     "d1", "Pixel", AdGuardDeviceType.Android, "s1", stored[Device("d1")], adGuardPrivateDnsHostname("tls://d1.d.adguard-dns.com"),
+                    dohPasswordOnly = false,
                 ),
             )
         }

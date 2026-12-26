@@ -126,6 +126,14 @@ suspend fun AdGuardApi.setDeviceProtection(id: String, enabled: Boolean): ApiRes
 }
 
 /**
+ * "Deny other protocols" (`PUT /oapi/v1/devices/{id}/settings`, only `detect_doh_auth_only`). AdGuard refuses to switch it on for a
+ * device without a DoH password (400) [live 2026-12-26].
+ */
+suspend fun AdGuardApi.setDohPasswordOnly(id: String, only: Boolean): ApiResult<Unit> = adGuardApiCall {
+    updateDeviceSettings(id, AdGuardDeviceSettingsUpdateDto(detectDohAuthOnly = only)).toAdGuardEmptyResult()
+}
+
+/**
  * Sends one [change] (`PUT /oapi/v1/devices/{id}`); only its field is in the body, because Gson leaves out `null`
  * fields. A name AdGuard shouldn't get (blank, or over 64 characters) is never sent: the answer is then a
  * [ApiResult.SerializationFailure] without a request, a programming error the ViewModel's own check prevents.

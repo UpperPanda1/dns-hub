@@ -310,6 +310,7 @@ private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean, lastA
         stringResource(R.string.adguard_device_this_phone).takeIf { isThisPhone },
         stringResource(R.string.adguard_device_by_link).takeIf { device.addedByLink },
         stringResource(R.string.adguard_device_protection_off).takeIf { device.protectionEnabled == false },
+        stringResource(R.string.adguard_device_doh_only).takeIf { device.dohPasswordOnly == true },
         // The website's "Last activity" column, as one more part of the line ("2 hours ago").
         lastActivityMillis?.let { relativeTime(it) },
     ).joinToString(" · ")

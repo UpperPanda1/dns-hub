@@ -85,6 +85,36 @@ class AdGuardDeviceDetailCallsTest {
     }
 
     @Test
+    fun `reads whether the device takes a DoH password, and only that`() = runTest {
+        fun settings(json: String) = """{"id":"d1","name":"Phone","device_type":"ANDROID"$json}"""
+        enqueue(settings(""","settings":{"protection_enabled":true,"detect_doh_auth_only":true,"doh_auth_enabled":true}"""))
+        enqueue(settings(""","settings":{"protection_enabled":true,"detect_doh_auth_only":false,"doh_auth_enabled":false}"""))
+        enqueue(settings(""","settings":{"protection_enabled":true}"""))
+        enqueue(settings(""","settings":null"""))
+
+        val read = List(4) { api.deviceDetail("d1").value().device }
+
+        assertEquals(listOf(true, false, null, null), read.map { it.dohPasswordOnly })
+        assertEquals(listOf(true, false, null, null), read.map { it.dohPassword })
+    }
+
+    @Test
+    fun `closing and opening a device to other protocols sends only that field`() = runTest {
+        enqueue("")
+        enqueue("")
+        enqueue("""{"error_code":"BAD_REQUEST","message":"DoH authorization must be enabled first","fields":[]}""", code = 400)
+
+        assertTrue(api.setDohPasswordOnly("d1", true) is ApiResult.Success)
+        assertTrue(api.setDohPasswordOnly("d1", false) is ApiResult.Success)
+        assertEquals(400, (api.setDohPasswordOnly("d1", true) as ApiResult.ServerFailure).status)
+
+        val sent = List(2) { taken() }
+        assertEquals(listOf("PUT", "PUT"), sent.map { it.method })
+        assertEquals("/oapi/v1/devices/d1/settings", sent[0].pathAndQuery())
+        assertEquals(listOf("""{"detect_doh_auth_only":true}""", """{"detect_doh_auth_only":false}"""), sent.map { it.body.readUtf8() })
+    }
+
+    @Test
     fun `never keeps the DoH password address`() = runTest {
         enqueue(adGuardFixture("official/device.json"))
 

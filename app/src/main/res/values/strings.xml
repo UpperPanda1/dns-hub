@@ -556,6 +556,11 @@
     <string name="adguard_device_phone_needs_permission">To use this device on this phone, allow DNS Hub to change Private DNS.</string>
     <string name="adguard_device_phone_allow">Allow changing Private DNS</string>
     <string name="adguard_device_phone_no_hostname">AdGuard sent no DNS-over-TLS address for this device, so Android can\'t use it.</string>
+    <string name="adguard_device_doh_only">DoH with password only</string> <!-- our wording -->
+    <string name="adguard_device_phone_closed">This phone uses this device, but it isn’t protected: the device accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one.</string> <!-- our wording -->
+    <string name="adguard_device_closed">This device accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one, so it wouldn’t protect this phone.</string> <!-- our wording -->
+    <string name="adguard_device_allow_others">Allow other protocols</string> <!-- allow_other_protocols -->
+    <string name="adguard_device_others_allowed">Other protocols are allowed again. This can take half a minute.</string> <!-- our wording; measured: up to 15 seconds -->
     <string name="adguard_device_by_link">Added by a link</string> <!-- our wording -->
     <string name="adguard_device_by_link_fixed">This device was added by a link. AdGuard doesn’t allow changing its type or server.</string> <!-- our wording -->
     <string name="adguard_move_may_cut_off">This phone may lose its connection: the Access settings or user rules of %1$s can refuse it, or refuse DNS Hub.</string> <!-- our wording -->
@@ -1064,6 +1069,8 @@
     <string name="adguard_home_other_provider">This phone doesn’t use your AdGuard DNS account. Connect it with one of the account’s devices.</string> <!-- our wording -->
     <string name="adguard_home_private_dns_off">Private DNS is off, so AdGuard doesn’t filter this phone. Switch it on above.</string> <!-- our wording -->
     <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account. If it was removed, this phone may be online without any filtering.</string> <!-- our wording; the website: dns_non_existing_device -->
+    <string name="adguard_home_doh_only">This phone isn’t protected. Its device %1$s accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one, so AdGuard doesn’t recognize this phone.</string> <!-- our wording; measured 2026-12-26: the other addresses go on unfiltered -->
+    <string name="adguard_home_open_device">Open device</string> <!-- our wording -->
     <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->

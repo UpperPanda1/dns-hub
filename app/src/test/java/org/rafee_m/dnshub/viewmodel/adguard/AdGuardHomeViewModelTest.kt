@@ -66,8 +66,9 @@ class AdGuardHomeViewModelTest {
     private fun totals(requests: Long, span: AdGuardStatsSpan = AdGuardStatsSpan.Hours24) =
         AdGuardHomeTotals(AdGuardStats(span, listOf(AdGuardStatsPoint(1, requests, 0))), companies = 4, blockedBefore = 2)
 
-    private fun device(id: String, server: String?, on: Boolean? = true) = AdGuardDevice(
+    private fun device(id: String, server: String?, on: Boolean? = true, dohPasswordOnly: Boolean? = false) = AdGuardDevice(
         id, "Device $id", AdGuardDeviceType.Android, server, on, adGuardPrivateDnsHostname("tls://$id.d.adguard-dns.com"),
+        dohPasswordOnly = dohPasswordOnly,
     )
 
     private val main = AdGuardServer("s1", "Main", isDefault = true, devicesCount = 1, protectionEnabled = true)
@@ -191,6 +192,31 @@ class AdGuardHomeViewModelTest {
         vm.open()
         advanceUntilIdle()
         assertEquals(everything, calls.calls.toSet())
+    }
+
+    @Test
+    fun `this phone's device closed to Private DNS on the website shows with the next read`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.devices = ok(listOf(device("d1", "s1", dohPasswordOnly = true)))
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardPhoneStatus.DohPasswordOnly, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `another device closed to Private DNS says nothing about this phone`() = runTest(dispatcher) {
+        calls.devices = ok(listOf(device("d1", "s1"), device("d2", "s1", dohPasswordOnly = true)))
+
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
     }
 
     @Test

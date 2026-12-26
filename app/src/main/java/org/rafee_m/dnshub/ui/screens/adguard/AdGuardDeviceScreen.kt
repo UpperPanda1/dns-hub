@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.ui.screens.adguard
 import android.content.res.Configuration
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -94,6 +96,7 @@ class AdGuardDeviceActions(
     val onProtectionChange: (Boolean) -> Unit = {},
     val onUseOnThisPhone: () -> Unit = {},
     val onOpenActivation: () -> Unit = {},
+    val onAllowOtherProtocols: () -> Unit = {},
     val onStartEdit: (AdGuardDeviceField) -> Unit = {},
     val onEditName: (String) -> Unit = {},
     val onEditType: (AdGuardDeviceType) -> Unit = {},
@@ -165,6 +168,7 @@ fun AdGuardDeviceScreen(
             onProtectionChange = viewModel::setProtection,
             onUseOnThisPhone = viewModel::useOnThisPhone,
             onOpenActivation = onOpenActivation,
+            onAllowOtherProtocols = viewModel::allowOtherProtocols,
             onStartEdit = viewModel::startEdit,
             onEditName = viewModel::setEditName,
             onEditType = viewModel::setEditType,
@@ -257,7 +261,7 @@ private fun LazyListScope.deviceItems(
         }
     }
     item(key = "phone") {
-        PhoneCard(state.phoneUse, device.privateDnsHost != null, canControlPrivateDns, state.applyingPhone, actions)
+        PhoneCard(state, canControlPrivateDns, actions)
     }
     item(key = "device") {
         AdGuardGroup(
@@ -350,27 +354,33 @@ private fun LazyListScope.deviceItems(
  * uses the device; else a line and a full-width button, disabled while it runs, so two taps apply once).
  */
 @Composable
-private fun PhoneCard(
-    use: AdGuardPhoneDeviceUse,
-    hasHostname: Boolean,
-    canControlPrivateDns: Boolean,
-    applying: Boolean,
-    actions: AdGuardDeviceActions,
-) {
+private fun PhoneCard(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean, actions: AdGuardDeviceActions) {
+    val hasHostname = state.detail?.device?.privateDnsHost != null
+    val closed = state.closedToPrivateDns
     Column(Modifier.padding(bottom = 20.dp)) {
         ExpressiveCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val thisPhone = use == AdGuardPhoneDeviceUse.ThisDevice
+                val thisPhone = state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        if (thisPhone) Icons.Filled.CheckCircle else Icons.Filled.Info,
+                        when {
+                            thisPhone && closed -> Icons.Filled.Warning
+                            thisPhone -> Icons.Filled.CheckCircle
+                            else -> Icons.Filled.Info
+                        },
                         contentDescription = null,
-                        tint = if (thisPhone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = when {
+                            thisPhone && closed -> MaterialTheme.colorScheme.error
+                            thisPhone -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                     Text(
                         text = stringResource(
                             when {
+                                thisPhone && closed -> R.string.adguard_device_phone_closed
                                 thisPhone -> R.string.adguard_device_phone_uses_it
+                                closed && hasHostname -> R.string.adguard_device_closed
                                 !hasHostname -> R.string.adguard_device_phone_no_hostname
                                 !canControlPrivateDns -> R.string.adguard_device_phone_needs_permission
                                 else -> R.string.adguard_device_phone_uses_other
@@ -379,28 +389,33 @@ private fun PhoneCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (!thisPhone && hasHostname) {
-                    Button(
+                // First things first: pointing the phone at a device that doesn't recognise it would leave it unfiltered.
+                if (closed && hasHostname) {
+                    PhoneButton(R.string.adguard_device_allow_others, state.working == null, actions.onAllowOtherProtocols)
+                } else if (!thisPhone && hasHostname) {
+                    PhoneButton(
+                        label = if (canControlPrivateDns) R.string.use_on_this_phone else R.string.adguard_device_phone_allow,
+                        enabled = !state.applyingPhone,
                         onClick = if (canControlPrivateDns) actions.onUseOnThisPhone else actions.onOpenActivation,
-                        enabled = !applying,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (canControlPrivateDns) R.string.use_on_this_phone else R.string.adguard_device_phone_allow,
-                            ),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PhoneButton(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit) = Button(
+    onClick = onClick,
+    enabled = enabled,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    colors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ),
+    shape = RoundedCornerShape(12.dp),
+) {
+    Text(stringResource(label), fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -560,6 +575,7 @@ internal fun relativeTime(millis: Long): String =
 private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String = when (notice) {
     AdGuardDeviceNotice.Saved -> stringResource(R.string.adguard_device_saved)
     AdGuardDeviceNotice.UsedOnPhone -> stringResource(R.string.adguard_device_used_on_phone, deviceName)
+    AdGuardDeviceNotice.OthersAllowed -> stringResource(R.string.adguard_device_others_allowed)
     AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
     AdGuardDeviceNotice.NotConfirmed -> stringResource(R.string.adguard_home_change_unsure)
     is AdGuardDeviceNotice.Failed -> errorText(notice.error)
@@ -621,6 +637,21 @@ private fun AdGuardDeviceOtherPreview() = PreviewContent(previewState)
 private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
     previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
 )
+
+private val previewClosed = previewState.copy(
+    detail = previewDetail.copy(device = previewDetail.device.copy(dohPassword = true, dohPasswordOnly = true)),
+)
+
+@Preview(name = "AdGuard device · this phone, only DoH with a password · light", showBackground = true)
+@Preview(name = "AdGuard device · this phone, only DoH with a password · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceClosedThisPhonePreview() = PreviewContent(
+    previewClosed.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
+)
+
+@Preview(name = "AdGuard device · only DoH with a password · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun AdGuardDeviceClosedPreview() = PreviewContent(previewClosed)
 
 @Preview(name = "AdGuard device · server off · light", showBackground = true)
 @Preview(name = "AdGuard device · server off · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

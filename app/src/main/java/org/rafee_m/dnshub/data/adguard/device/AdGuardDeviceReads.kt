@@ -112,5 +112,7 @@ internal fun AdGuardDeviceDto.toDevice(): AdGuardDevice? {
         serverId = dnsServerId?.trim()?.takeIf(String::isNotEmpty),
         protectionEnabled = settings?.protectionEnabled,
         privateDnsHost = adGuardPrivateDnsHostname(addresses?.dnsOverTlsUrl),
+        dohPassword = settings?.dohAuthEnabled,
+        dohPasswordOnly = settings?.detectDohAuthOnly,
     )
 }

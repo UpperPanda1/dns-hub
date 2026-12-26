@@ -41,6 +41,7 @@ internal class AdGuardHomePart(
  * @param privateDnsOn Android uses the phone's Private DNS setting right now; `null` in dashboard-only mode.
  * @param takeChanged whether the user was in Settings since the last call; asking resets it.
  * @param onOpenStats [onOpenLogs] show that tab; what it shows is set already.
+ * @param onOpenDevices shows Settings → Devices, or with an id that device's page.
  * @param onOpenServer shows Settings for the server that has just become the configured one.
  */
 @Composable
@@ -51,7 +52,7 @@ internal fun rememberAdGuardHomePart(
     onOpenStats: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenServer: () -> Unit,
-    onOpenDevices: (hasServer: Boolean) -> Unit,
+    onOpenDevices: (hasServer: Boolean, deviceId: String?) -> Unit,
 ): AdGuardHomePart? {
     val viewModel: AdGuardHomeViewModel = viewModel(key = "adguard-home", factory = AdGuardHomeViewModel.Factory)
     // The other tabs' own ViewModels: same keys, same owner (the activity).
@@ -89,7 +90,7 @@ internal fun rememberAdGuardHomePart(
                 viewModel.configure(server)
                 onOpenServer()
             },
-            onOpenDevices = { onOpenDevices(viewModel.state.value.hasTabs) },
+            onOpenDevices = { deviceId -> onOpenDevices(viewModel.state.value.hasTabs, deviceId) },
             onProtection = viewModel::setProtection,
         )
     }

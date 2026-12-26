@@ -53,6 +53,9 @@ val AdGuardDeviceType.linkType: AdGuardLinkDeviceType
  * @param privateDnsHost the Android Private DNS hostname, from `dns_over_tls_url` (Task 2's rule); `null` when
  *   AdGuard sent none that Private DNS can use.
  * @param protectionEnabled `null` when AdGuard didn't say: the list then shows nothing about protection.
+ * @param dohPassword it has an address with a password for DNS-over-HTTPS (`doh_auth_enabled`); `null` when AdGuard didn't say.
+ * @param dohPasswordOnly only that address is recognised (`detect_doh_auth_only`, "Deny other protocols"). Nothing is denied in truth:
+ *   its other addresses, Android's Private DNS among them, go on answering **unfiltered and without an error** [live 2026-12-26, DoH].
  */
 data class AdGuardDevice(
     val id: String,
@@ -61,6 +64,8 @@ data class AdGuardDevice(
     val serverId: String?,
     val protectionEnabled: Boolean?,
     val privateDnsHost: PrivateDnsHostname?,
+    val dohPassword: Boolean? = null,
+    val dohPasswordOnly: Boolean? = null,
 ) {
     /** It added itself with a link: AdGuard doesn't let its type or server be changed, and deletes it with its server. */
     val addedByLink: Boolean get() = isLinkHost(privateDnsHost?.ascii, serverId)

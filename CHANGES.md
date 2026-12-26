@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: a phone AdGuard doesn't recognize was called protected (Slice 8.9, Task 2)
+
+**What.** If "Deny other protocols" is switched on for the device this phone uses (on AdGuard's website, or here once Task 4 is built), Home now says "Protection is disabled" and why, with a way to the device's page. There one button, **Allow other protocols**, puts it right. "Use on this phone" isn't offered for such a device, and Devices marks it "DoH with password only".
+**Why.** With that switch on, only the address with a password is recognized. Android's Private DNS can't send a password, so AdGuard treats this phone like a stranger: online, but without any filtering (measured over DNS-over-HTTPS). Home went on saying "Your device … is protected".
+**How (for a beginner).** AdGuard sent the setting all the time; nobody looked at it. The rule that decides what Home may say (`adGuardPhoneStatus`) now takes it as one more input. If AdGuard doesn't send it, Home doesn't promise anything: "unknown" is never "fine".
+**Verified.** Tests first (three failed on the old rule); five mutations, all caught (unknown counted as fine; the account's switch looked at first; the device page ignoring it; the phone pointed at such a device; a 200 believed without reading again). Pictures of Home and the device page, light, dark and with a 200 % font.
+**Not verified:** what a phone does in that state (offline or unfiltered: phone test V, 5); gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section V, step 5 of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — Fix: rows with a switch are switches for screen readers (Slice 8.9, Task 1)
 
 **What.** Every settings row with a switch was read out as "radio button, selected", and the drawn switch in it was a second stop without a name. Now the row is one stop: "Safe search, switch, on". Rows to tick in a list say "checkbox". Rows that only have the colour of a chosen row (this phone in Devices, the lists on Stats, rewrites, shared access)

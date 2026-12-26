@@ -76,7 +76,8 @@ internal class AdGuardHomeActions(
     val onOpenStats: (AdGuardServer?) -> Unit,
     val onOpenBlocked: (AdGuardServer?) -> Unit,
     val onConfigure: (AdGuardServer) -> Unit,
-    val onOpenDevices: () -> Unit,
+    /** The Devices page, or with an id that device's own. */
+    val onOpenDevices: (deviceId: String?) -> Unit,
     val onProtection: (AdGuardProtectionTarget, on: Boolean) -> Unit,
 )
 
@@ -140,13 +141,16 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
     val icon = when (status) {
         AdGuardPhoneStatus.Protected -> Icons.Filled.CheckCircle
         AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.PrivateDnsOff -> Icons.Filled.Info
-        AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff ->
-            Icons.Filled.Warning
+        AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff,
+        AdGuardPhoneStatus.ServerOff,
+        -> Icons.Filled.Warning
     }
     fun enable(target: AdGuardProtectionTarget): Pair<Int, () -> Unit> =
         R.string.adguard_home_enable_protection to { actions.onProtection(target, true) }
     val action: Pair<Int, () -> Unit>? = when (status) {
-        AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.UnknownDevice -> R.string.adguard_devices_title to actions.onOpenDevices
+        AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.UnknownDevice -> R.string.adguard_devices_title to { actions.onOpenDevices(null) }
+        // On the device's page it is one tap, with an explanation beside it.
+        AdGuardPhoneStatus.DohPasswordOnly -> state.phoneDevice?.let { device -> R.string.adguard_home_open_device to { actions.onOpenDevices(device.id) } }
         AdGuardPhoneStatus.AccountOff -> enable(AdGuardProtectionTarget.Account)
         AdGuardPhoneStatus.DeviceOff -> state.phoneDevice?.let { enable(AdGuardProtectionTarget.Device(it.id)) }
         AdGuardPhoneStatus.ServerOff -> state.phoneServer?.let { enable(AdGuardProtectionTarget.Server(it.id)) }
@@ -174,6 +178,7 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
             stringResource(if (state.devices?.isEmpty() == true) R.string.adguard_home_no_devices else R.string.adguard_home_other_provider)
         AdGuardPhoneStatus.PrivateDnsOff -> stringResource(R.string.adguard_home_private_dns_off)
         AdGuardPhoneStatus.UnknownDevice -> stringResource(R.string.adguard_home_unknown_device)
+        AdGuardPhoneStatus.DohPasswordOnly -> stringResource(R.string.adguard_home_doh_only, device)
         AdGuardPhoneStatus.AccountOff -> stringResource(R.string.adguard_home_account_off)
         AdGuardPhoneStatus.DeviceOff -> stringResource(R.string.adguard_home_device_off)
         AdGuardPhoneStatus.ServerOff -> stringResource(R.string.adguard_home_server_off, server.orEmpty())
@@ -332,6 +337,7 @@ internal val previewHomeState = AdGuardHomeUiState(
         AdGuardDevice(
             "d1", "Pixel 9", AdGuardDeviceType.Android, "s1", protectionEnabled = true,
             privateDnsHost = adGuardPrivateDnsHostname("tls://d1e2f3a4.d.adguard-dns.com"),
+            dohPasswordOnly = false,
         ),
     ),
     counts = mapOf("d1" to AdGuardCounts(932, 36)),
@@ -364,6 +370,12 @@ private fun AdGuardHomePreview() = PreviewHome(previewHomeState)
 @Preview(name = "AdGuard Home · account off", showBackground = true, heightDp = 1900)
 @Composable
 private fun AdGuardHomeOffPreview() = PreviewHome(previewHomeState.copy(accountOn = false))
+
+@Preview(name = "AdGuard Home · device takes only DoH with a password · light", showBackground = true, heightDp = 1900)
+@Preview(name = "AdGuard Home · device takes only DoH with a password · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardHomeClosedPreview() =
+    PreviewHome(previewHomeState.copy(devices = previewHomeState.devices?.map { it.copy(dohPassword = true, dohPasswordOnly = true) }))
 
 @Preview(name = "AdGuard Home · switching a server off", showBackground = true, heightDp = 1900)
 @Composable

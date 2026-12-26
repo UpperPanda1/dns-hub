@@ -30,6 +30,7 @@ import org.rafee_m.dnshub.data.adguard.device.deviceDetail
 import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
 import org.rafee_m.dnshub.data.adguard.device.removeDevice
 import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
+import org.rafee_m.dnshub.data.adguard.device.setDohPasswordOnly
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
@@ -64,6 +65,7 @@ interface AdGuardDevicePageCalls {
     /** AdGuard's switch for the whole account; password sign-ins only. */
     suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?>
     suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
+    suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean): ApiResult<Unit>
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
 
@@ -110,7 +112,7 @@ sealed interface AdGuardDeviceEdit {
 }
 
 /** The AdGuard write running now; only one at a time (CLAUDE.md §9 "AdGuard code"). */
-enum class AdGuardDeviceAction { Protection, Edit, Remove }
+enum class AdGuardDeviceAction { Protection, Doh, Edit, Remove }
 
 /** Why an action didn't work; each has its own message (screens design §4.2). */
 enum class AdGuardDeviceActionError {
@@ -130,6 +132,9 @@ enum class AdGuardDeviceActionError {
 sealed interface AdGuardDeviceNotice {
     data object Saved : AdGuardDeviceNotice
     data object UsedOnPhone : AdGuardDeviceNotice
+
+    /** The device recognises its other addresses again, Android's Private DNS among them. */
+    data object OthersAllowed : AdGuardDeviceNotice
 
     /** Sent, but AdGuard couldn't be asked whether it happened. */
     data object NotConfirmed : AdGuardDeviceNotice
@@ -199,10 +204,20 @@ data class AdGuardDeviceUiState(
     /** Where the protection switch stands, a change under way included; `null` = AdGuard didn't say. */
     val protectionSwitch: Boolean? get() = savingProtection ?: detail?.device?.protectionEnabled
 
-    /** The device's switch and both above it are known to be on. With an API key the account's never is. */
+    /**
+     * The device recognises only its DoH address with a password, which Android's Private DNS can't use. A phone set to it stays online
+     * (or doesn't: only a phone can show it), but unfiltered in either case.
+     */
+    val closedToPrivateDns: Boolean get() = detail?.device?.dohPasswordOnly == true
+
+    /**
+     * The device's switch and both above it are known to be on. With an API key the account's never is. For the device this phone uses,
+     * AdGuard must also recognise Private DNS.
+     */
     val isProtected: Boolean
         get() {
             val device = detail?.device ?: return false
+            if (phoneUse == AdGuardPhoneDeviceUse.ThisDevice && device.dohPasswordOnly != false) return false
             val server = servers.firstOrNull { it.id == device.serverId }
             return device.protectionEnabled == true && server?.protectionEnabled == true && accountOn == true
         }
@@ -322,6 +337,34 @@ class AdGuardDeviceViewModel(
         }
     }
 
+    /** Switches "Deny other protocols" off, so that Android's Private DNS is recognised again. */
+    fun allowOtherProtocols() {
+        val key = loadedFor ?: return
+        if (_state.value.working != null || !_state.value.closedToPrivateDns) return
+        val loadAgain = dropLoading()
+        _state.update { it.copy(working = AdGuardDeviceAction.Doh, notice = null) }
+        writeJob = viewModelScope.launch {
+            val result = calls.setDohPasswordOnly(key.account, key.deviceId, false)
+            if (loadedFor != key) return@launch
+            val fresh = (calls.detail(key.account, key.deviceId) as? ApiResult.Success)?.value
+            if (loadedFor != key) return@launch
+            // Without the read it isn't known any more, unless nothing was sent.
+            val unsure = fresh == null && !result.wasNeverSent()
+            _state.update { state ->
+                state.copy(
+                    working = null,
+                    detail = fresh ?: if (unsure) state.detail?.let { it.copy(device = it.device.copy(dohPasswordOnly = null)) } else state.detail,
+                )
+            }
+            when {
+                fresh?.device?.dohPasswordOnly == false -> _state.update { it.copy(notice = AdGuardDeviceNotice.OthersAllowed) }
+                unsure -> _state.update { it.copy(notice = AdGuardDeviceNotice.NotConfirmed) }
+                else -> fail(result)
+            }
+            if (loadAgain) load(key)
+        }
+    }
+
     fun startEdit(field: AdGuardDeviceField) {
         val device = _state.value.detail?.device ?: return
         if (_state.value.working != null || _state.value.edit != null) return
@@ -430,7 +473,7 @@ class AdGuardDeviceViewModel(
     fun useOnThisPhone() {
         val key = loadedFor ?: return
         val host = _state.value.detail?.device?.privateDnsHost ?: return
-        if (_state.value.applyingPhone) return
+        if (_state.value.applyingPhone || _state.value.closedToPrivateDns) return
         _state.update { it.copy(applyingPhone = true) }
         viewModelScope.launch {
             val notice = when (val result = phoneDns.useOnThisPhone(host)) {
@@ -594,6 +637,9 @@ class AdGuardDeviceViewModel(
 
                         override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean) =
                             ApiClient.adGuardApiFor(account).setDeviceProtection(deviceId, enabled)
+
+                        override suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean) =
+                            ApiClient.adGuardApiFor(account).setDohPasswordOnly(deviceId, only)
 
                         override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange) =
                             ApiClient.adGuardApiFor(account).changeDevice(deviceId, change)

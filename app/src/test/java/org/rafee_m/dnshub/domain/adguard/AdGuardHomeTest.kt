@@ -13,7 +13,8 @@ class AdGuardHomeTest {
         account: Boolean? = true,
         server: Boolean? = true,
         device: Boolean? = true,
-    ) = adGuardPhoneStatus(use, dnsOn, accountOn = account, serverOn = server, deviceOn = device)
+        dohPasswordOnly: Boolean? = false,
+    ) = adGuardPhoneStatus(use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly)
 
     @Test
     fun `protected only when Private DNS and all three switches are known to be on`() {
@@ -55,9 +56,26 @@ class AdGuardHomeTest {
     }
 
     @Test
-    fun `nothing is blocked for certain in exactly three cases`() {
+    fun `a device that accepts only DoH with a password doesn't protect this phone, whatever the switches say`() {
+        assertEquals(AdGuardPhoneStatus.DohPasswordOnly, status(dohPasswordOnly = true))
+        assertEquals("first: until then no switch counts for this phone", AdGuardPhoneStatus.DohPasswordOnly, status(account = false, dohPasswordOnly = true))
+        assertEquals(AdGuardPhoneStatus.DohPasswordOnly, status(account = null, server = null, device = null, dohPasswordOnly = true))
+        assertEquals(AdGuardPhoneStatus.PrivateDnsOff, status(dnsOn = false, dohPasswordOnly = true))
+        assertEquals(AdGuardPhoneStatus.OtherProvider, status(use = AdGuardPhoneDeviceUse.NotAdGuard, dohPasswordOnly = true))
+    }
+
+    @Test
+    fun `not known whether it accepts this phone is no promise`() {
+        assertEquals(AdGuardPhoneStatus.Connected, status(dohPasswordOnly = null))
+        assertEquals(AdGuardPhoneStatus.DeviceOff, status(device = false, dohPasswordOnly = null))
+    }
+
+    @Test
+    fun `nothing is blocked for certain in exactly four cases`() {
         assertEquals(
-            setOf(AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff),
+            setOf(
+                AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff,
+            ),
             AdGuardPhoneStatus.entries.filter { it.blocksNothing }.toSet(),
         )
     }

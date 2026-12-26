@@ -147,7 +147,9 @@ data class AdGuardHomeUiState(
             phoneHost = setting.savedHost,
             accountDeviceHosts = known.mapNotNull { it.privateDnsHost?.ascii },
         )
-        return adGuardPhoneStatus(use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled)
+        return adGuardPhoneStatus(
+            use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled, phoneDevice?.dohPasswordOnly,
+        )
     }
 
     val serverRows: List<AdGuardHomeServer>

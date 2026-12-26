@@ -14,6 +14,12 @@ enum class AdGuardPhoneStatus {
     /** Set to an AdGuard device this account doesn't list: removed, or of another account. */
     UnknownDevice,
 
+    /**
+     * Its device accepts only DNS-over-HTTPS with a password ("Deny other protocols"), which Android's Private DNS can't send: AdGuard
+     * doesn't recognise this phone, so none of the switches below counts for it.
+     */
+    DohPasswordOnly,
+
     /** AdGuard's switch for the whole account; it overrides every server and device. */
     AccountOff,
     DeviceOff,
@@ -27,7 +33,7 @@ enum class AdGuardPhoneStatus {
     ;
 
     /** AdGuard certainly blocks nothing for this phone although its Private DNS is on. */
-    val blocksNothing: Boolean get() = this == AccountOff || this == DeviceOff || this == ServerOff
+    val blocksNothing: Boolean get() = this == DohPasswordOnly || this == AccountOff || this == DeviceOff || this == ServerOff
 }
 
 /**
@@ -38,6 +44,7 @@ enum class AdGuardPhoneStatus {
  *   [AdGuardPhoneDeviceUse.ThisDevice] both do).
  * @param privateDnsOn Android uses that setting right now.
  * @param serverOn the switch of the server that device belongs to.
+ * @param dohPasswordOnly that device recognises only its DoH address with a password; `null` when AdGuard didn't say.
  */
 fun adGuardPhoneStatus(
     use: AdGuardPhoneDeviceUse,
@@ -45,14 +52,16 @@ fun adGuardPhoneStatus(
     accountOn: Boolean?,
     serverOn: Boolean?,
     deviceOn: Boolean?,
+    dohPasswordOnly: Boolean?,
 ): AdGuardPhoneStatus = when {
     use == AdGuardPhoneDeviceUse.NotAdGuard -> AdGuardPhoneStatus.OtherProvider
     !privateDnsOn -> AdGuardPhoneStatus.PrivateDnsOff
     use == AdGuardPhoneDeviceUse.UnknownDevice -> AdGuardPhoneStatus.UnknownDevice
+    dohPasswordOnly == true -> AdGuardPhoneStatus.DohPasswordOnly
     accountOn == false -> AdGuardPhoneStatus.AccountOff
     deviceOn == false -> AdGuardPhoneStatus.DeviceOff
     serverOn == false -> AdGuardPhoneStatus.ServerOff
-    accountOn == true && serverOn == true && deviceOn == true -> AdGuardPhoneStatus.Protected
+    accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false -> AdGuardPhoneStatus.Protected
     else -> AdGuardPhoneStatus.Connected
 }
 

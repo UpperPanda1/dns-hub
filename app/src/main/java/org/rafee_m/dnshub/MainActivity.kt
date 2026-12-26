@@ -452,11 +452,12 @@ fun Greeting(
                             onOpenStats = { selectedItem = MainTab.Stats },
                             onOpenLogs = { selectedItem = MainTab.Logs },
                             onOpenServer = { openSettings(SettingsViewModel.Page.MAIN) },
-                            onOpenDevices = { hasServer ->
+                            onOpenDevices = { hasServer, deviceId ->
                                 // The Devices page lists one server's devices, so without a server that is chosen first.
                                 openSettings(
                                     if (hasServer) SettingsViewModel.Page.ADGUARD_DEVICES else SettingsViewModel.Page.ADGUARD_SERVERS,
                                 )
+                                if (hasServer && deviceId != null) settingsViewModel.openAdGuardDevice(deviceId)
                             },
                         )
                         HomeScreen(

@@ -62,8 +62,12 @@ class AdGuardDeviceViewModelTest {
         type: AdGuardDeviceType = AdGuardDeviceType.Android,
         server: String = "s1",
         protection: Boolean = true,
+        dohPassword: Boolean? = false,
+        dohPasswordOnly: Boolean? = false,
     ) = AdGuardDeviceDetail(
-        AdGuardDevice("d1", name, type, server, protection, PrivateDnsHostname.parse("d1.d.adguard-dns.com")),
+        AdGuardDevice(
+            "d1", name, type, server, protection, PrivateDnsHostname.parse("d1.d.adguard-dns.com"), dohPassword, dohPasswordOnly,
+        ),
         AdGuardDeviceAddresses(
             dnsOverTls = "tls://d1.d.adguard-dns.com",
             dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
@@ -140,6 +144,18 @@ class AdGuardDeviceViewModelTest {
             return writeResult
         }
 
+        override suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean): ApiResult<Unit> {
+            calls += "only:$deviceId:$only"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success && applies) {
+                stored = stored?.let { it.copy(device = it.device.copy(dohPasswordOnly = only)) }
+            }
+            return writeResult
+        }
+
+        /** AdGuard also answers 200 to a change it doesn't make. */
+        var applies = true
+
         override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit> {
             calls += "change:$deviceId:$change"
             writeGate?.await()
@@ -211,7 +227,7 @@ class AdGuardDeviceViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun writes() = calls.calls.filter { it.startsWith("protection") || it.startsWith("change") || it.startsWith("remove") }
+    private fun writes() = calls.calls.filter { it.substringBefore(":") in setOf("protection", "change", "remove", "only") }
 
     // --- loading ---
 
@@ -318,6 +334,90 @@ class AdGuardDeviceViewModelTest {
 
         assertEquals("Laptop", vm.state.value.detail?.device?.name)
         assertEquals("d2", vm.state.value.deviceId)
+    }
+
+    // --- a device closed to Private DNS ("Deny other protocols") ---
+
+    @Test
+    fun `it doesn't protect this phone, but any other device keeps its claim`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = viewModel(accounts(AdGuardCredential.OAuth("a", "r", Long.MAX_VALUE)))
+        vm.open("d1")
+        advanceUntilIdle()
+        assertTrue("reached with the password address it is protected", vm.state.value.isProtected)
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isProtected)
+        assertTrue(vm.state.value.closedToPrivateDns)
+
+        calls.stored = detail(dohPasswordOnly = null)
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse("not known is no promise", vm.state.value.isProtected)
+        assertFalse(vm.state.value.closedToPrivateDns)
+    }
+
+    @Test
+    fun `this phone isn't pointed at it`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), writer.written)
+    }
+
+    @Test
+    fun `allowing the other protocols is sent once, and the device read afterwards decides`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+        calls.writeGate = CompletableDeferred()
+
+        vm.allowOtherProtocols()
+        vm.allowOtherProtocols()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceAction.Doh, vm.state.value.working)
+        assertTrue("the words wait for the answer", vm.state.value.closedToPrivateDns)
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("only:d1:false"), writes())
+        assertFalse(vm.state.value.closedToPrivateDns)
+        assertEquals(AdGuardDeviceNotice.OthersAllowed, vm.state.value.notice)
+        assertNull(vm.state.value.working)
+    }
+
+    @Test
+    fun `a 200 that changed nothing is a failure, and a refusal says why`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+        calls.applies = false
+
+        vm.allowOtherProtocols()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.closedToPrivateDns)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Unknown), vm.state.value.notice)
+
+        vm.consumeNotice()
+        calls.writeResult = ApiResult.NetworkFailure(UnknownHostException("offline"))
+        vm.allowOtherProtocols()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `sent, but AdGuard couldn't be asked again - said so, and nothing is promised`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        vm.allowOtherProtocols()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
+        assertNull("no longer known", vm.state.value.detail?.device?.dohPasswordOnly)
     }
 
     // --- this phone ---

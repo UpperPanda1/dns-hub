@@ -558,7 +558,7 @@ You need room for one more server in the plan, and a spare device. Keep the webs
 4. Android's font size at the largest, User rules → **Add new rule**. *Expected:* the dialog opens at once and typing is smooth. If you know Developer options: with "Show surface updates" on, the screen doesn't flash while nothing happens.
 
 5. (Added 2026-12-26.) *Nobody knows the result:* on AdGuard's website, on the page of the device this phone uses, switch **DNS-over-HTTPS with authentication** on, then **Deny other protocols**. Wait one minute, open two sites you haven't visited today, then look at Home and Logs. *Please write down:* do the sites open? Are they in Logs?
-   Until Task 2 of the 8.9 plan is built, Home says "protected" although this phone isn't. Afterwards switch both off again on the website.
+   *Expected in the app* (since 2026-12-26): Home says "Protection is disabled" and why; **Open device** → **Allow other protocols** puts it right within half a minute.
 
 ## Left out, and why
 
