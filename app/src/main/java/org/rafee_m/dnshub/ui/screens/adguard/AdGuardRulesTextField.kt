@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.ui.screens.adguard
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,8 +32,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -79,9 +81,11 @@ internal fun AdGuardRulesTextField(
                 lineLimits = TextFieldLineLimits.MultiLine(),
                 scrollState = scroll,
                 onTextLayout = { result -> layout = result },
+                // A name for TalkBack the way Material's fields have it, as text inside: a description on the field itself would
+                // be read instead of the rules.
+                decorator = { inner -> Box(Modifier.semantics { this.text = AnnotatedString(label) }, propagateMinConstraints = true) { inner() } },
                 modifier = (if (wrap) Modifier.width(maxWidth) else Modifier.horizontalScroll(sideways).widthIn(min = maxWidth))
-                    .fillMaxHeight()
-                    .semantics { contentDescription = label },
+                    .fillMaxHeight(),
             )
         }
     }

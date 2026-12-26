@@ -226,6 +226,9 @@ class AdGuardUserRulesViewModel(
         return userRulesCutOff(on, rules, if (change is AdGuardUserRuleChange.Enable) change.on else on, after, apiHost)
     }
 
+    /** The same for "Undo": it can bring back a rule that blocks AdGuard's address. */
+    fun undoCutsOff(): Boolean = bulk.undoRules()?.let { cutsOff(AdGuardUserRuleChange.All(it)) } ?: false
+
     /** The rules as the text of a file; `null` while they aren't known. */
     fun rulesText(): String? = shownRules()?.let(::adGuardRulesText)
 

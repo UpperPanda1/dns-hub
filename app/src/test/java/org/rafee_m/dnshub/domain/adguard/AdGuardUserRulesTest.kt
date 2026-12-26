@@ -110,6 +110,13 @@ class AdGuardUserRulesTest {
     }
 
     @Test
+    fun `only names are converted, not a note behind a rule nor the name of a device`() {
+        assertEquals("0.0.0.0 xn--mnchen-3ya.de # große Werbung", adGuardAsciiRule("0.0.0.0 münchen.de # große Werbung"))
+        assertEquals("||xn--mnchen-3ya.de^\$client='Jürgens Größe, PC',important", adGuardAsciiRule("||münchen.de^\$client='Jürgens Größe, PC',important"))
+        assertEquals("||a.de^\$client=Büro,denyallow=xn--mnchen-3ya.de", adGuardAsciiRule("||a.de^\$client=Büro,denyallow=münchen.de"))
+    }
+
+    @Test
     fun `a comment gets the comment mark`() {
         assertEquals(AdGuardRuleInput.Valid("!hello note"), buildAdGuardRule(AdGuardRuleType.Comment, "hello note", emptyList()))
     }

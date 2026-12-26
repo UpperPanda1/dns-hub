@@ -1,6 +1,8 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.app.Activity
 import android.content.res.Configuration
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +53,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -103,7 +107,8 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
 
     AdGuardSettingsNoticeEffect(state.page.notice, host, viewModel::consumeNotice)
     AdGuardRulesMessages(state.bulk.message, host, onShown = viewModel.bulk::consumeMessage) {
-        if (state.bulk.message == AdGuardRulesMessage.TextReplaced) viewModel.editor.undoFile() else viewModel.bulk.undo()
+        // The only one with a way back here: opening the editor ends the "Undo" of changes made before.
+        viewModel.editor.undoFile()
     }
 
     val noFileApp = { viewModel.bulk.say(AdGuardRulesMessage.NoFileApp) }
@@ -114,6 +119,8 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
         onPlace = { viewModel.bulk.export(it, viewModel.editor.state.value?.text) },
         onNoApp = noFileApp,
     )
+
+    ResizeForKeyboard()
 
     var asking by remember { mutableStateOf(false) }
     var discarding by rememberSaveable { mutableStateOf(false) }
@@ -163,6 +170,26 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
     }
 }
 
+/**
+ * While the editor is open, the keyboard takes its room from the page. Android otherwise may push the whole page up, and Save or
+ * the title with it. Only here: the other pages of this activity are used to the way it is.
+ * https://developer.android.com/develop/ui/compose/system/keyboard-animations
+ */
+@Suppress("DEPRECATION") // Deprecated for views; for Compose's imePadding it is still what Android's guide asks for.
+@Composable
+private fun ResizeForKeyboard() {
+    val context = LocalContext.current
+    val window = (context as? Activity)?.window ?: return
+    DisposableEffect(window) {
+        val before = window.attributes.softInputMode
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { window.setSoftInputMode(before) }
+    }
+}
+
+/** More than this may not fit into Android's clipboard, and the app would crash; *Export* still takes it. */
+private const val CLIPBOARD_MAX = 100_000
+
 /** The rules changed elsewhere since the editor opened (RI4): nothing was saved, and the text isn't lost. */
 @Composable
 private fun ConflictDialog(text: String, onLoadAgain: () -> Unit, onDismiss: () -> Unit) {
@@ -176,7 +203,9 @@ private fun ConflictDialog(text: String, onLoadAgain: () -> Unit, onDismiss: () 
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.adguard_rules_editor_conflict_body))
-            TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) { Text(stringResource(R.string.adguard_rules_editor_copy)) }
+            if (text.length <= CLIPBOARD_MAX) {
+                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) { Text(stringResource(R.string.adguard_rules_editor_copy)) }
+            }
         }
     }
 }

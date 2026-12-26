@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix the second review's findings about rules as text (Slice 8.5b)
+
+**What.** (1) *Undo* can bring back a rule that cuts the app off from AdGuard: it now asks first, like every other change. (2) Opening the editor ends the *Undo* of the change before; tapped inside the editor it left old rules there. (3) A note behind a rule (`0.0.0.0 ads.example # große Werbung`) and a device's name (`$client='Jürgen'`) aren't taken for domain names any more. (4) A file without one usable line can't replace your rules. (5) When a file can't be written, only an empty one is removed,
+never a file that was there before. (6) A save whose answer got lost isn't called somebody else's change. (7) *Save* without a change leaves the rules as they are. (8) A file that is read slowly can't land in an editor that was closed. (9) The keyboard takes its room from the editor instead of pushing the page up. (10) TalkBack reads the rules, not only the field's name.
+**Why.** A separate reviewer (owner's request) looked for what the author doesn't see. (1) and (3) would have hurt most: one locks the app out, the other changes a rule without a word.
+**How (for a beginner).** Every way to write needs the same guard. "Undo" doesn't feel like a change, but it is one: it writes the old list, and the old list can hold the very rule one has just got rid of.
+**Verified.** Eight new tests; four mutations, all caught. Afterwards all 16 walks through the real screens again, and the **live** check through the app's own code with a password and with an API key: Windows file, replace, undo, both limits, a conflict in the editor, export and import again; real DNS requests followed after 1 to 14 seconds. Account compared equal, key and token refused (401) before their copies were deleted.
+**Left as it is:** if Android ends the app while its file picker is in front, the choice is lost, and an export leaves an empty file. **Not verified:** (9) and (10) need a phone.
+**Size.** see the last entry of the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-26 — Fix: "Undo" in Logs can cut the app off without a question
 
 **What.** Logs → remove a rule that blocked `api.adguard-dns.io` → **Undo**: the app now asks first, as before any change that blocks its own way to AdGuard.

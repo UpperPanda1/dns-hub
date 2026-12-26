@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">DNS Hub</string>
     <string name="a_dnsbased_ad_blocker_for_android">Private DNS Supercharged</string>
     <string name="activation">Activation</string>
@@ -715,7 +715,7 @@
     <string name="adguard_user_rules_error_too_long">A rule can be at most 1024 characters long.</string>
     <string name="adguard_user_rules_error_duplicate">This rule is already in the list.</string>
     <string name="adguard_user_rules_error_line_break">One rule per line: remove the line breaks.</string>
-    <string name="adguard_user_rules_error_name">A name in this rule can\'t be converted safely. Write it in its xn-- form.</string>
+    <!-- "xn-" + "-" is how such a name begins, no dash --><string name="adguard_user_rules_error_name" tools:ignore="TypographyDashes">A name in this rule can\'t be converted safely. Write it in its xn-- form.</string>
     <!-- Import, export and editor (Slice 8.5b). Keys in comments: AdGuard's own wording. The rest is ours. -->
     <string name="adguard_rules_open_editor">Open editor</string><!-- text_editor -->
     <string name="adguard_rules_open_editor_desc">All rules as text, one per line</string>
@@ -757,7 +757,7 @@
     </plurals>
     <string name="adguard_rules_import_left_out">Left out: %1$s</string>
     <string name="adguard_rules_line_too_long">line %1$s (over 1,024 characters)</string>
-    <string name="adguard_rules_line_name">line %1$s (a name that must be written as xn--)</string>
+    <!-- "xn-" + "-" is how such a name begins, no dash --><string name="adguard_rules_line_name" tools:ignore="TypographyDashes">line %1$s (a name that must be written as xn--)</string>
     <plurals name="adguard_rules_more_lines">
         <item quantity="one">and %1$s more line</item>
         <item quantity="other">and %1$s more lines</item>

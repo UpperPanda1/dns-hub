@@ -68,6 +68,7 @@ class AdGuardRulesEditor(
     fun open(text: String? = null): Boolean {
         if (text == null && _state.value?.changed == true) return true
         val base = rules() ?: return false
+        bulk.forgetUndo()
         textBeforeFile = null
         _state.value = AdGuardRulesEditorState(text ?: adGuardRulesText(base), ++revisions, base)
         check(wait = false)
@@ -76,6 +77,7 @@ class AdGuardRulesEditor(
 
     fun close() {
         checkJob?.cancel()
+        if (_state.value != null) bulk.stopReading()
         textBeforeFile = null
         _state.value = null
     }
@@ -101,10 +103,11 @@ class AdGuardRulesEditor(
 
     /** Import inside the editor: the file takes the place of the text, as on the website, but with a way back. */
     fun fileChosen(source: String?) = bulk.read(source) { file ->
+        // Lines as they are stored, so that nothing invisible gets into the field.
+        val text = withContext(cpu) { adGuardRulesText(file.removePrefix("\uFEFF").lines()) }
         val open = _state.value ?: return@read
         textBeforeFile = open.text
-        // Lines as they are stored, so that nothing invisible gets into the field.
-        put(open, withContext(cpu) { adGuardRulesText(file.removePrefix("\uFEFF").lines()) })
+        put(open, text)
         bulk.say(AdGuardRulesMessage.TextReplaced)
     }
 
@@ -133,7 +136,8 @@ class AdGuardRulesEditor(
      */
     fun save(): Boolean {
         val open = _state.value ?: return false
-        val new = rulesNow() ?: return false
+        // Rules from the website may look other than the app would write them (spaces, blank lines): no key, no change.
+        val new = if (open.changed) rulesNow() ?: return false else open.base
         if (new == open.base) {
             close()
             return true
@@ -141,7 +145,7 @@ class AdGuardRulesEditor(
         return bulk.change(AdGuardRulesDone.Saved, replaceAllUserRules(expected = open.base, new = new)) { done ->
             val outcome = done.outcome
             when {
-                done.applied -> close()
+                done.applied || outcome is AdGuardListEdit.Unchanged -> close()
                 outcome is AdGuardListEdit.Refused -> {
                     // Its own question says it better than the page's message.
                     bulk.takeError()

@@ -147,5 +147,7 @@ class AdGuardRuleTextTest {
 
         assertEquals(listOf("||b.example^"), edit(own))
         for (changed in listOf(own + "||web.example^", own.reversed(), own.drop(1), emptyList())) assertNull(edit(changed))
+        // The answer to an earlier try was lost, but AdGuard has it: nothing left to do, and nobody else changed anything.
+        assertEquals(listOf("||b.example^"), edit(listOf("||b.example^")))
     }
 }

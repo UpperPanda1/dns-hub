@@ -54,7 +54,10 @@ internal class AndroidAdGuardDocuments(
     override suspend fun discard(destination: String) {
         withContext(ioDispatcher) {
             try {
-                DocumentsContract.deleteDocument(context.contentResolver, destination.toUri())
+                val place = destination.toUri()
+                // Only an empty one: the user may have chosen a file that was there before.
+                val empty = context.contentResolver.openInputStream(place)?.use { it.read() < 0 } ?: false
+                if (empty) DocumentsContract.deleteDocument(context.contentResolver, place)
             } catch (_: IOException) {
                 // Then an empty file stays: the message says that saving didn't work.
             } catch (_: RuntimeException) {

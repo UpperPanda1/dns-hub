@@ -95,7 +95,6 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onSignI
     LaunchedEffect(viewModel) { viewModel.open() }
 
     AdGuardSettingsNoticeEffect(state.page.notice, snackbarHostState, viewModel::consumeNotice)
-    AdGuardRulesMessages(state.bulk.message, snackbarHostState, viewModel.bulk::consumeMessage, viewModel.bulk::undo)
 
     val noFileApp = { viewModel.bulk.say(AdGuardRulesMessage.NoFileApp) }
     val import = rememberRulesFilePicker(viewModel.bulk::fileChosen, noFileApp)
@@ -115,6 +114,10 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onSignI
     var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
     var askingToRemove by remember { mutableStateOf<String?>(null) }
     fun request(change: AdGuardUserRuleChange, make: () -> Unit) = if (viewModel.cutsOff(change)) asking = make else make()
+
+    AdGuardRulesMessages(state.bulk.message, snackbarHostState, viewModel.bulk::consumeMessage) {
+        if (viewModel.undoCutsOff()) asking = viewModel.bulk::undo else viewModel.bulk.undo()
+    }
 
     /** For the dialog: "Busy" keeps it open under the question; the answer "yes" saves and closes it. */
     fun submit(change: AdGuardUserRuleChange.Save, close: () -> Unit, save: () -> AdGuardRuleSubmit): AdGuardRuleSubmit {

@@ -62,7 +62,7 @@ internal fun AdGuardRulesImportDialog(
             },
         ),
         submitting = busy,
-        confirmEnabled = import.changes && tooMany == 0,
+        confirmEnabled = question.possible(mode),
         errorMessage = error?.let { adGuardSettingsNoticeText(AdGuardSettingsNotice.Failed(it)) },
         onConfirm = { onImport(mode) },
         onDismiss = onDismiss,
@@ -87,7 +87,7 @@ internal fun AdGuardRulesImportDialog(
                 Text(countText(R.plurals.adguard_rules_import_too_many, tooMany), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { onEditor(mode) }) { Text(stringResource(R.string.adguard_rules_open_editor)) }
             } else {
-                question.usageAfter(mode)?.takeIf { import.changes }?.let { usage ->
+                question.usageAfter(mode)?.takeIf { question.possible(mode) }?.let { usage ->
                     val number = remember { NumberFormat.getIntegerInstance() }
                     Note(stringResource(R.string.adguard_rules_import_after, number.format(usage.used), number.format(usage.limit)))
                 }

@@ -522,4 +522,83 @@ class AdGuardUserRulesBulkTest {
         vm.typed("/adguard-dns/")
         assertTrue(vm.cutsOff(AdGuardUserRuleChange.All(requireNotNull(vm.editor.rulesNow()))))
     }
+
+    // --- found by the second review ---
+
+    @Test
+    fun `an undo that would lock the app out is noticed`() = runTest(dispatcher) {
+        calls.rules = own + "||api.adguard-dns.io^"
+        val vm = opened()
+        vm.delete("||api.adguard-dns.io^")
+        advanceUntilIdle()
+        assertTrue(vm.undoCutsOff())
+
+        vm.delete("||ads.example^")
+        advanceUntilIdle()
+        assertFalse(vm.undoCutsOff())
+    }
+
+    @Test
+    fun `opening the editor ends the undo of the change before, or its text would be old`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.delete("||ads.example^")
+        advanceUntilIdle()
+        val after = calls.rules
+
+        vm.editor.open()
+        advanceUntilIdle()
+        assertNull(vm.message)
+        vm.bulk.undo()
+        advanceUntilIdle()
+        assertEquals(after, calls.rules)
+    }
+
+    @Test
+    fun `a file without one usable line can't replace the rules`() = runTest(dispatcher) {
+        val vm = opened()
+        choosing(vm, "x".repeat(2000))
+        assertEquals(1, vm.question.lines.problems.size)
+        assertFalse(vm.question.possible(Replace))
+        assertFalse(vm.question.possible(Add))
+        choosing(vm, "||new.example^")
+        assertTrue(vm.question.possible(Replace))
+    }
+
+    @Test
+    fun `saving without a key pressed leaves stored rules as they are, however they look`() = runTest(dispatcher) {
+        calls.rules = listOf("  ||spaces.example^ ", "||münchen.de^", "||a.example^\r")
+        val vm = opened()
+        vm.editor.open()
+        assertTrue(vm.editor.save())
+        advanceUntilIdle()
+        assertTrue(calls.sent.isEmpty())
+        assertNull(vm.editor.state.value)
+    }
+
+    @Test
+    fun `a save whose answer was lost isn't taken for somebody else's change`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.editor.open()
+        vm.typed("||mine.example^")
+        calls.rules = listOf("||mine.example^")
+
+        vm.editor.save()
+        advanceUntilIdle()
+
+        assertNull("closed, no conflict", vm.editor.state.value)
+        assertEquals(AdGuardRulesMessage.Done(AdGuardRulesDone.Saved, canUndo = false), vm.message)
+    }
+
+    @Test
+    fun `a file still being read doesn't land in an editor that was closed`() = runTest(dispatcher) {
+        val vm = opened()
+        files.files["f"] = "||file.example^".toByteArray()
+        vm.editor.open()
+        vm.editor.fileChosen("f")
+        vm.editor.close()
+        vm.editor.open()
+        advanceUntilIdle()
+        assertEquals(own.joinToString("\n"), vm.editor.state.value?.text)
+        assertFalse(vm.state.value.bulk.reading)
+    }
 }

@@ -212,21 +212,26 @@ fun adGuardAsciiDomain(domain: String): String? {
  * no safe form. Without this a rule like `||münchen.de^$important` is stored, counted and never applies.
  *
  * The name can stand anywhere (`||name^`, `0.0.0.0 name`, `$denyallow=name`), so every word with such letters is converted, as
- * the website does. Not in a comment, where words are only words, and not in a `/pattern/`: there it would change its meaning.
+ * the website does. Not in a comment, where words are only words, nor in a `/pattern/` or `$client=name` (a device's name as the
+ * user wrote it): there it would change the meaning.
  */
 fun adGuardAsciiRule(rule: String): String? {
     if (rule.all { it.code < 0x80 }) return rule
     val active = activeForm(rule).trimStart()
     if (active.startsWith("!") || active.startsWith("#") || active.removePrefix("@@").startsWith("/")) return rule
     var safe = true
-    val ascii = NAME_WORD.replace(rule) { word ->
-        adGuardAsciiDomain(word.value) ?: word.value.also { safe = false }
+    // Either something to leave alone, taken whole, or a word that may be a name.
+    val ascii = KEPT_OR_WORD.replace(rule) { found ->
+        if (found.groups[1] != null) found.value else adGuardAsciiDomain(found.value) ?: found.value.also { safe = false }
     }
     return ascii.takeIf { safe }
 }
 
+/** A note behind a rule of a hosts file (` # …`), or the value of `$client`, which ends at a comma outside of quotes. */
+private const val KEPT = """\s#.*|(?<=[$,])client=(?:'[^']*'|"[^"]*"|[^,'"])*"""
+
 /** Letters, digits, marks and hyphens of any script, and the two invisible joiners a name may hold. */
-private val NAME_WORD = Regex("[\\p{L}\\p{N}\\p{M}\\u200C\\u200D-]+")
+private val KEPT_OR_WORD = Regex("($KEPT)|[\\p{L}\\p{N}\\p{M}\\u200C\\u200D-]+")
 
 private const val IDNA_DEVIATIONS = "ßς\u200C\u200D"
 

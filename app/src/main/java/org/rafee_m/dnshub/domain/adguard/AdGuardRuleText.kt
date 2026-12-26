@@ -153,7 +153,8 @@ private fun isRuleComment(line: String): Boolean = adGuardUserRuleRow(line).kind
 /**
  * Replaces all rules, for `editServerList`: only while AdGuard's list is still exactly [expected], what the user saw when they
  * decided. Otherwise something was changed on the website or another phone, and replacing would delete it without a word: refused.
+ * A list that is [new] already is fine too: AdGuard took an earlier try whose answer got lost.
  * Used for *Replace*, for saving the editor and for *Undo* (back from what the change made to what was there).
  */
 fun replaceAllUserRules(expected: List<String>, new: List<String>): (List<String>) -> List<String>? =
-    { list -> if (list == expected) new else null }
+    { list -> if (list == expected || list == new) new else null }

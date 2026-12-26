@@ -63,6 +63,9 @@ class AdGuardImportQuestion(val lines: AdGuardRuleLines, val current: List<Strin
     /** How many rules are over the plan's limit: nothing is imported then (RI2). */
     fun tooMany(mode: AdGuardRuleImportMode): Long = rulesOverLimit(of(mode).after, free)
 
+    /** Whether [mode] can be done: something changes, it fits, and the file holds at least one usable line to put there. */
+    fun possible(mode: AdGuardRuleImportMode): Boolean = lines.rules.isNotEmpty() && of(mode).changes && tooMany(mode) == 0L
+
     /** The plan's counter as it would be afterwards. */
     fun usageAfter(mode: AdGuardRuleImportMode): AdGuardUsage? = ruleUsageWith(of(mode).after, current, usage)
 }
@@ -137,6 +140,9 @@ class AdGuardRulesBulk(
             onDone = { done ->
                 if (done.applied && what != null) {
                     remember(what, done)
+                } else if (done.outcome is AdGuardListEdit.Unchanged && what != null) {
+                    // AdGuard had it already. What was there before isn't known, so there is no way back.
+                    say(AdGuardRulesMessage.Done(what, canUndo = false))
                 } else if (what == AdGuardRulesDone.Undone && last != null && done.outcome !is AdGuardListEdit.Refused) {
                     // Offline, for example: the way back stays open.
                     undo = last
@@ -160,6 +166,15 @@ class AdGuardRulesBulk(
         val after = page.state.value.shownList(AdGuardSettingRegistry.userRules) ?: done.after
         undo = if (message.canUndo && before != null && after != null) Undo(after, before, message) else null
         _state.update { it.copy(message = message.copy(canUndo = undo != null)) }
+    }
+
+    /** The rules "Undo" would put back; `null` when there is nothing to undo. */
+    fun undoRules(): List<String>? = undo?.before
+
+    /** Ends "Undo" and its message: the editor opens with the rules as they are, and they mustn't change underneath it. */
+    fun forgetUndo() {
+        undo = null
+        _state.update { if (it.message is AdGuardRulesMessage.Done) it.copy(message = null) else it }
     }
 
     /** Takes the last change back, unless something changed since: then it is refused, and the page says so. */
@@ -188,6 +203,12 @@ class AdGuardRulesBulk(
             }
             _state.update { it.copy(reading = false) }
         }
+    }
+
+    /** Whoever waited for a file has gone. */
+    fun stopReading() {
+        readJob?.cancel()
+        _state.update { it.copy(reading = false) }
     }
 
     fun closeImport() = _state.update { it.copy(file = null, importError = null) }
