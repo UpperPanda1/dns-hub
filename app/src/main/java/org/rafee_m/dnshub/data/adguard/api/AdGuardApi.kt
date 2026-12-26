@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.adguard.api
 
 import com.google.gson.JsonObject
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -116,6 +117,10 @@ interface AdGuardApi {
 
     @PUT("oapi/v1/devices/{id}/doh_password/reset")
     suspend fun resetDohPassword(@Path("id") id: String): Response<Unit>
+
+    /** The device's DNS-over-HTTPS address as a signed profile for iPhone, iPad and Mac (about 12 KB). */
+    @GET("oapi/v1/devices/{id}/doh.mobileconfig")
+    suspend fun getAppleProfile(@Path("id") id: String): Response<ResponseBody>
 
     @DELETE("oapi/v1/devices/{id}/doh_password")
     suspend fun disableDohPassword(@Path("id") id: String): Response<Unit>

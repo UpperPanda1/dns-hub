@@ -376,6 +376,7 @@ fun SettingsTabRouter(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
                     onOpenDevice = viewModel::openAdGuardDevice,
+                    onOpenLinks = { viewModel.openAdGuardAdvanced(from = SettingsViewModel.Page.ADGUARD_DEVICES) },
                 )
             }
             SettingsViewModel.Page.ADGUARD_DEVICE -> {
@@ -437,9 +438,10 @@ fun SettingsTabRouter(
                 )
             }
             SettingsViewModel.Page.ADGUARD_ADVANCED -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.setPage(viewModel.adGuardAdvancedParent) }
+                BackHandler { back() }
                 AdGuardAdvancedScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = { back() },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }

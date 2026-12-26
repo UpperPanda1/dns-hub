@@ -131,6 +131,22 @@ suspend fun AdGuardApi.setDeviceProtection(id: String, enabled: Boolean): ApiRes
  */
 suspend fun AdGuardApi.turnDohPasswordOn(id: String): ApiResult<Unit> = adGuardApiCall { enableDohPassword(id).toAdGuardEmptyResult() }
 
+/**
+ * The profile that points an iPhone, iPad or Mac at this device (`GET …/doh.mobileconfig`). It always holds the **normal** address, also
+ * when only the one with a password is recognised [live 2026-12-26]: never offer it then.
+ */
+suspend fun AdGuardApi.appleProfile(id: String): ApiResult<ByteArray> = adGuardApiCall {
+    when (val result = getAppleProfile(id).toAdGuardResult()) {
+        is ApiResult.Success -> {
+            val bytes = result.value.use { it.bytes() }
+            if (bytes.isEmpty()) ApiResult.SerializationFailure(IllegalStateException("empty profile")) else ApiResult.Success(bytes, result.status)
+        }
+        is ApiResult.ServerFailure -> result
+        is ApiResult.NetworkFailure -> result
+        is ApiResult.SerializationFailure -> result
+    }
+}
+
 /** Takes the password away (`DELETE …/doh_password`), and with it "Deny other protocols". Addresses given out keep working, filtered. */
 suspend fun AdGuardApi.turnDohPasswordOff(id: String): ApiResult<Unit> = adGuardApiCall { disableDohPassword(id).toAdGuardEmptyResult() }
 

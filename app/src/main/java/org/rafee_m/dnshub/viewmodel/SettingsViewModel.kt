@@ -401,6 +401,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setPage(page: Page): Boolean {
         if (!requestPageAccess(page)) return false
+        if (page == Page.ADGUARD_ADVANCED) adGuardAdvancedParent = Page.MAIN
         _page.value = page
         return true
     }
@@ -552,6 +553,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         adGuardDeviceId = deviceId
         adGuardDeviceAddedName = addedName
         _page.value = Page.ADGUARD_DEVICE
+    }
+
+    /** Where Back leads from [Page.ADGUARD_ADVANCED]: to the page that opened it. */
+    var adGuardAdvancedParent: Page = Page.MAIN
+        private set
+
+    /** Opens Advanced settings, with its link generator, from Settings or from the Devices page. */
+    fun openAdGuardAdvanced(from: Page) {
+        adGuardAdvancedParent = from
+        _page.value = Page.ADGUARD_ADVANCED
     }
 
     fun clearAdGuardDeviceAddedName() {

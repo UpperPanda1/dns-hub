@@ -1,8 +1,11 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.content.ActivityNotFoundException
 import android.content.res.Configuration
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -37,12 +41,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -70,6 +78,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.profileFileName
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -91,6 +100,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDohQuestion
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardProfileStep
 
 /** What the device page can do; one object instead of ten lambda parameters (state hoisting, CLAUDE.md §9). */
 class AdGuardDeviceActions(
@@ -103,6 +113,7 @@ class AdGuardDeviceActions(
     val onAllowOtherProtocols: () -> Unit = {},
     val onOpenLogs: () -> Unit = {},
     val doh: AdGuardDohActions = AdGuardDohActions(),
+    val onSetUp: () -> Unit = {},
     val onStartEdit: (AdGuardDeviceField) -> Unit = {},
     val onEditName: (String) -> Unit = {},
     val onEditType: (AdGuardDeviceType) -> Unit = {},
@@ -114,6 +125,9 @@ class AdGuardDeviceActions(
     val onDismissRemove: () -> Unit = {},
     val onCopy: (String) -> Unit = {},
 )
+
+/** How Apple calls its configuration profiles. */
+private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
 
 /**
  * Settings → Devices → a device: the AdGuard website's *Device settings* page, section by section (screens design
@@ -167,6 +181,42 @@ fun AdGuardDeviceScreen(
         }
     }
 
+    var settingUp by rememberSaveable(deviceId) { mutableStateOf(false) }
+    val saveAs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(APPLE_PROFILE_TYPE)) { destination ->
+        viewModel.saveProfile(destination?.toString())
+    }
+    LaunchedEffect(state.profileStep) {
+        if (state.profileStep != AdGuardProfileStep.AskWhere) return@LaunchedEffect
+        viewModel.profileAsked()
+        try {
+            saveAs.launch(profileFileName(state.detail?.device?.name.orEmpty()))
+        } catch (_: ActivityNotFoundException) {
+            // A phone without the system's file picker.
+            viewModel.saveProfile("")
+        }
+    }
+    val uriHandler = LocalUriHandler.current
+    state.detail?.takeIf { settingUp && !state.closedToPrivateDns }?.let { detail ->
+        AdGuardSetUpSheet(
+            detail = detail,
+            dedicated = state.dedicated,
+            actions = AdGuardSetUpActions(
+                onCopy = { text ->
+                    clipboard.setText(AnnotatedString(text))
+                    Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                },
+                onShare = { text -> shareText(context, text) },
+                onSaveProfile = {
+                    // The sheet would cover the message about how it went.
+                    settingUp = false
+                    viewModel.loadProfile()
+                },
+                onGuide = { uriHandler.openUri(detail.device.type.guideUrl()) },
+            ),
+            onDismiss = { settingUp = false },
+        )
+    }
+
     AdGuardDeviceContent(
         state = state,
         canControlPrivateDns = canControlPrivateDns,
@@ -185,6 +235,7 @@ fun AdGuardDeviceScreen(
                     onOpenLogs()
                 }
             },
+            onSetUp = { settingUp = true },
             doh = AdGuardDohActions(
                 onPassword = viewModel::setDohPassword,
                 onDenyOthers = viewModel::setDenyOthers,
@@ -291,6 +342,27 @@ private fun LazyListScope.deviceItems(
     }
     item(key = "phone") {
         PhoneCard(state, canControlPrivateDns, actions)
+    }
+    // This phone is set up by the card above, a device added by a link by its link.
+    if (state.phoneUse != AdGuardPhoneDeviceUse.ThisDevice && !device.addedByLink) {
+        item(key = "set up") {
+            Column(Modifier.padding(bottom = 20.dp)) {
+                NavigationSettingRow(
+                    title = stringResource(R.string.adguard_set_up),
+                    description = stringResource(
+                        when {
+                            state.closedToPrivateDns -> R.string.adguard_set_up_closed
+                            state.profileStep == AdGuardProfileStep.Loading -> R.string.adguard_set_up_loading
+                            else -> R.string.adguard_set_up_description
+                        },
+                    ),
+                    enabled = !state.closedToPrivateDns,
+                    leading = { Icon(Icons.Filled.DevicesOther, contentDescription = null) },
+                    trailing = { Chevron() },
+                    onClick = actions.onSetUp,
+                )
+            }
+        }
     }
     item(key = "device") {
         AdGuardGroup(
@@ -634,6 +706,8 @@ private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String 
     AdGuardDeviceNotice.OthersAllowed -> stringResource(R.string.adguard_device_others_allowed)
     AdGuardDeviceNotice.OthersDenied -> stringResource(R.string.adguard_doh_others_denied)
     AdGuardDeviceNotice.NewPassword -> stringResource(R.string.adguard_doh_new_done)
+    AdGuardDeviceNotice.ProfileSaved -> stringResource(R.string.adguard_set_up_profile_saved)
+    AdGuardDeviceNotice.ProfileNotSaved -> stringResource(R.string.adguard_set_up_profile_not_saved)
     AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
     AdGuardDeviceNotice.NotConfirmed -> stringResource(R.string.adguard_home_change_unsure)
     is AdGuardDeviceNotice.Failed -> errorText(notice.error)

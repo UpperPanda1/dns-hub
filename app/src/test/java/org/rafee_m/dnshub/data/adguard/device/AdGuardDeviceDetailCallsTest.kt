@@ -6,6 +6,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -136,6 +137,23 @@ class AdGuardDeviceDetailCallsTest {
 
         assertEquals(good, api.deviceDetail("d1").value().dohWithPassword?.reveal())
         refused.forEach { assertNull(it, api.deviceDetail("d1").value().dohWithPassword) }
+    }
+
+    @Test
+    fun `the Apple profile arrives byte for byte`() = runTest {
+        val bytes = ByteArray(512) { it.toByte() }
+        server.enqueue(MockResponse().setBody(okio.Buffer().write(bytes)))
+        enqueue("")
+        enqueue("", 401)
+        enqueue("", 404)
+
+        assertArrayEquals(bytes, api.appleProfile("d1").value())
+        assertEquals("GET /oapi/v1/devices/d1/doh.mobileconfig", taken().let { "${it.method} ${it.pathAndQuery()}" })
+        assertTrue("an empty file is no profile", api.appleProfile("d1") is ApiResult.SerializationFailure)
+        assertEquals(401, (api.appleProfile("d1") as ApiResult.ServerFailure).status)
+        assertEquals(404, (api.appleProfile("d1") as ApiResult.ServerFailure).status)
+        server.shutdown()
+        assertTrue(api.appleProfile("d1") is ApiResult.NetworkFailure)
     }
 
     @Test

@@ -175,6 +175,13 @@ class AdGuardDeviceViewModelTest {
             return writeResult
         }
 
+        var profile: ApiResult<ByteArray> = ApiResult.Success(byteArrayOf(1, 2, 3), 200)
+
+        override suspend fun appleProfile(account: AccountId, deviceId: String): ApiResult<ByteArray> {
+            calls += "profile:$deviceId"
+            return profile
+        }
+
         private var passwords = 1
 
         private suspend fun password(name: String, change: (AdGuardDeviceDetail) -> AdGuardDeviceDetail): ApiResult<Unit> {
@@ -248,6 +255,17 @@ class AdGuardDeviceViewModelTest {
         }
     }
 
+    private inner class FakeFiles : AdGuardProfileWriter {
+        var works = true
+        val written = mutableListOf<Pair<String, List<Byte>>>()
+
+        override suspend fun write(destination: String, profile: ByteArray): Boolean {
+            if (works) written += destination to profile.toList()
+            return works
+        }
+    }
+
+    private val files = FakeFiles()
     private val calls = FakeCalls()
     private val writer = FakeWriter()
     private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
@@ -263,7 +281,7 @@ class AdGuardDeviceViewModelTest {
         setProfile(AccountId("id-1"), "s1", "Default")
     }
 
-    private fun viewModel(accounts: AccountRepository) = AdGuardDeviceViewModel(accounts, calls, phone, writer, "api.adguard-dns.io")
+    private fun viewModel(accounts: AccountRepository) = AdGuardDeviceViewModel(accounts, calls, phone, writer, files, "api.adguard-dns.io")
 
     private suspend fun opened(): AdGuardDeviceViewModel = viewModel(accounts()).also {
         it.open("d1")
@@ -705,6 +723,75 @@ class AdGuardDeviceViewModelTest {
         calls.stored = detail(dohPassword = true)
 
         assertFalse(opened().state.value.toString().contains("pw1"))
+    }
+
+    // --- the profile for Apple devices ---
+
+    @Test
+    fun `the profile is there before anyone is asked where to save it`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.loadProfile()
+        vm.loadProfile()
+        assertEquals(AdGuardProfileStep.Loading, vm.state.value.profileStep)
+        advanceUntilIdle()
+        assertEquals(1, calls.calls.count { it == "profile:d1" })
+        assertEquals(AdGuardProfileStep.AskWhere, vm.state.value.profileStep)
+        vm.profileAsked()
+        assertNull("asked once, also after a rotation", vm.state.value.profileStep)
+
+        vm.saveProfile("content://downloads/1")
+        advanceUntilIdle()
+        assertEquals(listOf("content://downloads/1" to listOf<Byte>(1, 2, 3)), files.written)
+        assertEquals(AdGuardDeviceNotice.ProfileSaved, vm.state.value.notice)
+    }
+
+    @Test
+    fun `cancelling writes nothing and says nothing`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.loadProfile()
+        advanceUntilIdle()
+        vm.profileAsked()
+
+        vm.saveProfile(null)
+        advanceUntilIdle()
+
+        assertTrue(files.written.isEmpty())
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `a profile that can't be read or written is said, and nobody is asked for a place in vain`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.profile = ApiResult.NetworkFailure(IOException("offline"))
+        vm.loadProfile()
+        advanceUntilIdle()
+        assertNull(vm.state.value.profileStep)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+
+        calls.profile = ApiResult.Success(byteArrayOf(1), 200)
+        files.works = false
+        vm.loadProfile()
+        advanceUntilIdle()
+        vm.saveProfile("content://full")
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceNotice.ProfileNotSaved, vm.state.value.notice)
+
+        // Android ended the app while the place was chosen: the profile is gone, the chosen file stays empty.
+        vm.saveProfile("content://again")
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceNotice.ProfileNotSaved, vm.state.value.notice)
+    }
+
+    @Test
+    fun `no profile for a device it would leave unfiltered`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+
+        vm.loadProfile()
+        advanceUntilIdle()
+
+        assertFalse("profile:d1" in calls.calls)
     }
 
     // --- this phone ---

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhoneIphone
 import androidx.compose.material.icons.filled.Router
@@ -64,6 +65,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
+import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
@@ -88,6 +90,7 @@ fun AdGuardDevicesScreen(
     onBack: () -> Unit,
     onSignInAgain: (AccountId) -> Unit,
     onOpenDevice: (deviceId: String, addedName: String?) -> Unit,
+    onOpenLinks: () -> Unit,
 ) {
     val viewModel: AdGuardDevicesViewModel = viewModel(factory = AdGuardDevicesViewModel.Factory)
     val state by viewModel.state.collectAsState()
@@ -114,6 +117,7 @@ fun AdGuardDevicesScreen(
         onDismissAdd = viewModel::dismissAdd,
         onOpenDevice = { onOpenDevice(it, null) },
         onSpan = viewModel::setSpan,
+        onOpenLinks = onOpenLinks,
     )
 }
 
@@ -130,6 +134,7 @@ fun AdGuardDevicesContent(
     onDismissAdd: () -> Unit,
     onOpenDevice: (String) -> Unit = {},
     onSpan: (AdGuardStatsSpan) -> Unit = {},
+    onOpenLinks: () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
 ) {
     val serverName = state.account?.profileName ?: state.serverId
@@ -201,6 +206,19 @@ fun AdGuardDevicesContent(
         }
         state.usage?.takeIf { state.loaded && it.limit > 0 }?.let { usage ->
             item { AdGuardUsageLine(R.string.adguard_devices_usage, usage) }
+        }
+        if (canAdd) {
+            item(key = "links") {
+                Column(Modifier.padding(top = 16.dp)) {
+                    NavigationSettingRow(
+                        title = stringResource(R.string.adguard_devices_link),
+                        description = stringResource(R.string.adguard_devices_link_description),
+                        leading = { Icon(Icons.Filled.Link, contentDescription = null) },
+                        trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                        onClick = onOpenLinks,
+                    )
+                }
+            }
         }
         // Room under the last row for the add button, as on the other list pages (GenericListScreen).
         if (canAdd) item { Spacer(Modifier.height(80.dp)) }

@@ -561,6 +561,27 @@
     <string name="adguard_device_closed">This device accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one, so it wouldn’t protect this phone.</string> <!-- our wording -->
     <string name="adguard_device_allow_others">Allow other protocols</string> <!-- allow_other_protocols -->
     <string name="adguard_device_others_allowed">Other protocols are allowed again. This can take half a minute.</string> <!-- our wording; measured: up to 15 seconds -->
+    <!-- "Set up this device": steps after AdGuard's guides, https://adguard-dns.io/kb/private-dns/connect-devices/ (read 2026-12-26) -->
+    <string name="adguard_set_up">Set up this device</string> <!-- our wording -->
+    <string name="adguard_set_up_description">What to enter on it, and where</string>
+    <string name="adguard_set_up_closed">“Deny other protocols” is on: use the address with password below.</string>
+    <string name="adguard_set_up_loading">Getting the profile…</string>
+    <string name="adguard_set_up_title">Set up %1$s</string>
+    <string name="adguard_set_up_android">On that device: Settings → Network &amp; internet → Private DNS → Private DNS provider hostname. Enter this name and save.</string>
+    <string name="adguard_set_up_ios">Save the profile, send it to the iPhone or iPad and open it there. Then: Settings → Profile Downloaded → Install. While a VPN is on, the profile has no effect.</string>
+    <string name="adguard_set_up_mac">Save the profile, send it to the Mac and open it there. Then: System Settings → Privacy &amp; Security → Profiles. While a VPN is on, the profile has no effect.</string>
+    <string name="adguard_set_up_windows">Windows 11: open the network’s settings → DNS server assignment → Edit → Manual. Enter the DNS-over-HTTPS address as the template; the guide has the two IP addresses Windows also asks for.</string>
+    <string name="adguard_set_up_plain">TVs and consoles mostly take only IP addresses. If your network has IPv6, enter the ones below. For IPv4, the guide shows how to link your home’s IP address.</string>
+    <string name="adguard_set_up_other">Enter one of these addresses in its DNS settings. If it offers a choice, take the first.</string>
+    <string name="adguard_set_up_profile">Save the profile</string>
+    <string name="adguard_set_up_profile_description">For iPhone, iPad and Mac</string>
+    <string name="adguard_set_up_profile_saved">Profile saved. Send it to the device and open it there.</string>
+    <string name="adguard_set_up_profile_not_saved">The profile couldn’t be saved. Try again, or choose another place.</string>
+    <string name="adguard_set_up_guide">Step-by-step guide</string>
+    <string name="adguard_set_up_guide_description">On AdGuard’s website</string>
+    <string name="adguard_set_up_done">Once the device is connected, its requests show up in Logs.</string>
+    <string name="adguard_devices_link">Let devices add themselves</string> <!-- our wording -->
+    <string name="adguard_devices_link_description">Make a link in Advanced settings</string>
     <string name="adguard_share">Share</string> <!-- our wording -->
     <string name="adguard_doh_title">DNS-over-HTTPS with authentication</string> <!-- aria_doh_auth_toggle -->
     <string name="adguard_doh_description">An address that also contains a login and password. Only a few apps can use it, among them AdGuard’s. Android’s Private DNS can’t.</string> <!-- after doh_authentication, without its promise -->

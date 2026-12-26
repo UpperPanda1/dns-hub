@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard device: how to set it up elsewhere (Slice 8.9, Task 5)
+
+**What.** A device's page has "Set up this device": what to enter on that kind of device and where, with copy and share, and a link to AdGuard's guide for it. For iPhone, iPad and Mac the app saves AdGuard's configuration profile to a place you choose. Devices has a way to the link generator ("Let devices add themselves"), and Back returns to Devices.
+**Why.** After "Add device" the app only helped with this phone. The website's second step covers every other device.
+**How (for a beginner).** Android's "Save as" creates the file before the app has anything to put into it. So the app reads the profile first and only then asks for a place: a failed read leaves no empty file. The place comes back as an address that is writable for this one file, so no permission is needed. While "Deny other protocols" is on nothing is offered, because the profile and the other addresses would leave the device unfiltered.
+**Verified.** Tests first for the choice of ways, the file's name, the call, cancelling, a failed read or write; three mutations, all caught; pictures. The steps come from AdGuard's guides, read the same day; a search showed that Android TV mostly has no menu for Private DNS, so TVs get IP addresses, not a menu that isn't there. **Not verified:** the profile on an Apple device; Android's "Save as" (needs a phone); gate (last entry of the slice).
+**Not built, on purpose:** QR codes (a library), sending the profile by e-mail (AdGuard's private calls).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section W of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard device: DNS-over-HTTPS with a password (Slice 8.9, Task 4)
 
 **What.** A device's page has the website's "DNS-over-HTTPS with authentication": use a password, show the address (hidden until you tap), copy and share it, regenerate it, and "Deny other protocols".
