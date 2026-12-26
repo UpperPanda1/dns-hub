@@ -60,6 +60,7 @@ fun SettingsTabRouter(
     onNavigateToProvidersActivity: (String) -> Unit,
     onOpenSignIn: (ProviderLoginPurpose) -> Unit,
     onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
+    onOpenAdGuardLogs: () -> Unit,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -392,6 +393,7 @@ fun SettingsTabRouter(
                         onRemoved = { backToList() },
                         onSignInAgain = onOpenAdGuardSignIn,
                         onOpenActivation = { viewModel.setPage(SettingsViewModel.Page.ACTIVATION) },
+                        onOpenLogs = onOpenAdGuardLogs,
                         addedName = viewModel.adGuardDeviceAddedName,
                         onAddedShown = viewModel::clearAdGuardDeviceAddedName,
                     )

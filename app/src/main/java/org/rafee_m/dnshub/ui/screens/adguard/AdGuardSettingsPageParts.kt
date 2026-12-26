@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -158,6 +159,13 @@ internal fun AdGuardGroup(title: String, description: String? = null, content: @
         }
         content()
     }
+}
+
+/** "Blocked 17 of 2,412 requests", with the phone's own way of writing numbers. */
+@Composable
+internal fun blockedOfRequests(counts: AdGuardCounts): String {
+    val number = remember { NumberFormat.getIntegerInstance() }
+    return stringResource(R.string.adguard_home_server_blocked, number.format(counts.blocked), number.format(counts.requests))
 }
 
 /** One option of a radio list; [description] says what it does, where the title alone doesn't. */

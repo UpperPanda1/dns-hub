@@ -184,6 +184,23 @@ suspend fun AdGuardApi.logPage(query: AdGuardLogQuery, cursor: String? = null): 
 }
 
 /** An answer without a list is broken, not an empty log. */
+/**
+ * How the device was connected last ("DOT"), from its newest request in 90 days; `null` when there is none. The website reads it with
+ * its own call, this one works with an API key too.
+ */
+suspend fun AdGuardApi.lastProtocol(deviceId: String): ApiResult<String?> {
+    val result = adGuardApiCall { getQueryLog(timespan = LOG_TIMESPAN, deviceIds = listOf(deviceId), limit = 1).toAdGuardResult() }
+    return when (result) {
+        is ApiResult.Success -> {
+            val items: List<AdGuardQueryLogItemDto?> = result.value.items ?: return missingItems()
+            ApiResult.Success(items.firstOrNull()?.protocol.clean(), result.status)
+        }
+        is ApiResult.ServerFailure -> result
+        is ApiResult.NetworkFailure -> result
+        is ApiResult.SerializationFailure -> result
+    }
+}
+
 private fun missingItems() = ApiResult.SerializationFailure(IllegalStateException("query log without items"))
 
 /** `pages` is a sliding window: the next page is the entry after the current one. Also the website's companies. */

@@ -90,6 +90,32 @@ class AdGuardLogReadsTest {
     }
 
     @Test
+    fun `a device's protocol is that of its newest request`() = runTest {
+        enqueue("""{"items":[{"dns_proto_type":"DOT","time_millis":5}],"pages":[]}""")
+        enqueue("""{"items":[],"pages":[]}""")
+        enqueue("""{"items":[{"time_millis":5}]}""")
+
+        assertEquals("DOT", official.lastProtocol("d1").value())
+        assertEquals("GET /oapi/v1/query_log?timespan=LAST_DAYS_90&devices=d1&limit=1", taken())
+        assertNull("no request yet", official.lastProtocol("d1").value())
+        assertNull(official.lastProtocol("d1").value())
+    }
+
+    @Test
+    fun `a protocol that can't be read is a failure, not none`() = runTest {
+        enqueue("", code = 401)
+        enqueue("", code = 403)
+        enqueue("{}")
+        enqueue("not json")
+
+        assertEquals(401, (official.lastProtocol("d1") as ApiResult.ServerFailure).status)
+        assertEquals(403, (official.lastProtocol("d1") as ApiResult.ServerFailure).status)
+        repeat(2) { assertTrue(official.lastProtocol("d1") is ApiResult.SerializationFailure) }
+        server.shutdown()
+        assertTrue(official.lastProtocol("d1") is ApiResult.NetworkFailure)
+    }
+
+    @Test
     fun `an older page keeps the period and the filter beside the cursor`() = runTest {
         val statuses = "statuses=REQUEST_BLOCKED&statuses=RESPONSE_BLOCKED&statuses=MODIFIED"
         AdGuardLogOrigin.entries.forEach { enqueue(fixture(it)) }

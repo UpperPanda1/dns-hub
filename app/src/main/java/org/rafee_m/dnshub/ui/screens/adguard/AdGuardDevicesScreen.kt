@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -43,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -58,7 +60,9 @@ import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
@@ -109,6 +113,7 @@ fun AdGuardDevicesScreen(
         onConfirmAdd = viewModel::confirmAdd,
         onDismissAdd = viewModel::dismissAdd,
         onOpenDevice = { onOpenDevice(it, null) },
+        onSpan = viewModel::setSpan,
     )
 }
 
@@ -124,6 +129,7 @@ fun AdGuardDevicesContent(
     onConfirmAdd: () -> Unit,
     onDismissAdd: () -> Unit,
     onOpenDevice: (String) -> Unit = {},
+    onSpan: (AdGuardStatsSpan) -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
 ) {
     val serverName = state.account?.profileName ?: state.serverId
@@ -156,11 +162,33 @@ fun AdGuardDevicesContent(
             item { Notice(stringResource(R.string.adguard_devices_empty), Icons.Filled.DevicesOther) }
         }
         val rows = state.rows
+        if (rows.isNotEmpty()) {
+            item(key = "period") {
+                // As on Servers: the same menu in the same place.
+                Column(Modifier.padding(bottom = 8.dp)) {
+                    AdGuardSpanMenu(state.span, onSpan)
+                    // Its place is always there, so the rows don't jump.
+                    Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp)) {
+                        if (state.outdated) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
         itemsIndexed(rows, key = { _, row -> row.device.id }) { index, row ->
             Column(Modifier.padding(bottom = 4.dp)) {
                 ResourceSettingRow(
                     title = row.device.name,
                     description = deviceDescription(row.device, row.isThisPhone, row.lastActivityMillis),
+                    supporting = row.counts?.let { counts ->
+                        {
+                            Text(
+                                text = blockedOfRequests(counts),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.alpha(if (state.outdated) 0.5f else 1f),
+                            )
+                        }
+                    },
                     // "This phone" is also written in the description, so the mark isn't colour alone.
                     highlighted = row.isThisPhone,
                     leading = { Icon(row.device.type.icon(), contentDescription = null) },
@@ -370,6 +398,7 @@ private val previewDevices = listOf(
 private val previewState = AdGuardDevicesUiState(
     account = previewAccount,
     devices = previewDevices,
+    counts = mapOf("d1" to AdGuardCounts(120, 31), "d2" to AdGuardCounts(2_412, 17)),
     loaded = true,
     usage = AdGuardUsage(3, 5),
     phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d2.d.adguard-dns.com"),

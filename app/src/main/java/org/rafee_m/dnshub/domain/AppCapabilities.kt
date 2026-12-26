@@ -146,9 +146,9 @@ fun resolveAvailableMainTab(
     else -> MainTab.Settings
 }
 
-/** Where Back leads from a tab: to Stats when a number tapped there opened this one, else to the first tab. */
-fun backTab(openedFromStats: Boolean, capabilities: AppCapabilities): MainTab =
-    if (openedFromStats && MainTab.Stats in capabilities.visibleTabs) MainTab.Stats else capabilities.defaultTab
+/** Where Back leads from a tab: to the tab where a tapped number opened this one ([openedFrom]), else to the first tab. */
+fun backTab(openedFrom: MainTab?, capabilities: AppCapabilities): MainTab =
+    openedFrom?.takeIf { it in capabilities.visibleTabs } ?: capabilities.defaultTab
 
 /**
  * Whether opening [tab] first needs a working NextDNS session (without one, the app asks to sign in again instead).

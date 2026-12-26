@@ -572,6 +572,9 @@
     <string name="adguard_device_connection_title">Connection information</string>
     <!-- last_activity -->
     <string name="adguard_device_last_activity">Last activity</string>
+    <string name="adguard_device_protocol">Connection protocol</string> <!-- connection_protocol -->
+    <string name="adguard_device_requests">Requests in the last 24 hours</string> <!-- our wording -->
+    <string name="adguard_device_no_requests">No requests</string> <!-- our wording -->
     <string name="adguard_device_no_activity">No requests in the last 90 days</string>
     <!-- encrypted_server_addresses -->
     <string name="adguard_device_encrypted_title">Encrypted DNS server addresses</string>

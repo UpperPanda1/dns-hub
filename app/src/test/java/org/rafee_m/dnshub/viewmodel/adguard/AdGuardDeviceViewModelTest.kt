@@ -38,6 +38,11 @@ import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
@@ -120,6 +125,19 @@ class AdGuardDeviceViewModelTest {
         override suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>> {
             calls += "activity:$serverId"
             return ApiResult.Success(mapOf("d1" to 1_000L, "d2" to 2_000L), 200)
+        }
+
+        var countsResult: ApiResult<Map<String, AdGuardCounts>> = ApiResult.Success(mapOf("d1" to AdGuardCounts(2_412, 17)), 200)
+        var protocolResult: ApiResult<String?> = ApiResult.Success("DOT", 200)
+
+        override suspend fun counts(account: AccountId): ApiResult<Map<String, AdGuardCounts>> {
+            calls += "counts"
+            return countsResult
+        }
+
+        override suspend fun lastProtocol(account: AccountId, deviceId: String): ApiResult<String?> {
+            calls += "protocol:$deviceId"
+            return protocolResult
         }
 
         override suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> {
@@ -243,7 +261,7 @@ class AdGuardDeviceViewModelTest {
         assertEquals(servers, state.servers)
         assertFalse(state.loading)
         assertEquals(
-            listOf("activity:s1", "dedicated:d1", "detail:id-1:d1", "servers"),
+            listOf("activity:s1", "counts", "dedicated:d1", "detail:id-1:d1", "protocol:d1", "servers"),
             calls.calls.sorted(),
         )
     }
@@ -334,6 +352,47 @@ class AdGuardDeviceViewModelTest {
 
         assertEquals("Laptop", vm.state.value.detail?.device?.name)
         assertEquals("d2", vm.state.value.deviceId)
+    }
+
+    // --- numbers and protocol ---
+
+    @Test
+    fun `it shows what the device did in the last 24 hours, and those requests in Logs`() = runTest(dispatcher) {
+        val vm = opened()
+
+        assertEquals(AdGuardCounts(2_412, 17), vm.state.value.counts)
+        assertEquals("DOT", vm.state.value.protocol)
+        assertEquals(
+            AdGuardLogFilter(
+                period = AdGuardLogPeriod.Last(AdGuardLogRange.Hours24),
+                servers = AdGuardLogServers.Current,
+                devices = mapOf("d1" to "Pixel"),
+            ),
+            vm.state.value.logFilter,
+        )
+    }
+
+    @Test
+    fun `on another server than the configured one the log is asked for that server`() = runTest(dispatcher) {
+        calls.stored = detail(server = "s2")
+
+        assertEquals(AdGuardLogServers.Some(mapOf("s2" to "Kids")), opened().state.value.logFilter?.servers)
+    }
+
+    @Test
+    fun `no row for the device is zero requests, a failed read is nothing at all`() = runTest(dispatcher) {
+        calls.countsResult = ApiResult.Success(emptyMap(), 200)
+        calls.protocolResult = ApiResult.Success(null, 200)
+        val vm = opened()
+        assertEquals(AdGuardCounts(0, 0), vm.state.value.counts)
+        assertNull(vm.state.value.protocol)
+
+        calls.countsResult = ApiResult.ServerFailure(500, emptyList())
+        calls.protocolResult = ApiResult.ServerFailure(500, emptyList())
+        vm.open("d2")
+        advanceUntilIdle()
+        assertNull(vm.state.value.counts)
+        assertNull(vm.state.value.error)
     }
 
     // --- a device closed to Private DNS ("Deny other protocols") ---

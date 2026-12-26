@@ -294,11 +294,12 @@ class AppCapabilitiesTest {
     @Test
     fun `Back from requests opened in Stats leads to Stats, else to the first tab`() {
         val privileged = deriveAppCapabilities(adGuardInputs())
-        assertEquals(MainTab.Stats, backTab(openedFromStats = true, privileged))
-        assertEquals(MainTab.Home, backTab(openedFromStats = false, privileged))
+        assertEquals(MainTab.Stats, backTab(openedFrom = MainTab.Stats, privileged))
+        assertEquals(MainTab.Home, backTab(openedFrom = null, privileged))
         val dashboardOnly = deriveAppCapabilities(adGuardInputs(mode = ActivationMode.DashboardOnly))
-        assertEquals("Home is there too since Slice 6.1", MainTab.Home, backTab(openedFromStats = false, dashboardOnly))
+        assertEquals("Home is there too since Slice 6.1", MainTab.Home, backTab(openedFrom = null, dashboardOnly))
+        assertEquals("a device's page", MainTab.Settings, backTab(openedFrom = MainTab.Settings, dashboardOnly))
         // The account was signed out meanwhile: there is no Stats tab to go back to.
-        assertEquals(MainTab.Home, backTab(openedFromStats = true, deriveAppCapabilities(adGuardInputs(server = false))))
+        assertEquals(MainTab.Home, backTab(openedFrom = MainTab.Stats, deriveAppCapabilities(adGuardInputs(server = false))))
     }
 }

@@ -27,6 +27,7 @@ import org.rafee_m.dnshub.data.adguard.device.createDevice
 import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
 import org.rafee_m.dnshub.data.adguard.device.deviceUsage
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
+import org.rafee_m.dnshub.data.adguard.home.deviceCounts
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
@@ -37,9 +38,11 @@ import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.ADGUARD_NAME_MAX_LENGTH
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
@@ -51,6 +54,9 @@ interface AdGuardDeviceCalls {
 
     /** When each device of [serverId] last sent a request (last 90 days); only for the rows, never required. */
     suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>>
+
+    /** Requests and blocked of every device of the account, by device id. */
+    suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>>
     suspend fun createDevice(
         account: AccountId,
         name: String,
@@ -80,8 +86,16 @@ internal fun adGuardPhoneSettings(selections: ProviderSelectionRepository): Flow
         )
     }.flowOn(Dispatchers.IO)
 
-/** @param lastActivityMillis when the device last sent a request (last 90 days); `null` when none or unknown. */
-data class AdGuardDeviceRow(val device: AdGuardDevice, val isThisPhone: Boolean, val lastActivityMillis: Long? = null)
+/**
+ * @param lastActivityMillis when the device last sent a request (last 90 days); `null` when none or unknown.
+ * @param counts its requests in the period on screen; `null` when they couldn't be read.
+ */
+data class AdGuardDeviceRow(
+    val device: AdGuardDevice,
+    val isThisPhone: Boolean,
+    val lastActivityMillis: Long? = null,
+    val counts: AdGuardCounts? = null,
+)
 
 /** Why "Add device" didn't add; each has its own message (screens design §4.2). */
 enum class AdGuardAddDeviceError {
@@ -108,6 +122,7 @@ data class AdGuardAddDeviceForm(
  * @param account the active AdGuard account; its `profileId` is the server whose devices are listed.
  * @param loaded a list arrived at least once for this account and server (until then "no devices" isn't known).
  * @param usage the plan's device usage ("2 of 5"), `null` when unknown.
+ * @param span the period of [counts]; [outdated] while those of the newly chosen one are on their way.
  * @param added set once after "Add device" worked, for the confirmation; cleared by [AdGuardDevicesViewModel.consumeAdded].
  */
 data class AdGuardDevicesUiState(
@@ -116,6 +131,9 @@ data class AdGuardDevicesUiState(
     val loaded: Boolean = false,
     val usage: AdGuardUsage? = null,
     val activity: Map<String, Long> = emptyMap(),
+    val span: AdGuardStatsSpan = AdGuardStatsSpan.Hours24,
+    val counts: Map<String, AdGuardCounts>? = null,
+    val outdated: Boolean = false,
     val phone: AdGuardPhoneSetting = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null),
     val loading: Boolean = false,
     val refreshing: Boolean = false,
@@ -139,6 +157,8 @@ data class AdGuardDevicesUiState(
                     accountDeviceHosts = hosts,
                 ) == AdGuardPhoneDeviceUse.ThisDevice,
                 lastActivityMillis = activity[device.id],
+                // AdGuard has no row for a device without requests.
+                counts = counts?.let { it[device.id] ?: AdGuardCounts(0, 0) },
             )
         }
 
@@ -159,7 +179,7 @@ data class AdGuardDevicesUiState(
  * Settings → Devices for the AdGuard server being configured (screens design §7.11; plan 2026-12-13, Task 3).
  *
  * **Battery and speed:** nothing loads until the page opens ([open]); then the device list and the plan's device
- * usage and the devices' last activity are asked **at the same time**. Opening the page again shows the kept list at once and reads it again
+ * usage, the devices' last activity and their numbers are asked **at the same time**; another period asks for the numbers only. Opening the page again shows the kept list at once and reads it again
  * quietly (a device's page may have changed it); pull-to-refresh asks again. No polling. The "This phone" mark follows the phone's setting without any request.
  *
  * **Add device** asks AdGuard only on the user's explicit "Add" (screens design §4.6): the name is checked first,
@@ -184,6 +204,7 @@ class AdGuardDevicesViewModel(
     /** The account and server the kept answers belong to; another pair means they are stale. */
     private var loadedFor: Pair<AccountId, String>? = null
     private var loadJob: Job? = null
+    private var countsJob: Job? = null
     private var addJob: Job? = null
 
     init {
@@ -221,6 +242,20 @@ class AdGuardDevicesViewModel(
         if (_state.value.loading || _state.value.refreshing) return
         _state.update { it.copy(refreshing = true, error = null) }
         load(key)
+    }
+
+    /** The period of the numbers. */
+    fun setSpan(span: AdGuardStatsSpan) {
+        if (span == _state.value.span) return
+        _state.update { it.copy(span = span, outdated = it.counts != null) }
+        val key = loadedFor ?: return
+        // A read of the whole page brings the numbers too, but of the old period: it starts again.
+        if (loadJob?.isActive == true) return load(key)
+        countsJob?.cancel()
+        countsJob = viewModelScope.launch {
+            val counts = (calls.counts(key.first, span) as? ApiResult.Success)?.value
+            if (loadedFor == key) _state.update { it.copy(counts = counts, outdated = false) }
+        }
     }
 
     fun startAdding() {
@@ -288,14 +323,18 @@ class AdGuardDevicesViewModel(
 
     private fun load(key: Pair<AccountId, String>) {
         loadJob?.cancel()
+        countsJob?.cancel()
+        val span = _state.value.span
         loadJob = viewModelScope.launch {
             val (accountId, serverId) = key
-            val (devices, usage, activity) = coroutineScope {
+            val (lists, counts) = coroutineScope {
                 val devices = async { calls.devices(accountId, serverId) }
                 val usage = async { calls.deviceUsage(accountId) }
                 val activity = async { calls.lastActivity(accountId, serverId) }
-                Triple(devices.await(), usage.await(), activity.await())
+                val counts = async { calls.counts(accountId, span) }
+                Triple(devices.await(), usage.await(), activity.await()) to counts.await()
             }
+            val (devices, usage, activity) = lists
             if (loadedFor != key) return@launch
             _state.update { state ->
                 state.copy(
@@ -307,18 +346,22 @@ class AdGuardDevicesViewModel(
                     usage = (usage as? ApiResult.Success)?.value ?: state.usage,
                     // Activity only adds a line to the rows: a failed read keeps what was known.
                     activity = (activity as? ApiResult.Success)?.value ?: state.activity,
+                    // Numbers of another period must not stand under this one's name.
+                    counts = (counts as? ApiResult.Success)?.value ?: state.counts.takeUnless { state.outdated },
+                    outdated = false,
                     error = loadError(devices),
                 )
             }
         }
     }
 
-    /** Forget everything kept for the previous account or server. The phone setting stays: it isn't theirs. */
+    /** Forget everything kept for the previous account or server. The phone setting and the period stay: they aren't theirs. */
     private fun reset() {
         loadJob?.cancel()
+        countsJob?.cancel()
         addJob?.cancel()
         loadedFor = null
-        _state.update { AdGuardDevicesUiState(phone = it.phone) }
+        _state.update { AdGuardDevicesUiState(phone = it.phone, span = it.span) }
     }
 
     private fun updateForm(change: (AdGuardAddDeviceForm) -> AdGuardAddDeviceForm) {
@@ -381,6 +424,9 @@ class AdGuardDevicesViewModel(
 
                         override suspend fun lastActivity(account: AccountId, serverId: String) =
                             ApiClient.adGuardApiFor(account).deviceLastActivity(serverId)
+
+                        override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) =
+                            ApiClient.adGuardApiFor(account).deviceCounts(span)
 
                         override suspend fun createDevice(
                             account: AccountId,

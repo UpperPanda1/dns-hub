@@ -29,7 +29,9 @@ import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
+import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 
 /**
  * The AdGuard Devices list and "Add device" (plan 2026-12-13-adguard-devices-and-phone-use, Task 3), on a real
@@ -81,6 +83,17 @@ class AdGuardDevicesViewModelTest {
         override suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>> {
             calls += "activity:${account.value}:$serverId"
             return activityResult
+        }
+
+        var countsFor: (AdGuardStatsSpan) -> ApiResult<Map<String, AdGuardCounts>> =
+            { ApiResult.Success(mapOf("d1" to AdGuardCounts(2_412, 17)), 200) }
+        var countsGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>> {
+            calls += "counts:${account.value}:$span"
+            val answer = countsFor(span)
+            countsGate?.also { countsGate = null }?.await()
+            return answer
         }
 
         override suspend fun createDevice(
@@ -135,7 +148,7 @@ class AdGuardDevicesViewModelTest {
         assertEquals(AdGuardUsage(2, 5), state.usage)
         assertTrue(state.loaded)
         assertFalse(state.loading)
-        assertEquals(listOf("activity:id-1:s1", "devices:id-1:s1", "usage:id-1"), calls.calls.sorted())
+        assertEquals(listOf("activity:id-1:s1", "counts:id-1:Hours24", "devices:id-1:s1", "usage:id-1"), calls.calls.sorted())
     }
 
     @Test
@@ -159,6 +172,88 @@ class AdGuardDevicesViewModelTest {
         assertEquals(listOf(pixel), vm.state.value.devices)
         assertEquals(2, calls.calls.count { it.startsWith("devices") })
     }
+
+    // --- requests and blocked ---
+
+    @Test
+    fun `each row has its numbers, and a device AdGuard has none for had no requests`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals(mapOf("d1" to AdGuardCounts(2_412, 17), "d2" to AdGuardCounts(0, 0)), vm.counts())
+    }
+
+    @Test
+    fun `numbers that can't be read are missing, not zero, and the list is shown all the same`() = runTest(dispatcher) {
+        calls.countsFor = { ApiResult.ServerFailure(500, emptyList()) }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals(mapOf("d1" to null, "d2" to null), vm.counts())
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `another period asks for the numbers only, and marks the old ones until they are there`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.calls.clear()
+        calls.countsFor = { ApiResult.Success(mapOf("d1" to AdGuardCounts(9, 1)), 200) }
+
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        assertTrue(vm.state.value.outdated)
+        advanceUntilIdle()
+
+        assertEquals(listOf("counts:id-1:Days7"), calls.calls)
+        assertEquals(AdGuardCounts(9, 1), vm.counts()["d1"])
+        assertFalse(vm.state.value.outdated)
+    }
+
+    @Test
+    fun `numbers of another period never stand under this one's name`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        calls.countsFor = { ApiResult.NetworkFailure(IOException("offline")) }
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        advanceUntilIdle()
+        assertNull(vm.counts()["d1"])
+
+        // A slow answer for 30 days arrives after the user went on to 90.
+        val slow = CompletableDeferred<Unit>()
+        calls.countsGate = slow
+        calls.countsFor = { span -> ApiResult.Success(mapOf("d1" to AdGuardCounts(span.ordinal.toLong(), 0)), 200) }
+        vm.setSpan(AdGuardStatsSpan.Days30)
+        advanceUntilIdle()
+        vm.setSpan(AdGuardStatsSpan.Days90)
+        advanceUntilIdle()
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardStatsSpan.Days90.ordinal.toLong(), vm.counts()["d1"]?.requests)
+    }
+
+    @Test
+    fun `another period during the first read doesn't lose the list`() = runTest(dispatcher) {
+        calls.devicesGate = CompletableDeferred()
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        vm.setSpan(AdGuardStatsSpan.Days7)
+        calls.devicesGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(laptop, pixel), vm.state.value.devices)
+        assertFalse(vm.state.value.loading)
+        assertEquals("counts:id-1:Days7", calls.calls.last { it.startsWith("counts") })
+    }
+
+    private fun AdGuardDevicesViewModel.counts() = state.value.rows.associate { it.device.id to it.counts }
 
     @Test
     fun `another server chosen in Settings loads that server's devices`() = runTest(dispatcher) {

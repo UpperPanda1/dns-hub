@@ -348,10 +348,10 @@ fun Greeting(
         selectedItem = resolveAvailableMainTab(selectedItem, capabilities)
     }
 
-    // A number tapped in AdGuard's Stats tab opened Logs: Back then leads there again, not to the first tab.
-    var logsFromStats by rememberSaveable { mutableStateOf(false) }
+    // A number tapped in AdGuard's Stats tab or on a device's page in Settings opened Logs: Back then leads there again.
+    var logsFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
     BackHandler(enabled = selectedItem != capabilities.defaultTab) {
-        selectedItem = backTab(logsFromStats, capabilities)
+        selectedItem = backTab(logsFrom, capabilities)
     }
 
     var isFloatingMenuVisible by remember { mutableStateOf(true) }
@@ -363,7 +363,7 @@ fun Greeting(
             isStatsCardExpanded = false
         }
         if (selectedItem != MainTab.Logs) {
-            logsFromStats = false
+            logsFrom = null
         }
     }
 
@@ -493,7 +493,7 @@ fun Greeting(
                                 context.startActivity(AdGuardSignInActivity.intent(context, account))
                             },
                             onOpenLogs = {
-                                logsFromStats = true
+                                logsFrom = MainTab.Stats
                                 selectedItem = MainTab.Logs
                             },
                             innerPadding = innerPadding,
@@ -531,6 +531,10 @@ fun Greeting(
                             onOpenSignIn = openSignIn,
                             onOpenAdGuardSignIn = { target ->
                                 context.startActivity(AdGuardSignInActivity.intent(context, target))
+                            },
+                            onOpenAdGuardLogs = {
+                                logsFrom = MainTab.Settings
+                                selectedItem = MainTab.Logs
                             },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }

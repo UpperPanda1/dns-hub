@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard devices: requests, blocked and protocol (Slice 8.9, Task 3)
+
+**What.** Devices has the period menu of Servers and Home, and each row says "Blocked 17 of 2,412 requests". A device's page shows its connection protocol ("DNS-over-TLS") and its requests of the last 24 hours; a tap on them opens exactly those in Logs, and Back returns to the device.
+**Why.** The website's Devices page has these columns. Here the number also leads somewhere.
+**How (for a beginner).** All reads start at the same time when the page opens. Another period asks for the numbers only; the old ones are dimmed until the new ones are there, and a late answer of the period before is dropped, because its coroutine was cancelled. The numbers come from AdGuard's official statistics, the protocol from the newest line of the log, so both work with an API key too.
+**Verified.** New tests for the period, missing numbers, the log's filter and Back; four mutations, all caught. Pictures of Devices beside Servers and of the device page. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section W of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Fix: a phone AdGuard doesn't recognize was called protected (Slice 8.9, Task 2)
 
 **What.** If "Deny other protocols" is switched on for the device this phone uses (on AdGuard's website, or here once Task 4 is built), Home now says "Protection is disabled" and why, with a way to the device's page. There one button, **Allow other protocols**, puts it right. "Use on this phone" isn't offered for such a device, and Devices marks it "DoH with password only".

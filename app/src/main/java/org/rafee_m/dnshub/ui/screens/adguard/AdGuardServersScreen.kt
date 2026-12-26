@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
@@ -182,14 +181,13 @@ fun AdGuardServersContent(
 
 @Composable
 private fun ServerRow(row: AdGuardServerRow, outdated: Boolean, position: SegmentPosition, actions: AdGuardServersActions) {
-    val number = remember { NumberFormat.getIntegerInstance() }
     ResourceSettingRow(
         title = row.server.name,
         description = serverDescription(row.server),
         supporting = row.counts?.let { counts ->
             {
                 Text(
-                    text = stringResource(R.string.adguard_home_server_blocked, number.format(counts.blocked), number.format(counts.requests)),
+                    text = blockedOfRequests(counts),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.alpha(if (outdated) 0.5f else 1f),
