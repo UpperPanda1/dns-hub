@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: proposed 2026-12-26, waits for the owner's answers to RI1–RI4.** Task 1 is three fixes of built code; it can go first, alone, whatever is decided about the rest.
+> **Status: approved 2026-12-26** (owner: yes to RI1–RI4; "ensure we replicate all website features in an integrated manner", so the editor also gets line numbers, *Wrap lines*, its own Import and Export and the examples, which this plan had left out).
 > Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** Settings → User rules can read rules from a text file, save them to one, and edit all of them as text, without losing a rule, without a change nobody saw, and with a way back.
@@ -41,8 +41,22 @@ on an account with one rule → "53 rules over the limit will be deleted"; (5) i
 | **RI3** | `# comment` lines of an imported file? | **Store them as `! comment`**: the same meaning, but free. The dialog says so. In the editor nothing is changed: there you see what you save |
 | **RI4** | The list was changed elsewhere while the editor was open? | **Don't save, keep the text, say so**; *Load again* or *Copy my text*. The website overwrites |
 
-My own calls, said here so they can be corrected: lines that can't be stored are left out **and named** (line number); new rules go at the end, as on the website; a rule that is there switched off counts as "already there" and stays off (as "Add new rule" does today); the export is named after the server; the editor has no line numbers and no "Wrap lines"
-(it always wraps); *Check a domain* stays 8b.3.
+My own calls, said here so they can be corrected: lines that can't be stored are left out **and named** (line number); new rules go at the end, as on the website; a rule that is there switched off counts as "already there" and stays off (as "Add new rule" does today); the export is named after the server; *Check a domain* stays 8b.3
+(a private call, with its own row in the order).
+
+**Everything the website has on this page, and where it is here** (owner, 2026-12-26):
+
+| Website | Here |
+|---|---|
+| *Import*: Add, Replace, "Out of limit" with *Open editor* | the row *Import*, one question (RI1, RI2) |
+| *Export* | the row *Export* |
+| *Open editor*: text, **line numbers**, *Save*, **Wrap lines**, **Import**, **Export**, "You can create N rules", errors below | the page *User rules editor*; an error names its line |
+| Import inside the editor replaces the text | the same, with *Undo* (the website has none) |
+| Export inside the editor saves the **old** rules | saves the text on screen |
+| "Examples" behind the question mark, "Learn more" | the same, behind a question mark in the editor; the guide opens in the browser (a link, no request of the app) |
+| "You have deleted N user rule" with *Undo* | *Undo* after deleting one rule too, for there is an undo now |
+| Rules per page, page numbers | not needed: the list scrolls and builds only what is seen |
+| Ctrl+S saves | with a keyboard, the same |
 
 ## Global Constraints
 
@@ -111,7 +125,7 @@ fun replaceAllUserRules(expected: List<String>, new: List<String>): (List<String
 
 ### Task 3: The ViewModel
 
-**Files:** `AdGuardServerSettingsPage.kt` (`onDone: (AdGuardListEdit<E>) -> Unit`, five callers), `AdGuardUserRulesViewModel.kt`; create `viewmodel/adguard/AdGuardRulesBulk.kt` (states below, so the ViewModel stays under 400 lines); tests beside them.
+**Files:** `AdGuardServerSettingsPage.kt` (`onDone: (AdGuardListEditDone<E>) -> Unit` with the outcome and the lists before and after, captured around the **real** write: the page also applies a pending edit to the list it shows, so an edit that remembers what it saw would remember the wrong one), `AdGuardUserRulesViewModel.kt`; create `viewmodel/adguard/AdGuardRulesBulk.kt` (states below, so the ViewModel stays under 400 lines); tests beside them.
 
 **Interfaces — produces:**
 ```kotlin
