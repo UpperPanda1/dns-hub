@@ -51,10 +51,13 @@ interface AdGuardServerSettingsCalls {
 
 /**
  * Why a change didn't happen; each has its own message (screens design §4.2). [LimitReached]: the plan's limit (e.g.
- * user rules, counted over the whole account); [Invalid]: AdGuard refused a value (e.g. a rule over 1024 characters);
+ * user rules, counted over the whole account); [CommentLimitReached]: the server's own limit for comments and switched-off
+ * rules; [Invalid]: AdGuard refused a value (e.g. a rule over 1024 characters);
  * [ChangedElsewhere]: what the change was about was changed on the website or another phone meanwhile.
  */
-enum class AdGuardSettingWriteError { Offline, NotAllowed, Gone, TooManyRequests, LimitReached, Invalid, ChangedElsewhere, Unknown }
+enum class AdGuardSettingWriteError {
+    Offline, NotAllowed, Gone, TooManyRequests, LimitReached, CommentLimitReached, Invalid, ChangedElsewhere, Unknown
+}
 
 /** A one-off message for the snackbar, cleared by `consumeNotice()`. */
 sealed interface AdGuardSettingsNotice {
@@ -123,6 +126,15 @@ data class AdGuardSettingsPageUiState(
 
 /** [Ready]: a new device with a link is added and filtered. [SwitchOff]: it would get unfiltered answers. */
 enum class AdGuardLinkState { Ready, SwitchOff, Unknown }
+
+/**
+ * What became of a list change. [before] and [after] are AdGuard's own list as the change found it and as it was to become; `null`
+ * when it never got that far.
+ */
+class AdGuardListEditDone<E>(val outcome: AdGuardListEdit<E>, val before: List<E>?, val after: List<E>?) {
+    /** Whether AdGuard has the change now. */
+    val applied: Boolean get() = (outcome as? AdGuardListEdit.Written)?.applied == true
+}
 
 /** A list change being saved: [edit] is the same pure function `editServerList` applies to AdGuard's fresh list. */
 class AdGuardPendingListEdit<E>(val list: AdGuardListSetting<E>, val edit: (List<E>) -> List<E>?)
@@ -278,9 +290,15 @@ class AdGuardServerSettingsPage<R : Any>(
      * Returns `false`, doing nothing, while the page hasn't loaded or another change runs. Otherwise the page shows
      * [AdGuardSettingsPageUiState.saving] = the list's id until AdGuard answers, then **the re-read**; a change that
      * didn't happen leaves a notice. [onDone] runs once the answer is shown (e.g. to read the account's limits
-     * again), never for an answer dropped because another server or account is shown meanwhile.
+     * again), never for an answer dropped because another server or account is shown meanwhile. [explain] may name a refused
+     * change more exactly than its status can, from the lists before and after it.
      */
-    fun <E> editList(list: AdGuardListSetting<E>, edit: (List<E>) -> List<E>?, onDone: () -> Unit = {}): Boolean {
+    fun <E> editList(
+        list: AdGuardListSetting<E>,
+        edit: (List<E>) -> List<E>?,
+        explain: (AdGuardSettingWriteError, before: List<E>, after: List<E>) -> AdGuardSettingWriteError = { error, _, _ -> error },
+        onDone: (AdGuardListEditDone<E>) -> Unit = {},
+    ): Boolean {
         val key = loadedFor ?: return false
         val shown = _state.value
         if (shown.saving != null || shown.loading || !shown.loaded) return false
@@ -288,7 +306,13 @@ class AdGuardServerSettingsPage<R : Any>(
         val change = AdGuardPendingListEdit(list, edit)
         _state.update { it.copy(saving = list.id, refreshing = false, pending = it.pending + change) }
         writeJob = scope.launch {
-            val outcome = calls.editList(key.account, key.serverId, list, edit)
+            // Remembered here and not inside `edit`: the page also applies that to the list it shows (`shownList`).
+            var before: List<E>? = null
+            var after: List<E>? = null
+            val outcome = calls.editList(key.account, key.serverId, list) { fresh ->
+                before = fresh
+                edit(fresh).also { after = it }
+            }
             if (loadedFor != key) return@launch
             when (outcome) {
                 is AdGuardListEdit.ReadFailed -> {
@@ -327,10 +351,12 @@ class AdGuardServerSettingsPage<R : Any>(
                             outdated = fresh == null,
                         )
                     }
-                    if (!outcome.applied) fail(outcome.write)
+                    if (!outcome.applied) {
+                        fail(outcome.write) { error -> before?.let { old -> after?.let { new -> explain(error, old, new) } } ?: error }
+                    }
                 }
             }
-            onDone()
+            onDone(AdGuardListEditDone(outcome, before, after))
         }
         return true
     }
@@ -386,12 +412,12 @@ class AdGuardServerSettingsPage<R : Any>(
         _state.update { AdGuardSettingsPageUiState() }
     }
 
-    private fun fail(result: ApiResult<*>) {
+    private fun fail(result: ApiResult<*>, explain: (AdGuardSettingWriteError) -> AdGuardSettingWriteError = { it }) {
         // The token authenticator already signed the account out (CLAUDE.md §11): the page offers "Sign in".
         if (result.adGuardProblem() == AdGuardProblem.Expired) {
             return _state.update { it.copy(error = AdGuardLoadError.SignedOut) }
         }
-        notify(result.settingsWriteError())
+        notify(explain(result.settingsWriteError()))
     }
 
     private fun notify(error: AdGuardSettingWriteError) =

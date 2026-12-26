@@ -324,8 +324,12 @@ class AdGuardLogRuleViewModel(
         viewModelScope.launch {
             // `editList` applies the edit exactly once, to AdGuard's fresh list; what it did there is what undo takes back.
             var change: AdGuardUserRulesChange? = null
+            var limit = AdGuardSettingWriteError.LimitReached
             val outcome = calls.editList(to.account, to.serverId, AdGuardSettingRegistry.userRules) { list ->
-                edit(list)?.also { change = userRulesChange(list, it) }
+                edit(list)?.also {
+                    change = userRulesChange(list, it)
+                    limit = userRulesLimitError(list, it)
+                }
             }
             if (begun != generation) return@launch
             _state.update { it.copy(running = null) }
@@ -352,7 +356,8 @@ class AdGuardLogRuleViewModel(
                     if (_state.value.row === row) close() else load()
                     _state.update { it.copy(message = message) }
                 } else {
-                    tell(outcome.write.settingsWriteError(), to, canUndo)
+                    val error = outcome.write.settingsWriteError()
+                    tell(if (error == AdGuardSettingWriteError.LimitReached) limit else error, to, canUndo)
                 }
             }
         }

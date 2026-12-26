@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: "Rule limit exceeded" when it was the comments (Slice 8.5b, Task 1)
+
+**What.** AdGuard has a second limit: comments and switched-off rules together, 199 per server on the free plan. If a change runs into that one, User rules and Logs now say so.
+**Why.** Switching a rule **off** can fail because of it. The app then said "Rule limit exceeded. Delete unnecessary rules", though not one rule was too many.
+**How (for a beginner).** AdGuard's answer is the same for both limits. But the app knows the list before and after the change: if no more rules count than before, it can't have been the limit for rules. The page class remembers both lists around the real request. Not inside the edit function: the page also applies that one to the list on the screen, so it would remember the wrong list.
+**Verified.** Tests first; a mutation (always the old message), caught. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing: it takes 200 comments.
+
+---
+
 ## 2026-12-26 — Fix: a custom rule with an international name did nothing (Slice 8.5b, Task 1)
 
 **What.** "Add custom rule" with `||münchen.de^$important` now stores `||xn--mnchen-3ya.de^$important`. Comments and `/patterns/` keep their letters. A name that can't be converted safely (`straße.de`) is refused with a hint.

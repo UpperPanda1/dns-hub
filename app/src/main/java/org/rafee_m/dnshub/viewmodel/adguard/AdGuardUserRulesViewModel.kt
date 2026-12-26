@@ -177,7 +177,14 @@ class AdGuardUserRulesViewModel(
     private fun shownRules(): List<String>? = page.state.value.shownList(AdGuardSettingRegistry.userRules)
 
     private fun change(edit: () -> (List<String>) -> List<String>?): AdGuardRuleSubmit {
-        val started = page.editList(AdGuardSettingRegistry.userRules, edit(), onDone = counter::load)
+        val started = page.editList(
+            AdGuardSettingRegistry.userRules,
+            edit(),
+            explain = { error, before, after ->
+                if (error == AdGuardSettingWriteError.LimitReached) userRulesLimitError(before, after) else error
+            },
+            onDone = { counter.load() },
+        )
         return if (started) AdGuardRuleSubmit.Sent else AdGuardRuleSubmit.Busy
     }
 

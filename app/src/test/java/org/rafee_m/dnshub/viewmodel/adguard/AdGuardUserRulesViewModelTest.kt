@@ -228,6 +228,32 @@ class AdGuardUserRulesViewModelTest {
     }
 
     @Test
+    fun `a limit reached by switching a rule off is the one for comments`() = runTest(dispatcher) {
+        val vm = opened()
+        calls.writeFails = ApiResult.ServerFailure(
+            400,
+            listOf(ApiProblem("BAD_REQUEST"), ApiProblem("FIELD_REACHED_LIMIT", "user_rules_settings.rules")),
+        )
+
+        vm.setOn("||ads.example^", on = false)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.CommentLimitReached), vm.state.value.page.notice)
+    }
+
+    @Test
+    fun `which limit was reached follows from what counts`() {
+        val rules = listOf("||a^", "||b^")
+        assertEquals(AdGuardSettingWriteError.LimitReached, userRulesLimitError(rules, rules + "||c^"))
+        assertEquals("# counts as a rule", AdGuardSettingWriteError.LimitReached, userRulesLimitError(rules, rules + "# note"))
+        assertEquals(AdGuardSettingWriteError.CommentLimitReached, userRulesLimitError(rules, rules + "! note"))
+        assertEquals(AdGuardSettingWriteError.CommentLimitReached, userRulesLimitError(rules, listOf("||a^", "!rule||b^")))
+        // An import of rules and many comments: the rules would have fitted.
+        assertEquals(AdGuardSettingWriteError.CommentLimitReached, userRulesLimitError(rules, rules + "||c^" + "! note", free = 3))
+        assertEquals(AdGuardSettingWriteError.LimitReached, userRulesLimitError(rules, rules + "||c^" + "! note", free = 2))
+    }
+
+    @Test
     fun `switching a rule off and on writes the website's mark`() = runTest(dispatcher) {
         val vm = opened()
 

@@ -50,6 +50,13 @@ private const val OFF_MARK = "!rule"
 private val BLOCK = Regex("""^\|\|(.+)\^$""")
 private val UNBLOCK = Regex("""^@@\|\|(.+)\^$""")
 
+/**
+ * How many of [rules] count towards the plan's limit for rules: all but the lines with `!`, so comments and switched-off rules are
+ * free. `#` comments and blank entries count [live 2026-12-18]. The free ones have a limit of their own, per server, that no
+ * call shows: 199 on the free plan [live 2026-12-26].
+ */
+fun countedUserRules(rules: List<String>): Int = rules.count { !it.startsWith("!") }
+
 /** Reads one stored rule. */
 fun adGuardUserRuleRow(stored: String): AdGuardUserRuleRow {
     val off = OFF.containsMatchIn(stored)

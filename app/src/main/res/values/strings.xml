@@ -670,6 +670,7 @@
     <string name="adguard_settings_error_not_allowed">This account can\'t change this server\'s settings.</string>
     <string name="adguard_settings_error_gone">This server no longer exists. Pull down to refresh.</string>
     <!-- D15: access_settings_limit (dashboard string table, read 2026-12-18). -->
+    <string name="adguard_settings_error_comment_limit">This server has as many comments and switched-off rules as AdGuard allows. Delete some first.</string>
     <string name="adguard_settings_error_limit">Rule limit exceeded. Delete unnecessary rules or upgrade your plan</string>
     <string name="adguard_settings_error_invalid">AdGuard didn\'t accept this. Check it and try again.</string>
     <string name="adguard_settings_error_changed_elsewhere">This changed on the website or another device meanwhile. The page now shows the latest.</string>

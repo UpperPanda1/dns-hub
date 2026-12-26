@@ -5,6 +5,7 @@ import java.net.UnknownHostException
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
+import org.rafee_m.dnshub.domain.adguard.countedUserRules
 
 // What a failed AdGuard settings call means for a settings page (screens design §4.2), shared by every server
 // settings page (Security, Blocklists, …) so they all say the same thing for the same answer. Moved out of
@@ -21,6 +22,17 @@ internal fun ApiResult<*>.settingsWriteError(): AdGuardSettingWriteError = when 
     is AdGuardProblem.LimitReached -> AdGuardSettingWriteError.LimitReached
     is AdGuardProblem.Invalid -> AdGuardSettingWriteError.Invalid
     AdGuardProblem.Unknown, null -> AdGuardSettingWriteError.Unknown
+}
+
+/**
+ * Which of the two limits AdGuard meant when it refused [after], a list of user rules, as "limit reached": it answers the same for
+ * too many rules and for too many comments and switched-off rules ([countedUserRules]). It can't be the rules when no more of them
+ * count than [before], or when they fit into the [free] places (`null` when the plan's counter isn't known).
+ */
+internal fun userRulesLimitError(before: List<String>, after: List<String>, free: Long? = null): AdGuardSettingWriteError {
+    val counted = countedUserRules(after)
+    val fits = counted <= countedUserRules(before) || (free != null && counted <= free)
+    return if (fits) AdGuardSettingWriteError.CommentLimitReached else AdGuardSettingWriteError.LimitReached
 }
 
 /**
