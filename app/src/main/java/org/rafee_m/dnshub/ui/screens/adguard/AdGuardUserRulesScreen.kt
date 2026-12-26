@@ -14,8 +14,11 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -53,10 +56,13 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleKind
 import org.rafee_m.dnshub.domain.adguard.AdGuardUserRuleRow
+import org.rafee_m.dnshub.domain.adguard.adGuardRulesText
 import org.rafee_m.dnshub.domain.adguard.adGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.editText
 import org.rafee_m.dnshub.domain.adguard.editType
 import org.rafee_m.dnshub.domain.adguard.ruleText
+import org.rafee_m.dnshub.domain.adguard.rulesFileName
+import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
@@ -66,6 +72,7 @@ import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRulesMessage
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRuleChange
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRulesUiState
@@ -81,21 +88,22 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRulesViewModel
  * AdGuard stores, and a change that didn't happen leaves a message.
  */
 @Composable
-fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
     val viewModel: AdGuardUserRulesViewModel = viewModel(key = "adguard-user-rules", factory = AdGuardUserRulesViewModel.factory)
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) { viewModel.open() }
 
-    val noticeText = state.page.notice?.let { adGuardSettingsNoticeText(it) }
-    LaunchedEffect(noticeText) {
-        if (noticeText == null) return@LaunchedEffect
-        try {
-            snackbarHostState.showSnackbar(noticeText)
-        } finally {
-            viewModel.consumeNotice()
-        }
-    }
+    AdGuardSettingsNoticeEffect(state.page.notice, snackbarHostState, viewModel::consumeNotice)
+    AdGuardRulesMessages(state.bulk.message, snackbarHostState, viewModel.bulk::consumeMessage, viewModel.bulk::undo)
+
+    val noFileApp = { viewModel.bulk.say(AdGuardRulesMessage.NoFileApp) }
+    val import = rememberRulesFilePicker(viewModel.bulk::fileChosen, noFileApp)
+    val export = rememberRulesFileSaver(
+        name = rulesFileName(state.page.serverName.orEmpty()),
+        onPlace = { viewModel.bulk.export(it, viewModel.rulesText()) },
+        onNoApp = noFileApp,
+    )
 
     // Which dialog is open: plain `remember`, so rotation keeps it only while the composition lives (as the other
     // AdGuard pages do); `stored` names the rule, so a list that changed meanwhile can't send the change elsewhere.
@@ -122,6 +130,9 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
         onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
         onEnabledChange = { on -> request(AdGuardUserRuleChange.Enable(on)) { viewModel.setEnabled(on) } },
         onAdd = { adding = true },
+        onOpenEditor = { if (viewModel.editor.open()) onOpenEditor() },
+        onImport = import,
+        onExport = export,
         onEdit = { editing = it },
         onRuleOnChange = { row, on -> request(AdGuardUserRuleChange.SetOn(row.stored, on)) { viewModel.setOn(row.stored, on) } },
         onDelete = { row ->
@@ -167,6 +178,23 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Uni
             onDismiss = { deleting = null },
         )
     }
+    state.question?.let { question ->
+        AdGuardRulesImportDialog(
+            question = question,
+            busy = busy,
+            error = state.bulk.importError,
+            onImport = { mode ->
+                request(AdGuardUserRuleChange.All(question.of(mode).after)) { viewModel.bulk.importRules(question, mode) }
+            },
+            onEditor = { mode ->
+                if (viewModel.editor.open(adGuardRulesText(question.of(mode).after))) {
+                    viewModel.bulk.closeImport()
+                    onOpenEditor()
+                }
+            },
+            onDismiss = viewModel.bulk::closeImport,
+        )
+    }
     asking?.let { make ->
         AdGuardLockoutDialog(
             risk = AdGuardAccessRisk.AdGuardItself,
@@ -193,6 +221,9 @@ fun AdGuardUserRulesContent(
     onSignInAgain: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onAdd: () -> Unit,
+    onOpenEditor: () -> Unit,
+    onImport: () -> Unit,
+    onExport: () -> Unit,
     onEdit: (AdGuardUserRuleRow) -> Unit,
     onRuleOnChange: (AdGuardUserRuleRow, Boolean) -> Unit,
     onDelete: (AdGuardUserRuleRow) -> Unit,
@@ -223,7 +254,9 @@ fun AdGuardUserRulesContent(
         if (page.gone) {
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
-        if (page.loaded) userRulesItems(state, canChange, onEnabledChange, onEdit, onRuleOnChange, onDelete)
+        if (page.loaded) {
+            userRulesItems(state, canChange, onEnabledChange, { AsText(state, canChange, onOpenEditor, onImport, onExport) }, onEdit, onRuleOnChange, onDelete)
+        }
     }
 }
 
@@ -231,6 +264,7 @@ private fun LazyListScope.userRulesItems(
     state: AdGuardUserRulesUiState,
     canChange: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    asText: @Composable () -> Unit,
     onEdit: (AdGuardUserRuleRow) -> Unit,
     onRuleOnChange: (AdGuardUserRuleRow, Boolean) -> Unit,
     onDelete: (AdGuardUserRuleRow) -> Unit,
@@ -262,6 +296,7 @@ private fun LazyListScope.userRulesItems(
         }
     }
     val rows = state.rows
+    if (rows != null) item(key = "as-text") { asText() }
     when {
         rows == null -> item(key = "unknown") {
             AdGuardNoticeCard(stringResource(R.string.adguard_user_rules_unknown), Icons.Filled.ErrorOutline)
@@ -285,6 +320,39 @@ private fun LazyListScope.userRulesItems(
                 )
             }
         }
+    }
+}
+
+/** The website's three buttons beside "Add new rule": all rules as text, from a file, into a file. */
+@Composable
+private fun AsText(state: AdGuardUserRulesUiState, canChange: Boolean, onOpenEditor: () -> Unit, onImport: () -> Unit, onExport: () -> Unit) {
+    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Not the "navigation" row: that one sets its text 4 dp further in, out of line with the two below.
+        ActionSettingRow(
+            title = stringResource(R.string.adguard_rules_open_editor),
+            description = stringResource(R.string.adguard_rules_open_editor_desc),
+            position = SegmentPosition.First,
+            enabled = canChange,
+            leading = { Icon(Icons.Filled.EditNote, contentDescription = null) },
+            onClick = onOpenEditor,
+        )
+        ActionSettingRow(
+            title = stringResource(R.string.adguard_rules_import),
+            description = stringResource(R.string.adguard_rules_import_desc),
+            position = SegmentPosition.Middle,
+            enabled = canChange && !state.bulk.reading,
+            leading = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
+            onClick = onImport,
+        )
+        ActionSettingRow(
+            title = stringResource(R.string.adguard_rules_export),
+            description = stringResource(R.string.adguard_rules_export_desc),
+            position = SegmentPosition.Last,
+            // An old copy would be taken for a backup of today's rules.
+            enabled = !state.rows.isNullOrEmpty() && !state.page.outdated && state.page.saving == null,
+            leading = { Icon(Icons.Filled.SaveAlt, contentDescription = null) },
+            onClick = onExport,
+        )
     }
 }
 
@@ -389,6 +457,9 @@ private fun PreviewContent(state: AdGuardUserRulesUiState) = AdnsTheme {
         onSignInAgain = {},
         onEnabledChange = {},
         onAdd = {},
+        onOpenEditor = {},
+        onImport = {},
+        onExport = {},
         onEdit = {},
         onRuleOnChange = { _, _ -> },
         onDelete = {},

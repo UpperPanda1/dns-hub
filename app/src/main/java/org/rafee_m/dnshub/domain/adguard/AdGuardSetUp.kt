@@ -37,7 +37,10 @@ fun setUpWays(type: AdGuardLinkDeviceType, dohPasswordOnly: Boolean): List<AdGua
 }
 
 /** A file name for the device's profile: letters, digits, spaces and hyphens of its name. */
-fun profileFileName(deviceName: String): String {
-    val name = deviceName.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }.trim().replace(Regex(" +"), " ")
-    return name.ifEmpty { "AdGuard DNS" } + ".mobileconfig"
-}
+fun profileFileName(deviceName: String): String = plainFileName(deviceName).ifEmpty { "AdGuard DNS" } + ".mobileconfig"
+
+/** A file name for exported rules, "Default rules.txt": with several servers one can tell the files apart. */
+fun rulesFileName(serverName: String): String = "${plainFileName(serverName)} rules".trim() + ".txt"
+
+private fun plainFileName(name: String): String =
+    name.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }.trim().replace(Regex(" +"), " ")

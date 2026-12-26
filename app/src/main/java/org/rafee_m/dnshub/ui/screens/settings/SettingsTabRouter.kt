@@ -44,6 +44,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistCatalogScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardRulesEditorScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
@@ -96,6 +97,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_BLOCKLISTS ||
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
         page == SettingsViewModel.Page.ADGUARD_USER_RULES ||
+        page == SettingsViewModel.Page.ADGUARD_USER_RULES_EDITOR ||
         page == SettingsViewModel.Page.ADGUARD_ACCESS ||
         page == SettingsViewModel.Page.ADGUARD_ADVANCED ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
@@ -427,8 +429,13 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 AdGuardUserRulesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onOpenEditor = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_USER_RULES_EDITOR) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
+            }
+            SettingsViewModel.Page.ADGUARD_USER_RULES_EDITOR -> {
+                // Back is the screen's own: it asks first when the text isn't saved.
+                AdGuardRulesEditorScreen(onClose = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_USER_RULES) })
             }
             SettingsViewModel.Page.ADGUARD_ACCESS -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }

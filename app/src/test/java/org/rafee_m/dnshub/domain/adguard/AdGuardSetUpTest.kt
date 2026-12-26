@@ -36,4 +36,11 @@ class AdGuardSetUpTest {
         assertEquals("a b.mobileconfig", profileFileName(" a/\\:*?\"<>| b.. "))
         assertEquals("AdGuard DNS.mobileconfig", profileFileName("🍎/"))
     }
+
+    @Test
+    fun `exported rules are named after their server`() {
+        assertEquals("Default rules.txt", rulesFileName("Default"))
+        assertEquals("Kids home rules.txt", rulesFileName(" Kids / home: "))
+        assertEquals("rules.txt", rulesFileName("???"))
+    }
 }

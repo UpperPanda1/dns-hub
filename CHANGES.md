@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard: import and export user rules, and edit them as text (Slice 8.5b, Tasks 4 and 5)
+
+**What.** Settings → User rules has three new rows, as the website: **Open editor**, **Import**, **Export**. The editor shows all rules as text with line numbers, *Wrap lines*, its own Import and Export, and the website's examples.
+**Better than the website, on purpose.** Import asks *after* the file is chosen, with numbers: what is new, what is there already, what would be deleted, how many rules unblock a site, which lines are left out. Too many rules: nothing is imported, the editor opens with all of them (the website cuts off the end). After an import, a save or a deletion there is **Undo**. The editor never overwrites a change made elsewhere, names the line that can't be saved and finds it, asks before
+unsaved text is thrown away, and exports what is on the screen. A change that would cut the app off from AdGuard asks first, here too.
+**How (for a beginner).** Files are chosen in Android's own file picker, which hands the app just this one file, so no permission is needed. The line numbers are drawn beside the text and share its scroll position; only those in sight are drawn.
+**Verified.** Four screen tests (Robolectric; the gate only compiles them). Both real screens walked on the computer with a stand-in for AdGuard and for the file picker: 15 ways through, among them import and undo, too many rules, a photo as file, a conflict, back with unsaved text, turning the phone. Pictures in light, dark and with a 200 % font. They showed four flaws, corrected: the editor's message
+covered Save; a long line ran into the numbers; a row out of line; "These are the rules you have" for a file with only some of them. Typing one letter took 23 ms with 1,000 rules and 106 ms with 5,000 (on the computer). **Not verified:** the file picker, the keyboard and the speed on a phone; gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard rules: import, export, editor and undo, the logic (Slice 8.5b, Tasks 3 and 5)
 
 **What.** The User rules page's ViewModel can read a file and work out what an import would do, import, replace, save a text, export, and take the last such change back; deleting one rule can be undone too. The screens follow in the next entry.

@@ -716,6 +716,93 @@
     <string name="adguard_user_rules_error_duplicate">This rule is already in the list.</string>
     <string name="adguard_user_rules_error_line_break">One rule per line: remove the line breaks.</string>
     <string name="adguard_user_rules_error_name">A name in this rule can\'t be converted safely. Write it in its xn-- form.</string>
+    <!-- Import, export and editor (Slice 8.5b). Keys in comments: AdGuard's own wording. The rest is ours. -->
+    <string name="adguard_rules_open_editor">Open editor</string><!-- text_editor -->
+    <string name="adguard_rules_open_editor_desc">All rules as text, one per line</string>
+    <string name="adguard_rules_import">Import</string><!-- import -->
+    <string name="adguard_rules_import_desc">Add rules from a text file, or replace yours</string>
+    <string name="adguard_rules_export">Export</string><!-- export -->
+    <string name="adguard_rules_export_desc">Save all rules to a text file</string>
+    <string name="adguard_rules_import_title">Import user rules</string><!-- aria_import_user_rules -->
+    <string name="adguard_rules_import_add">Add to my rules</string>
+    <string name="adguard_rules_import_replace">Replace existing rules</string><!-- user_rules_import_replace -->
+    <string name="adguard_rules_import_replace_confirm">Replace</string>
+    <plurals name="adguard_rules_n_rules"><!-- count_rules -->
+        <item quantity="one">%1$s rule</item>
+        <item quantity="other">%1$s rules</item>
+    </plurals>
+    <plurals name="adguard_rules_n_comments">
+        <item quantity="one">%1$s comment</item>
+        <item quantity="other">%1$s comments</item>
+    </plurals>
+    <string name="adguard_rules_import_new">New: %1$s</string>
+    <string name="adguard_rules_import_nothing_new">Nothing new</string>
+    <plurals name="adguard_rules_import_there">
+        <item quantity="one">%1$s line is there already</item>
+        <item quantity="other">%1$s lines are there already</item>
+    </plurals>
+    <plurals name="adguard_rules_import_removed">
+        <item quantity="one">%1$s line of yours is deleted</item>
+        <item quantity="other">%1$s lines of yours are deleted</item>
+    </plurals>
+    <string name="adguard_rules_import_same">These are the rules you have.</string>
+    <string name="adguard_rules_import_after">Rules after the import: %1$s of %2$s</string>
+    <plurals name="adguard_rules_import_unblocks">
+        <item quantity="one">%1$s rule unblocks a site. It wins over blocklists and parental control.</item>
+        <item quantity="other">%1$s rules unblock sites. They win over blocklists and parental control.</item>
+    </plurals>
+    <plurals name="adguard_rules_import_freed">
+        <item quantity="one">%1$s comment with # is saved with !, so it doesn\'t count as a rule.</item>
+        <item quantity="other">%1$s comments with # are saved with !, so they don\'t count as rules.</item>
+    </plurals>
+    <string name="adguard_rules_import_left_out">Left out: %1$s</string>
+    <string name="adguard_rules_line_too_long">line %1$s (over 1,024 characters)</string>
+    <string name="adguard_rules_line_name">line %1$s (a name that must be written as xn--)</string>
+    <plurals name="adguard_rules_more_lines">
+        <item quantity="one">and %1$s more line</item>
+        <item quantity="other">and %1$s more lines</item>
+    </plurals>
+    <plurals name="adguard_rules_import_too_many">
+        <item quantity="one">%1$s rule too many for your plan. Nothing is imported: choose in the editor what to keep.</item>
+        <item quantity="other">%1$s rules too many for your plan. Nothing is imported: choose in the editor what to keep.</item>
+    </plurals>
+    <string name="adguard_rules_done_imported">Rules imported</string>
+    <string name="adguard_rules_done_replaced">Rules replaced</string>
+    <string name="adguard_rules_done_saved">Rules saved</string>
+    <string name="adguard_rules_done_deleted">You have deleted 1 user rule.</string><!-- deleted_user_rules -->
+    <string name="adguard_rules_exported">Rules saved to the file</string>
+    <string name="adguard_rules_not_exported">The file couldn\'t be saved. Try another place.</string>
+    <string name="adguard_rules_file_unreadable">The file couldn\'t be read.</string>
+    <string name="adguard_rules_file_not_text">This isn\'t a text file (UTF-8).</string>
+    <string name="adguard_rules_file_empty">There are no rules in this file.</string>
+    <string name="adguard_rules_file_too_big">This file is too big: 1 MB at most.</string>
+    <string name="adguard_rules_no_file_app">This phone has no app to choose files with.</string>
+    <string name="adguard_rules_text_replaced">The text was replaced by the file. It isn\'t saved yet.</string>
+    <string name="adguard_rules_editor_title">User rules editor</string><!-- user_rules_modal_title -->
+    <string name="adguard_rules_editor_saving">Saving…</string><!-- user_rules_modal_rule_editor_saving -->
+    <string name="adguard_rules_editor_wrap">Wrap lines</string><!-- user_rules_modal_rule_editor_wrap_lines -->
+    <plurals name="adguard_rules_editor_too_many">
+        <item quantity="one">%1$s rule too many for your plan</item>
+        <item quantity="other">%1$s rules too many for your plan</item>
+    </plurals>
+    <string name="adguard_rules_editor_problem">Can\'t be saved: %1$s</string>
+    <string name="adguard_rules_editor_show_line">Show</string>
+    <string name="adguard_rules_editor_discard_title">Discard changes?</string>
+    <string name="adguard_rules_editor_discard_body">Your text hasn\'t been saved.</string>
+    <string name="adguard_rules_editor_discard">Discard</string>
+    <string name="adguard_rules_editor_conflict_title">The rules have changed</string>
+    <string name="adguard_rules_editor_conflict_body">Someone changed them on the website or another phone since you opened the editor. Nothing was saved, and your text is still here. “Load again” shows the new rules and discards your text.</string>
+    <string name="adguard_rules_editor_load_again">Load again</string>
+    <string name="adguard_rules_editor_copy">Copy my text</string>
+    <string name="adguard_rules_examples_title">Examples:</string><!-- user_rules_examples_title -->
+    <string name="adguard_rules_examples_open">Learn more about user rules examples</string><!-- aria_user_rules_examples -->
+    <string name="adguard_rules_example_block">blocks example.org and all its subdomains</string><!-- user_rules_example_block_subdomains -->
+    <string name="adguard_rules_example_unblock">unblocks example.org and all its subdomains</string><!-- user_rules_example_unblock_domains -->
+    <string name="adguard_rules_example_address">blocks example.org, but not its subdomains</string><!-- user_rules_example_address; measured: the answer is 0.0.0.0 -->
+    <string name="adguard_rules_example_pattern">blocks the domains that match the regular expression</string><!-- user_rules_example_regex -->
+    <string name="adguard_rules_example_comment">a comment</string><!-- user_rules_example_comment -->
+    <string name="adguard_rules_example_off">a rule that is switched off</string>
+    <string name="adguard_rules_examples_more">Learn more</string><!-- user_rules_example_learn_more -->
     <string name="adguard_access_title">Access settings</string><!-- access_settings -->
     <string name="adguard_access_entry_description">Configure clients and domains</string><!-- access_settings_subtitle -->
     <string name="adguard_access_description">Your DNS server will only accept a request if it is allowed by the rules below. Denied requests don\'t show up in the Query log, and AdGuard doesn\'t charge for them.</string><!-- access_settings_desc, "we" named -->
