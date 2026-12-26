@@ -29,13 +29,13 @@ private const val ACTIVITY_TIMESPAN = "LAST_DAYS_90"
 
 /**
  * One device with its encrypted addresses (`GET /oapi/v1/devices/{id}`). A device without an id in the answer is an
- * unreadable answer. The DoH-with-password address and AdGuard's app deep links are never read (AG-21).
+ * unreadable answer. The address with a password is read only as an [AdGuardSecretAddress], AdGuard's app deep links never (AG-21).
  */
 suspend fun AdGuardApi.deviceDetail(id: String): ApiResult<AdGuardDeviceDetail> =
     when (val result = adGuardApiCall { getDevice(id).toAdGuardResult() }) {
         is ApiResult.Success -> result.value.toDevice()
             ?.let { device ->
-                ApiResult.Success(AdGuardDeviceDetail(device, result.value.addresses.toAddresses()), result.status)
+                ApiResult.Success(AdGuardDeviceDetail(device, result.value.addresses.toAddresses(), result.value.addresses?.dnsOverHttpsWithAuthUrl.secretAddress()), result.status)
             }
             ?: ApiResult.SerializationFailure(IllegalStateException("Device has no id"))
         is ApiResult.ServerFailure -> result
@@ -124,6 +124,18 @@ internal suspend fun AdGuardApi.deviceStatsRows(
 suspend fun AdGuardApi.setDeviceProtection(id: String, enabled: Boolean): ApiResult<Unit> = adGuardApiCall {
     updateDeviceSettings(id, AdGuardDeviceSettingsUpdateDto(protectionEnabled = enabled)).toAdGuardEmptyResult()
 }
+
+/**
+ * Gives the device an address with a password for DNS-over-HTTPS (`POST …/doh_password`); its other addresses keep working. Asked again
+ * while there is one, the password stays the same [live 2026-12-26]. Refused for a device added by a link (400).
+ */
+suspend fun AdGuardApi.turnDohPasswordOn(id: String): ApiResult<Unit> = adGuardApiCall { enableDohPassword(id).toAdGuardEmptyResult() }
+
+/** Takes the password away (`DELETE …/doh_password`), and with it "Deny other protocols". Addresses given out keep working, filtered. */
+suspend fun AdGuardApi.turnDohPasswordOff(id: String): ApiResult<Unit> = adGuardApiCall { disableDohPassword(id).toAdGuardEmptyResult() }
+
+/** A new password (`PUT …/doh_password/reset`). After up to 15 seconds the old address is answered **unfiltered, without an error**. */
+suspend fun AdGuardApi.renewDohPassword(id: String): ApiResult<Unit> = adGuardApiCall { resetDohPassword(id).toAdGuardEmptyResult() }
 
 /**
  * "Deny other protocols" (`PUT /oapi/v1/devices/{id}/settings`, only `detect_doh_auth_only`). AdGuard refuses to switch it on for a

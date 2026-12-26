@@ -1,6 +1,13 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.device.AdGuardSecretAddress
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
@@ -219,6 +227,21 @@ internal fun AdGuardAddressRow(
         alignment = Alignment.CenterVertically,
         onClick = { onCopy(value) },
     )
+}
+
+/** Copies an address with a password. Android 13 and newer then leave it out of the preview they show after copying. */
+internal fun copySecret(context: Context, address: AdGuardSecretAddress) {
+    val clip = ClipData.newPlainText("", address.reveal())
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+    }
+    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+}
+
+/** Android's "Share" sheet: the way to another device without typing. */
+internal fun shareText(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, null))
 }
 
 @Composable

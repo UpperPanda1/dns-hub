@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard device: DNS-over-HTTPS with a password (Slice 8.9, Task 4)
+
+**What.** A device's page has the website's "DNS-over-HTTPS with authentication": use a password, show the address (hidden until you tap), copy and share it, regenerate it, and "Deny other protocols".
+**Better than the website, on purpose.** AdGuard's texts say that other protocols are blocked and a device with the old address is disconnected. Measured, both stay online without any filtering and without an error, so the app says that before it changes anything. "Deny other protocols" can't be switched on for the device this phone uses, because Android's Private DNS can't send a password. A device added by a link has no password (AdGuard refuses it), so the group isn't there.
+**How (for a beginner).** The address is a class of its own, `AdGuardSecretAddress`, whose `toString()` is only asterisks: whatever prints it by accident prints no password. "Shown" is remembered with `remember`, not `rememberSaveable`, because the latter is written to a file. The password in the clipboard is marked as sensitive, so Android 13 and newer don't show it in their preview.
+After a change the device is read again, and only that read counts; if it fails, the old address disappears instead of looking valid.
+**Verified.** Tests first for the calls, the questions, this phone, a device removed meanwhile, another account; four mutations, all caught; two screen tests (Robolectric; the gate only compiles them); pictures, also with a 200 % font. The pictures showed that the section above still promised filtering for the other addresses while "Deny" is on: corrected. **Not verified:** gate (last entry of the slice), live through the app's own code (same), on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section W of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard devices: requests, blocked and protocol (Slice 8.9, Task 3)
 
 **What.** Devices has the period menu of Servers and Home, and each row says "Blocked 17 of 2,412 requests". A device's page shows its connection protocol ("DNS-over-TLS") and its requests of the last 24 hours; a tap on them opens exactly those in Logs, and Back returns to the device.

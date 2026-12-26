@@ -29,6 +29,7 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.device.AdGuardSecretAddress
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
@@ -78,7 +79,10 @@ class AdGuardDeviceViewModelTest {
             dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
             dnsOverQuic = "quic://d1.d.adguard-dns.com",
         ),
+        dohWithPassword = secret(1).takeIf { dohPassword == true },
     )
+
+    private fun secret(number: Int) = AdGuardSecretAddress("https://d1:pw$number@d.adguard-dns.com/dns-query")
 
     private fun settings(rules: List<String> = emptyList()) = AdGuardServerSettingsSnapshot(
         userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = true, rules = rules),
@@ -171,6 +175,27 @@ class AdGuardDeviceViewModelTest {
             return writeResult
         }
 
+        private var passwords = 1
+
+        private suspend fun password(name: String, change: (AdGuardDeviceDetail) -> AdGuardDeviceDetail): ApiResult<Unit> {
+            calls += "$name:d1"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success && applies) stored = stored?.let(change)
+            return writeResult
+        }
+
+        override suspend fun enableDohPassword(account: AccountId, deviceId: String) = password("password on") {
+            it.copy(device = it.device.copy(dohPassword = true), dohWithPassword = secret(passwords))
+        }
+
+        // As measured: it switches "Deny other protocols" off too.
+        override suspend fun disableDohPassword(account: AccountId, deviceId: String) = password("password off") {
+            it.copy(device = it.device.copy(dohPassword = false, dohPasswordOnly = false), dohWithPassword = null)
+        }
+
+        override suspend fun resetDohPassword(account: AccountId, deviceId: String) =
+            password("password new") { it.copy(dohWithPassword = secret(++passwords)) }
+
         /** AdGuard also answers 200 to a change it doesn't make. */
         var applies = true
 
@@ -245,7 +270,7 @@ class AdGuardDeviceViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun writes() = calls.calls.filter { it.substringBefore(":") in setOf("protection", "change", "remove", "only") }
+    private fun writes() = calls.calls.filter { it.substringBefore(":") in setOf("protection", "change", "remove", "only", "password on", "password off", "password new") }
 
     // --- loading ---
 
@@ -477,6 +502,209 @@ class AdGuardDeviceViewModelTest {
 
         assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
         assertNull("no longer known", vm.state.value.detail?.device?.dohPasswordOnly)
+    }
+
+    // --- DNS-over-HTTPS with a password ---
+
+    @Test
+    fun `switching the password on shows its address, off takes it away without a question`() = runTest(dispatcher) {
+        val vm = opened()
+
+        vm.setDohPassword(true)
+        assertTrue("the switch follows the finger", vm.state.value.dohPasswordSwitch == true)
+        advanceUntilIdle()
+        assertEquals(secret(1), vm.state.value.detail?.dohWithPassword)
+        assertNull(vm.state.value.dohChange)
+
+        vm.setDohPassword(false)
+        advanceUntilIdle()
+        assertNull(vm.state.value.detail?.dohWithPassword)
+        assertEquals(listOf("password on:d1", "password off:d1"), writes())
+    }
+
+    @Test
+    fun `switching the password off opens the device to the other protocols again`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = true)
+        val vm = opened()
+
+        vm.setDohPassword(false)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.closedToPrivateDns)
+    }
+
+    @Test
+    fun `a new password asks first, then shows the new address`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+
+        vm.askNewPassword()
+        assertEquals(AdGuardDohQuestion.NewPassword, vm.state.value.dohQuestion)
+        vm.dismissDoh()
+        advanceUntilIdle()
+        assertEquals("only a question so far", emptyList<String>(), writes())
+
+        vm.askNewPassword()
+        vm.confirmDoh()
+        vm.confirmDoh()
+        advanceUntilIdle()
+        assertEquals(listOf("password new:d1"), writes())
+        assertEquals(secret(2), vm.state.value.detail?.dohWithPassword)
+        assertEquals(AdGuardDeviceNotice.NewPassword, vm.state.value.notice)
+        assertNull(vm.state.value.dohQuestion)
+    }
+
+    @Test
+    fun `the same address after a 200 is a failure`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        calls.applies = false
+        val vm = opened()
+
+        vm.askNewPassword()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Unknown), vm.state.value.notice)
+    }
+
+    @Test
+    fun `sent, but not readable afterwards - the old address isn't shown as if it were valid`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        calls.detailResult = { ApiResult.NetworkFailure(IOException("offline")) }
+
+        vm.askNewPassword()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.detail?.dohWithPassword)
+        assertNull(vm.state.value.detail?.device?.dohPassword)
+        assertEquals(AdGuardDeviceNotice.NotConfirmed, vm.state.value.notice)
+        assertEquals("everything else stays", "Pixel", vm.state.value.detail?.device?.name)
+    }
+
+    @Test
+    fun `never sent keeps what is known`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        calls.writeResult = ApiResult.NetworkFailure(UnknownHostException("offline"))
+        calls.detailResult = { ApiResult.NetworkFailure(UnknownHostException("offline")) }
+
+        vm.askNewPassword()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertEquals(secret(1), vm.state.value.detail?.dohWithPassword)
+        assertEquals(AdGuardDeviceNotice.Failed(AdGuardDeviceActionError.Offline), vm.state.value.notice)
+    }
+
+    @Test
+    fun `denying other protocols asks first`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+
+        vm.setDenyOthers(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardDohQuestion.DenyOthers, vm.state.value.dohQuestion)
+        assertEquals(emptyList<String>(), writes())
+
+        vm.confirmDoh()
+        advanceUntilIdle()
+        assertEquals(listOf("only:d1:true"), writes())
+        assertTrue(vm.state.value.closedToPrivateDns)
+        assertEquals(AdGuardDeviceNotice.OthersDenied, vm.state.value.notice)
+
+        vm.setDenyOthers(false)
+        advanceUntilIdle()
+        assertEquals("allowing needs no question", listOf("only:d1:true", "only:d1:false"), writes())
+    }
+
+    @Test
+    fun `denying isn't offered without a password, for this phone's device, or while it isn't known`() = runTest(dispatcher) {
+        val vm = opened()
+        assertFalse("no password", vm.state.value.canDenyOthers)
+
+        calls.stored = detail(dohPassword = true)
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.canDenyOthers)
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+        advanceUntilIdle()
+        assertFalse("this phone", vm.state.value.canDenyOthers)
+        vm.setDenyOthers(true)
+        assertNull(vm.state.value.dohQuestion)
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null)
+        calls.stored = detail(dohPassword = true, dohPasswordOnly = null)
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse("not known", vm.state.value.canDenyOthers)
+    }
+
+    @Test
+    fun `this phone moved to the device while the question is open - nothing is sent`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        vm.setDenyOthers(true)
+
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")
+        advanceUntilIdle()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), writes())
+        assertNull(vm.state.value.dohQuestion)
+    }
+
+    @Test
+    fun `the device removed elsewhere while the question is open - the question goes too`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val vm = opened()
+        vm.askNewPassword()
+
+        calls.stored = null
+        vm.refresh()
+        advanceUntilIdle()
+        vm.confirmDoh()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.dohQuestion)
+        assertEquals(emptyList<String>(), writes())
+    }
+
+    @Test
+    fun `a device added by a link has no password to offer`() = runTest(dispatcher) {
+        calls.stored = detail().let { it.copy(device = it.device.copy(privateDnsHost = PrivateDnsHostname.parse("adr-s1-tv.d.adguard-dns.com"))) }
+        val vm = opened()
+
+        vm.setDohPassword(true)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.offersDohPassword)
+        assertEquals(emptyList<String>(), writes())
+    }
+
+    @Test
+    fun `another account gets nothing of this one, the address above all`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open("d1")
+        advanceUntilIdle()
+        assertEquals(secret(1), vm.state.value.detail?.dohWithPassword)
+
+        accounts.saveSignIn(DnsService.ADGUARD, "other@example.com", AccountCredential.AdGuard(AdGuardCredential.ApiKey("k2")), activate = true, target = null)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.detail)
+    }
+
+    @Test
+    fun `the page's state never prints the password`() = runTest(dispatcher) {
+        calls.stored = detail(dohPassword = true)
+
+        assertFalse(opened().state.value.toString().contains("pw1"))
     }
 
     // --- this phone ---

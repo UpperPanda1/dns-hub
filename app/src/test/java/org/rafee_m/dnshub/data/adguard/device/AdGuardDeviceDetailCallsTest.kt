@@ -115,13 +115,48 @@ class AdGuardDeviceDetailCallsTest {
     }
 
     @Test
-    fun `never keeps the DoH password address`() = runTest {
+    fun `keeps the DoH password address so that printing it says nothing`() = runTest {
         enqueue(adGuardFixture("official/device.json"))
 
         val detail = api.deviceDetail("d1e2f3a4").value()
 
-        // The fixture's `*_with_auth_url` values hold "example-password" (README): nothing of it may reach the model.
+        // The fixture's `*_with_auth_url` values hold "example-password" (README).
+        assertTrue(requireNotNull(detail.dohWithPassword).reveal().contains("example-password"))
         assertFalse(detail.toString().contains("example-password"))
+        assertFalse(detail.toString().contains("d1e2f3a4:"))
+    }
+
+    @Test
+    fun `the DoH password address is passed on exactly as sent, or not at all`() = runTest {
+        fun device(url: String?) = """{"id":"d1","name":"PC","dns_addresses":{"dns_over_https_with_auth_url":${url?.let { "\"$it\"" }}}}"""
+        val good = "https://d1:a%25*-._~B@d.adguard-dns.com/dns-query"
+        val refused = listOf(null, "", "https://d.adguard-dns.com/dns-query/d1", "http://d1:pw@d.adguard-dns.com/dns-query", "https://d1@d.adguard-dns.com/dns-query", "https://d1:@d.adguard-dns.com/x", "https://d1:%zz@d")
+        enqueue(device(good))
+        refused.forEach { enqueue(device(it)) }
+
+        assertEquals(good, api.deviceDetail("d1").value().dohWithPassword?.reveal())
+        refused.forEach { assertNull(it, api.deviceDetail("d1").value().dohWithPassword) }
+    }
+
+    @Test
+    fun `the three password calls send no body, and each failure comes back`() = runTest {
+        repeat(3) { enqueue("") }
+        assertTrue(api.turnDohPasswordOn("d1") is ApiResult.Success)
+        assertTrue(api.renewDohPassword("d1") is ApiResult.Success)
+        assertTrue(api.turnDohPasswordOff("d1") is ApiResult.Success)
+        val sent = List(3) { taken() }
+        assertEquals(
+            listOf("POST /oapi/v1/devices/d1/doh_password", "PUT /oapi/v1/devices/d1/doh_password/reset", "DELETE /oapi/v1/devices/d1/doh_password"),
+            sent.map { "${it.method} ${it.pathAndQuery()}" },
+        )
+        assertEquals(listOf(0L, 0L, 0L), sent.map { it.bodySize })
+
+        listOf(400, 401, 403, 404, 429).forEach { code ->
+            enqueue("", code)
+            assertEquals(code, (api.renewDohPassword("d1") as ApiResult.ServerFailure).status)
+        }
+        server.shutdown()
+        assertTrue(api.turnDohPasswordOn("d1") is ApiResult.NetworkFailure)
     }
 
     @Test

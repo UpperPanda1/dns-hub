@@ -61,6 +61,7 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.device.AdGuardSecretAddress
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -86,6 +87,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceField
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceNotice
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDohQuestion
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
@@ -100,6 +102,7 @@ class AdGuardDeviceActions(
     val onOpenActivation: () -> Unit = {},
     val onAllowOtherProtocols: () -> Unit = {},
     val onOpenLogs: () -> Unit = {},
+    val doh: AdGuardDohActions = AdGuardDohActions(),
     val onStartEdit: (AdGuardDeviceField) -> Unit = {},
     val onEditName: (String) -> Unit = {},
     val onEditType: (AdGuardDeviceType) -> Unit = {},
@@ -182,6 +185,18 @@ fun AdGuardDeviceScreen(
                     onOpenLogs()
                 }
             },
+            doh = AdGuardDohActions(
+                onPassword = viewModel::setDohPassword,
+                onDenyOthers = viewModel::setDenyOthers,
+                onAskNewPassword = viewModel::askNewPassword,
+                onConfirm = viewModel::confirmDoh,
+                onDismiss = viewModel::dismissDoh,
+                onCopy = { address ->
+                    copySecret(context, address)
+                    Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                },
+                onShare = { address -> shareText(context, address.reveal()) },
+            ),
             onStartEdit = viewModel::startEdit,
             onEditName = viewModel::setEditName,
             onEditType = viewModel::setEditType,
@@ -222,6 +237,7 @@ fun AdGuardDeviceContent(
     }
 
     state.edit?.let { edit -> EditDialog(edit, state.servers, actions) }
+    state.dohQuestion?.let { question -> AdGuardDohQuestionDialog(question, actions.doh) }
     if (state.confirmingRemove && detail != null) {
         DestructiveConfirmationDialog(
             title = stringResource(R.string.adguard_remove_device),
@@ -324,7 +340,8 @@ private fun LazyListScope.deviceItems(
         if (addresses.isNotEmpty()) {
             AdGuardGroup(
                 stringResource(R.string.adguard_device_encrypted_title),
-                stringResource(R.string.adguard_device_encrypted_description),
+                // AdGuard's sentence promises filtering, which these addresses don't give then.
+                stringResource(if (state.closedToPrivateDns) R.string.adguard_device_encrypted_closed else R.string.adguard_device_encrypted_description),
             ) {
                 addresses.forEachIndexed { index, (label, value) ->
                     AdGuardAddressRow(label, value, segmentPosition(index, addresses.size), actions.onCopy)
@@ -332,6 +349,7 @@ private fun LazyListScope.deviceItems(
             }
         }
     }
+    if (state.offersDohPassword) item(key = "doh password") { AdGuardDohPasswordGroup(state, actions.doh) }
     state.dedicated?.let { dedicated ->
         item(key = "plain") { PlainAddresses(dedicated, actions.onCopy) }
     }
@@ -614,6 +632,8 @@ private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String 
     AdGuardDeviceNotice.Saved -> stringResource(R.string.adguard_device_saved)
     AdGuardDeviceNotice.UsedOnPhone -> stringResource(R.string.adguard_device_used_on_phone, deviceName)
     AdGuardDeviceNotice.OthersAllowed -> stringResource(R.string.adguard_device_others_allowed)
+    AdGuardDeviceNotice.OthersDenied -> stringResource(R.string.adguard_doh_others_denied)
+    AdGuardDeviceNotice.NewPassword -> stringResource(R.string.adguard_doh_new_done)
     AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
     AdGuardDeviceNotice.NotConfirmed -> stringResource(R.string.adguard_home_change_unsure)
     is AdGuardDeviceNotice.Failed -> errorText(notice.error)
@@ -636,7 +656,10 @@ private fun errorText(error: AdGuardDeviceActionError): String = stringResource(
 // --- Previews (not seen on a phone; plan Task 4c) ---
 
 private val previewDetail = AdGuardDeviceDetail(
-    AdGuardDevice("d1", "Pixel 9", AdGuardDeviceType.Android, "s1", true, PrivateDnsHostname.parse("d1.d.adguard-dns.com")),
+    AdGuardDevice(
+        "d1", "Pixel 9", AdGuardDeviceType.Android, "s1", true, PrivateDnsHostname.parse("d1.d.adguard-dns.com"),
+        dohPassword = false, dohPasswordOnly = false,
+    ),
     AdGuardDeviceAddresses(
         dnsOverTls = "tls://d1.d.adguard-dns.com",
         dnsOverHttps = "https://d.adguard-dns.com/dns-query/d1",
@@ -678,12 +701,46 @@ private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
     previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
 )
 
-private val previewClosed = previewState.copy(
-    detail = previewDetail.copy(device = previewDetail.device.copy(dohPassword = true, dohPasswordOnly = true)),
+private val previewPassword = previewState.copy(
+    detail = previewDetail.copy(
+        device = previewDetail.device.copy(dohPassword = true, dohPasswordOnly = false),
+        dohWithPassword = AdGuardSecretAddress("https://d1:example@d.adguard-dns.com/dns-query"),
+    ),
 )
 
-@Preview(name = "AdGuard device · this phone, only DoH with a password · light", showBackground = true)
-@Preview(name = "AdGuard device · this phone, only DoH with a password · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "AdGuard device · DoH password · light", showBackground = true, heightDp = 1900)
+@Preview(name = "AdGuard device · DoH password · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDevicePasswordPreview() = PreviewContent(previewPassword)
+
+@Preview(name = "AdGuard device · DoH password, this phone", showBackground = true, heightDp = 1900)
+@Composable
+private fun AdGuardDevicePasswordThisPhonePreview() = PreviewContent(
+    previewPassword.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
+)
+
+@Preview(name = "AdGuard device · DoH password not known", showBackground = true, heightDp = 1900)
+@Composable
+private fun AdGuardDevicePasswordUnknownPreview() = PreviewContent(
+    previewState.copy(detail = previewDetail.copy(device = previewDetail.device.copy(dohPassword = null, dohPasswordOnly = null))),
+)
+
+@Preview(name = "AdGuard device · new DoH password? · light", showBackground = true)
+@Preview(name = "AdGuard device · new DoH password? · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceNewPasswordPreview() = PreviewContent(previewPassword.copy(dohQuestion = AdGuardDohQuestion.NewPassword))
+
+@Preview(name = "AdGuard device · deny other protocols? · light", showBackground = true)
+@Preview(name = "AdGuard device · deny other protocols? · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun AdGuardDeviceDenyPreview() = PreviewContent(previewPassword.copy(dohQuestion = AdGuardDohQuestion.DenyOthers))
+
+private val previewClosed = previewPassword.copy(
+    detail = previewPassword.detail?.let { it.copy(device = it.device.copy(dohPasswordOnly = true)) },
+)
+
+@Preview(name = "AdGuard device · this phone, only DoH with a password · light", showBackground = true, heightDp = 1900)
+@Preview(name = "AdGuard device · this phone, only DoH with a password · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AdGuardDeviceClosedThisPhonePreview() = PreviewContent(
     previewClosed.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),

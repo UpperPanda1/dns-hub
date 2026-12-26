@@ -561,6 +561,26 @@
     <string name="adguard_device_closed">This device accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one, so it wouldn’t protect this phone.</string> <!-- our wording -->
     <string name="adguard_device_allow_others">Allow other protocols</string> <!-- allow_other_protocols -->
     <string name="adguard_device_others_allowed">Other protocols are allowed again. This can take half a minute.</string> <!-- our wording; measured: up to 15 seconds -->
+    <string name="adguard_share">Share</string> <!-- our wording -->
+    <string name="adguard_doh_title">DNS-over-HTTPS with authentication</string> <!-- aria_doh_auth_toggle -->
+    <string name="adguard_doh_description">An address that also contains a login and password. Only a few apps can use it, among them AdGuard’s. Android’s Private DNS can’t.</string> <!-- after doh_authentication, without its promise -->
+    <string name="adguard_doh_use">Use a password</string> <!-- our wording -->
+    <string name="adguard_doh_address">Address with password</string> <!-- our wording -->
+    <string name="adguard_doh_show">Tap to show</string> <!-- our wording -->
+    <string name="adguard_doh_new">Regenerate address</string> <!-- regenerate_address -->
+    <string name="adguard_doh_new_description">With a new password</string> <!-- our wording -->
+    <string name="adguard_doh_new_title">Regenerate address?</string> <!-- after regenerate_address -->
+    <string name="adguard_doh_new_body">The address you use now stops being recognized within half a minute. A device that still uses it stays online without any filtering, and shows no error, until you enter the new address there.</string> <!-- our wording: regenerate_address_desc says it is disconnected; measured 2026-12-26, it isn’t -->
+    <string name="adguard_doh_new_confirm">Regenerate</string> <!-- our wording -->
+    <string name="adguard_doh_new_done">Here is the new address. Enter it wherever you used the old one.</string> <!-- our wording -->
+    <string name="adguard_doh_deny">Deny other protocols</string> <!-- deny_other_protocols -->
+    <string name="adguard_doh_deny_off">Recognize this device only by the address with password</string> <!-- our wording -->
+    <string name="adguard_doh_deny_on">This device is recognized only by the address with password. Its other addresses work without any filtering.</string> <!-- our wording: protocols_are_denied says they are denied; measured 2026-12-26, they aren’t -->
+    <string name="adguard_doh_deny_this_phone">Not possible for the device this phone uses: Android’s Private DNS can’t send a password.</string> <!-- our wording -->
+    <string name="adguard_doh_deny_title">Deny other protocols?</string> <!-- after deny_other_protocols -->
+    <string name="adguard_doh_deny_body">Only the address with password will be recognized. Whatever uses another address of this device stays online without any filtering, and shows no error.</string> <!-- our wording: allow_doh_modal_desc says “blocked”; measured 2026-12-26, they aren’t -->
+    <string name="adguard_doh_deny_confirm">Deny</string> <!-- our wording -->
+    <string name="adguard_doh_others_denied">Only the address with password is recognized from now on. This can take half a minute.</string> <!-- our wording -->
     <string name="adguard_device_by_link">Added by a link</string> <!-- our wording -->
     <string name="adguard_device_by_link_fixed">This device was added by a link. AdGuard doesn’t allow changing its type or server.</string> <!-- our wording -->
     <string name="adguard_move_may_cut_off">This phone may lose its connection: the Access settings or user rules of %1$s can refuse it, or refuse DNS Hub.</string> <!-- our wording -->
@@ -580,6 +600,7 @@
     <string name="adguard_device_encrypted_title">Encrypted DNS server addresses</string>
     <!-- addresses_of_your_dns_server_with_unique_identifier (second sentence) -->
     <string name="adguard_device_encrypted_description">Connect to one of the following addresses on your device — its DNS requests will be recognized and filtered automatically</string>
+    <string name="adguard_device_encrypted_closed">“Deny other protocols” is on: with one of these addresses, the device is online without any filtering. Use the address with password below.</string> <!-- our wording; measured 2026-12-26 -->
     <string name="adguard_device_private_dns_hostname">Private DNS hostname (Android)</string>
     <string name="adguard_dns_over_tls" translatable="false">DNS-over-TLS</string>
     <string name="adguard_dns_over_https" translatable="false">DNS-over-HTTPS</string>

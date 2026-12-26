@@ -28,7 +28,10 @@ import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.dedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.deviceDetail
 import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
+import org.rafee_m.dnshub.data.adguard.device.turnDohPasswordOff
+import org.rafee_m.dnshub.data.adguard.device.turnDohPasswordOn
 import org.rafee_m.dnshub.data.adguard.device.removeDevice
+import org.rafee_m.dnshub.data.adguard.device.renewDohPassword
 import org.rafee_m.dnshub.data.adguard.device.setDeviceProtection
 import org.rafee_m.dnshub.data.adguard.device.setDohPasswordOnly
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
@@ -79,6 +82,9 @@ interface AdGuardDevicePageCalls {
     suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?>
     suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
     suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean): ApiResult<Unit>
+    suspend fun enableDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
+    suspend fun disableDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
+    suspend fun resetDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
 
@@ -148,6 +154,10 @@ sealed interface AdGuardDeviceNotice {
 
     /** The device recognises its other addresses again, Android's Private DNS among them. */
     data object OthersAllowed : AdGuardDeviceNotice
+    data object OthersDenied : AdGuardDeviceNotice
+
+    /** Devices with the address from before lose their filtering soon. */
+    data object NewPassword : AdGuardDeviceNotice
 
     /** Sent, but AdGuard couldn't be asked whether it happened. */
     data object NotConfirmed : AdGuardDeviceNotice
@@ -160,6 +170,7 @@ sealed interface AdGuardDeviceNotice {
 /**
  * @param detail the device as AdGuard last answered.
  * @param savingProtection what Protection is being switched to: only the switch shows it, the words wait for the answer.
+ * @param dohChange what is being changed about the DoH password; [dohQuestion] what is asked before.
  * @param dedicated the device's own plain addresses; `null` when unknown (the section then shows nothing).
  * @param lastActivityMillis when the device last sent a request in the last 90 days; meaningful once [activityKnown].
  * @param counts its requests in the last 24 hours, [protocol] that of its newest one; `null` when unknown.
@@ -185,6 +196,8 @@ data class AdGuardDeviceUiState(
     val gone: Boolean = false,
     val working: AdGuardDeviceAction? = null,
     val savingProtection: Boolean? = null,
+    val dohChange: AdGuardDohChange? = null,
+    val dohQuestion: AdGuardDohQuestion? = null,
     val applyingPhone: Boolean = false,
     val edit: AdGuardDeviceEdit? = null,
     val confirmingRemove: Boolean = false,
@@ -225,6 +238,30 @@ data class AdGuardDeviceUiState(
      * (or doesn't: only a phone can show it), but unfiltered in either case.
      */
     val closedToPrivateDns: Boolean get() = detail?.device?.dohPasswordOnly == true
+
+    /** AdGuard refuses a password for a device that was added by a link. */
+    val offersDohPassword: Boolean get() = detail?.device?.addedByLink == false
+
+    /** Where the switch "Use a password" stands, a change under way included; `null` = AdGuard didn't say. */
+    val dohPasswordSwitch: Boolean?
+        get() = when (dohChange) {
+            AdGuardDohChange.PasswordOn -> true
+            AdGuardDohChange.PasswordOff -> false
+            AdGuardDohChange.NewPassword, AdGuardDohChange.DenyOthers, AdGuardDohChange.AllowOthers, null -> detail?.device?.dohPassword
+        }
+
+    /** Where "Deny other protocols" stands, a change under way included. */
+    val denyOthersSwitch: Boolean?
+        get() = when (dohChange) {
+            AdGuardDohChange.DenyOthers -> true
+            AdGuardDohChange.AllowOthers -> false
+            AdGuardDohChange.PasswordOn, AdGuardDohChange.PasswordOff, AdGuardDohChange.NewPassword, null -> detail?.device?.dohPasswordOnly
+        }
+
+    /** Not for this phone's device: Android's Private DNS can't send a password, so the phone would be online unfiltered. */
+    val canDenyOthers: Boolean
+        get() = detail?.device?.let { it.dohPassword == true && it.dohPasswordOnly == false } == true &&
+            phoneUse != AdGuardPhoneDeviceUse.ThisDevice
 
     /**
      * The device's switch and both above it are known to be on. With an API key the account's never is. For the device this phone uses,
@@ -301,6 +338,8 @@ class AdGuardDeviceViewModel(
 
     init {
         viewModelScope.launch { phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } } }
+        // Another account: nothing of this one stays, least of all an address with a password.
+        viewModelScope.launch { accounts.active.collect { active -> if (loadedFor != null && active?.id != loadedFor?.account) reset() } }
     }
 
     /** Called when the page appears for [deviceId]: loads only if nothing is kept for this account and device. */
@@ -370,13 +409,54 @@ class AdGuardDeviceViewModel(
     }
 
     /** Switches "Deny other protocols" off, so that Android's Private DNS is recognised again. */
-    fun allowOtherProtocols() {
+    fun allowOtherProtocols() = setDenyOthers(false)
+
+    /** Needs no question in either direction: the other addresses keep working, and those with a password too (measured). */
+    fun setDohPassword(on: Boolean) {
+        if (!_state.value.offersDohPassword || _state.value.detail?.device?.dohPassword != !on) return
+        changeDoh(if (on) AdGuardDohChange.PasswordOn else AdGuardDohChange.PasswordOff)
+    }
+
+    fun askNewPassword() {
+        val state = _state.value
+        if (state.working != null || state.detail?.dohWithPassword == null) return
+        _state.update { it.copy(dohQuestion = AdGuardDohQuestion.NewPassword) }
+    }
+
+    fun setDenyOthers(on: Boolean) {
+        val state = _state.value
+        if (state.working != null) return
+        if (!on) {
+            if (state.closedToPrivateDns) changeDoh(AdGuardDohChange.AllowOthers)
+        } else if (state.canDenyOthers) {
+            _state.update { it.copy(dohQuestion = AdGuardDohQuestion.DenyOthers) }
+        }
+    }
+
+    fun dismissDoh() = _state.update { it.copy(dohQuestion = null) }
+
+    fun confirmDoh() {
+        val question = _state.value.dohQuestion ?: return
+        _state.update { it.copy(dohQuestion = null) }
+        // This phone may have been pointed at the device while the question was open.
+        if (question == AdGuardDohQuestion.DenyOthers && !_state.value.canDenyOthers) return
+        changeDoh(question.change)
+    }
+
+    private fun changeDoh(change: AdGuardDohChange) {
         val key = loadedFor ?: return
-        if (_state.value.working != null || !_state.value.closedToPrivateDns) return
+        val before = _state.value.detail ?: return
+        if (_state.value.working != null) return
         val loadAgain = dropLoading()
-        _state.update { it.copy(working = AdGuardDeviceAction.Doh, notice = null) }
+        _state.update { it.copy(working = AdGuardDeviceAction.Doh, dohChange = change, notice = null) }
         writeJob = viewModelScope.launch {
-            val result = calls.setDohPasswordOnly(key.account, key.deviceId, false)
+            val result = when (change) {
+                AdGuardDohChange.PasswordOn -> calls.enableDohPassword(key.account, key.deviceId)
+                AdGuardDohChange.PasswordOff -> calls.disableDohPassword(key.account, key.deviceId)
+                AdGuardDohChange.NewPassword -> calls.resetDohPassword(key.account, key.deviceId)
+                AdGuardDohChange.DenyOthers -> calls.setDohPasswordOnly(key.account, key.deviceId, true)
+                AdGuardDohChange.AllowOthers -> calls.setDohPasswordOnly(key.account, key.deviceId, false)
+            }
             if (loadedFor != key) return@launch
             val fresh = (calls.detail(key.account, key.deviceId) as? ApiResult.Success)?.value
             if (loadedFor != key) return@launch
@@ -385,16 +465,24 @@ class AdGuardDeviceViewModel(
             _state.update { state ->
                 state.copy(
                     working = null,
-                    detail = fresh ?: if (unsure) state.detail?.let { it.copy(device = it.device.copy(dohPasswordOnly = null)) } else state.detail,
+                    dohChange = null,
+                    detail = fresh ?: if (unsure) state.detail?.withDohUnknown() else state.detail,
                 )
             }
             when {
-                fresh?.device?.dohPasswordOnly == false -> _state.update { it.copy(notice = AdGuardDeviceNotice.OthersAllowed) }
+                fresh != null && change.isShownBy(before, fresh) -> _state.update { it.copy(notice = change.done()) }
                 unsure -> _state.update { it.copy(notice = AdGuardDeviceNotice.NotConfirmed) }
                 else -> fail(result)
             }
             if (loadAgain) load(key)
         }
+    }
+
+    private fun AdGuardDohChange.done(): AdGuardDeviceNotice = when (this) {
+        AdGuardDohChange.PasswordOn, AdGuardDohChange.PasswordOff -> AdGuardDeviceNotice.Saved
+        AdGuardDohChange.NewPassword -> AdGuardDeviceNotice.NewPassword
+        AdGuardDohChange.DenyOthers -> AdGuardDeviceNotice.OthersDenied
+        AdGuardDohChange.AllowOthers -> AdGuardDeviceNotice.OthersAllowed
     }
 
     fun startEdit(field: AdGuardDeviceField) {
@@ -556,6 +644,7 @@ class AdGuardDeviceViewModel(
                     refreshing = false,
                     detail = (answers.detail as? ApiResult.Success)?.value ?: state.detail.takeUnless { answers.goneDevice },
                     gone = answers.goneDevice,
+                    dohQuestion = state.dohQuestion.takeUnless { answers.goneDevice },
                     error = loadError(answers.detail),
                     dedicated = (answers.dedicated as? ApiResult.Success)?.value ?: state.dedicated,
                     lastActivityMillis = activity?.get(key.deviceId) ?: state.lastActivityMillis.takeIf { activity == null },
@@ -686,6 +775,15 @@ class AdGuardDeviceViewModel(
 
                         override suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean) =
                             ApiClient.adGuardApiFor(account).setDohPasswordOnly(deviceId, only)
+
+                        override suspend fun enableDohPassword(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).turnDohPasswordOn(deviceId)
+
+                        override suspend fun disableDohPassword(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).turnDohPasswordOff(deviceId)
+
+                        override suspend fun resetDohPassword(account: AccountId, deviceId: String) =
+                            ApiClient.adGuardApiFor(account).renewDohPassword(deviceId)
 
                         override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange) =
                             ApiClient.adGuardApiFor(account).changeDevice(deviceId, change)

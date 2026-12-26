@@ -85,10 +85,15 @@ data class AdGuardDeviceAddresses(
     val dnsOverQuic: String?,
 )
 
-/** What a device's own page shows from `GET /oapi/v1/devices/{id}`. */
+/**
+ * What a device's own page shows from `GET /oapi/v1/devices/{id}`.
+ *
+ * @param dohWithPassword the address for DNS-over-HTTPS that contains a password; `null` without one.
+ */
 data class AdGuardDeviceDetail(
     val device: AdGuardDevice,
     val addresses: AdGuardDeviceAddresses,
+    val dohWithPassword: AdGuardSecretAddress? = null,
 )
 
 /**
