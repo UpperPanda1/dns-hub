@@ -296,6 +296,8 @@ it, in its own commit.
   (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Write Access clients in the
   form AdGuard stores (`AS1234`, never `1234`), or `editServerList` reports a saved change as failed (§0.14 L8). Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
   answered 500 yet applied).
+- **Rules have two limits, and one read lacks them** [live 2026-12-26, `docs/API.md` §3.5]: `!` lines (comments and switched-off rules) are free of the rule limit but have a limit of their own per server, which no call shows; so "limit reached" can mean either. The list calls `GET dns_servers` (v1, v2) answer `rules: []` for a server that has rules: read lists
+  from `…/{id}/settings` only.
 - **International names:** a rule or access entry is written with the ASCII name (`xn--…`); AdGuard stores a Unicode one but
   never matches it [live 2026-12-23]. The query log shows Unicode, so a lookalike must also be shown as `xn--…`.
 - **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to

@@ -316,7 +316,8 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Data:** O settings read; every change through `editServerList` (complete `rules` list from a fresh read), re-read;
   the switch writes only `user_rules_settings.enabled`. `FIELD_REACHED_LIMIT` (on `user_rules_settings.rules`) →
   "Rule limit reached", counter re-read.
-- **Later:** Import / Export / the text editor → 8.5b (after M1); **Check a domain** (P
+- **Import, export, editor (8.5b, planned 2026-12-26, not built):** three rows under the counter; the file is chosen first, then one question with its numbers (*Add* / *Replace*), Undo afterwards; the editor is a page of its own that never overwrites a change made elsewhere. Plan `2026-12-26-adguard-rules-import-export.md`.
+- **Later:** **Check a domain** (P
   `devices/{id}/filtering_info?domain`, password logins) → 8b.
 - **Notes:** Logs' "Block/Allow domain" use the same helpers and switch an off rule on instead of adding a second
   one (§0.11 I7).

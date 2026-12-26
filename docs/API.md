@@ -562,6 +562,14 @@ nothing applied.
     can (the Block/Unblock helpers' domain or IP) before it sends.
   - **`rules_count` and the limit** skip only `!` lines: `""`, blank and `#` lines count (`[""]` → 1, `["#x"]` → 1,
     `["! a","! b"]` → 0). (Earlier text said `""` was skipped: wrong.)
+  - **Import, export and editor, measured [live 2026-12-26, throwaway server and device, DoH, a control rule beside them; website and bundle `959f1d2b…`]:**
+    - **A second limit:** `!` lines (comments and switched-off rules together) are free of the rule limit but have their own: 199 per server on Starter, 200 → 400 `FIELD_REACHED_LIMIT` on `user_rules_settings.rules` with the message "Reached maximum number of user rules comments". Not in `account/limits`; 150 on each of two servers went through. Nothing is applied.
+    - **`GET /oapi/v1/dns_servers` and `/oapi/v2/dns_servers` answer `rules: []`** for a server that has rules (v1 with the right `rules_count`). Only `GET …/dns_servers/{id}/settings` has them.
+    - Stored form: a line break inside an entry comes back as two entries but counts as one; empty entries at the end disappear but count; an entry with a NUL character is dropped, status 200. Spaces and `\r` around a rule stay and do no harm; a **byte order mark** in front stays and the rule then does nothing.
+    - In force: `0.0.0.0 name` and `127.0.0.1 name # note` block, both with `0.0.0.0` (the website says 127.0.0.1); a plain name blocks itself, not the names below it; `/pattern/` works, on `api.adguard-dns.io` too. `/(unclosed/`, `||x^$foo`, `example.org##.ad`, `||`, a tab, `$dnsrewrite=;;;` do nothing and don't stop later changes (4–14 s).
+    - Request size: 900 KB is read, 1.1 MB → 413 (HTML, not JSON).
+    - Website: *Import* (`text/plain`) splits at `\n` only, drops blank lines, refuses the file when one line is over 1,024 characters, writes names in ASCII (in comments too); *Add* appends what isn't there, exact text compared; *Replace* sends the file; over the limit "Out of limit" cuts the end off and counts comments as rules. *Editor* sends its text, blank lines included,
+      without looking whether the list changed. *Export* = `rules.txt`, entries joined with `\n`. All through `PUT /api/v1/dns_servers/{id}/settings`.
   - **Off rules:** the website stores a rule switched off as `!rule<rule>` (`!rule||ads.example^`) and strips the
     prefix to switch it on; its bundle tests `/^[!#]rule/` (off) and `/^[!#]/` (comment). Off rules don't count.
   - **Website helpers:** Block domain → `||<input>^`, Unblock domain → `@@||<input>^` (input = domain or IP, case

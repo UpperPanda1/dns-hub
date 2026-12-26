@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: sixteenth review of the plan; plan for importing, exporting and editing rules (8.5b)
+
+**What.** No code changed. (1) A plan for the next slice, `docs/superpowers/plans/2026-12-26-adguard-rules-import-export.md`, with four questions for the owner. (2) The sixteenth review in the AdGuard plan (§0.17, DD1–DD9), and the order of what is left now stands at the top of that section instead of below nine reviews. (3) New facts in `docs/API.md` §3.5, the
+inventory and the screens design; one rule in CLAUDE.md; the handoff.
+**Why.** The owner asked for a critical look before the next step. The step stays the same, but copied from the website it would have damaged lists. Looking for the reasons also found three flaws in screens that are already built; the plan corrects them first.
+**How (for a beginner).** A text file looks simple and isn't: Windows ends a line with two characters, Linux with one, and Notepad can put an invisible mark in front of the first letter. A program that doesn't know this sees `||ads.example^` and `||ads.example^` as two different rules. So the plan has one function that turns a file into clean lines, tested alone, and
+everything else uses it.
+**Verified.** Measured on a server and a device made for it, with real DNS requests and a control rule beside each; the website's import and editor used with every write aborted. Afterwards both deleted, the account compared equal, the token revoked and checked (401) before its copy was deleted. AdGuard answered 502 once to creating the device; it had not been created.
+CI green on the tip before. **Not verified:** gate and build (not run, owner; documents only); the limits of paid plans; DNS-over-TLS; on a phone.
+**Size.** unchanged.
+
+**What to test on your phone**
+Nothing new. The short run of `docs/phone-test.md` is still the most useful step.
+
+---
+
 ## 2026-12-26 — Docs: Slice 8.9 done; 8.5b rules import and export is next
 
 **What.** Handoff, AdGuard plan §0.17, the 8.9 plan (what changed while building), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, `docs/phone-test.md` (new section W), CLAUDE.md (after an unclear answer the worse case counts; a wrapper's name). Three things lint refused in the first gate run are fixed: an example address in a preview that looked like a real login, and two calls that Android's KTX library writes shorter.

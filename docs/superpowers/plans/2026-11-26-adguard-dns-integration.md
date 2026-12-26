@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-26, after Slice 8.9): read §0.17 only. It holds the whole order from here in one table; §0.1–§0.16 are history, opened
+**Status (2026-12-26, after Slice 8.9): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
 when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). 8.9 (Device extras, 2026-12-26, plan `2026-12-26-adguard-device-extras.md`). **Next: for the owner checkpoint M1, for a session 8.5b User rules import, export and editor**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -685,6 +685,37 @@ one branch make every later problem harder to find.
 
 ### 0.17 Revision 2026-12-23 (seventh critical review, before Slice 10.3): one order, the rule buttons
 
+**Order from here (complete; replaces every earlier list)**
+
+| Step | Slice | What |
+|---|---|---|
+| ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
+| ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
+| ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
+| ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
+| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*). Proposed: merge now, the phone run stays open (DD4; *owner*) |
+| ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
+| ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
+| ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
+| ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
+| ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
+| ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
+| **next, session: B5** | 8.5b | User rules: import, export, text editor. Three fixes of built code first (DD2). Plan `2026-12-26-adguard-rules-import-export.md`, waits for RI1–RI4 (*owner*) |
+| B7 | 8.3 | Server group: summaries and master switches |
+| C1 | 8b.1 | Parental categories and service groups |
+| C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
+| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |
+| C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
+| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5) |
+| C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
+| C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
+| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility |
+| D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
+
+The rules for every slice, the limits of parity and the performance targets stay in §0.15.
+
+*What follows are the reviews that led to this order (seventh to sixteenth): history, opened when a row names a finding.*
+
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
 operations), its log page used signed in, and rule tests with a throwaway device on the test server `probe-logs` (device deleted, settings compared equal).
@@ -821,34 +852,20 @@ profiles and Setup ID measured with real DNS requests on devices made for it. No
 | CC7 | **Still nothing run on Android, 167 commits** (tenth time). What a phone does with such an address can be seen **only** there | *Owner:* the short run, and phone test V, 5. It weighs more than 8.9 |
 | CC8 | Is the order still right? 8.5b and 8.3 don't depend on 8.9, but CC2 is wrong today and lives on the same pages | Order unchanged; Tasks 1 and 2 of the 8.9 plan are fixes and can go first, alone, whatever is decided about the rest |
 
-**Order from here (complete; replaces every earlier list)**
+**Sixteenth review, 2026-12-26 (after 8.9, at `5311e50`).** GitHub: 176 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip; spec still v1.17.4, 48 official operations, the website's build unchanged (`959f1d2b…`). Rules of every odd kind measured with real DNS requests on a server and a device made for it, the
+website's import and editor used signed in with every write aborted. No gate, no build (owner). The next step for a session stays **8.5b**; plan: `2026-12-26-adguard-rules-import-export.md`.
 
-| Step | Slice | What |
+| # | Finding | Resolution |
 |---|---|---|
-| ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
-| ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
-| ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
-| ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
-| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
-| ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
-| ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
-| ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
-| ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
-| ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
-| ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
-| **next, session: B5** | 8.5b | User rules: import, export, text editor |
-| B7 | 8.3 | Server group: summaries and master switches |
-| C1 | 8b.1 | Parental categories and service groups |
-| C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
-| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7) |
-| C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
-| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS |
-| C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
-| C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*) |
-| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7); performance; ease of use and accessibility |
-| D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
-
-The rules for every slice, the limits of parity and the performance targets stay in §0.15.
+| DD1 | **Copied 1:1, the website's import would damage lists:** a Windows file adds every rule twice, over the limit the end of the list is cut off, and comments, which are free, are counted there; its editor overwrites what was changed elsewhere [live, bundle]. And there is a **second limit** in no document: 199 comments and switched-off rules per server [live] | 8.5b plan F1–F9, RI1–RI4 |
+| DD2 | **Three flaws in built code**, found on the way: a rule `/adguard-dns\.io$/` cuts the app off without the question of 8.4 [live, src]; a custom rule with an international name is stored and does nothing [src, live 2026-12-23]; a refused switching-off says "delete rules" when the comments are too many [src, live] | Task 1 of the 8.5b plan, three commits, first |
+| DD3 | **The order has a dead end:** "no release before every row is done" (D22), but C7 waits for a Team account nobody has, and D5 for answers about the texts of AdGuard and NextDNS (N9, open since 2026-12-23) that may never come | *Proposed, owner:* C7 doesn't hold up the release (its pages say "on the website"). If there is no answer when D1 begins, our own wording replaces theirs |
+| DD4 | **M1 ties two things together that aren't:** the phone run, which only the owner can do, and the merge. So nothing has reached `main` since 2026-11-30. `main` is a direct ancestor of the branch, a merge publishes nothing (`release.yml` runs on tags only) and CI is green | *Proposed, owner:* merge now; the phone run stays what it is, before the release at the latest |
+| DD5 | 14 steps are left. C4 is six dangerous things in one | Split when planned: server export, import, reset; then what clears and removes |
+| DD6 | **A session had to read nine reviews to reach the order**, and CLAUDE.md (57 KB, loaded every time) repeats many facts of `docs/API.md` §3 | The order stands first now, the reviews below it are history. *Proposed, owner:* a commit of its own that moves the measured facts from CLAUDE.md §9 to `docs/API.md` and keeps the rules |
+| DD7 | **`GET dns_servers` (v1 and v2) shows `rules: []` for a server that has rules** [live]. The app reads rules only from `…/settings` [src] | A rule in CLAUDE.md §9; matters for B7 and C4 |
+| DD8 | **Still nothing run on Android, 176 commits** (eleventh time). 8.5b adds Android's file picker and a page-high text field above the keyboard, which only a phone shows | *Owner:* the short run. Findings go first |
+| DD9 | Is the order still right? B7 sums up the pages, so it stays last of B; C needs none of it. The first session in January reads spec and changelog again (AdGuard removes the old v1 lists, Q10) | Order unchanged |
 
 ---
 
