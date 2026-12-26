@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,9 +22,11 @@ import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInputError
+import org.rafee_m.dnshub.domain.adguard.AdGuardRuleLines
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleType
 import org.rafee_m.dnshub.domain.adguard.AdGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.addUserRule
+import org.rafee_m.dnshub.domain.adguard.adGuardRulesText
 import org.rafee_m.dnshub.domain.adguard.adGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.buildAdGuardRule
 import org.rafee_m.dnshub.domain.adguard.removeUserRule
@@ -36,6 +40,9 @@ sealed interface AdGuardUserRuleChange {
     class Save(val type: AdGuardRuleType, val typed: String, val replacing: String? = null) : AdGuardUserRuleChange
     class SetOn(val stored: String, val on: Boolean) : AdGuardUserRuleChange
     class Delete(val stored: String) : AdGuardUserRuleChange
+
+    /** An import or the editor: [after] is the whole list. */
+    class All(val after: List<String>) : AdGuardUserRuleChange
 }
 
 /** What became of a rule the user saved in the dialog. */
@@ -55,11 +62,15 @@ sealed interface AdGuardRuleSubmit {
  * @param rows the server's rules in AdGuard's order, read as the website does; `null` while unknown (not loaded yet,
  *   or the read lacked the list: never shown as "no rules").
  * @param usage the account's rule counter; `null` when it couldn't be read (the page then shows no counter).
+ * @param bulk files, and the message with "Undo".
+ * @param question the open question before an import; `null` when there is none, also while the rules aren't known yet.
  */
 data class AdGuardUserRulesUiState(
     val page: AdGuardSettingsPageUiState = AdGuardSettingsPageUiState(),
     val rows: List<AdGuardUserRuleRow>? = null,
     val usage: AdGuardRulesUsage? = null,
+    val bulk: AdGuardRulesBulkState = AdGuardRulesBulkState(),
+    val question: AdGuardImportQuestion? = null,
 )
 
 /**
@@ -79,7 +90,9 @@ class AdGuardUserRulesViewModel(
     calls: AdGuardServerSettingsCalls,
     usageCalls: AdGuardRulesUsageCalls,
     writes: AdGuardServerWrites,
+    files: AdGuardDocuments,
     private val apiHost: String = ADGUARD_API_HOST,
+    cpu: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     private val enabledRow = AdGuardSettingRegistry.userRulesEnabled
@@ -87,17 +100,58 @@ class AdGuardUserRulesViewModel(
 
     private val counter = AdGuardRulesCounter(viewModelScope, accounts, usageCalls)
 
-    val state: StateFlow<AdGuardUserRulesUiState> = combine(page.state, counter.last) { page, usage ->
+    /** Many rules at once, files, and "Undo". */
+    val bulk = AdGuardRulesBulk(
+        scope = viewModelScope,
+        page = page,
+        files = files,
+        cpu = cpu,
+        free = { rules -> freeRulePlaces(counter.last.value?.of(page.state.value.account?.id), rules) },
+        onChanged = counter::load,
+    )
+
+    /** All rules as one text. Apart from [state], or every key would build the list of rules again. */
+    val editor = AdGuardRulesEditor(viewModelScope, bulk, cpu, ::shownRules)
+
+    private var asked: AdGuardImportQuestion? = null
+
+    val state: StateFlow<AdGuardUserRulesUiState> = combine(page.state, counter.last, bulk.state) { page, usage, bulk ->
+        val rules = page.shownList(AdGuardSettingRegistry.userRules)
+        val counted = usage?.of(page.account?.id)
         AdGuardUserRulesUiState(
             page = page,
-            rows = page.shownList(AdGuardSettingRegistry.userRules)?.map(::adGuardUserRuleRow),
-            usage = usage?.of(page.account?.id),
+            rows = rules?.map(::adGuardUserRuleRow),
+            usage = counted,
+            bulk = bulk,
+            question = question(bulk.file, rules, counted, saving = page.saving != null),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AdGuardUserRulesUiState())
+
+    /**
+     * The question follows the rules on screen: when they change elsewhere, so do its numbers. Not while a change runs, for the
+     * page shows that one at once, and the question would say "nothing new" about its own rules.
+     */
+    private fun question(file: AdGuardRuleLines?, rules: List<String>?, usage: AdGuardRulesUsage?, saving: Boolean): AdGuardImportQuestion? {
+        val last = asked
+        asked = when {
+            file == null || rules == null -> null
+            saving && last?.lines === file -> last
+            else -> AdGuardImportQuestion(file, rules, usage)
+        }
+        return asked
+    }
+
+    private var shownServer: Pair<AccountId?, String?>? = null
 
     /** Called when the page appears. */
     fun open() {
         page.open()
+        val server = page.state.value.account.let { it?.id to it?.profileId }
+        if (shownServer != null && shownServer != server) {
+            bulk.reset()
+            editor.close()
+        }
+        shownServer = server
         counter.load()
     }
 
@@ -145,7 +199,7 @@ class AdGuardUserRulesViewModel(
     }
 
     /** Deletes one rule stored as [stored]. Returns `false` when another change runs. */
-    fun delete(stored: String): Boolean = change { removeUserRule(stored) } == AdGuardRuleSubmit.Sent
+    fun delete(stored: String): Boolean = bulk.change(AdGuardRulesDone.Deleted, removeUserRule(stored))
 
     /** Switches one rule on or off, as the website's checkbox does. Returns `false` when another change runs. */
     fun setOn(stored: String, on: Boolean): Boolean = change { setUserRuleOn(stored, on) } == AdGuardRuleSubmit.Sent
@@ -167,26 +221,21 @@ class AdGuardUserRulesViewModel(
             }
             is AdGuardUserRuleChange.SetOn -> setUserRuleOn(change.stored, change.on)(rules)
             is AdGuardUserRuleChange.Delete -> removeUserRule(change.stored)(rules)
+            is AdGuardUserRuleChange.All -> change.after
         } ?: return false
         return userRulesCutOff(on, rules, if (change is AdGuardUserRuleChange.Enable) change.on else on, after, apiHost)
     }
+
+    /** The rules as the text of a file; `null` while they aren't known. */
+    fun rulesText(): String? = shownRules()?.let(::adGuardRulesText)
 
     /** After the page showed the notice. */
     fun consumeNotice() = page.consumeNotice()
 
     private fun shownRules(): List<String>? = page.state.value.shownList(AdGuardSettingRegistry.userRules)
 
-    private fun change(edit: () -> (List<String>) -> List<String>?): AdGuardRuleSubmit {
-        val started = page.editList(
-            AdGuardSettingRegistry.userRules,
-            edit(),
-            explain = { error, before, after ->
-                if (error == AdGuardSettingWriteError.LimitReached) userRulesLimitError(before, after) else error
-            },
-            onDone = { counter.load() },
-        )
-        return if (started) AdGuardRuleSubmit.Sent else AdGuardRuleSubmit.Busy
-    }
+    private fun change(edit: () -> (List<String>) -> List<String>?): AdGuardRuleSubmit =
+        if (bulk.change(what = null, edit())) AdGuardRuleSubmit.Sent else AdGuardRuleSubmit.Busy
 
     companion object {
         val factory: ViewModelProvider.Factory = viewModelFactory {
@@ -201,6 +250,7 @@ class AdGuardUserRulesViewModel(
                         override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).userRulesUsage()
                     },
                     writes = ApiClient.adGuardServerWrites,
+                    files = AndroidAdGuardDocuments(application),
                 )
             }
         }

@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard rules: import, export, editor and undo, the logic (Slice 8.5b, Tasks 3 and 5)
+
+**What.** The User rules page's ViewModel can read a file and work out what an import would do, import, replace, save a text, export, and take the last such change back; deleting one rule can be undone too. The screens follow in the next entry.
+**Why.** The website's import and editor can lose rules: they write the list from their own memory. Here nothing is written over a change made elsewhere.
+**How (for a beginner).** *Replace*, *Save* and *Undo* are one function: "write B, but only if AdGuard still has A", A being what the user saw. If it has something else, nothing is sent and the page says so. An *Add* is worked out again on AdGuard's own list, so a rule the website added in between stays. The editor's text lives in the ViewModel: it survives turning the phone, and isn't written into Android's saved state, which has little room.
+**Verified.** 28 new tests on a real account store and page; five mutations, all caught (undo remembering the page's list instead of AdGuard's; a failed undo lost; late keys from a text field that was replaced; saving without comparing; the question changing while its import runs). One old test showed that the plan's counter can be too old to tell the two limits apart, so it only decides when a change adds both kinds. **Not verified:** gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard: one way to write files (Slice 8.5b, Task 4, refactor)
 
 **What.** The class that saves the profile for iPhone and Mac is now called `AdGuardDocuments` and has a file of its own. Nothing else changed.

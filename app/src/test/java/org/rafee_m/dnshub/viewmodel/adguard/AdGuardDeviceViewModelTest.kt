@@ -261,6 +261,8 @@ class AdGuardDeviceViewModelTest {
 
         val discarded = mutableListOf<String>()
 
+        override suspend fun read(source: String, max: Int) = error("not used here")
+
         override suspend fun discard(destination: String) {
             discarded += destination
         }

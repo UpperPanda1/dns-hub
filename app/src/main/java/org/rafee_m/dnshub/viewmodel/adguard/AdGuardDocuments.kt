@@ -5,6 +5,9 @@ package org.rafee_m.dnshub.viewmodel.adguard
  * Android. Production: [AndroidAdGuardDocuments].
  */
 interface AdGuardDocuments {
+    /** The first [max] + 1 bytes of [source], so that a file over [max] is noticed without reading all of it; `null` when it can't be read. */
+    suspend fun read(source: String, max: Int): ByteArray?
+
     /** Writes [content] to [destination]; `false` when it couldn't. */
     suspend fun write(destination: String, content: ByteArray): Boolean
 

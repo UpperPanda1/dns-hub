@@ -3,14 +3,15 @@ package org.rafee_m.dnshub.viewmodel.adguard
 import android.content.Context
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Writes through Android's **Storage Access Framework**: the user chose the place in the system's "Save as", and the address that came
- * back is writable for this one file. So no storage permission is needed.
+ * Reads and writes through Android's **Storage Access Framework**: the user chose the file or the place in the system's own picker, and the
+ * address that came back is open to the app for this one file. So no storage permission is needed.
  * https://developer.android.com/training/data-storage/shared/documents-files#create-file
  */
 internal class AndroidAdGuardDocuments(
@@ -19,6 +20,25 @@ internal class AndroidAdGuardDocuments(
 ) : AdGuardDocuments {
     // Drive, Downloads and so on are other apps: what goes wrong there Android throws here again, in several kinds.
     // https://developer.android.com/reference/android/os/Parcel#readException()
+    override suspend fun read(source: String, max: Int): ByteArray? = withContext(ioDispatcher) {
+        try {
+            context.contentResolver.openInputStream(source.toUri())?.use { stream ->
+                val content = ByteArrayOutputStream()
+                val part = ByteArray(PART)
+                while (content.size() <= max) {
+                    val count = stream.read(part, 0, minOf(PART, max + 1 - content.size()))
+                    if (count < 0) break
+                    content.write(part, 0, count)
+                }
+                content.toByteArray()
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
     override suspend fun write(destination: String, content: ByteArray): Boolean = withContext(ioDispatcher) {
         try {
             val stream = context.contentResolver.openOutputStream(destination.toUri(), "wt")
@@ -41,5 +61,9 @@ internal class AndroidAdGuardDocuments(
                 // The same.
             }
         }
+    }
+
+    private companion object {
+        const val PART = 8_192
     }
 }

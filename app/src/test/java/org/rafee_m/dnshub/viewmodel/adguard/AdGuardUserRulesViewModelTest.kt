@@ -53,65 +53,8 @@ class AdGuardUserRulesViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private inner class FakeCalls : AdGuardServerSettingsCalls {
-        /** What AdGuard stores for server s1. `null` = the read lacks the list. */
-        var rules: List<String>? = listOf("||ads.example^", "! my note", "!rule@@||ok.example^")
-        var enabled = true
-        var writeFails: ApiResult.ServerFailure? = null
-        var rereadFails = false
-        val sent = mutableListOf<List<String>>()
-        val switchWrites = mutableListOf<Pair<AdGuardBooleanSetting, Boolean>>()
-
-        fun snapshot() = AdGuardServerSettingsSnapshot(
-            userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = enabled, rules = rules),
-        )
-
-        override suspend fun read(account: AccountId, serverId: String) = ApiResult.Success(snapshot(), 200)
-
-        override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit> {
-            switchWrites += setting to value
-            if (setting == AdGuardSettingRegistry.userRulesEnabled) enabled = value
-            return ApiResult.Success(Unit, 200)
-        }
-
-        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
-            error("not used here")
-
-        @Suppress("UNCHECKED_CAST")
-        override suspend fun <E> editList(
-            account: AccountId,
-            serverId: String,
-            list: AdGuardListSetting<E>,
-            edit: (List<E>) -> List<E>?,
-        ): AdGuardListEdit<E> {
-            val fresh = rules ?: return AdGuardListEdit.ListUnknown
-            val after = edit(fresh as List<E>) ?: return AdGuardListEdit.Refused(fresh as List<E>)
-            if (after == fresh) return AdGuardListEdit.Unchanged(fresh as List<E>)
-            sent += after as List<String>
-            val failure = writeFails
-            if (failure == null) rules = after
-            val reread = if (rereadFails) ApiResult.NetworkFailure(IOException("cut off")) else ApiResult.Success(snapshot(), 200)
-            return AdGuardListEdit.Written(failure ?: ApiResult.Success(Unit, 200), reread, failure == null)
-        }
-    }
-
-    private inner class FakeUsage : AdGuardRulesUsageCalls {
-        var used = 2L
-        var servers: Long? = 1
-        var reads = 0
-        var fails = false
-        var gate: CompletableDeferred<Unit>? = null
-
-        override suspend fun usage(account: AccountId): ApiResult<AdGuardRulesUsage> {
-            reads++
-            gate?.await()
-            if (fails) return ApiResult.ServerFailure(500, emptyList())
-            return ApiResult.Success(AdGuardRulesUsage(AdGuardUsage(used, 100), servers), 200)
-        }
-    }
-
-    private val calls = FakeCalls()
-    private val usage = FakeUsage()
+    private val calls = FakeRulesCalls()
+    private val usage = FakeRulesUsage()
 
     private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
         saveSignIn(
@@ -125,7 +68,7 @@ class AdGuardUserRulesViewModelTest {
     }
 
     private suspend fun opened(): AdGuardUserRulesViewModel =
-        AdGuardUserRulesViewModel(accounts(), calls, usage, AdGuardServerWrites()).also {
+        AdGuardUserRulesViewModel(accounts(), calls, usage, AdGuardServerWrites(), FakeDocuments(), cpu = dispatcher).also {
             it.open()
             dispatcher.scheduler.advanceUntilIdle()
         }
@@ -251,6 +194,8 @@ class AdGuardUserRulesViewModelTest {
         // An import of rules and many comments: the rules would have fitted.
         assertEquals(AdGuardSettingWriteError.CommentLimitReached, userRulesLimitError(rules, rules + "||c^" + "! note", free = 3))
         assertEquals(AdGuardSettingWriteError.LimitReached, userRulesLimitError(rules, rules + "||c^" + "! note", free = 2))
+        // The counter is older than a rule added on another server; no comment was added, so it can't be the comments.
+        assertEquals(AdGuardSettingWriteError.LimitReached, userRulesLimitError(rules, rules + "||c^", free = 50))
     }
 
     @Test
@@ -359,7 +304,7 @@ class AdGuardUserRulesViewModelTest {
     @Test
     fun `another account's counter is never shown, even before its own arrives`() = runTest(dispatcher) {
         val accounts = accounts()
-        val vm = AdGuardUserRulesViewModel(accounts, calls, usage, AdGuardServerWrites())
+        val vm = AdGuardUserRulesViewModel(accounts, calls, usage, AdGuardServerWrites(), FakeDocuments(), cpu = dispatcher)
         vm.open()
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(2L, vm.state.value.usage?.rules?.used)
