@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub.domain.adguard
 
+import java.util.regex.PatternSyntaxException
+
 // Access settings of an AdGuard server: who may use it and which domains it refuses (plan 2026-12-24-adguard-access, Task 1).
 // Pure Kotlin, no Android. Every rule here was measured with real DNS requests [live 2026-12-24, docs/API.md §3.5].
 //
@@ -292,19 +294,36 @@ private fun refuses(state: AdGuardAccessState, host: String): Boolean =
     state.enabled && state.domains.any { ruleCoversHost(it, host) } && state.domains.none { isExceptionFor(it, host) }
 
 /**
- * Whether [rule] covers [host]: the name itself, a name with `*` in it, `||…` for it or a domain above it, or a line of a hosts
- * file (`0.0.0.0 name`). Options (`$…`) could still spare it: then the question was one too many. `false` for an exception, a
- * comment, and a `/pattern/`, which only AdGuard can judge.
+ * Whether [stored] covers [host]: the name itself, a name with `*` in it, `||…` for it or a domain above it, a line of a hosts
+ * file (`0.0.0.0 name`), or a `/pattern/` that matches it. Options (`$…`) could still spare it: then the question was one too
+ * many. `false` for an exception and a comment.
  */
-private fun ruleCoversHost(rule: String, host: String): Boolean {
-    if (rule.isEmpty() || rule[0] in "@/!#") return false
-    val words = rule.trim().split(' ', '\t').filter(String::isNotEmpty)
+private fun ruleCoversHost(stored: String, host: String): Boolean {
+    // Spaces around a rule don't stop AdGuard from applying it [live 2026-12-26].
+    val rule = stored.trim()
+    if (rule.isEmpty() || rule[0] in "@!#") return false
+    if (rule[0] == '/') return patternMatches(rule, host)
+    val words = rule.split(' ', '\t').filter(String::isNotEmpty)
     if (words.size > 1) return isDomainOrIp(words[0]) && words.drop(1).any { it.equals(host, ignoreCase = true) }
     val name = rule.removePrefix("||").removePrefix("|").takeWhile { it !in "^$|" }
     // `*` alone does nothing in Access [live 2026-12-24].
     if (name.isEmpty() || name == "*") return false
     val above = if (rule.startsWith("||")) "(.*\\.)?" else ""
     return Regex(above + name.split('*').joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE).matches(host)
+}
+
+/**
+ * `/pattern/`, with or without options after it, tried on [host]: `/adguard-dns\.io$/` as a user rule does block the API
+ * [live 2026-12-26]. What isn't a pattern AdGuard stores and ignores, so it covers nothing here either.
+ */
+private fun patternMatches(rule: String, host: String): Boolean {
+    val pattern = rule.drop(1).substringBeforeLast('/', "")
+    if (pattern.isEmpty()) return false
+    return try {
+        Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(host)
+    } catch (_: PatternSyntaxException) {
+        false
+    }
 }
 
 private fun isExceptionFor(rule: String, host: String) = rule.startsWith("@@||") && rule.endsWith("^") && ruleCoversHost(rule.drop(2), host)

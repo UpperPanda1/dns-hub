@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: a pattern can cut the app off without a question (Slice 8.5b, Task 1)
+
+**What.** Before a change that would block the address the app needs to reach AdGuard, the app asks. It now also notices a rule written as a pattern, such as `/adguard-dns\.io$/`, on User rules, in Logs and in Access; and one with spaces around it.
+**Why.** Such a rule really blocks `api.adguard-dns.io` (measured with a real DNS request), and then the app can't undo it on a phone that uses this server. The code said "only AdGuard can judge" a pattern, and asked nothing.
+**How (for a beginner).** A pattern ("regular expression") describes many names at once. Kotlin can try one on a name with `Regex(pattern).containsMatchIn(name)`. What isn't a valid pattern throws an exception; AdGuard stores such a line and ignores it, so the app treats it as harmless.
+**Verified.** Test first; mutation: "never matches" failed `a pattern that matches AdGuard's API is noticed`. One older expectation changed: `/io/` in Access counted as harmless, but patterns work there too (measured 2026-12-24). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section X of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Docs: sixteenth review of the plan; plan for importing, exporting and editing rules (8.5b)
 
 **What.** No code changed. (1) A plan for the next slice, `docs/superpowers/plans/2026-12-26-adguard-rules-import-export.md`, with four questions for the owner. (2) The sixteenth review in the AdGuard plan (§0.17, DD1–DD9), and the order of what is left now stands at the top of that section instead of below nine reviews. (3) New facts in `docs/API.md` §3.5, the

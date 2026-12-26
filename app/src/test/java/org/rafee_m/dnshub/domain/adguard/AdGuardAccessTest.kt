@@ -220,10 +220,10 @@ class AdGuardAccessTest {
     @Test
     fun `a domain entry that covers AdGuard's API is asked about`() {
         for (entry in listOf(host, "API.AdGuard-DNS.io", "*.adguard-dns.io", "||adguard-dns.io^", "||io^", "||adguard-dns.io^\$dnstype=A", "||adguard-dns.io",
-            "|api.adguard-dns.io^", "api.adguard-dns.io^", "api.adguard-dns.io\$important", "||*.adguard-dns.io^", "||adguard-dns.*^", "api.*.io")) {
+            "|api.adguard-dns.io^", "api.adguard-dns.io^", "api.adguard-dns.io\$important", "||*.adguard-dns.io^", "||adguard-dns.*^", "api.*.io", "/io/")) {
             assertEquals(entry, AdGuardAccessRisk.AdGuardItself, adding(DisallowedDomains, entry))
         }
-        for (entry in listOf("adguard-dns.io", "||my-adguard-dns.io^", "||guard-dns.io^", "*.guard-dns.io", "@@||adguard-dns.io^", "*.api.adguard-dns.io", "*.my.io", "||d.adguard-dns.com^", "/io/", "||*.example^", "*", "^", "adguard-dns.*")) {
+        for (entry in listOf("adguard-dns.io", "||my-adguard-dns.io^", "||guard-dns.io^", "*.guard-dns.io", "@@||adguard-dns.io^", "*.api.adguard-dns.io", "*.my.io", "||d.adguard-dns.com^", "/^io/", "||*.example^", "*", "^", "adguard-dns.*")) {
             assertNull(entry, adding(DisallowedDomains, entry))
         }
     }
@@ -270,6 +270,15 @@ class AdGuardAccessTest {
 
     private fun cutOff(before: List<String>, after: List<String>, beforeOn: Boolean = true, afterOn: Boolean = true) =
         userRulesCutOff(beforeOn, before, afterOn, after, host)
+
+    @Test
+    fun `a pattern that matches AdGuard's API is noticed`() {
+        assertTrue(cutOff(emptyList(), listOf("/adguard-dns\\.io$/")))
+        assertTrue("options after it", cutOff(listOf("@@||adguard-dns.io^"), listOf("@@||adguard-dns.io^", "/ADGUARD/\$important")))
+        assertTrue("spaces around a rule don't matter to AdGuard", cutOff(emptyList(), listOf("  ||adguard-dns.io^ ")))
+        assertFalse("another name", cutOff(emptyList(), listOf("/^ads[0-9]/")))
+        assertFalse("AdGuard ignores what is no pattern", cutOff(emptyList(), listOf("/(unclosed/", "/", "//", "/adguard")))
+    }
 
     @Test
     fun `a user rule that newly blocks AdGuard's API is noticed however it comes about`() {
