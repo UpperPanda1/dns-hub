@@ -75,6 +75,7 @@ class AdGuardParentalViewModelTest {
         var categories: List<AdGuardListEntry>? = listOf(AdGuardListEntry("news", false), AdGuardListEntry("software", false))
         var userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = true, rules = emptyList())
         var readFails: ApiResult<Nothing>? = null
+        var categoriesFailAfterWrite = false
         var readGate: CompletableDeferred<Unit>? = null
         var catalogResult: ApiResult<List<AdGuardWebService>> = ApiResult.Success(catalog, 200)
         var writeResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
@@ -114,8 +115,16 @@ class AdGuardParentalViewModelTest {
             return writeResult
         }
 
-        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
-            error("not used here")
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V): ApiResult<Unit> {
+            val body = setting.body(value)
+            log += "category:$body"
+            writeGate?.await()
+            if (writeResult is ApiResult.Success) {
+                categories = categories?.map { if (it.id == body["id"].asString) it.copy(enabled = body["enabled"].asBoolean) else it }
+            }
+            if (categoriesFailAfterWrite) categories = null
+            return writeResult
+        }
 
         override suspend fun <E> editList(
             account: AccountId,
@@ -167,7 +176,7 @@ class AdGuardParentalViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
         }
 
-    private fun writes() = fake.log.filter { it.startsWith("write") || it.startsWith("list") }
+    private fun writes() = fake.log.filter { it.startsWith("write") || it.startsWith("list") || it.startsWith("category") }
 
     // --- opening ---
 
@@ -382,6 +391,134 @@ class AdGuardParentalViewModelTest {
         vm.open()
         advanceUntilIdle()
         assertNull("the question was about the server before", vm.state.value.asking)
+    }
+
+    // --- the categories (Task 2) ---
+
+    private fun AdGuardParentalViewModel.blocked() = state.value.categories?.filter { it.blocked }?.map { it.id }
+
+    @Test
+    fun `a category shows at once, sends only itself, and the re-read wins`() = runTest(dispatcher) {
+        val vm = opened(password)
+        assertEquals(listOf("news", "software"), vm.state.value.categories?.map { it.id })
+        assertEquals(0, vm.state.value.categoriesBlocked)
+        fake.writeGate = CompletableDeferred()
+        vm.setCategoryBlocked("news", true)
+        runCurrent()
+        assertEquals(listOf("news"), vm.blocked())
+        assertTrue(vm.state.value.isSaving("news"))
+        assertFalse(vm.state.value.isSaving("software"))
+        // Meanwhile someone blocks another one on the website.
+        fake.categories = listOf(AdGuardListEntry("news", false), AdGuardListEntry("software", true))
+        fake.writeGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("""category:{"id":"news","enabled":true}"""), writes())
+        assertEquals(listOf("news", "software"), vm.blocked())
+        assertEquals(2, vm.state.value.categoriesBlocked)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `a category AdGuard refused goes back with a message`() = runTest(dispatcher) {
+        val vm = opened(password)
+        fake.writeResult = ApiResult.ServerFailure(500, emptyList())
+        vm.setCategoryBlocked("news", true)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), vm.blocked())
+        assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.Unknown), vm.state.value.page.notice)
+    }
+
+    @Test
+    fun `Software asks while Parental control is on`() = runTest(dispatcher) {
+        fake.switches[AdGuardSettingRegistry.parentalEnabled] = true
+        val vm = opened(password)
+        fake.readGate = CompletableDeferred()
+        vm.setCategoryBlocked("software", true)
+        runCurrent()
+        assertEquals("the switch moves at once", listOf("software"), vm.blocked())
+        assertTrue(vm.state.value.isSaving("software"))
+        fake.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardParentalQuestion(AdGuardParentalRisky.Block("software"), certain = true), vm.state.value.asking)
+        assertEquals(emptyList<String>(), vm.blocked())
+        assertTrue(writes().isEmpty())
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(listOf("""category:{"id":"software","enabled":true}"""), writes())
+        assertEquals(listOf("software"), vm.blocked())
+
+        vm.setCategoryBlocked("software", false)
+        advanceUntilIdle()
+        assertNull("off never asks", vm.state.value.asking)
+        vm.setCategoryBlocked("news", true)
+        advanceUntilIdle()
+        assertNull("no other category does", vm.state.value.asking)
+        assertEquals(listOf("news"), vm.blocked())
+    }
+
+    @Test
+    fun `Software doesn't ask while it would sleep, or when an own rule keeps the way open`() = runTest(dispatcher) {
+        val vm = opened(password)
+        vm.setCategoryBlocked("software", true)
+        advanceUntilIdle()
+        assertNull("Parental control is off; switching it on will ask", vm.state.value.asking)
+        assertEquals(1, writes().size)
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals(AdGuardParentalRisky.Enable, vm.state.value.asking?.change)
+        vm.dismiss()
+
+        vm.setCategoryBlocked("software", false)
+        advanceUntilIdle()
+        fake.switches[AdGuardSettingRegistry.parentalEnabled] = true
+        fake.userRules = fake.userRules.copy(rules = listOf("@@||adguard-dns.io^"))
+        vm.setCategoryBlocked("software", true)
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(listOf("software"), vm.blocked())
+    }
+
+    @Test
+    fun `Software asks with a may when the settings can't be read`() = runTest(dispatcher) {
+        val vm = opened(password)
+        fake.readFails = ApiResult.ServerFailure(500, emptyList())
+        vm.setCategoryBlocked("software", true)
+        advanceUntilIdle()
+        assertEquals(AdGuardParentalQuestion(AdGuardParentalRisky.Block("software"), certain = false), vm.state.value.asking)
+    }
+
+    @Test
+    fun `categories that can't be read are unknown, and the rest of the page works`() = runTest(dispatcher) {
+        fake.categories = null
+        val vm = opened(password)
+        assertTrue(vm.state.value.page.loaded)
+        assertTrue(vm.state.value.categoriesUnknown)
+        assertNull(vm.state.value.categoriesBlocked)
+        vm.setCategoryBlocked("news", true)
+        advanceUntilIdle()
+        assertTrue("nothing to change", writes().isEmpty())
+        vm.set(AdGuardSettingRegistry.safeSearch, false)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.page.values[AdGuardSettingRegistry.safeSearch.id])
+    }
+
+    @Test
+    fun `a change AdGuard accepted is no failure when the categories can't be read again`() = runTest(dispatcher) {
+        val vm = opened(password)
+        fake.categoriesFailAfterWrite = true
+        vm.setCategoryBlocked("news", true)
+        advanceUntilIdle()
+        assertNull(vm.state.value.page.notice)
+        assertTrue("and nothing is shown that isn't known", vm.state.value.categoriesUnknown)
+    }
+
+    @Test
+    fun `a service or a pause leaves the categories where they are`() = runTest(dispatcher) {
+        fake.categories = listOf(AdGuardListEntry("news", true), AdGuardListEntry("software", false))
+        val vm = opened(password)
+        vm.setServiceBlocked("chatgpt", true)
+        advanceUntilIdle()
+        assertEquals(listOf("news"), vm.blocked())
     }
 
     // --- the services ---

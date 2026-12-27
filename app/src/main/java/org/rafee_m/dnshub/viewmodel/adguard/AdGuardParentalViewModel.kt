@@ -20,16 +20,20 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.gate
+import org.rafee_m.dnshub.data.adguard.settings.parentalCategorySetting
 import org.rafee_m.dnshub.data.adguard.settings.setServiceBlocked as serviceBlockedEdit
 import org.rafee_m.dnshub.data.adguard.settings.settingsWithCategories
 import org.rafee_m.dnshub.data.adguard.settings.webServiceCatalog
+import org.rafee_m.dnshub.data.adguard.settings.writeCategory
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.domain.adguard.AdGuardPause
 import org.rafee_m.dnshub.domain.adguard.AdGuardPauseCheck
 import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
@@ -41,6 +45,7 @@ import org.rafee_m.dnshub.domain.adguard.checkPause as checkPauseRule
 import org.rafee_m.dnshub.domain.adguard.editPause as editPauseEdit
 import org.rafee_m.dnshub.domain.adguard.parentalOnRisk
 import org.rafee_m.dnshub.domain.adguard.removePause as removePauseEdit
+import org.rafee_m.dnshub.domain.adguard.softwareRisk
 
 /** AdGuard's services catalog for one stored account (production: `ApiClient.adGuardApiFor(account)`). */
 interface AdGuardWebServiceCalls {
@@ -63,6 +68,9 @@ sealed interface AdGuardPauseSubmit {
 sealed interface AdGuardParentalRisky {
     /** Parental control on: whatever it blocks works again. */
     data object Enable : AdGuardParentalRisky
+
+    /** The category that holds AdGuard's own address. */
+    data class Block(val category: String) : AdGuardParentalRisky
 }
 
 /** The question before such a change. [certain] `false`: the server's settings couldn't be read whole, so it only may. */
@@ -76,6 +84,7 @@ data class AdGuardParentalQuestion(val change: AdGuardParentalRisky, val certain
  * @param savingService the service whose switch is being saved, for that row's progress.
  * @param week the pause schedule's seven days, Monday first (a free day has no pauses), with a change being saved
  *   already applied; `null` while unknown (not loaded, or a day AdGuard sent can't be sent back whole: read-only).
+ * @param categories the Categories page's rows; `null` while unknown: not loaded, couldn't be read, or signed in with an API key.
  * @param looking a change about to be made, while the app reads what the server refuses; its switch shows it already.
  */
 data class AdGuardParentalUiState(
@@ -84,6 +93,7 @@ data class AdGuardParentalUiState(
     val blockedCount: Int? = null,
     val savingService: String? = null,
     val week: List<AdGuardScheduleDay>? = null,
+    val categories: List<AdGuardCategoryRow>? = null,
     val looking: AdGuardParentalRisky? = null,
     val asking: AdGuardParentalQuestion? = null,
 ) {
@@ -98,6 +108,19 @@ data class AdGuardParentalUiState(
 
     /** Loaded, but the services list couldn't be read whole: the Services page shows an error, never an empty list. */
     val servicesUnknown: Boolean get() = page.loaded && services == null
+
+    /** The categories have a page of their own; for an API key, which AdGuard never shows them to, the row opens the website. */
+    val categoriesInApp: Boolean get() = page.account?.hasAdGuardWebApi == true
+
+    /** Loaded, but the categories couldn't be read: the page says so and offers the website, never "nothing blocked". */
+    val categoriesUnknown: Boolean get() = page.loaded && categories == null
+
+    /** For "N categories blocked"; `null` while unknown. */
+    val categoriesBlocked: Int? get() = categories?.count { it.blocked }
+
+    /** This category's switch is on its way. */
+    fun isSaving(category: String): Boolean =
+        looking == AdGuardParentalRisky.Block(category) || page.saving == parentalCategorySetting(category).id
 
     /** Loaded, but the schedule can't be changed safely here: the page shows it read-only and links the website. */
     val scheduleUnknown: Boolean get() = page.loaded && week == null
@@ -150,6 +173,9 @@ class AdGuardParentalViewModel(
             blockedCount = entries?.let(::blockedServiceCount),
             savingService = saving.takeIf { page.saving == AdGuardSettingRegistry.blockedServices.id },
             week = page.shownList(AdGuardSettingRegistry.pauseSchedule)?.let(::adGuardWeek),
+            categories = page.settings?.parental?.blockedCategories?.let(::parentalCategoryRows)?.map {
+                if (talk.looking == AdGuardParentalRisky.Block(it.id)) it.copy(blocked = true) else it
+            },
             looking = talk.looking,
             asking = talk.asking,
         )
@@ -200,8 +226,13 @@ class AdGuardParentalViewModel(
             val read = writes.run(account.id, serverId) { calls.read(account.id, serverId) }
             val gate = (read as? ApiResult.Success)?.value?.gate(seesCategories = true)
             // Without any connection the change can't be sent either, and says so.
-            if (parentalOnRisk(gate, apiHost) != null && !read.wasNeverSent()) {
-                talk.value = Talk(asking = AdGuardParentalQuestion(change, certain = gate?.softwareBlocked != null))
+            val risk = when (change) {
+                AdGuardParentalRisky.Enable -> parentalOnRisk(gate, apiHost)
+                is AdGuardParentalRisky.Block -> softwareRisk(gate, apiHost)
+            }
+            if (risk != null && !read.wasNeverSent()) {
+                val certain = gate != null && (change is AdGuardParentalRisky.Block || gate.softwareBlocked != null)
+                talk.value = Talk(asking = AdGuardParentalQuestion(change, certain))
             } else {
                 talk.value = Talk()
                 send(change)
@@ -209,8 +240,19 @@ class AdGuardParentalViewModel(
         }
     }
 
-    private fun send(change: AdGuardParentalRisky) = when (change) {
-        AdGuardParentalRisky.Enable -> page.set(AdGuardSettingRegistry.parentalEnabled, true)
+    private fun send(change: AdGuardParentalRisky) {
+        when (change) {
+            AdGuardParentalRisky.Enable -> page.set(AdGuardSettingRegistry.parentalEnabled, true)
+            is AdGuardParentalRisky.Block -> page.setValue(parentalCategorySetting(change.category), true)
+        }
+    }
+
+    /** Blocks or unblocks one website category; ignored while another change runs. "Software" may ask first. */
+    fun setCategoryBlocked(id: String, blocked: Boolean) {
+        if (!ready()) return
+        val setting = parentalCategorySetting(id)
+        if (page.state.value.settings?.let(setting::read) != !blocked) return
+        if (blocked && id == AdGuardParentalCategory.Software.apiValue) begin(AdGuardParentalRisky.Block(id)) else page.setValue(setting, blocked)
     }
 
     /** "Continue anyway". */
@@ -316,6 +358,10 @@ private fun parentalCalls(website: (AccountId) -> Boolean): AdGuardServerSetting
     return object : AdGuardServerSettingsCalls by official {
         override suspend fun read(account: AccountId, serverId: String) =
             ApiClient.adGuardApiFor(account).settingsWithCategories(serverId, if (website(account)) ApiClient.adGuardWebApiFor(account) else null)
+
+        // The only values of these pages are the categories.
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+            ApiClient.adGuardWebApiFor(account).writeCategory(serverId, setting, value)
 
         override suspend fun <E> editList(
             account: AccountId,

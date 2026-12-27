@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard: block websites by category (Slice 8b.1, Task 2)
+
+**What.** Settings → Parental control → **Block websites by category** is a page of the app now: a search and the 25 categories, each with its switch. The row says how many are blocked. While Parental control is off the page says so and offers **Enable**, as Services does. "Software" says that it also blocks AdGuard's own address and the ones Android asks to see whether there is internet, and asks before it goes on. With an API key the row still opens the website, and now says why.
+**Why.** It was the last part of Parental control that sent the user to the website. The website's page doesn't warn about "Software".
+**How (for a beginner).** AdGuard has two ways to save a category. The official one takes the whole list: forget one and it is switched off, and with one wrong name AdGuard empties the list and still answers "OK". The website's own way changes one category and refuses a name it doesn't know. The app uses that one. The page needed no new machinery: a category is one more setting of the server, so tapping, waiting, reading again and undoing a failed change work as on every other page. If AdGuard ever changes the website's call, only this page says that it can't load, with a button to the website.
+**Verified.** 12 new tests and 4 for the screen (the gate only compiles those); eight mutations: seven caught at once, the eighth after its test was made stricter (a change could have shown on another category too). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Z of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — Fix: a blocked category can cut the app off without a question (Slice 8b.1, Task 1)
 
 **What.** Whoever blocked the category "Software" on AdGuard's website is now asked before the app wakes that block: when Parental control goes on (its page, "Enable" on Services and Pause schedule, the switch in Settings and its *Undo*), when protection goes on (Home, the device page), and before this phone moves to such a server (*Use on this phone*, another server for the device, deleting a server). The question names the reason.

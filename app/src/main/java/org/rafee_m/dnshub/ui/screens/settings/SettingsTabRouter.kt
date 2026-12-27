@@ -44,6 +44,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDeviceScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistCatalogScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardCategoriesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardRulesEditorScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
@@ -458,6 +459,7 @@ fun SettingsTabRouter(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onSchedule = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE) },
                     onServices = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES) },
+                    onCategories = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
@@ -465,6 +467,13 @@ fun SettingsTabRouter(
                 // A sub-page of Parental control: back returns there, not to Settings.
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
                 AdGuardParentalServicesScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
+            SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                AdGuardCategoriesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )

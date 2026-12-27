@@ -31,6 +31,13 @@ fun parentalOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk
     return if (cutsOff) AdGuardAccessRisk.AdGuardItself else null
 }
 
+/** The same for blocking the category "Software" itself. While Parental control is off it would sleep: then switching that on asks. */
+fun softwareRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? {
+    val cutsOff = gate == null ||
+        (gate.copy(softwareBlocked = true).filtersOut(apiHost, unknown = true) && !gate.copy(softwareBlocked = false).filtersOut(apiHost, unknown = false))
+    return if (cutsOff) AdGuardAccessRisk.AdGuardItself else null
+}
+
 /** The same for the User rules page, with the rules it has. */
 fun userRulesOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? {
     val cutsOff = gate == null || userRulesCutOff(beforeOn = false, before = gate.rules, afterOn = true, after = gate.rules, host = apiHost)

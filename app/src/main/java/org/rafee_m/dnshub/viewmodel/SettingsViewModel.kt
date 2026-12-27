@@ -110,6 +110,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_ADVANCED,
         ADGUARD_PARENTAL,
         ADGUARD_PARENTAL_SERVICES,
+        ADGUARD_PARENTAL_CATEGORIES,
         ADGUARD_PARENTAL_SCHEDULE,
     }
 
@@ -439,6 +440,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_ADVANCED,
         Page.ADGUARD_PARENTAL,
         Page.ADGUARD_PARENTAL_SERVICES,
+        Page.ADGUARD_PARENTAL_CATEGORIES,
         Page.ADGUARD_PARENTAL_SCHEDULE,
         -> true
     }

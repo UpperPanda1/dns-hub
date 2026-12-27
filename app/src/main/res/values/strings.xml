@@ -955,7 +955,7 @@
     <!-- AdGuard Parental control pages (plan 2026-12-19-adguard-parental, Slice 8.7). D15: AdGuard's dashboard wording, read from window.LOCALES.en on 2026-12-19; the key is in each comment. "our wording" marks our own texts. -->
     <string name="adguard_parental_title">Parental control</string> <!-- settings_tab_parental_control -->
     <string name="adguard_parental_description">Block unwanted content, enforce safe search, and set a schedule for Parental control</string> <!-- server_settings_parental_control_desc -->
-    <string name="adguard_parental_entry_description">Adult websites, safe search, services, pause schedule</string> <!-- our wording: the Settings row's summary -->
+    <string name="adguard_parental_entry_description">Adult websites, safe search, services, categories, pause schedule</string> <!-- our wording: the Settings row's summary -->
     <string name="adguard_parental_off_hint">Parental control is off. These settings apply once it is on.</string> <!-- our wording (the website shows no hint on this page) -->
     <string name="adguard_parental_disabled_warning">This setting isn’t applied because Parental control is disabled</string> <!-- parental_control_disabled_warning -->
     <string name="adguard_parental_enable">Enable</string> <!-- parental_enable -->
@@ -973,7 +973,14 @@
     </plurals>
     <string name="adguard_parental_services_unknown">Unknown service</string> <!-- our wording: a blocked service AdGuard's catalog no longer lists -->
     <string name="adguard_parental_categories">Block websites by category</string> <!-- parental_block_by_category -->
-    <string name="adguard_parental_categories_description">Restrict access to selected website categories. Opens the AdGuard DNS website.</string> <!-- parental_block_by_category_description; the second sentence is our wording -->
+    <string name="adguard_parental_categories_description">Restrict access to selected website categories</string> <!-- parental_block_by_category_description -->
+    <string name="adguard_parental_categories_description_api_key">Restrict access to selected website categories. With an API key they can only be seen and changed on the AdGuard DNS website.</string> <!-- the first sentence as above; the second is our wording -->
+    <plurals name="adguard_parental_categories_blocked"> <!-- parental_categories_blocked -->
+        <item quantity="one">%1$d category blocked</item>
+        <item quantity="other">%1$d categories blocked</item>
+    </plurals>
+    <string name="adguard_parental_categories_unknown">The categories couldn’t be loaded. Pull down to try again, or change them on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_parental_software_note">Also blocks AdGuard’s own address and the addresses Android uses to check for an internet connection</string> <!-- our wording: measured 2026-12-27; the website doesn’t say it -->
     <string name="adguard_parental_schedule">Pause schedule</string> <!-- parental_pause_schedule_title -->
     <string name="adguard_parental_schedule_description">Set when to pause Parental control</string> <!-- parental_pause_schedule_description -->
     <string name="adguard_pause_add">Add pause</string> <!-- parental_pause_add_period -->

@@ -88,7 +88,7 @@ class AdGuardCategoriesTest {
             MockResponse().setBody("{not json"),
             MockResponse(),
             MockResponse().setBody("""{"enabled":true}"""),
-            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START),
+            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST),
             categories(""),
             categories("""{"id":"news","enabled":true}"""),
             categories("""{"id":"software"}"""),
@@ -100,6 +100,38 @@ class AdGuardCategoriesTest {
             assertNull("case $index", gate?.softwareBlocked)
             assertEquals(emptyList<String>(), gate?.rules)
         }
+    }
+
+    @Test
+    fun `a change names its one category, and nothing else is sent`() = runTest {
+        website = MockResponse()
+        assertEquals(ApiResult.Success(Unit, 200), web.writeCategory("s1", parentalCategorySetting("news"), true))
+        val sent = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS)) { "no request" }
+        assertEquals("PUT /api/v1/dns_servers/s1/settings/parental/filtering_categories", "${sent.method} ${sent.path}")
+        assertEquals("""{"id":"news","enabled":true}""", sent.body.readUtf8())
+        web.writeCategory("s1", parentalCategorySetting("news"), false)
+        assertEquals("""{"id":"news","enabled":false}""", server.takeRequest(1, TimeUnit.SECONDS)?.body?.readUtf8())
+        // An unknown category (live 2026-12-27), a refused sign-in, a call that is gone.
+        listOf(400, 401, 404, 500).forEach { code ->
+            website = MockResponse().setResponseCode(code)
+            assertEquals(code, (web.writeCategory("s1", parentalCategorySetting("nope"), true) as ApiResult.ServerFailure).status)
+        }
+        server.shutdown()
+        assertTrue(web.writeCategory("s1", parentalCategorySetting("news"), true) is ApiResult.NetworkFailure)
+    }
+
+    @Test
+    fun `a category reads and shows only its own entry`() {
+        val stored = AdGuardServerSettingsSnapshot(
+            parental = AdGuardServerSettingsSnapshot.Parental(enabled = true, blockedCategories = listOf(AdGuardListEntry("news", true), AdGuardListEntry("video", false), AdGuardListEntry("games", false))),
+        )
+        val video = parentalCategorySetting("video")
+        assertEquals(false, video.read(stored))
+        val shown = video.change(stored, true)
+        assertEquals(listOf(AdGuardListEntry("news", true), AdGuardListEntry("video", true), AdGuardListEntry("games", false)), shown.parental?.blockedCategories)
+        assertEquals(true, shown.parental?.enabled)
+        assertNull("not in the list", parentalCategorySetting("nope").read(stored))
+        assertNull("list unknown", video.read(AdGuardServerSettingsSnapshot()))
     }
 
     @Test

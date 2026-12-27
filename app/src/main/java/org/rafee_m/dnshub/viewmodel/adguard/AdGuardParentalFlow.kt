@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.viewmodel.adguard
 import java.util.Locale
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 
 // The Parental control Services page's model, as plain functions so JVM tests run them (plan
 // 2026-12-19-adguard-parental, Task 4). The page joins AdGuard's services catalog (names) with the server's
@@ -48,3 +49,19 @@ fun filterServiceRows(rows: List<AdGuardServiceRow>, query: String): List<AdGuar
 
 /** How many services the server blocks, for "N services blocked" on the Parental page. */
 fun blockedServiceCount(entries: List<AdGuardListEntry>): Int = entries.count { it.enabled }
+
+/** One website category; [category] is `null` for one AdGuard added later, which the app can only show by its [id]. */
+data class AdGuardCategoryRow(val id: String, val category: AdGuardParentalCategory?, val blocked: Boolean)
+
+/** The Categories page's rows: in the website's order, then those the app doesn't know, by id. Each id once, as for the services. */
+fun parentalCategoryRows(entries: List<AdGuardListEntry>): List<AdGuardCategoryRow> = entries
+    .distinctBy { it.id }
+    .map { AdGuardCategoryRow(it.id, AdGuardParentalCategory.fromApi(it.id), it.enabled) }
+    .sortedWith(compareBy({ it.category?.ordinal ?: Int.MAX_VALUE }, { it.id }))
+
+/** The rows whose [name] or id contains [query], as [filterServiceRows] does it. */
+fun filterCategoryRows(rows: List<AdGuardCategoryRow>, query: String, name: (AdGuardCategoryRow) -> String): List<AdGuardCategoryRow> {
+    val wanted = query.trim().lowercase(Locale.ROOT)
+    if (wanted.isEmpty()) return rows
+    return rows.filter { wanted in it.id.lowercase(Locale.ROOT) || wanted in name(it).lowercase(Locale.ROOT) }
+}

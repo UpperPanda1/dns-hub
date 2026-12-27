@@ -4,9 +4,32 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 
 /** The Services page's pure model (plan 2026-12-19-adguard-parental, Task 4): rows, search, the blocked count. */
 class AdGuardParentalFlowTest {
+
+    @Test
+    fun `categories stand in the website's order, new ones last and by their id`() {
+        val entries = listOf("weapons", "zebra", "adult", "drugs", "alpaca", "adult").map { AdGuardListEntry(it, it == "drugs") }
+        val rows = parentalCategoryRows(entries)
+        assertEquals(listOf("adult", "drugs", "weapons", "alpaca", "zebra"), rows.map { it.id })
+        assertEquals(listOf(AdGuardParentalCategory.Adult, AdGuardParentalCategory.Drugs, AdGuardParentalCategory.Weapons, null, null), rows.map { it.category })
+        assertEquals(listOf("drugs"), rows.filter { it.blocked }.map { it.id })
+        assertEquals("only what AdGuard has", 0, parentalCategoryRows(emptyList()).size)
+    }
+
+    @Test
+    fun `categories are found by the name shown and by id`() {
+        val rows = parentalCategoryRows(listOf("adult", "anon", "social").map { AdGuardListEntry(it, false) })
+        val names = mapOf("adult" to "Adult content", "anon" to "Anonymizers, VPN, proxies", "social" to "Social networks")
+        fun find(query: String) = filterCategoryRows(rows, query) { names.getValue(it.id) }.map { it.id }
+        assertEquals(listOf("anon"), find(" vpn "))
+        assertEquals(listOf("social"), find("NETW"))
+        assertEquals("by id", listOf("anon"), find("anon"))
+        assertEquals(listOf("adult", "anon", "social"), find("  "))
+        assertEquals(emptyList<String>(), find("zzz"))
+    }
 
     private val catalog = listOf(
         AdGuardWebService("youtube", "YouTube"),

@@ -1,9 +1,11 @@
 package org.rafee_m.dnshub.data.adguard.settings
 
+import com.google.gson.JsonObject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
+import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
@@ -36,3 +38,27 @@ suspend fun AdGuardApi.settingsWithCategories(serverId: String, web: AdGuardWebA
 private suspend fun AdGuardWebApi.blockedCategories(serverId: String): List<AdGuardListEntry>? =
     (adGuardApiCall { getParentalSettings(serverId).toAdGuardResult() } as? ApiResult.Success)
         ?.value?.blockedCategories.wholeEntries { it.id }
+
+/**
+ * One category as a setting of the server, so a settings page changes it like any other: shown at once, then the write and a re-read under
+ * the server's lock, and the re-read wins. Written with [writeCategory] and never through the official settings, which know only the
+ * whole list and empty it when one id is wrong.
+ */
+fun parentalCategorySetting(id: String): AdGuardValueSetting<Boolean> = AdGuardValueSetting(
+    AdGuardSettingId("parental_control.category.$id"),
+    reader = { settings -> settings.parental?.blockedCategories?.firstOrNull { it.id == id }?.enabled },
+    change = { settings, blocked ->
+        val shown = settings.parental?.blockedCategories?.map { if (it.id == id) it.copy(enabled = blocked) else it }
+        settings.copy(parental = settings.parental?.copy(blockedCategories = shown))
+    },
+    body = { blocked ->
+        JsonObject().apply {
+            addProperty("id", id)
+            addProperty("enabled", blocked)
+        }
+    },
+)
+
+/** Sends one change of a [parentalCategorySetting]. */
+suspend fun <V : Any> AdGuardWebApi.writeCategory(serverId: String, category: AdGuardValueSetting<V>, value: V): ApiResult<Unit> =
+    adGuardApiCall { setBlockedCategory(serverId, category.body(value)).toAdGuardEmptyResult() }

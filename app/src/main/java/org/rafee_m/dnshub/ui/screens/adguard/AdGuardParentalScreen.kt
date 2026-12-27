@@ -38,12 +38,14 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.ui.components.LetterBadge
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardCategoryRow
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalViewModel
@@ -94,6 +96,7 @@ fun AdGuardParentalScreen(
     onBack: () -> Unit,
     onSchedule: () -> Unit,
     onServices: () -> Unit,
+    onCategories: () -> Unit,
     onSignInAgain: (AccountId) -> Unit,
 ) {
     val viewModel = parentalViewModel()
@@ -113,7 +116,11 @@ fun AdGuardParentalScreen(
         onSchedule = onSchedule,
         onServices = onServices,
         onCategories = {
-            state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", it)) }
+            if (state.categoriesInApp) {
+                onCategories()
+            } else {
+                state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", it)) }
+            }
         },
         snackbarHostState = snackbarHostState,
     )
@@ -223,12 +230,20 @@ private fun LazyListScope.parentalItems(
                 onClick = onServices,
             )
             Spacer(Modifier.height(4.dp))
-            // Categories can't be read with the official API (AdGuard plan §0.13 K6): the website until Slice 8b.
+            // AdGuard shows the categories only to a password sign-in; with an API key the row opens the website.
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_parental_categories),
-                description = stringResource(R.string.adguard_parental_categories_description),
+                description = state.categoriesBlocked?.let { pluralStringResource(R.plurals.adguard_parental_categories_blocked, it, it) }
+                    ?: stringResource(
+                        if (state.categoriesInApp) R.string.adguard_parental_categories_description else R.string.adguard_parental_categories_description_api_key,
+                    ),
                 position = segmentPosition(1, 2),
-                trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
+                trailing = {
+                    Icon(
+                        if (state.categoriesInApp) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                    )
+                },
                 onClick = onCategories,
             )
         }
@@ -358,6 +373,18 @@ internal fun parentalServerLine(page: AdGuardSettingsPageUiState): String =
 
 internal val previewParentalAccount =
     Account(AccountId("a"), DnsService.ADGUARD, "me@example.com", "s1", "Default", signedIn = true)
+
+@Preview(name = "AdGuard parental · password sign-in · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard parental · password sign-in · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalPasswordPreview() = PreviewMain(
+    previewParental().let {
+        it.copy(
+            page = it.page.copy(account = previewParentalAccount.copy(hasAdGuardWebApi = true)),
+            categories = listOf(AdGuardCategoryRow("gambling", AdGuardParentalCategory.Gambling, true)),
+        )
+    },
+)
 
 private fun previewParental(enabled: Boolean = true) = AdGuardParentalUiState(
     page = AdGuardSettingsPageUiState(

@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.data.adguard.web
 
+import com.google.gson.JsonObject
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
@@ -104,6 +105,13 @@ interface AdGuardWebApi {
     /** A server's Parental control. The app reads only its categories, which the official settings leave out. */
     @GET("api/v1/dns_servers/{id}/settings/parental")
     suspend fun getParentalSettings(@Path("id") serverId: String): Response<AdGuardWebParentalDto>
+
+    /**
+     * Blocks or unblocks one category: `{"id":"news","enabled":true}`. The others stay, and an id AdGuard doesn't know is refused (400). Not
+     * so the official call: it replaces the whole list, and answers 200 to an unknown id with every category switched off (live 2026-12-27).
+     */
+    @PUT("api/v1/dns_servers/{id}/settings/parental/filtering_categories")
+    suspend fun setBlockedCategory(@Path("id") serverId: String, @Body body: JsonObject): Response<Unit>
 
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
