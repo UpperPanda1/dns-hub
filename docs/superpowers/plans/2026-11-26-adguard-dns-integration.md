@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-26, after Slice 8.5b and the seventeenth review): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
+**Status (2026-12-26, after Slice 8.3; every official page is built): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
 when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). 8.9 (Device extras, 2026-12-26, plan `2026-12-26-adguard-device-extras.md`). **Next: for the owner checkpoint M1, for a session 8.5b User rules import, export and editor**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -701,9 +701,9 @@ one branch make every later problem harder to find.
 | ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
 | ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
 | ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
-| **next, session: B6b** | — | Two fixes to built screens: protection switched on can cut the app off (EE2); "protected" by a server that filters nothing (EE1). Tasks 1 and 2 of the 8.3 plan (SG1: yes) |
-| **then B7** | 8.3 | Server group: numbers and the switch of each page (SG2: yes). Plan `2026-12-26-adguard-server-group.md`, Tasks 3–6 |
-| C1 | 8b.1 | Parental categories and service groups |
+| ~~B6b~~ | — | **done 2026-12-26:** two fixes to built screens: the question before protection goes on (EE2), no "protected" by a server that filters nothing (EE1) |
+| ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
+| **next, session: C1** | 8b.1 | Parental categories and service groups. Needs a plan first: the private API's first **writes** since 6.2, and what an API key sees instead |
 | C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
 | C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself: ask, or say so (EE7) |
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |

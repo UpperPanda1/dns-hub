@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 286 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 299 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -600,6 +600,24 @@ Use a server with a few rules, among them one that is switched off and a comment
 14. In the editor: **Import** replaces the text ("It isn't saved yet", **Undo**), **Export** saves what is on the screen, the question mark shows examples, **Learn more** opens the browser.
 15. TalkBack in the editor: the rules are read, "Wrap lines" is a checkbox. Dark, largest font, sideways.
 16. An account signed in with an **API key**. *Expected:* everything works the same.
+
+## Y. AdGuard: the server's rows in Settings (added 2026-12-26, Slice 8.3)
+
+You need the AdGuard account and a second server on it that this phone doesn't use (Settings → Server → create one, configure it). Do 1 to 9 there, 10 to 13 with the server of this phone.
+
+1. Settings, group *AdGuard DNS server*. *Expected:* "Connected: …" at Devices and "Enabled: … of …" at Blocklists, as on the website's server settings; a switch at Blocklists, Security, Parental control, User rules and Access settings that stands as on the website.
+2. Tap the **words** of a row with a switch. *Expected:* its page opens, nothing is switched. Back: the row is where it was.
+3. Tap the switch of Security. *Expected:* it goes off at once; "Switched off: Security" with **Undo**, above the tab bar. The website (reload) shows it off. **Undo**: on again there too.
+4. Switch Security off, open the Security page, switch it on there, go back **at once**. *Expected:* the switch in Settings is on, and no old message comes back.
+5. User rules: add two rules and a comment, switch one rule off, go back. *Expected:* "Enabled: 1 of 2" (the website counts the comment too).
+6. User rules: switch the **page** off, add `||adguard-dns.io^`, go back and switch User rules on in Settings. *Expected:* "Cut DNS Hub off from AdGuard?"; **Cancel** leaves it off. Delete the rule.
+7. Switch Blocklists, Security, Parental control and User rules off. *Expected:* below the group "Nothing is filtered on this server …"; on Home, that server's card says "Protection is on, but nothing is filtered". Switch them on again.
+8. Flight mode on, open Settings. *Expected:* no error, every row can be opened; tapping a switch says that there is no connection. Flight mode off, come back: right again.
+9. Largest font, sideways, dark. *Expected:* everything can be read, switches and arrows are there. TalkBack: row and switch are two stops, and the switch says its page's name.
+10. The server of **this phone**: switch the four pages off, go to Home. *Expected:* the big line and the card say that this phone isn't protected and nothing is filtered; **Settings** on the card leads to the switches. *Please check:* does a page with adverts show them now? Switch the pages on again.
+11. This phone's server: Home → switch its protection off, then on. *Expected:* no question (no rule against AdGuard).
+12. Protection of this phone's server off; User rules → add `||adguard-dns.io^`, **Continue anyway**; Home → protection on. *Expected:* "Cut DNS Hub off from AdGuard?"; **Cancel**, delete the rule, protection on.
+13. A device on the second server, where Access disallows `0.0.0.0/0`: its page → **Use on this phone**. *Expected:* "Continue with this server?"; **Cancel**, and Android's Private DNS hasn't changed. Take the entry out again.
 
 ## Left out, and why
 

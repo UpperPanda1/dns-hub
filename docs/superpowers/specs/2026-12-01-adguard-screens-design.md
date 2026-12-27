@@ -194,7 +194,7 @@ Each: **Entry · Shows · Actions · Data** (O = official, P = private, with the
   Blocklists "Enabled: 1 of 1" + switch · Security "Fine-tune your DNS security" + switch · Parental control + switch
   · User rules "Enabled: 0 of 0" + switch · Access "Configure clients and domains" + switch · Advanced.
 - **Data (corrected 2026-12-26):** O `dns_servers/{id}/settings` for the switches, the blocklists ("1 of 2" = on, of those added) and the rules; O `v2/dns_servers` for the number of devices, which the settings don't have. `v2/filter_lists` isn't needed. Rules are counted without notes; the website counts them.
-- **Notes:** a row with both "open" and a switch needs two touch targets with their own semantics. **Settled 2026-12-26:** User rules has such a row (`UserRuleRow`: the row opens, the `Switch` in `trailing` has its own name), so no new component. Plan: `docs/superpowers/plans/2026-12-26-adguard-server-group.md`.
+- **Notes:** a row with both "open" and a switch needs two touch targets with their own semantics. **Settled 2026-12-26:** User rules has such a row (`UserRuleRow`: the row opens, the `Switch` in `trailing` has its own name), so no new component. **Built 2026-12-26.** Plan: `docs/superpowers/plans/2026-12-26-adguard-server-group.md`.
 
 ### 7.1 Add account: choose the service (Change Account → Add account)
 - **Shows:** a small sheet or page: "NextDNS" / "AdGuard DNS", each a `NavigationSettingRow` with the service shape

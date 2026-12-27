@@ -148,7 +148,7 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   settings · Import settings · Clear statistics · Clear logs · Reset settings · Delete server · Remove all devices (last five red).
 - **Requests:** `dns_servers/{id}`, `dns_servers/{id}/settings`, `filters`.
 - **[site 2026-12-26]:** each switch sends only its page's `enabled`, without a question or an undo, also when a stored rule or entry then refuses AdGuard itself. "User rules · Enabled: 3 of 5" for two rules on, one off and two notes (`docs/API.md` §3.5 "Page switches and protection, measured").
-- **Native:** (plan `2026-12-26-adguard-server-group.md`) the Settings tab's server group, same order and grouping (General / Advanced / Actions), rows from the
+- **Native:** **numbers and switches built 2026-12-26** (8.3, plan `2026-12-26-adguard-server-group.md`), better than the website in three ways: Undo, a question before a lockout, rules counted without notes. The Settings tab's server group, same order and grouping (General / Advanced / Actions), rows from the
   AdGuard registry (O settings). Export/Import/Reset/Clear/Remove-all: P (destructive ones behind
   `DestructiveConfirmationDialog`).
 

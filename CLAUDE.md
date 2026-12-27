@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-26, on Slice 8.5b]:** the gate passes: **1,583 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-26, on Slice 8.3]:** the gate passes: **1,637 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -255,6 +255,7 @@ it, in its own commit.
 **Compose**
 - Composables are **stateless where possible**: take values and `onX` lambdas (state hoisting); the screen-level
   composable collects the ViewModel state. First optional parameter: `modifier: Modifier = Modifier`.
+- **A row that opens a page or dialog ends in the arrow** (`KeyboardArrowRight`), also beside a switch and at every font size; one that opens the browser in `OpenInNew`; one that acts at once (copy, import) in neither (owner, 2026-12-26).
 - Reuse `ui/components/` (`ExpressiveCard`, `SegmentedSettingRows`, dialogs, `AdnsPullToRefresh`) before writing new
   ones; new reusable pieces go there.
 - Every new component and screen has a `@Preview` (light and dark). Previews are only **compiled** here; nobody sees
@@ -317,6 +318,7 @@ it, in its own commit.
   saying "protected" after switching something on, all three switches are read again. DNS answers follow a switch 4–15 s later [live 2026-12-24].
 - **Protection on isn't filtering** [live 2026-12-26]: with Blocklists, Security, Parental control and User rules off, nothing is blocked and every protection switch still says on. And switching protection **on** wakes the user rules, so it can cut the app off like a new rule; Access refuses with protection off too (`docs/API.md` §3.5 "Page switches and protection, measured").
   So "protected" also needs `AdGuardServer.filtersNothing == false`, and whatever puts this phone behind a server's rules looks first (`protectionCutsOff`, `movingCutsOff`).
+- **Show from what is kept, decide from a fresh read** (review of 8.3): a change that can't be taken back is judged by what AdGuard has at that moment, read under the write lock, never by what the screen was drawn from; no answer counts as the worse case (`lookFirst` on Home, the device page and the server group).
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.

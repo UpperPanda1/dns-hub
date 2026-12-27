@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-26 — Docs: Slice 8.3 done; every page the official API covers is built; 8b.1 is next
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8.3 plan (what came out differently), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, two rules in CLAUDE.md (decide from a fresh read; the arrow), and section Y of `docs/phone-test.md` with 13 checks.
+**Verified.** Gate from a clean build: passed, **1,637 tests per flavor**, none failed (1,583 before); lint no new issues; both release APKs build; the instrumented tests compile.
+**Not verified:** on a phone, as everything so far.
+**Size.** foss release APK 5,168,025 → 5,171,637 bytes (+3,612; clean build).
+
+**What to test on your phone**
+The short run of `docs/phone-test.md`, then section Y.
+
+---
+
 ## 2026-12-26 — The arrow on every row that opens a page (Slice 8.3)
 
 **What.** The server's rows in Settings keep their arrow at every font size, also beside a switch (Task 5 below had left it out for very large fonts). User rules → **Open editor** gets the arrow it lacked.
