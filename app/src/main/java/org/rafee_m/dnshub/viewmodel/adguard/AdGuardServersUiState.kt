@@ -13,7 +13,6 @@ import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.home.countsByServer
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
-import org.rafee_m.dnshub.data.adguard.settings.serverGate
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
@@ -40,7 +39,8 @@ interface AdGuardServersCalls {
     suspend fun usage(account: AccountId): ApiResult<AdGuardUsage?>
 
     /** What a server refuses at its door; `null` when AdGuard left out a part of it. */
-    suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?>
+    /** @param website whether the blocked categories can be read too: signed in with e-mail and password. */
+    suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?>
     suspend fun create(account: AccountId, name: String): ApiResult<AdGuardServer>
     suspend fun rename(account: AccountId, serverId: String, name: String): ApiResult<Unit>
 
@@ -178,7 +178,7 @@ internal fun productionServersCalls(): AdGuardServersCalls = object : AdGuardSer
     override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
     override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).serverUsage()
 
-    override suspend fun gate(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).serverGate(serverId)
+    override suspend fun gate(account: AccountId, serverId: String, website: Boolean) = productionGate(account, serverId, website)
     override suspend fun create(account: AccountId, name: String) = ApiClient.adGuardApiFor(account).createServer(name)
     override suspend fun rename(account: AccountId, serverId: String, name: String) =
         ApiClient.adGuardApiFor(account).renameServer(serverId, name)

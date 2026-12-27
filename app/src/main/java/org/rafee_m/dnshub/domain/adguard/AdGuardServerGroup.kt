@@ -24,6 +24,13 @@ fun accessOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? 
     return accessRisk(access.copy(enabled = false), access.copy(enabled = true), apiHost)
 }
 
+/** The same for Parental control, whose blocked categories sleep while it is off and work again after about 2 seconds [live 2026-12-27]. */
+fun parentalOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? {
+    val cutsOff = gate == null ||
+        (gate.copy(parentalOn = true).filtersOut(apiHost, unknown = true) && !gate.copy(parentalOn = false).filtersOut(apiHost, unknown = false))
+    return if (cutsOff) AdGuardAccessRisk.AdGuardItself else null
+}
+
 /** The same for the User rules page, with the rules it has. */
 fun userRulesOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? {
     val cutsOff = gate == null || userRulesCutOff(beforeOn = false, before = gate.rules, afterOn = true, after = gate.rules, host = apiHost)

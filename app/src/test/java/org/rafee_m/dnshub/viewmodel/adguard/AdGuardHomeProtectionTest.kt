@@ -89,11 +89,13 @@ class AdGuardHomeProtectionTest {
         /** What each server refuses; read before protection goes on. */
         val gates = mutableMapOf<String, ApiResult<AdGuardServerGate?>>("s1" to ok(gate()), "s2" to ok(gate()))
 
-        override suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?> {
+        override suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?> {
+            gateWebsite = website
             calls += "gate ${account.value} $serverId"
             return gates.getValue(serverId)
         }
 
+        var gateWebsite: Boolean? = null
         var filtersNothing = emptySet<String>()
 
         val changes get() = calls.filter { it.startsWith("set") }
@@ -651,6 +653,23 @@ class AdGuardHomeProtectionTest {
             assertNull(vm.now.askingLockout)
             assertEquals(true, vm.now.protectionOf(target))
         }
+    }
+
+    @Test
+    fun `the blocked category Software is asked about, and named`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = ok(gate().copy(softwareBlocked = true))
+        adGuard.stored[Server("s1")] = false
+        val vm = home()
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionQuestion(AdGuardProtectionChange(Server("s1"), true), certain = true, byCategory = true), vm.now.askingLockout)
+        assertEquals("signed in with a password", true, adGuard.gateWebsite)
+        vm.dismissLockout()
+
+        adGuard.gates["s1"] = ok(gate().copy(softwareBlocked = null))
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertEquals("couldn't be read", AdGuardProtectionQuestion(AdGuardProtectionChange(Server("s1"), true), certain = false), vm.now.askingLockout)
     }
 
     @Test

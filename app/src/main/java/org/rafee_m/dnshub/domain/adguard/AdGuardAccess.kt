@@ -342,18 +342,48 @@ private fun userRulesBlock(on: Boolean, rules: List<String>, host: String): Bool
 }
 
 /**
- * The same trap without a new rule: protection goes **on** for this phone, and with it the user rules that slept while it was off (they
- * work again after 5 to 7 seconds). Access isn't asked about: it refuses with protection off too, so nothing about it is new
+ * The same trap without a new rule: protection goes **on** for this phone, and with it the user rules and the blocked categories that slept
+ * while it was off (they work again after 5 to 7 seconds). Access isn't asked about: it refuses with protection off too, so nothing about it is new
  * [both live 2026-12-26, docs/API.md §3.5].
  *
  * @param gate `null` when it couldn't be read: then a rule may be there, so the user is asked.
  */
 fun protectionCutsOff(gate: AdGuardServerGate?, apiHost: String): Boolean =
-    gate == null || userRulesCutOff(beforeOn = false, before = emptyList(), afterOn = gate.rulesOn, after = gate.rules, host = apiHost)
+    gate == null || gate.filtersOut(apiHost, unknown = true)
 
-/** What decides at a server's door whether a device, or a name it asks for, is let in at all. */
-data class AdGuardServerGate(val access: AdGuardAccessState, val rulesOn: Boolean, val rules: List<String>) {
-    override fun toString(): String = "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size})"
+/**
+ * Everything on a server that can keep a device, or the app, from getting through. Whatever else turns out to block AdGuard's own address
+ * belongs in here, so that every question in front of a change knows about it.
+ *
+ * @param parentalOn Parental control. While it is off, blocked categories do nothing.
+ * @param softwareBlocked whether the category "Software" is blocked, the one that holds AdGuard's own addresses, `api.adguard-dns.io` too,
+ *   and those Android asks to see whether there is internet [live 2026-12-27, docs/API.md §3.5]. `null`: it couldn't be read.
+ */
+data class AdGuardServerGate(
+    val access: AdGuardAccessState,
+    val rulesOn: Boolean,
+    val rules: List<String>,
+    val parentalOn: Boolean = true,
+    val softwareBlocked: Boolean? = false,
+) {
+    override fun toString(): String =
+        "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size}, parentalOn=$parentalOn, softwareBlocked=$softwareBlocked)"
+
+    /** Whether nothing but the category blocks [apiHost]: then a question can say so, for the user may never have heard of it. */
+    fun softwareAloneBlocks(apiHost: String): Boolean =
+        filtersOut(apiHost, unknown = false) && !copy(softwareBlocked = false).filtersOut(apiHost, unknown = false)
+}
+
+/**
+ * Whether a user rule or the blocked category stops [apiHost], an address of AdGuard. An own exception rule beats the category, as long
+ * as the user rules are on [live 2026-12-27].
+ *
+ * @param unknown what a category counts as that couldn't be read.
+ */
+internal fun AdGuardServerGate.filtersOut(apiHost: String, unknown: Boolean): Boolean {
+    if (userRulesBlock(rulesOn, rules, apiHost)) return true
+    val excepted = rulesOn && rules.any { isExceptionFor(it, apiHost) }
+    return parentalOn && (softwareBlocked ?: unknown) && !excepted
 }
 
 /**
@@ -367,5 +397,5 @@ fun movingCutsOff(from: AdGuardServerGate?, to: AdGuardServerGate?, apiHost: Str
     if (to == null) return true
     val before = from ?: AdGuardServerGate(AdGuardAccessState(false, emptyList(), emptyList(), emptyList()), false, emptyList())
     return accessRisk(before.access, to.access, apiHost) != null ||
-        userRulesCutOff(before.rulesOn, before.rules, to.rulesOn, to.rules, apiHost)
+        (to.filtersOut(apiHost, unknown = true) && !before.filtersOut(apiHost, unknown = false))
 }

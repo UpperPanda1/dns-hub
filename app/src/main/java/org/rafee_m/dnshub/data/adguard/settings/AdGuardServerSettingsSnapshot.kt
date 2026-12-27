@@ -11,6 +11,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardAnswerInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardBlockingAnswer
 import org.rafee_m.dnshub.domain.adguard.AdGuardPause
 import org.rafee_m.dnshub.domain.adguard.AdGuardScheduleDay
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
 import org.rafee_m.dnshub.domain.adguard.AdGuardWeekday
@@ -57,6 +58,7 @@ data class AdGuardServerSettingsSnapshot(
     /**
      * Parental control. `blockedServices` is AdGuard's whole service catalog, each with its own on/off. `schedule` is
      * the pause schedule (only days with pauses, each once); `null` when the app can't send it back whole.
+     * `blockedCategories` is every website category with its on/off; only [settingsWithCategories] reads it.
      */
     data class Parental(
         val enabled: Boolean? = null,
@@ -65,6 +67,7 @@ data class AdGuardServerSettingsSnapshot(
         val youtubeRestricted: Boolean? = null,
         val blockedServices: List<AdGuardListEntry>? = null,
         val schedule: List<AdGuardScheduleDay>? = null,
+        val blockedCategories: List<AdGuardListEntry>? = null,
     )
 
     /** Access: clients (IP, CIDR or ASN) allowed or blocked, and domains the server refuses to answer. */
@@ -121,8 +124,13 @@ fun AdGuardServerSettingsSnapshot.filtersNothing(): Boolean {
 private val AdGuardServerSettingsSnapshot.Safebrowsing.protections
     get() = listOf(blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)
 
-/** What this server refuses at its door; `null` when AdGuard left out any part of it. A switch that isn't known counts as on. */
-fun AdGuardServerSettingsSnapshot.gate(): AdGuardServerGate? {
+/**
+ * What this server refuses; `null` when AdGuard left out any part of it. A switch that isn't known counts as on.
+ *
+ * @param seesCategories whether these settings were read with the categories (e-mail and password). An API key never sees them: what can't
+ *   be known isn't asked about each time, while a read that failed is.
+ */
+fun AdGuardServerSettingsSnapshot.gate(seesCategories: Boolean): AdGuardServerGate? {
     val access = access ?: return null
     return AdGuardServerGate(
         access = AdGuardAccessState(
@@ -133,6 +141,12 @@ fun AdGuardServerSettingsSnapshot.gate(): AdGuardServerGate? {
         ),
         rulesOn = userRules?.enabled ?: true,
         rules = userRules?.rules ?: return null,
+        parentalOn = parental?.enabled ?: true,
+        softwareBlocked = if (seesCategories) {
+            parental?.blockedCategories?.firstOrNull { it.id == AdGuardParentalCategory.Software.apiValue }?.enabled
+        } else {
+            false
+        },
     )
 }
 
@@ -229,7 +243,7 @@ private fun AdGuardBlockingModeDto.toBlockingMode() = AdGuardBlockingMode(mode =
 private fun List<String?>?.wholeStrings(): List<String>? =
     this?.takeIf { list -> list.none { it == null } }?.filterNotNull()
 
-private inline fun List<AdGuardEnabledIdDto?>?.wholeEntries(
+internal inline fun List<AdGuardEnabledIdDto?>?.wholeEntries(
     id: (AdGuardEnabledIdDto) -> String?,
 ): List<AdGuardListEntry>? {
     if (this == null) return null

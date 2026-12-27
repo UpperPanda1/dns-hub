@@ -28,7 +28,6 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.filtersNothing
-import org.rafee_m.dnshub.data.adguard.settings.gate
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -36,12 +35,19 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardOnOf
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.accessOnRisk
 import org.rafee_m.dnshub.domain.adguard.adGuardRulesOnOf
+import org.rafee_m.dnshub.domain.adguard.parentalOnRisk
 import org.rafee_m.dnshub.domain.adguard.userRulesOnRisk
 
-/** The question before a page goes on whose entries would lock this phone or the app out; [risk] `null`: they couldn't be read, so they may. */
-data class AdGuardLockoutQuestion(val setting: AdGuardBooleanSetting, val risk: AdGuardAccessRisk?)
+/**
+ * The question before a page goes on whose entries would lock this phone or the app out.
+ *
+ * @param risk `null`: they couldn't be read, so they may.
+ * @param byCategory it is the blocked category "Software" and nothing else.
+ */
+data class AdGuardLockoutQuestion(val setting: AdGuardBooleanSetting, val risk: AdGuardAccessRisk?, val byCategory: Boolean = false)
 
 /** A one-off message; a change that failed is the page's own notice. */
 sealed interface AdGuardServerGroupMessage {
@@ -92,6 +98,7 @@ class AdGuardServerGroupViewModel(
     private val accounts: AccountRepository,
     private val calls: AdGuardServerSettingsCalls,
     private val readServers: suspend (AccountId) -> ApiResult<List<AdGuardServer>>,
+    private val readGate: suspend (account: AccountId, serverId: String, website: Boolean) -> ApiResult<AdGuardServerGate?>,
     private val writes: AdGuardServerWrites,
     private val apiHost: String,
     cpu: CoroutineDispatcher = Dispatchers.Default,
@@ -146,7 +153,14 @@ class AdGuardServerGroupViewModel(
         val shown = page.state.value
         if (shown.saving != null || shown.loading || talk.value.looking != null || shown.values[setting.id] != !on) return
         talk.update { Talk() }
-        if (on && (setting == AdGuardSettingRegistry.accessEnabled || setting == AdGuardSettingRegistry.userRulesEnabled)) lookFirst(setting) else send(setting, on)
+        if (on && mayCutOff(setting)) lookFirst(setting) else send(setting, on)
+    }
+
+    /** The other pages hold nothing that could block AdGuard's address, and an API key can't see the categories: a look would tell nothing. */
+    private fun mayCutOff(setting: AdGuardBooleanSetting): Boolean = when (setting) {
+        AdGuardSettingRegistry.accessEnabled, AdGuardSettingRegistry.userRulesEnabled -> true
+        AdGuardSettingRegistry.parentalEnabled -> page.state.value.account?.hasAdGuardWebApi == true
+        else -> false
     }
 
     private fun lookFirst(setting: AdGuardBooleanSetting) {
@@ -155,12 +169,18 @@ class AdGuardServerGroupViewModel(
         talk.update { Talk(looking = setting) }
         lookJob = viewModelScope.launch {
             // Under the lock: an entry may be being saved on a page just left.
-            val read = writes.run(account.id, serverId) { calls.read(account.id, serverId) }
-            val gate = (read as? ApiResult.Success)?.value?.gate()
-            val risk = if (setting == AdGuardSettingRegistry.accessEnabled) accessOnRisk(gate, apiHost) else userRulesOnRisk(gate, apiHost)
+            val parental = setting == AdGuardSettingRegistry.parentalEnabled
+            val read = writes.run(account.id, serverId) { readGate(account.id, serverId, parental) }
+            val gate = (read as? ApiResult.Success)?.value
+            val risk = when (setting) {
+                AdGuardSettingRegistry.accessEnabled -> accessOnRisk(gate, apiHost)
+                AdGuardSettingRegistry.parentalEnabled -> parentalOnRisk(gate, apiHost)
+                else -> userRulesOnRisk(gate, apiHost)
+            }
+            val certain = gate != null && !(parental && gate.softwareBlocked == null)
             // Without any connection the change can't be sent either, and says so.
             val asks = risk != null && !read.wasNeverSent()
-            talk.update { Talk(asking = if (asks) AdGuardLockoutQuestion(setting, risk.takeIf { gate != null }) else null) }
+            talk.update { Talk(asking = if (asks) AdGuardLockoutQuestion(setting, risk.takeIf { certain }, byCategory = parental && certain) else null) }
             if (!asks) send(setting, on = true)
         }
     }
@@ -213,6 +233,7 @@ class AdGuardServerGroupViewModel(
                     accounts = AccountRepositories.getInstance(application),
                     calls = productionSettingsCalls(),
                     readServers = { ApiClient.adGuardApiFor(it).allServers() },
+                    readGate = ::productionGate,
                     writes = ApiClient.adGuardServerWrites,
                     apiHost = ADGUARD_API_HOST,
                 )

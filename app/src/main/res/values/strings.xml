@@ -609,7 +609,7 @@
     <string name="adguard_doh_others_denied">Only the address with password is recognized from now on. This can take half a minute.</string> <!-- our wording -->
     <string name="adguard_device_by_link">Added by a link</string> <!-- our wording -->
     <string name="adguard_device_by_link_fixed">This device was added by a link. AdGuard doesn’t allow changing its type or server.</string> <!-- our wording -->
-    <string name="adguard_move_may_cut_off">This phone may lose its connection: the Access settings or user rules of %1$s can refuse it, or refuse DNS Hub.</string> <!-- our wording -->
+    <string name="adguard_move_may_cut_off">This phone may lose its connection: the Access settings, user rules or blocked categories of %1$s can refuse it, or refuse DNS Hub.</string> <!-- our wording -->
     <string name="adguard_move_way_back">To get back: switch Private DNS off, choose the old server here, then switch Private DNS on again.</string> <!-- our wording -->
     <string name="adguard_device_move_anyway">Move anyway</string> <!-- our wording -->
     <string name="adguard_device_section_device">Device</string>
@@ -916,7 +916,8 @@
     <string name="adguard_lockout_adguard_title">Cut DNS Hub off from AdGuard?</string>
     <string name="adguard_lockout_adguard">After this change the server no longer answers for api.adguard-dns.io, which DNS Hub needs to reach your AdGuard account. While this phone uses this server, the app can\'t undo it.</string>
     <string name="adguard_lockout_phone_title">Continue with this server?</string> <!-- our wording -->
-    <string name="adguard_lockout_its_server">its server</string> <!-- our wording: in “the Access settings or user rules of …”, when the name isn’t known -->
+    <string name="adguard_lockout_its_server">its server</string> <!-- our wording: in “the Access settings, user rules or blocked categories of …”, when the name isn’t known -->
+    <string name="adguard_lockout_software">The category “Software” in Parental control includes AdGuard’s own address.</string> <!-- our wording -->
     <string name="adguard_lockout_way_back">To get back: switch Private DNS off, undo the change here, then switch Private DNS on again.</string>
     <string name="adguard_lockout_confirm">Continue anyway</string>
     <string name="adguard_settings_server_gone">This server no longer exists. Choose another one in Settings → Server.</string>

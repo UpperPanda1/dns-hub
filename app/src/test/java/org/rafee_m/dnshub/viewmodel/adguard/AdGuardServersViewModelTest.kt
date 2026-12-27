@@ -70,6 +70,7 @@ class AdGuardServersViewModelTest {
             listOf(device("Laptop", "aa11", "main"), device("Tablet", "bb22", "kids"), device("TV", "stv-kids-tv", "kids")), 200,
         )
         var usage: AdGuardUsage? = AdGuardUsage(2, 5)
+        var gateWebsite: Boolean? = null
         var gates = mutableMapOf("main" to open, "kids" to open, "office" to open)
         var countsResult: () -> ApiResult<Map<String, AdGuardCounts>> = { ApiResult.Success(mapOf("Tablet" to AdGuardCounts(100, 7), "TV" to AdGuardCounts(20, 24)), 200) }
         var countsGate: CompletableDeferred<Unit>? = null
@@ -126,8 +127,9 @@ class AdGuardServersViewModelTest {
 
         override suspend fun usage(account: AccountId) = ApiResult.Success(usage, 200).also { calls += "usage" }
 
-        override suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?> {
+        override suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?> {
             calls += "gate:$serverId"
+            gateWebsite = website
             return gates[serverId]?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(500, emptyList())
         }
 
@@ -737,6 +739,27 @@ class AdGuardServersViewModelTest {
         idle()
         assertEquals("main" to "Default", chosen())
         assertEquals(AdGuardServersNotice.ChosenGone("Default"), vm.now.notice)
+    }
+
+    @Test
+    fun `this phone moving to a server that blocks the category Software is said before`() = runTest(dispatcher) {
+        phone.value = AdGuardPhoneSetting(true, "bb22.d.adguard-dns.com")
+        calls.gates["main"] = open.copy(softwareBlocked = true)
+        val vm = opened()
+        vm.askDelete(kids)
+        idle()
+        assertTrue(vm.delete.mayCutOff)
+        assertEquals("an API key asks nothing of the website", false, calls.gateWebsite)
+        vm.dismiss()
+
+        accounts.saveSignIn(
+            DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(AdGuardCredential.OAuth("a", "r", Long.MAX_VALUE)), activate = true, target = id,
+        )
+        vm.open()
+        idle()
+        vm.askDelete(kids)
+        idle()
+        assertEquals("a password does", true, calls.gateWebsite)
     }
 
     @Test

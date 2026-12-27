@@ -98,7 +98,8 @@ sealed interface AdGuardListEdit<out E> {
  * can't re-enter the lock; keep it so. Checking what the user typed (a rule's syntax, an address) is the page's job,
  * before it calls this.
  *
- * [writes] must be the shared `ApiClient.adGuardServerWrites`, so writes from every screen wait for each other.
+ * [writes] must be the shared `ApiClient.adGuardServerWrites`, so writes from every screen wait for each other. [read] may bring more than
+ * the server's settings, for a page that shows more.
  */
 suspend fun <E> AdGuardApi.editServerList(
     writes: AdGuardServerWrites,
@@ -106,13 +107,14 @@ suspend fun <E> AdGuardApi.editServerList(
     serverId: String,
     list: AdGuardListSetting<E>,
     edit: (List<E>) -> List<E>?,
+    read: suspend () -> ApiResult<AdGuardServerSettingsSnapshot> = { serverSettings(serverId) },
 ): AdGuardListEdit<E> = editList(
     writes = writes,
     account = account,
     serverId = serverId,
     list = list,
     edit = edit,
-    read = { serverSettings(serverId) },
+    read = read,
     write = { body -> adGuardApiCall { updateDnsServerSettings(serverId, body).toAdGuardEmptyResult() } },
 )
 

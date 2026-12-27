@@ -165,6 +165,7 @@ fun AdGuardAccessScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) 
  * AdGuard through the server that is being changed. Says what happens and how to get back. Also used for user rules.
  *
  * @param removed the entry or rule that would be deleted: this question takes the place of "Delete entry", so it names it.
+ * @param byCategory the reason is the blocked category "Software", which the user may have set for something else entirely.
  */
 @Composable
 internal fun AdGuardLockoutDialog(
@@ -173,6 +174,7 @@ internal fun AdGuardLockoutDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     removed: String? = null,
+    byCategory: Boolean = false,
 ) {
     val (title, text) = when (risk) {
         AdGuardAccessRisk.Everybody -> R.string.adguard_lockout_everybody_title to R.string.adguard_lockout_everybody
@@ -181,7 +183,7 @@ internal fun AdGuardLockoutDialog(
     }
     DestructiveConfirmationDialog(
         title = stringResource(title),
-        body = listOfNotNull(removed, stringResource(text), stringResource(R.string.adguard_lockout_way_back)).joinToString("\n\n"),
+        body = listOfNotNull(removed, softwareReason(byCategory), stringResource(text), stringResource(R.string.adguard_lockout_way_back)).joinToString("\n\n"),
         confirmLabel = stringResource(R.string.adguard_lockout_confirm),
         confirmEnabled = !busy,
         onConfirm = onConfirm,
@@ -189,21 +191,26 @@ internal fun AdGuardLockoutDialog(
     )
 }
 
+@Composable
+private fun softwareReason(byCategory: Boolean): String? = if (byCategory) stringResource(R.string.adguard_lockout_software) else null
+
 /**
- * The question before this phone comes under a server's Access settings and user rules again, though neither is changed: protection goes
+ * The question before this phone comes under a server's Access settings, user rules and blocked categories again, though neither is changed: protection goes
  * on, *Use on this phone*, other protocols are allowed.
  *
  * @param server its name; `null` when it isn't known.
- * @param certain a rule does block AdGuard's address; otherwise the server may refuse the phone, or its settings couldn't be read.
+ * @param byCategory it is the blocked category "Software" and nothing else.
+ * @param certain a rule or that category does block AdGuard's address; otherwise the server may refuse the phone, or its settings couldn't be read.
  */
 @Composable
-internal fun AdGuardPhoneLockoutDialog(server: String?, certain: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+internal fun AdGuardPhoneLockoutDialog(server: String?, certain: Boolean, byCategory: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) =
     if (certain) {
-        AdGuardLockoutDialog(AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = onConfirm, onDismiss = onDismiss)
+        AdGuardLockoutDialog(AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = onConfirm, onDismiss = onDismiss, byCategory = byCategory)
     } else {
         DestructiveConfirmationDialog(
             title = stringResource(R.string.adguard_lockout_phone_title),
-            body = listOf(
+            body = listOfNotNull(
+                softwareReason(byCategory),
                 stringResource(R.string.adguard_move_may_cut_off, server ?: stringResource(R.string.adguard_lockout_its_server)),
                 stringResource(R.string.adguard_lockout_way_back),
             ).joinToString("\n\n"),
@@ -495,7 +502,14 @@ private fun AdGuardLockoutAppPreview() = AdnsTheme {
     AdGuardLockoutDialog(risk = AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = {}, onDismiss = {})
 }
 
+@Preview(name = "AdGuard lockout by a category · light", showBackground = true)
+@Preview(name = "AdGuard lockout by a category · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardLockoutCategoryPreview() = AdnsTheme {
+    AdGuardPhoneLockoutDialog("Kids", certain = true, byCategory = true, onConfirm = {}, onDismiss = {})
+}
+
 @Preview(name = "AdGuard, this phone may be refused · light", showBackground = true)
 @Preview(name = "AdGuard, this phone may be refused · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun AdGuardPhoneLockoutPreview() = AdnsTheme { AdGuardPhoneLockoutDialog("Kids", certain = false, onConfirm = {}, onDismiss = {}) }
+private fun AdGuardPhoneLockoutPreview() = AdnsTheme { AdGuardPhoneLockoutDialog("Kids", certain = false, byCategory = false, onConfirm = {}, onDismiss = {}) }

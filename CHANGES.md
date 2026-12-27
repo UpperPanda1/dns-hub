@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-27 — Fix: a blocked category can cut the app off without a question (Slice 8b.1, Task 1)
+
+**What.** Whoever blocked the category "Software" on AdGuard's website is now asked before the app wakes that block: when Parental control goes on (its page, "Enable" on Services and Pause schedule, the switch in Settings and its *Undo*), when protection goes on (Home, the device page), and before this phone moves to such a server (*Use on this phone*, another server for the device, deleting a server). The question names the reason.
+**Why.** "Software" holds AdGuard's own address, `api.adguard-dns.io`. The block sleeps while Parental control or protection is off and works again 2 to 7 seconds after it goes on [live 2026-12-27]. With Private DNS on, the app finds AdGuard through this very server and couldn't switch anything back.
+**How (for a beginner).** All questions of this kind already asked one small object, `AdGuardServerGate`: "what does this server refuse?". It didn't know about categories. Teaching it was enough for every place that asks; only Parental control had to learn to ask at all. The categories come from a call only a password sign-in may make, at the same time as the settings, so nothing gets slower. If that call fails, the app asks, for "unknown" isn't "fine". An API key can never see the categories, so there it doesn't ask (PC2).
+**Verified.** 22 new tests; twelve mutations, all caught ("Enable" past the question, unknown taken as harmless, an exception rule counted while the rules are off, the private call made for an API key, …). Preview of the new question, light and dark (not seen). **Not verified:** gate (last entry of the slice); on a phone.
+**Left as it is:** the User rules page doesn't ask when the rule `@@||adguard-dns.io^` is removed while "Software" is blocked.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Z of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — Docs: eighteenth review of the plan; plan for parental categories (8b.1) and a fix before it
 
 **What.** No code changed. (1) A plan, `docs/superpowers/plans/2026-12-27-adguard-parental-categories.md`; it waits for the owner's answers PC1–PC3. (2) The eighteenth review in the AdGuard plan (§0.17, FF1–FF9): a fix (C0) goes before 8b.1, Setup ID moves behind the account settings, the outdated status line at its top is gone. (3) New facts in `docs/API.md` §3.5; the screens

@@ -14,11 +14,14 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
+import org.rafee_m.dnshub.data.adguard.settings.serverGate
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.adguard.settings.setServerValue
 import org.rafee_m.dnshub.data.network.ApiClient
+import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /**
  * One page of AdGuard server switches (plan 2026-12-17-adguard-settings-foundation-and-security, Task 2): the
@@ -70,6 +73,14 @@ class AdGuardSettingsPageViewModel(
 }
 
 /** The real AdGuard calls behind every settings page, through the account's own client. */
+/**
+ * What a server refuses, before a change could put this phone behind it.
+ *
+ * @param website the account is signed in with e-mail and password, so the blocked categories can be read too.
+ */
+internal suspend fun productionGate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?> =
+    ApiClient.adGuardApiFor(account).serverGate(serverId, if (website) ApiClient.adGuardWebApiFor(account) else null)
+
 internal fun productionSettingsCalls(): AdGuardServerSettingsCalls = object : AdGuardServerSettingsCalls {
     override suspend fun read(account: AccountId, serverId: String) =
         ApiClient.adGuardApiFor(account).serverSettings(serverId)

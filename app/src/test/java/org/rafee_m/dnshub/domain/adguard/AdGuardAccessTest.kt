@@ -366,4 +366,39 @@ class AdGuardAccessTest {
 
     @Test
     fun `settings that couldn't be read count as the worse case`() = assertTrue(protectionCutsOff(null, host))
+
+    // --- the category "Software", which holds AdGuard's own address (plan 2026-12-27-adguard-parental-categories, Task 1) ---
+
+    private val exception = "@@||adguard-dns.io^"
+    private fun software(blocked: Boolean? = true, parentalOn: Boolean = true, rulesOn: Boolean = true, rules: List<String> = emptyList()) =
+        gate(rulesOn = rulesOn, rules = rules).copy(parentalOn = parentalOn, softwareBlocked = blocked)
+
+    @Test
+    fun `protection wakes the category too`() {
+        assertTrue(protectionCutsOff(software(), host))
+        assertFalse("it sleeps while Parental control is off", protectionCutsOff(software(parentalOn = false), host))
+        assertFalse("not blocked", protectionCutsOff(software(blocked = false), host))
+        assertTrue("couldn't be read", protectionCutsOff(software(blocked = null), host))
+        assertFalse("excepted", protectionCutsOff(software(rules = listOf(exception)), host))
+        assertTrue("the exception is switched off", protectionCutsOff(software(rulesOn = false, rules = listOf(exception)), host))
+    }
+
+    @Test
+    fun `moving to a server that blocks it cuts the app off, unless the old one did too`() {
+        assertTrue(movingCutsOff(gate(), software(), host))
+        assertTrue(movingCutsOff(null, software(), host))
+        assertFalse(movingCutsOff(software(), software(), host))
+        assertTrue("unknown on the old server is no excuse", movingCutsOff(software(blocked = null), software(), host))
+        assertTrue("unknown on the new one may be", movingCutsOff(gate(), software(blocked = null), host))
+        assertFalse(movingCutsOff(gate(), software(parentalOn = false), host))
+    }
+
+    @Test
+    fun `the question names the category only when nothing else blocks AdGuard`() {
+        assertTrue(software().softwareAloneBlocks(host))
+        assertFalse(software(rules = listOf("||adguard-dns.io^")).softwareAloneBlocks(host))
+        assertFalse(software(blocked = null).softwareAloneBlocks(host))
+        assertFalse(software(parentalOn = false).softwareAloneBlocks(host))
+        assertFalse(software(rules = listOf(exception)).softwareAloneBlocks(host))
+    }
 }

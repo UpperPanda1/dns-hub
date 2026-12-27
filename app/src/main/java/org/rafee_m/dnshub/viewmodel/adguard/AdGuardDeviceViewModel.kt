@@ -40,9 +40,6 @@ import org.rafee_m.dnshub.data.adguard.logs.lastProtocol
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.adguard.home.isAccountProtected
-import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
-import org.rafee_m.dnshub.data.adguard.settings.gate
-import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
@@ -59,6 +56,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
@@ -92,8 +90,12 @@ interface AdGuardDevicePageCalls {
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
 
-    /** What a server refuses, before this phone moves to it. */
-    suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot>
+    /**
+     * What a server refuses, before this phone moves to it.
+     *
+     * @param website whether the blocked categories can be read too: signed in with e-mail and password.
+     */
+    suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?>
 }
 
 /**
@@ -115,8 +117,9 @@ enum class AdGuardDeviceLockoutAction { Protection, UseOnPhone, AllowOthers }
  *
  * @param certain a user rule does block AdGuard's address; otherwise "may", also when the settings couldn't be read, or while the server or
  *   the account is off and holds the rules back.
+ * @param byCategory it is the blocked category "Software" and nothing else.
  */
-data class AdGuardDeviceLockout(val action: AdGuardDeviceLockoutAction, val certain: Boolean)
+data class AdGuardDeviceLockout(val action: AdGuardDeviceLockoutAction, val certain: Boolean, val byCategory: Boolean = false)
 
 /** The device fields changed through a dialog (website: Device type, Device name, Connected to … server). */
 enum class AdGuardDeviceField { Name, Type, Server }
@@ -634,12 +637,14 @@ class AdGuardDeviceViewModel(
     }
 
     private suspend fun mayCutOff(account: AccountId, from: String?, to: String): Boolean = coroutineScope {
-        val before = async { from?.let { calls.settings(account, it) } }
-        val after = async { calls.settings(account, to) }
+        val before = async { from?.let { calls.gate(account, it, website()) } }
+        val after = async { calls.gate(account, to, website()) }
         movingCutsOff(before.await().gateOrNull(), after.await().gateOrNull(), apiHost)
     }
 
-    private fun ApiResult<AdGuardServerSettingsSnapshot>?.gateOrNull() = (this as? ApiResult.Success)?.value?.gate()
+    private fun ApiResult<AdGuardServerGate?>?.gateOrNull() = (this as? ApiResult.Success)?.value
+
+    private fun website() = _state.value.account?.hasAdGuardWebApi == true
 
     fun askRemove() {
         if (_state.value.detail == null || _state.value.working != null) return
@@ -680,7 +685,7 @@ class AdGuardDeviceViewModel(
         val serverId = _state.value.detail?.device?.serverId
         _state.update { it.looking(action, true) }
         val look = viewModelScope.launch {
-            val read = serverId?.let { calls.settings(key.account, it) }
+            val read = serverId?.let { calls.gate(key.account, it, website()) }
             _state.update { it.looking(action, false) }
             if (loadedFor != key) return@launch
             // Moved to another server meanwhile: that one's answer counts.
@@ -694,8 +699,8 @@ class AdGuardDeviceViewModel(
             // Without any connection a change can't be sent either, and says so. The phone's own setting needs none.
             val hopeless = action != AdGuardDeviceLockoutAction.UseOnPhone && read?.wasNeverSent() == true
             if (cutsOff && !hopeless) {
-                val certain = action == AdGuardDeviceLockoutAction.Protection && gate != null && _state.value.overruledBy == null
-                _state.update { it.copy(lockout = AdGuardDeviceLockout(action, certain)) }
+                val certain = action == AdGuardDeviceLockoutAction.Protection && gate?.softwareBlocked != null && _state.value.overruledBy == null
+                _state.update { it.copy(lockout = AdGuardDeviceLockout(action, certain, gate?.softwareAloneBlocks(apiHost) == true)) }
             } else {
                 carryOut(action)
             }
@@ -936,8 +941,8 @@ class AdGuardDeviceViewModel(
                         override suspend fun remove(account: AccountId, deviceId: String) =
                             ApiClient.adGuardApiFor(account).removeDevice(deviceId)
 
-                        override suspend fun settings(account: AccountId, serverId: String) =
-                            ApiClient.adGuardApiFor(account).serverSettings(serverId)
+                        override suspend fun gate(account: AccountId, serverId: String, website: Boolean) =
+                            productionGate(account, serverId, website)
                     },
                     phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
                     phoneDns = AdGuardPhoneDnsWriter { host ->

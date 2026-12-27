@@ -154,11 +154,11 @@ class AdGuardServerSettingsSnapshotTest {
         val rules = AdGuardServerSettingsSnapshot.UserRules(enabled = false, rules = listOf("||x^"))
         assertEquals(
             AdGuardServerGate(AdGuardAccessState(true, listOf("a"), listOf("b"), listOf("c")), rulesOn = false, rules = listOf("||x^")),
-            AdGuardServerSettingsSnapshot(userRules = rules, access = access).gate(),
+            AdGuardServerSettingsSnapshot(userRules = rules, access = access).gate(seesCategories = false),
         )
-        assertNull(AdGuardServerSettingsSnapshot(userRules = rules).gate())
-        assertNull(AdGuardServerSettingsSnapshot(access = access).gate())
-        assertNull(AdGuardServerSettingsSnapshot(userRules = rules, access = access.copy(blockedClients = null)).gate())
+        assertNull(AdGuardServerSettingsSnapshot(userRules = rules).gate(seesCategories = false))
+        assertNull(AdGuardServerSettingsSnapshot(access = access).gate(seesCategories = false))
+        assertNull(AdGuardServerSettingsSnapshot(userRules = rules, access = access.copy(blockedClients = null)).gate(seesCategories = false))
     }
 
     // --- a server that filters nothing (measured 2026-12-26: its protection switch still says "on") ---

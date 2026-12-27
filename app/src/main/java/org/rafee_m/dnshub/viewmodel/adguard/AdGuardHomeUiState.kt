@@ -15,7 +15,6 @@ import org.rafee_m.dnshub.data.adguard.home.isDeviceProtected
 import org.rafee_m.dnshub.data.adguard.home.isServerProtected
 import org.rafee_m.dnshub.data.adguard.home.setAccountProtected
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
-import org.rafee_m.dnshub.data.adguard.settings.serverGate
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -57,7 +56,8 @@ interface AdGuardHomeCalls {
     suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit>
 
     /** What a server refuses, before this phone's protection goes on; `null` when AdGuard left out a part of it. */
-    suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?>
+    /** @param website whether the blocked categories can be read too: signed in with e-mail and password. */
+    suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?>
 
     /** One switch alone, read again after it was changed. */
     suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget): ApiResult<Boolean?>
@@ -68,8 +68,9 @@ interface AdGuardHomeCalls {
  *
  * @param certain `false` when it only may: the rules or this phone's server couldn't be read, or another switch is off and goes on
  *   holding the rules back.
+ * @param byCategory it is the blocked category "Software" and nothing else.
  */
-data class AdGuardProtectionQuestion(val change: AdGuardProtectionChange, val certain: Boolean)
+data class AdGuardProtectionQuestion(val change: AdGuardProtectionChange, val certain: Boolean, val byCategory: Boolean = false)
 
 /** Whose user rules would count for this phone again if a switch went on. */
 sealed interface AdGuardPhoneBehind {
@@ -250,7 +251,7 @@ internal fun productionHomeCalls(): AdGuardHomeCalls = object : AdGuardHomeCalls
     override suspend fun devices(account: AccountId) = ApiClient.adGuardApiFor(account).devicesOf(emptyList())
     override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) = ApiClient.adGuardApiFor(account).deviceCounts(span)
 
-    override suspend fun gate(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).serverGate(serverId)
+    override suspend fun gate(account: AccountId, serverId: String, website: Boolean) = productionGate(account, serverId, website)
 
     override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange): ApiResult<Unit> =
         when (val target = change.target) {

@@ -30,7 +30,9 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.adguard.device.AdGuardSecretAddress
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
+import org.rafee_m.dnshub.data.adguard.settings.gate
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
@@ -47,6 +49,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /**
  * One AdGuard device's page (plan 2026-12-13-adguard-devices-and-phone-use, Task 4b), on a real account store with
@@ -225,10 +228,10 @@ class AdGuardDeviceViewModelTest {
         val settings = mutableMapOf("s1" to settings(), "s2" to settings())
         var settingsGate: CompletableDeferred<Unit>? = null
 
-        override suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
+        override suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?> {
             calls += "settings:$serverId"
             settingsGate?.await()
-            return settings[serverId]?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(500, emptyList())
+            return settings[serverId]?.let { ApiResult.Success(it.gate(website), 200) } ?: ApiResult.ServerFailure(500, emptyList())
         }
 
         override suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit> {
@@ -1486,6 +1489,31 @@ class AdGuardDeviceViewModelTest {
         assertEquals(listOf("settings:s1"), looks())
         assertNull(vm.state.value.lockout)
         assertEquals(4, writes().size)
+    }
+
+    @Test
+    fun `the blocked category Software is asked about, and named`() = runTest(dispatcher) {
+        useThisDevice()
+        calls.stored = detail(protection = false)
+        val software = listOf(AdGuardListEntry("software", true))
+        calls.settings["s1"] = settings().copy(parental = AdGuardServerSettingsSnapshot.Parental(enabled = true, blockedCategories = software))
+        val vm = viewModel(accounts(AdGuardCredential.OAuth("a", "r", Long.MAX_VALUE)))
+        vm.open("d1")
+        advanceUntilIdle()
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.Protection, certain = true, byCategory = true), vm.state.value.lockout)
+        vm.dismissLockout()
+
+        calls.settings["s1"] = settings().copy(parental = AdGuardServerSettingsSnapshot.Parental(enabled = true, blockedCategories = null))
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.Protection, certain = false), vm.state.value.lockout)
+        vm.dismissLockout()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockoutAction.UseOnPhone, vm.state.value.lockout?.action)
+        assertEquals(emptyList<String>(), writes())
     }
 
     @Test

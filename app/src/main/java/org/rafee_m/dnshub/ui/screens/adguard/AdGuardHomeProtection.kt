@@ -134,6 +134,7 @@ internal fun AdGuardHomeOverlay(
         AdGuardPhoneLockoutDialog(
             server = server?.let { state.nameOf(it) } ?: state.phoneServer?.name,
             certain = question.certain,
+            byCategory = question.byCategory,
             onConfirm = viewModel::confirmLockout,
             onDismiss = viewModel::dismissLockout,
         )

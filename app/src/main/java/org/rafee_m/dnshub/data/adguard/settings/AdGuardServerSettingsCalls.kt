@@ -4,6 +4,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
@@ -19,10 +20,14 @@ suspend fun AdGuardApi.serverSettings(serverId: String): ApiResult<AdGuardServer
         is ApiResult.SerializationFailure -> result
     }
 
-/** What server [serverId] refuses at its door; a success with `null` when AdGuard left out a part of it. */
-suspend fun AdGuardApi.serverGate(serverId: String): ApiResult<AdGuardServerGate?> =
-    when (val result = serverSettings(serverId)) {
-        is ApiResult.Success -> ApiResult.Success(result.value.gate(), result.status)
+/**
+ * What server [serverId] refuses; a success with `null` when AdGuard left out a part of it.
+ *
+ * @param web `null` for an API key, as in [settingsWithCategories].
+ */
+suspend fun AdGuardApi.serverGate(serverId: String, web: AdGuardWebApi?): ApiResult<AdGuardServerGate?> =
+    when (val result = settingsWithCategories(serverId, web)) {
+        is ApiResult.Success -> ApiResult.Success(result.value.gate(seesCategories = web != null), result.status)
         is ApiResult.ServerFailure -> result
         is ApiResult.NetworkFailure -> result
         is ApiResult.SerializationFailure -> result

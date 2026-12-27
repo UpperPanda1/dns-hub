@@ -236,13 +236,14 @@ class AdGuardHomeViewModel(
         _state.update { it.copy(saving = change, notice = null) }
         writeJob = viewModelScope.launch {
             // Under the lock: the rules may be being saved on another page.
-            val read = writes.run(key, serverId) { calls.gate(key, serverId) }
+            val read = writes.run(key, serverId) { calls.gate(key, serverId, website()) }
             val gate = read.valueOrNull()
             // Without any connection the change can't be sent either, and says so.
             if (read.wasNeverSent() || !protectionCutsOff(gate, apiHost)) return@launch send(change, canUndo)
             _state.update {
-                val certain = gate != null && !it.heldBackBeside(change.target)
-                it.copy(saving = null, askingLockout = AdGuardProtectionQuestion(change, certain))
+                val certain = gate?.softwareBlocked != null && !it.heldBackBeside(change.target)
+                val byCategory = gate?.softwareAloneBlocks(apiHost) == true
+                it.copy(saving = null, askingLockout = AdGuardProtectionQuestion(change, certain, byCategory))
             }
             if (readAfterChange) read(all = true)
         }

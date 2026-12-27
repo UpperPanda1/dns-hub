@@ -29,6 +29,20 @@ class AdGuardServerGroupTest {
     }
 
     @Test
+    fun `Parental control switched on may block AdGuard itself`() {
+        fun parental(blocked: Boolean?, rulesOn: Boolean = true, rules: List<String> = emptyList()) =
+            gate(rules = rules).copy(rulesOn = rulesOn, parentalOn = false, softwareBlocked = blocked)
+        val exception = "@@$against"
+        assertEquals(AdGuardAccessRisk.AdGuardItself, parentalOnRisk(parental(blocked = true), host))
+        assertNull(parentalOnRisk(parental(blocked = false), host))
+        assertEquals("not known", AdGuardAccessRisk.AdGuardItself, parentalOnRisk(parental(blocked = null), host))
+        assertEquals("nothing known", AdGuardAccessRisk.AdGuardItself, parentalOnRisk(null, host))
+        assertNull("excepted", parentalOnRisk(parental(blocked = true, rules = listOf(exception)), host))
+        assertEquals("excepted, but the rules are off", AdGuardAccessRisk.AdGuardItself, parentalOnRisk(parental(true, false, listOf(exception)), host))
+        assertNull("a rule blocks it already", parentalOnRisk(parental(blocked = true, rules = listOf(against)), host))
+    }
+
+    @Test
     fun `User rules switched on may block AdGuard itself`() {
         assertNull(userRulesOnRisk(gate(rules = listOf("||ads.example^")), host))
         assertNull("off", userRulesOnRisk(gate(rules = listOf("!rule$against")), host))

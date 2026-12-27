@@ -83,6 +83,7 @@ fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onSignInAgain: (AccountId) ->
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(viewModel) { viewModel.open() }
     ParentalNoticeEffect(state, viewModel, snackbarHostState)
+    ParentalQuestion(state, viewModel)
 
     // Plain `remember`, as the other AdGuard pages keep their dialogs (rotation keeps them while the composition lives).
     var dialog by remember { mutableStateOf<PauseDialog?>(null) }
@@ -103,7 +104,7 @@ fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onSignInAgain: (AccountId) ->
         snackbarHostState = snackbarHostState,
     )
 
-    val busy = state.page.saving != null
+    val busy = state.busy
     dialog?.let { open ->
         val editing = (open as? PauseDialog.Edit)?.pause
         // A new dialog (another day or pause) starts from its own values.
@@ -186,7 +187,7 @@ fun AdGuardPauseScheduleContent(
             }
             return@SettingsScreenScaffold
         }
-        val idle = page.saving == null
+        val idle = !state.busy
         week.forEach { day ->
             item(key = "day-${day.day}") { DayGroup(day, idle, onAdd, onEdit, onRemove) }
         }

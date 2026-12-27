@@ -107,7 +107,7 @@ class AdGuardHomeViewModelTest {
 
         // Changing something: AdGuardHomeProtectionTest.
         override suspend fun setProtection(account: AccountId, change: AdGuardProtectionChange) = error("Home only reads here")
-        override suspend fun gate(account: AccountId, serverId: String) = error("Home only reads here")
+        override suspend fun gate(account: AccountId, serverId: String, website: Boolean) = error("Home only reads here")
         override suspend fun isProtected(account: AccountId, target: AdGuardProtectionTarget) = error("Home only reads here")
     }
 

@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.viewmodel.adguard
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import java.io.IOException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,6 +72,10 @@ class AdGuardParentalViewModelTest {
         )
         var services: List<AdGuardListEntry>? = listOf(AdGuardListEntry("chatgpt", false), AdGuardListEntry("youtube", true))
         var schedule: List<AdGuardScheduleDay>? = emptyList()
+        var categories: List<AdGuardListEntry>? = listOf(AdGuardListEntry("news", false), AdGuardListEntry("software", false))
+        var userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = true, rules = emptyList())
+        var readFails: ApiResult<Nothing>? = null
+        var readGate: CompletableDeferred<Unit>? = null
         var catalogResult: ApiResult<List<AdGuardWebService>> = ApiResult.Success(catalog, 200)
         var writeResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
         var writeGate: CompletableDeferred<Unit>? = null
@@ -85,12 +90,16 @@ class AdGuardParentalViewModelTest {
                 youtubeRestricted = switches[AdGuardSettingRegistry.youtubeRestricted],
                 blockedServices = services,
                 schedule = schedule,
+                blockedCategories = categories,
             ),
+            userRules = userRules,
+            access = AdGuardServerSettingsSnapshot.Access(true, emptyList(), emptyList(), emptyList(), true),
         )
 
         override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
             log += "read"
-            return ApiResult.Success(snapshot(), 200)
+            readGate?.await()
+            return readFails ?: ApiResult.Success(snapshot(), 200)
         }
 
         override suspend fun catalog(account: AccountId): ApiResult<List<AdGuardWebService>> {
@@ -136,19 +145,24 @@ class AdGuardParentalViewModelTest {
 
     private val fake = Fake()
 
-    private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+    private val apiKey = AdGuardCredential.ApiKey("key")
+    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
+
+    private suspend fun accounts(credential: AdGuardCredential = apiKey): AccountRepository = repository(ioDispatcher = dispatcher).apply {
         saveSignIn(
             DnsService.ADGUARD,
             "me@example.com",
-            AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")),
+            AccountCredential.AdGuard(credential),
             activate = true,
             target = null,
         )
         setProfile(AccountId("id-1"), "s1", "Default")
     }
 
-    private suspend fun opened(): AdGuardParentalViewModel =
-        AdGuardParentalViewModel(accounts(), fake, fake, fake.writes).also {
+    private suspend fun opened(credential: AdGuardCredential = apiKey) = opened(accounts(credential))
+
+    private fun opened(accounts: AccountRepository): AdGuardParentalViewModel =
+        AdGuardParentalViewModel(accounts, fake, fake, fake.writes, "api.adguard-dns.io").also {
             it.open()
             dispatcher.scheduler.advanceUntilIdle()
         }
@@ -216,6 +230,158 @@ class AdGuardParentalViewModelTest {
 
         assertEquals(listOf("""write:{"parental_control_settings":{"enabled":true}}"""), writes())
         assertEquals(true, vm.state.value.enabled)
+    }
+
+    // --- the category "Software", which holds AdGuard's own address (plan 2026-12-27-adguard-parental-categories, Task 1) ---
+
+    private fun blockSoftware() {
+        fake.categories = listOf(AdGuardListEntry("news", false), AdGuardListEntry("software", true))
+    }
+    private val on = """write:{"parental_control_settings":{"enabled":true}}"""
+
+    @Test
+    fun `switching Parental control on asks before it wakes Software, Enable too`() = runTest(dispatcher) {
+        blockSoftware()
+        for (tap in listOf<(AdGuardParentalViewModel) -> Unit>({ it.enable() }, { it.set(AdGuardSettingRegistry.parentalEnabled, true) })) {
+            fake.log.clear()
+            fake.switches[AdGuardSettingRegistry.parentalEnabled] = false
+            val vm = opened(password)
+            tap(vm)
+            advanceUntilIdle()
+            assertEquals(AdGuardParentalQuestion(AdGuardParentalRisky.Enable, certain = true), vm.state.value.asking)
+            assertEquals("the switch is back", false, vm.state.value.enabled)
+            assertTrue(writes().isEmpty())
+
+            vm.dismiss()
+            vm.confirm()
+            advanceUntilIdle()
+            assertTrue("Cancel means nothing happens", writes().isEmpty())
+
+            tap(vm)
+            advanceUntilIdle()
+            vm.confirm()
+            vm.confirm()
+            advanceUntilIdle()
+            assertEquals(listOf(on), writes())
+            assertEquals(true, vm.state.value.enabled)
+            assertNull(vm.state.value.asking)
+        }
+    }
+
+    @Test
+    fun `nothing is asked when it changes nothing for AdGuard's address`() = runTest(dispatcher) {
+        val vm = opened(password)
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals(listOf(on), writes())
+
+        blockSoftware()
+        vm.set(AdGuardSettingRegistry.parentalEnabled, false)
+        advanceUntilIdle()
+        assertNull("off never asks", vm.state.value.asking)
+        assertEquals(2, writes().size)
+
+        fake.userRules = fake.userRules.copy(rules = listOf("@@||adguard-dns.io^"))
+        vm.enable()
+        advanceUntilIdle()
+        assertNull("an own rule keeps the way open", vm.state.value.asking)
+        assertEquals(3, writes().size)
+    }
+
+    @Test
+    fun `the exception doesn't count while the user rules are off`() = runTest(dispatcher) {
+        blockSoftware()
+        fake.userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = false, rules = listOf("@@||adguard-dns.io^"))
+        val vm = opened(password)
+        vm.enable()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.asking != null)
+    }
+
+    @Test
+    fun `an API key isn't asked and reads nothing first`() = runTest(dispatcher) {
+        fake.categories = null
+        val vm = opened(apiKey)
+        fake.log.clear()
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals(on, fake.log.first())
+        assertNull(vm.state.value.asking)
+    }
+
+    @Test
+    fun `it is decided by what AdGuard has now, and unknown counts as the worse case`() = runTest(dispatcher) {
+        val vm = opened(password)
+        blockSoftware()
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals("set on the website meanwhile", true, vm.state.value.asking?.certain)
+        vm.dismiss()
+
+        fake.categories = null
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.asking?.certain)
+        vm.dismiss()
+
+        fake.readFails = ApiResult.ServerFailure(500, emptyList())
+        vm.enable()
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.asking?.certain)
+        vm.dismiss()
+
+        // Nothing can be sent at all: the change itself fails and says so.
+        fake.readFails = ApiResult.NetworkFailure(UnknownHostException())
+        fake.writeResult = ApiResult.NetworkFailure(UnknownHostException())
+        vm.enable()
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.Offline), vm.state.value.page.notice)
+    }
+
+    @Test
+    fun `while the app looks the switch is on and nothing else can be changed`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+        val vm = opened(password)
+        fake.readGate = CompletableDeferred()
+        vm.enable()
+        runCurrent()
+        assertEquals(true, vm.state.value.enabled)
+        assertTrue(vm.state.value.busy)
+        vm.enable()
+        vm.set(AdGuardSettingRegistry.safeSearch, false)
+        vm.setServiceBlocked("chatgpt", true)
+        assertEquals(AdGuardPauseSubmit.Busy, vm.addPause(AdGuardWeekday.SUNDAY, t(9, 0), t(10, 0), false))
+        assertFalse(vm.removePause(AdGuardWeekday.MONDAY, monday9to12.pauses.single()))
+        fake.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(on), writes())
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `another server while the app looks gets neither the change nor the question`() = runTest(dispatcher) {
+        blockSoftware()
+        val accounts = accounts(password)
+        val vm = opened(accounts)
+        fake.readGate = CompletableDeferred()
+        vm.enable()
+        runCurrent()
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        vm.open()
+        fake.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertFalse(vm.state.value.busy)
+        assertTrue(writes().isEmpty())
+
+        vm.enable()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.asking != null)
+        accounts.setProfile(AccountId("id-1"), "s1", "Default")
+        vm.open()
+        advanceUntilIdle()
+        assertNull("the question was about the server before", vm.state.value.asking)
     }
 
     // --- the services ---

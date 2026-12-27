@@ -227,6 +227,7 @@ fun AdGuardDeviceScreen(
         AdGuardPhoneLockoutDialog(
             server = state.serverName,
             certain = question.certain,
+            byCategory = question.byCategory,
             onConfirm = viewModel::confirmLockout,
             onDismiss = viewModel::dismissLockout,
         )

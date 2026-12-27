@@ -30,11 +30,13 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
+import org.rafee_m.dnshub.data.adguard.settings.gate
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardOnOf
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /** The server's rows on the Settings tab (plan 2026-12-26-adguard-server-group, Task 4), against an AdGuard that remembers. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -92,6 +94,19 @@ class AdGuardServerGroupViewModelTest {
             return if (offline) ApiResult.NetworkFailure(IOException("offline")) else ApiResult.Success(servers, 200)
         }
 
+        /** Whether the category "Software" is blocked; `null`: it can't be read. */
+        var software: Boolean? = false
+
+        suspend fun gate(account: AccountId, serverId: String, website: Boolean): ApiResult<AdGuardServerGate?> {
+            if (website) calls += "categories"
+            return when (val read = read(account, serverId)) {
+                is ApiResult.Success -> ApiResult.Success(read.value.gate(seesCategories = false)?.copy(softwareBlocked = if (website) software else false), 200)
+                is ApiResult.ServerFailure -> read
+                is ApiResult.NetworkFailure -> read
+                is ApiResult.SerializationFailure -> read
+            }
+        }
+
         override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit> {
             calls += "write $serverId ${setting.id.value} $value"
             gate?.await()
@@ -117,14 +132,16 @@ class AdGuardServerGroupViewModelTest {
 
     private val adGuard = FakeAdGuard()
 
-    private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
-        saveSignIn(DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")), activate = true, target = null)
+    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
+
+    private suspend fun accounts(credential: AdGuardCredential = AdGuardCredential.ApiKey("key")): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+        saveSignIn(DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(credential), activate = true, target = null)
         setProfile(AccountId("id-1"), "s1", "Main")
     }
 
     private suspend fun opened(accounts: AccountRepository? = null) =
         AdGuardServerGroupViewModel(
-            accounts ?: accounts(), adGuard, adGuard::servers, AdGuardServerWrites(), "api.adguard-dns.io", cpu = dispatcher,
+            accounts ?: accounts(), adGuard, adGuard::servers, adGuard::gate, AdGuardServerWrites(), "api.adguard-dns.io", cpu = dispatcher,
         ).also {
             it.open()
             dispatcher.scheduler.advanceUntilIdle()
@@ -288,6 +305,48 @@ class AdGuardServerGroupViewModelTest {
             assertEquals(2, adGuard.changes.size)
             assertEquals(true, vm.now.isOn(setting))
         }
+    }
+
+    @Test
+    fun `Parental control asks when it would wake the category Software, Undo too`() = runTest(dispatcher) {
+        adGuard.software = true
+        val vm = opened(accounts(password))
+        vm.set(parental, false)
+        advanceUntilIdle()
+        assertNull("off never asks", vm.now.asking)
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(AdGuardLockoutQuestion(parental, AdGuardAccessRisk.AdGuardItself, byCategory = true), vm.now.asking)
+        assertEquals(1, adGuard.changes.size)
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(true, vm.now.isOn(parental))
+
+        vm.set(parental, false)
+        advanceUntilIdle()
+        adGuard.software = null
+        vm.set(parental, true)
+        advanceUntilIdle()
+        assertEquals("couldn't be read", AdGuardLockoutQuestion(parental, risk = null), vm.now.asking)
+        vm.dismiss()
+        adGuard.software = false
+        vm.set(parental, true)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertEquals(true, vm.now.isOn(parental))
+    }
+
+    @Test
+    fun `an API key can't see the categories, so nothing is read or asked`() = runTest(dispatcher) {
+        adGuard.software = true
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        adGuard.calls.clear()
+        vm.set(parental, true)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertEquals("write s1 parental_control.enabled true", adGuard.calls.first())
+        assertTrue("categories" !in adGuard.calls)
     }
 
     @Test

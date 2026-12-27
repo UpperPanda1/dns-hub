@@ -279,8 +279,9 @@ class AdGuardServersViewModel(
     }
 
     private suspend fun mayCutOff(key: AccountId, from: AdGuardServer, to: AdGuardServer): Boolean = coroutineScope {
-        val before = async { calls.gate(key, from.id).valueOrNull() }
-        val after = async { calls.gate(key, to.id).valueOrNull() }
+        val website = accounts.account(key)?.hasAdGuardWebApi == true
+        val before = async { calls.gate(key, from.id, website).valueOrNull() }
+        val after = async { calls.gate(key, to.id, website).valueOrNull() }
         movingCutsOff(before.await(), after.await(), apiHost)
     }
 

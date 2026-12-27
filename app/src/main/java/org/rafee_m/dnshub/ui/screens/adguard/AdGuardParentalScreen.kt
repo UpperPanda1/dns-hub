@@ -62,6 +62,19 @@ import org.rafee_m.dnshub.viewmodel.adguard.filterServiceRows
 internal fun parentalViewModel(): AdGuardParentalViewModel =
     viewModel(key = AdGuardParentalViewModel.KEY, factory = AdGuardParentalViewModel.factory)
 
+/** The question before Parental control wakes a category that holds AdGuard's own address; on every page that can switch it on. */
+@Composable
+internal fun ParentalQuestion(state: AdGuardParentalUiState, viewModel: AdGuardParentalViewModel) {
+    val asked = state.asking ?: return
+    AdGuardPhoneLockoutDialog(
+        server = state.page.serverName,
+        certain = asked.certain,
+        byCategory = asked.certain,
+        onConfirm = viewModel::confirm,
+        onDismiss = viewModel::dismiss,
+    )
+}
+
 /** Shows the ViewModel's one-off message in the snackbar, then clears it. */
 @Composable
 internal fun ParentalNoticeEffect(state: AdGuardParentalUiState, viewModel: AdGuardParentalViewModel, host: SnackbarHostState) {
@@ -89,6 +102,7 @@ fun AdGuardParentalScreen(
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(viewModel) { viewModel.open() }
     ParentalNoticeEffect(state, viewModel, snackbarHostState)
+    ParentalQuestion(state, viewModel)
 
     AdGuardParentalContent(
         state = state,
@@ -149,7 +163,7 @@ private fun LazyListScope.parentalItems(
     onCategories: () -> Unit,
 ) {
     val page = state.page
-    val idle = page.saving == null
+    val idle = !state.busy
     val master = AdGuardSettingRegistry.parentalEnabled
     val masterValue = state.enabled
     item(key = "master") {
@@ -159,7 +173,7 @@ private fun LazyListScope.parentalItems(
                 description = stringResource(R.string.adguard_parental_description),
                 checked = masterValue == true,
                 enabled = idle && masterValue != null,
-                saving = page.saving == master.id,
+                saving = state.savingEnabled,
                 toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
                 onCheckedChange = { onChange(master, it) },
             )
@@ -230,6 +244,7 @@ fun AdGuardParentalServicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId)
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(viewModel) { viewModel.open() }
     ParentalNoticeEffect(state, viewModel, snackbarHostState)
+    ParentalQuestion(state, viewModel)
 
     AdGuardParentalServicesContent(
         state = state,
@@ -275,7 +290,7 @@ fun AdGuardParentalServicesContent(
         }
         if (!page.loaded || rows == null) return@SettingsScreenScaffold
         parentalOffNotice(state, onEnable)
-        val idle = page.saving == null
+        val idle = !state.busy
         item(key = "search") { AdGuardSearchField(query, onQueryChange) }
         itemsIndexed(rows, key = { _, row -> "service-${row.id}" }) { index, row ->
             ServiceRow(
@@ -304,7 +319,7 @@ internal fun LazyListScope.parentalOffNotice(state: AdGuardParentalUiState, onEn
             text = stringResource(R.string.adguard_parental_disabled_warning),
             icon = Icons.Filled.Info,
             actionLabel = stringResource(R.string.adguard_parental_enable),
-            actionEnabled = state.page.saving == null,
+            actionEnabled = !state.busy,
             onAction = onEnable,
         )
     }

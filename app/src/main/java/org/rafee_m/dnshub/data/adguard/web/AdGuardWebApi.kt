@@ -5,6 +5,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
@@ -99,6 +100,10 @@ interface AdGuardWebApi {
     /** Home's totals of the whole account with the period before. It ignores a server or device filter without saying so. */
     @GET("api/v1/stats/dashboard")
     suspend fun getDashboard(@Query("timespan") timespan: String): Response<AdGuardWebDashboardDto>
+
+    /** A server's Parental control. The app reads only its categories, which the official settings leave out. */
+    @GET("api/v1/dns_servers/{id}/settings/parental")
+    suspend fun getParentalSettings(@Path("id") serverId: String): Response<AdGuardWebParentalDto>
 
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
