@@ -514,6 +514,10 @@ fun Greeting(
                             onSignInAgain = { account ->
                                 context.startActivity(AdGuardSignInActivity.intent(context, account))
                             },
+                            onOpenCategory = { category ->
+                                settingsViewModel.openAdGuardCategory(category)
+                                selectedItem = MainTab.Settings
+                            },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
                         )

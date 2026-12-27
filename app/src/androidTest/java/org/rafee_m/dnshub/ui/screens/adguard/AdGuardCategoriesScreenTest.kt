@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -17,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalRisky
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardParentalUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsPageUiState
@@ -69,6 +72,27 @@ class AdGuardCategoriesScreenTest {
         row("News media").assertExists()
         row("Software").assertDoesNotExist()
     }
+
+    private fun leadsToDating(enabled: Boolean) {
+        val all = parentalCategoryRows(AdGuardParentalCategory.entries.map { AdGuardListEntry(it.apiValue, false) })
+        val shown = state.copy(page = state.page.copy(values = mapOf(AdGuardSettingRegistry.parentalEnabled.id to enabled)), categories = all)
+        var scrolled = 0
+        composeRule.setContent {
+            MaterialTheme {
+                AdGuardCategoriesContent(shown, "", {}, {}, {}, {}, {}, { _, _ -> }, {}, scrollTo = "dating", onScrolled = { scrolled++ })
+            }
+        }
+        row("Dating").assertIsDisplayed()
+        // The row above it is out of sight: the list starts at the category, whatever stands over the rows.
+        row("Communication").assertIsNotDisplayed()
+        assertEquals(1, scrolled)
+    }
+
+    @Test
+    fun theLogLeadsToItsCategory() = leadsToDating(enabled = true)
+
+    @Test
+    fun theLogLeadsToItsCategoryBelowTheNoticeToo() = leadsToDating(enabled = false)
 
     @Test
     fun withoutTheListTheWebsiteIsOffered() {

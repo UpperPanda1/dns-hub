@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard Logs: from a blocked request to its category (Slice 8b.1, Task 4)
+
+**What.** The details of a request that a category blocked have the website's **Do not block this category**: it opens the Categories page at that category. For a request on another server than the one being configured, and with an API key, it opens the website at the right server and category.
+**Why.** "Blocked: News media" tells why a site doesn't open, but not where to change it.
+**How (for a beginner).** As on the website this changes nothing by itself, it only leads there. That is why it is a row with an arrow and not a button like "Unblock domain" above it. The app shows the settings of one server at a time, so for another server's request its own page would be the wrong one.
+**Verified.** 4 new tests; three mutations, all caught. The screens of Tasks 1 to 4 were drawn on the computer (light, dark, 320 dp, 200 % font) and the 6 screen tests run there; they found a wrong expectation in one of the tests, nothing in the app. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Z of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — AdGuard: groups of services (Slice 8b.1, Task 3)
 
 **What.** Parental control → Block popular services and websites has the website's twelve chips (AI, Streaming, Social networks, …) under the search. They narrow the list: several at once show the services of either, and the search looks only among those. Not with an API key, for only the website's own list of services knows the groups.

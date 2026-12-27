@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.domain.adguard.AdGuardCategoryLink
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleAction
@@ -67,13 +68,14 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingWriteError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsNotice
 
-/** What the details' rule section can do; one object, so the sheet doesn't pass five lambdas around. */
+/** What the details can do; one object, so the sheet doesn't pass six lambdas around. */
 class AdGuardLogRuleActions(
     val onAct: () -> Unit = {},
     val onRemove: () -> Unit = {},
     val onCreate: () -> Unit = {},
     val onEnable: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onCategory: (AdGuardCategoryLink) -> Unit = {},
 )
 
 /**

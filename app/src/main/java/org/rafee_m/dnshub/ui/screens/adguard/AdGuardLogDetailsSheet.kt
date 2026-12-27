@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.outlined.Business
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -60,17 +63,22 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.adguard.AdGuardCategoryLink
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogClient
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogContent
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
+import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.domain.adguard.adGuardAsciiDomain
+import org.rafee_m.dnshub.domain.adguard.adGuardCategoryLink
 import org.rafee_m.dnshub.domain.adguard.adGuardResponseCode
 import org.rafee_m.dnshub.ui.components.BottomSheetDetailRow
 import org.rafee_m.dnshub.ui.components.DomainTitleText
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.LetterBadge
+import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogNames
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogRuleUiState
@@ -114,6 +122,7 @@ fun AdGuardLogDetailsSheet(
             names = names,
             serverName = logServer(row.newest, names, account),
             rule = shown,
+            category = adGuardCategoryLink(row.newest, account?.profileId, website = account?.hasAdGuardWebApi == true),
             actions = actions,
             onCopy = { domain ->
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -130,6 +139,7 @@ internal fun AdGuardLogDetails(
     names: AdGuardLogNames,
     serverName: String?,
     rule: AdGuardLogRuleUiState,
+    category: AdGuardCategoryLink?,
     actions: AdGuardLogRuleActions,
     onCopy: (String) -> Unit,
 ) {
@@ -159,6 +169,7 @@ internal fun AdGuardLogDetails(
         // What happened and what to do about it come first: they fit the sheet while it is half open.
         DetailsCard { OutcomeDetails(entry, names, realName) }
         AdGuardLogRuleSection(rule, serverName, actions)
+        category?.let { CategoryLink(it) { actions.onCategory(it) } }
         DetailsCard { RequestDetails(row, names, serverName) }
         if (row.entries.size > 1) DetailsCard { FoldedRequests(row) }
         if (!entry.client.isEmpty) {
@@ -178,6 +189,26 @@ internal fun AdGuardLogDetails(
         )
     }
 }
+
+/**
+ * The website's "Do not block this category". As there it changes nothing yet but leads to the category, hence a row with an arrow and not a
+ * button like "Unblock domain" above it.
+ */
+@Composable
+private fun CategoryLink(link: AdGuardCategoryLink, onClick: () -> Unit) = NavigationSettingRow(
+    title = stringResource(R.string.adguard_logs_category_link),
+    description = AdGuardParentalCategory.fromApi(link.category)?.let { stringResource(it.label()) } ?: link.category,
+    trailing = {
+        Icon(
+            when (link) {
+                is AdGuardCategoryLink.InApp -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+                is AdGuardCategoryLink.Website -> Icons.AutoMirrored.Outlined.OpenInNew
+            },
+            contentDescription = null,
+        )
+    },
+    onClick = onClick,
+)
 
 @Composable
 internal fun DetailsCard(content: @Composable () -> Unit) {
@@ -273,13 +304,14 @@ internal fun logTime(millis: Long, locale: Locale): String =
 // --- Previews (not seen on a phone) ---
 
 @Composable
-private fun PreviewDetails(row: AdGuardLogRow, rules: List<String> = emptyList()) = AdnsTheme {
+private fun PreviewDetails(row: AdGuardLogRow, rules: List<String> = emptyList(), category: AdGuardCategoryLink? = null) = AdnsTheme {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         AdGuardLogDetails(
             row = row,
             names = previewLogNames,
             serverName = "Default",
             rule = previewLogRuleState(row, rules),
+            category = category,
             actions = AdGuardLogRuleActions(),
             onCopy = {},
         )
@@ -313,3 +345,14 @@ private fun AdGuardLogDetailsBlockedPreview() = PreviewDetails(previewLogRows[1]
 @Preview(name = "AdGuard log details · long name, 200 % font", heightDp = 1600, fontScale = 2f)
 @Composable
 private fun AdGuardLogDetailsLargeFontPreview() = PreviewDetails(previewLogRows[4].withDetails())
+
+@Preview(name = "AdGuard log details · by category · light", showBackground = true, heightDp = 1000)
+@Preview(name = "AdGuard log details · by category · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardLogDetailsCategoryPreview() {
+    val blocked = previewLogRows.first().withDetails("news.example")
+    PreviewDetails(
+        blocked.copy(entries = blocked.entries.map { it.copy(result = AdGuardLogResult.Blocked, source = AdGuardLogSource.Category, categoryId = "news") }),
+        category = AdGuardCategoryLink.InApp("news"),
+    )
+}

@@ -1046,6 +1046,7 @@
     <string name="adguard_logs_status">Status</string> <!-- status_label -->
     <string name="adguard_logs_reason">Reason</string> <!-- our wording; the website: "Blocked by: …" -->
     <string name="adguard_logs_rule">Rule</string> <!-- query_log_status_tooltip_rule -->
+    <string name="adguard_logs_category_link">Do not block this category</string> <!-- parental_do_not_block_category -->
     <string name="adguard_logs_date">Date</string> <!-- the website's column -->
     <string name="adguard_logs_dns_server">DNS server</string> <!-- dns_server -->
     <string name="adguard_logs_type">Type</string> <!-- type -->

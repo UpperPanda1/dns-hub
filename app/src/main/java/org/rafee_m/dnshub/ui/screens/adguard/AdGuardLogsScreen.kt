@@ -94,6 +94,7 @@ private const val PREFETCH_ROWS = 10
 @Composable
 fun AdGuardLogsScreen(
     onSignInAgain: (AccountId) -> Unit,
+    onOpenCategory: (String) -> Unit,
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 ) {
@@ -152,7 +153,7 @@ fun AdGuardLogsScreen(
             },
         )
     }
-    AdGuardLogRuleHost(rules, state.names, state.account, snackbarHostState)
+    AdGuardLogRuleHost(rules, state.names, state.account, snackbarHostState, onOpenCategory)
 }
 
 @Composable

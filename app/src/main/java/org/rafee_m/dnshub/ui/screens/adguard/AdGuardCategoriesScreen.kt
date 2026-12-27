@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.SearchOff
@@ -43,9 +44,11 @@ import org.rafee_m.dnshub.viewmodel.adguard.parentalCategoryRows
  * Settings → Parental control → Block websites by category, for a sign-in with e-mail and password (plan
  * 2026-12-27-adguard-parental-categories, Task 2). Built like its sibling, Block popular services, without the badges: the website has no
  * icons here either.
+ *
+ * @param scrollTo a category to show at once, when a request in the log led here; [onScrolled] once it is on screen.
  */
 @Composable
-fun AdGuardCategoriesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardCategoriesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit, scrollTo: String? = null, onScrolled: () -> Unit = {}) {
     val viewModel = parentalViewModel()
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -68,6 +71,8 @@ fun AdGuardCategoriesScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Un
             state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", it)) }
         },
         snackbarHostState = snackbarHostState,
+        scrollTo = scrollTo,
+        onScrolled = onScrolled,
     )
 }
 
@@ -83,12 +88,24 @@ fun AdGuardCategoriesContent(
     onChange: (String, Boolean) -> Unit,
     onOpenWebsite: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
+    scrollTo: String? = null,
+    onScrolled: () -> Unit = {},
 ) {
     val page = state.page
     // The search looks at the names shown, which only the screen knows.
     val names = AdGuardParentalCategory.entries.associate { it.apiValue to stringResource(it.label()) }
     val rows = remember(state.categories, query, names) {
         state.categories?.let { all -> filterCategoryRows(all, query) { names[it.id].orEmpty() } }
+    }
+    val scroll = rememberLazyListState()
+    val target = scrollTo?.let { id -> rows?.indexOfFirst { it.id == id } }
+    // Once the rows are there, and only once: turning the phone must not scroll back. A list has no "scroll to this key", so the items
+    // above the rows are counted: title, server, an error, the notice while Parental control is off, the search.
+    val above = 3 + listOf(page.error != null, state.enabled == false).count { it }
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        if (target >= 0) scroll.scrollToItem(above + target)
+        onScrolled()
     }
     SettingsScreenScaffold(
         onBack = onBack,
@@ -97,6 +114,7 @@ fun AdGuardCategoriesContent(
         refreshing = page.refreshing,
         onRefresh = onRefresh,
         snackbarHostState = snackbarHostState,
+        scrollState = scroll,
     ) {
         adGuardLoadStateItems(page, onRetry = onRefresh, onSignInAgain = onSignInAgain)
         if (page.gone) {

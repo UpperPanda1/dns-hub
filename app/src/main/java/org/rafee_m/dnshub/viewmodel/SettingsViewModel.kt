@@ -404,6 +404,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setPage(page: Page): Boolean {
         if (!requestPageAccess(page)) return false
         if (page == Page.ADGUARD_ADVANCED) adGuardAdvancedParent = Page.MAIN
+        adGuardCategory = null
         _page.value = page
         return true
     }
@@ -557,6 +558,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         adGuardDeviceId = deviceId
         adGuardDeviceAddedName = addedName
         _page.value = Page.ADGUARD_DEVICE
+    }
+
+    /** The category [Page.ADGUARD_PARENTAL_CATEGORIES] scrolls to once, when the log led there. */
+    var adGuardCategory: String? = null
+        private set
+
+    /** Opens the Categories page at [category], from a request in the log that it blocked. */
+    fun openAdGuardCategory(category: String) {
+        adGuardCategory = category
+        _page.value = Page.ADGUARD_PARENTAL_CATEGORIES
+    }
+
+    fun clearAdGuardCategory() {
+        adGuardCategory = null
     }
 
     /** Where Back leads from [Page.ADGUARD_ADVANCED]: to the page that opened it. */

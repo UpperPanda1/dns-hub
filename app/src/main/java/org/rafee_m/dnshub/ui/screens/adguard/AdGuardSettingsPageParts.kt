@@ -304,9 +304,12 @@ internal fun adGuardSettingsNoticeText(notice: AdGuardSettingsNotice): String = 
  * A server's settings page on the AdGuard DNS website, for what only the website can do (custom blocklists, AdGuard
  * plan §0.12 J5; parental categories, §0.13 K6). [page] is the website's path after `settings/`, e.g. `blocklist` or
  * `parental/categories` (read live 2026-12-19). Opened in the browser, never in the app (no WebView).
+ *
+ * @param category the page then scrolls to this one, as from the website's own log (read live 2026-12-27).
  */
-internal fun adGuardServerSettingsUrl(page: String, serverId: String) =
-    "https://adguard-dns.io/en/dashboard/settings/$page?server_id=${Uri.encode(serverId)}"
+internal fun adGuardServerSettingsUrl(page: String, serverId: String, category: String? = null) =
+    "https://adguard-dns.io/en/dashboard/settings/$page?server_id=${Uri.encode(serverId)}" +
+        category?.let { "&parental_category=${Uri.encode(it)}" }.orEmpty()
 
 /** "2 of 5 devices on your plan", under a list; [text] takes the two numbers. */
 @Composable

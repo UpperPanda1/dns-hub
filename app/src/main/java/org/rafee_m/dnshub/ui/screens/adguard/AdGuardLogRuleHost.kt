@@ -9,12 +9,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
+import org.rafee_m.dnshub.domain.adguard.AdGuardCategoryLink
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleAction
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleWarning
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleType
@@ -28,9 +31,19 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRuleSubmit
 /**
  * What opens over the Logs tab for one request: its details, "Create rule", and the message once a change worked (plan
  * 2026-12-23-adguard-log-rules). The tab itself only says which row was tapped (`rules.open`).
+ *
+ * @param onOpenCategory shows this category on the Categories page, in Settings.
  */
 @Composable
-internal fun AdGuardLogRuleHost(rules: AdGuardLogRuleViewModel, names: AdGuardLogNames, account: Account?, snackbar: SnackbarHostState) {
+internal fun AdGuardLogRuleHost(
+    rules: AdGuardLogRuleViewModel,
+    names: AdGuardLogNames,
+    account: Account?,
+    snackbar: SnackbarHostState,
+    onOpenCategory: (String) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val openCategory by rememberUpdatedState(onOpenCategory)
     val state by rules.state.collectAsState()
     var creating by rememberSaveable { mutableStateOf(false) }
     // A change that would cut the app off from AdGuard, waiting for an answer.
@@ -47,6 +60,14 @@ internal fun AdGuardLogRuleHost(rules: AdGuardLogRuleViewModel, names: AdGuardLo
                 onCreate = { creating = true },
                 onEnable = { request(AdGuardLogRuleChange.Enable, rules::enableRules) },
                 onRetry = rules::retry,
+                onCategory = { link ->
+                    rules.close()
+                    when (link) {
+                        is AdGuardCategoryLink.InApp -> openCategory(link.category)
+                        is AdGuardCategoryLink.Website ->
+                            uriHandler.openUri(adGuardServerSettingsUrl("parental/categories", link.serverId, category = link.category))
+                    }
+                },
             )
         },
         onDismiss = rules::close,

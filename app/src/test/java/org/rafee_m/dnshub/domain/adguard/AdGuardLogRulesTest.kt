@@ -344,4 +344,34 @@ class AdGuardLogRulesTest {
         assertNull(ruleWinningOver(AdGuardRuleType.UnblockDomain, "store.shop.example", rules))
         assertNull(ruleWinningOver(AdGuardRuleType.BlockDomain, "", rules))
     }
+
+    // --- from a blocked request to its category (plan 2026-12-27-adguard-parental-categories, Task 4) ---
+
+    private val byCategory = entry(result = AdGuardLogResult.Blocked, source = AdGuardLogSource.Category).copy(categoryId = "news", serverId = "s1")
+
+    @Test
+    fun `a request blocked by a category leads to it`() {
+        assertEquals(AdGuardCategoryLink.InApp("news"), adGuardCategoryLink(byCategory, configuredServer = "s1", website = true))
+        assertEquals("the log doesn't always say", AdGuardCategoryLink.InApp("news"), adGuardCategoryLink(byCategory.copy(serverId = null), "s1", true))
+    }
+
+    @Test
+    fun `another server's category is on the website, never on the page of the configured one`() {
+        assertEquals(AdGuardCategoryLink.Website("s2", "news"), adGuardCategoryLink(byCategory.copy(serverId = "s2"), "s1", true))
+        assertEquals(AdGuardCategoryLink.Website("s2", "news"), adGuardCategoryLink(byCategory.copy(serverId = "s2"), null, true))
+    }
+
+    @Test
+    fun `an API key sees the categories only on the website`() {
+        assertEquals(AdGuardCategoryLink.Website("s1", "news"), adGuardCategoryLink(byCategory, "s1", website = false))
+    }
+
+    @Test
+    fun `no other reason leads to a category`() {
+        AdGuardLogSource.entries.filter { it != AdGuardLogSource.Category }.forEach {
+            assertNull(it.name, adGuardCategoryLink(byCategory.copy(source = it), "s1", true))
+        }
+        assertNull("AdGuard didn't say which", adGuardCategoryLink(byCategory.copy(categoryId = null), "s1", true))
+        assertNull("nor where", adGuardCategoryLink(byCategory.copy(serverId = null), null, true))
+    }
 }

@@ -474,6 +474,8 @@ fun SettingsTabRouter(
             SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
                 AdGuardCategoriesScreen(
+                    scrollTo = viewModel.adGuardCategory,
+                    onScrolled = viewModel::clearAdGuardCategory,
                     onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
