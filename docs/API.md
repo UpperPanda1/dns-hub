@@ -631,7 +631,7 @@ nothing applied.
     | `REFUSED`, `NXDOMAIN` | that code, for all three |
     | `CUSTOM_IP` | the addresses / empty for HTTPS; a type without an address: empty |
 
-    It covers blocklists, user rules and blocked services. **Not** dangerous sites (A `94.140.14.33`) and adult sites (A `94.140.14.35`), which get AdGuard's page in every mode.
+    It covers blocklists, user rules, blocked services and blocked categories [the last: live 2026-12-27, REFUSED]. **Not** dangerous sites (A `94.140.14.33`) and adult sites (A `94.140.14.35`), which get AdGuard's page in every mode.
   - `CUSTOM_IP` needs one valid address (none → 400; `""`, `01.2.3.4`, spaces, a zone `%eth0` → 400 on that field). `0.0.0.0`, private and `::ffff:1.2.3.4` are accepted, stored as typed. **Another mode deletes the addresses**, also those sent with it.
   - **`block_ttl_seconds`** 0–3600, outside → 400 `FIELD_WRONG_VALUE`; `1.5` is stored as `1`; `null` → 200 and no change. It is the TTL of every blocked answer except adult sites (A: always 3600).
   - **`block_private_relay`** answers `mask.icloud.com` and `mask-h2.icloud.com` with NXDOMAIN, **`block_firefox_canary`** `use-application-dns.net` with REFUSED, **`block_chrome_prefetch`** `dns-tunnel-check.googlezip.net` with NXDOMAIN: whatever the

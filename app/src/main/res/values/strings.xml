@@ -871,7 +871,7 @@
     <string name="adguard_advanced_answer_custom_hint">Respond with a manually set IP address</string><!-- server_settings_blocking_mode_custom_ip_hint -->
     <string name="adguard_advanced_answer_custom_value">Custom IP: %1$s</string>
     <string name="adguard_advanced_answer_other">Set to an answer this version doesn\'t know</string>
-    <string name="adguard_advanced_answer_scope">Applies to blocklists, user rules and blocked services. Dangerous and adult websites always get AdGuard\'s own block page.</string>
+    <string name="adguard_advanced_answer_scope">Applies to blocklists, user rules, blocked services and blocked categories. Dangerous and adult websites always get AdGuard\'s own block page.</string>
     <string name="adguard_advanced_answer_forget">AdGuard deletes the custom addresses when you choose another answer.</string>
     <string name="adguard_advanced_ipv4">IPv4 address</string>
     <string name="adguard_advanced_ipv6">IPv6 address</string>

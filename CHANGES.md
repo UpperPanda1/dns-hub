@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard Advanced: the answer for blocked domains covers categories too
+
+**What.** The note under *Respond to blocked domains* now names blocked categories beside blocklists, user rules and blocked services.
+**Why.** Now that categories can be blocked in the app, its sentence about them has to be complete.
+**Verified.** Live: with "REFUSED" a site of a blocked category, one of a user rule and one of a blocked service all got REFUSED. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing of its own.
+
+---
+
 ## 2026-12-27 — AdGuard Logs: from a blocked request to its category (Slice 8b.1, Task 4)
 
 **What.** The details of a request that a category blocked have the website's **Do not block this category**: it opens the Categories page at that category. For a request on another server than the one being configured, and with an API key, it opens the website at the right server and category.
