@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard: the server's rows in Settings, the logic (Slice 8.3, Task 4)
+
+**What.** No change on the screen yet. `AdGuardServerGroupViewModel` reads what the server has switched on, switches a whole page on or off, asks before that locks the app out, and offers *Undo*.
+**Why.** The website's *Server settings* page shows all pages of a server at a glance, each with its switch. The app had only the names.
+**How (for a beginner).** Security, Blocklists and the others already share one class that loads settings, shows a tapped switch at once, sends one change at a time and drops answers that come too late. This is one more user of that class, with five switches and, as its "catalog", the list of servers, which knows the number of devices. So the difficult part needed no new code.
+**Verified.** 18 new tests; six mutations, all caught (Undo past the question, notes counted as rules, unknown lists taken as harmless, a message kept for another server, …). **Not verified:** gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard settings: a page waits for a change that is still being saved (Slice 8.3, Task 3)
 
 **What.** Tap a switch on one page of a server and open another page of the same server at once: the second page now shows what was saved, not what was there before.

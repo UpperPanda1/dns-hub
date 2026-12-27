@@ -209,6 +209,10 @@ object AdGuardSettingRegistry {
     /** The settings that are neither a switch nor a list. */
     val values: List<AdGuardValueSetting<*>> = listOf(blockTtl, blockingAnswer)
 
+    /** The switch of each page, in the website's order (its *Server settings* page; plan 2026-12-26-adguard-server-group). */
+    val pageSwitches: List<AdGuardBooleanSetting> =
+        listOf(filterListsEnabled, securityEnabled, parentalEnabled, userRulesEnabled, accessEnabled)
+
     val all: List<AdGuardBooleanSetting> =
         listOf(serverProtection) + security + blocklists + userRulesEnabled + parental + access + advanced
 

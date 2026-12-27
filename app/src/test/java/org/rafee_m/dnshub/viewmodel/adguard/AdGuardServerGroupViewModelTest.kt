@@ -1,0 +1,372 @@
+package org.rafee_m.dnshub.viewmodel.adguard
+
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.rafee_m.dnshub.data.account.AccountCredential
+import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
+import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
+import org.rafee_m.dnshub.domain.adguard.AdGuardOnOf
+
+/** The server's rows on the Settings tab (plan 2026-12-26-adguard-server-group, Task 4), against an AdGuard that remembers. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AdGuardServerGroupViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val blocklists = AdGuardSettingRegistry.filterListsEnabled
+    private val security = AdGuardSettingRegistry.securityEnabled
+    private val parental = AdGuardSettingRegistry.parentalEnabled
+    private val rules = AdGuardSettingRegistry.userRulesEnabled
+    private val access = AdGuardSettingRegistry.accessEnabled
+
+    private fun settings(userRules: List<String>? = listOf("||ads.example^", "! note", "!rule||off.example^"), domains: List<String>? = emptyList(), on: Boolean = true) =
+        AdGuardServerSettingsSnapshot(
+            protectionEnabled = true,
+            safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(enabled = on, blockDangerousDomains = true),
+            filterLists = AdGuardServerSettingsSnapshot.FilterLists(on, listOf(AdGuardListEntry("a", true), AdGuardListEntry("b", false))),
+            userRules = AdGuardServerSettingsSnapshot.UserRules(on, userRules, userRules?.count { !it.startsWith("!") }),
+            parental = AdGuardServerSettingsSnapshot.Parental(enabled = on),
+            access = AdGuardServerSettingsSnapshot.Access(on, emptyList(), emptyList(), domains, true),
+        )
+
+    private inner class FakeAdGuard : AdGuardServerSettingsCalls {
+        val stored = mutableMapOf("s1" to settings(), "s2" to settings(userRules = emptyList(), on = false))
+        var servers = listOf(
+            AdGuardServer("s1", "Main", isDefault = true, devicesCount = 2, protectionEnabled = true),
+            AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = true),
+        )
+        val calls = mutableListOf<String>()
+        var offline = false
+        var applies = true
+        var gate: CompletableDeferred<Unit>? = null
+        val changes get() = calls.filter { it.startsWith("write") }
+
+        override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
+            calls += "read ${account.value} $serverId"
+            if (offline) return ApiResult.NetworkFailure(IOException("offline"))
+            return stored[serverId]?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(404, emptyList())
+        }
+
+        suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> {
+            calls += "servers ${account.value}"
+            return if (offline) ApiResult.NetworkFailure(IOException("offline")) else ApiResult.Success(servers, 200)
+        }
+
+        override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit> {
+            calls += "write $serverId ${setting.id.value} $value"
+            gate?.await()
+            if (offline) return ApiResult.NetworkFailure(IOException("offline"))
+            val now = stored.getValue(serverId)
+            if (applies) stored[serverId] = when (setting) {
+                blocklists -> now.copy(filterLists = now.filterLists?.copy(enabled = value))
+                security -> now.copy(safebrowsing = now.safebrowsing?.copy(enabled = value))
+                parental -> now.copy(parental = now.parental?.copy(enabled = value))
+                rules -> now.copy(userRules = now.userRules?.copy(enabled = value))
+                else -> now.copy(access = now.access?.copy(enabled = value))
+            }
+            return if (applies) ApiResult.Success(Unit, 200) else ApiResult.ServerFailure(500, emptyList())
+        }
+
+        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
+            error("not used here")
+
+        override suspend fun <E> editList(
+            account: AccountId, serverId: String, list: AdGuardListSetting<E>, edit: (List<E>) -> List<E>?,
+        ): AdGuardListEdit<E> = error("not used here")
+    }
+
+    private val adGuard = FakeAdGuard()
+
+    private suspend fun accounts(): AccountRepository = repository(ioDispatcher = dispatcher).apply {
+        saveSignIn(DnsService.ADGUARD, "me@example.com", AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")), activate = true, target = null)
+        setProfile(AccountId("id-1"), "s1", "Main")
+    }
+
+    private suspend fun opened(accounts: AccountRepository? = null) =
+        AdGuardServerGroupViewModel(
+            accounts ?: accounts(), adGuard, adGuard::servers, AdGuardServerWrites(), "api.adguard-dns.io", cpu = dispatcher,
+        ).also {
+            it.open()
+            dispatcher.scheduler.advanceUntilIdle()
+        }
+
+    private val AdGuardServerGroupViewModel.now get() = state.value
+    private val all = listOf(blocklists, security, parental, rules, access)
+
+    // --- what it shows ---
+
+    @Test
+    fun `opening reads the settings and the servers once and changes nothing`() = runTest(dispatcher) {
+        val vm = opened()
+        assertEquals(listOf("read id-1 s1", "servers id-1"), adGuard.calls.sorted())
+        assertEquals(all.associateWith { true }, all.associateWith { vm.now.isOn(it) })
+        assertEquals(2, vm.now.devices)
+        assertEquals(AdGuardOnOf(1, 2), vm.now.blocklists)
+        assertEquals("the note isn't a rule", AdGuardOnOf(1, 2), vm.now.userRules)
+        assertFalse(vm.now.filtersNothing)
+    }
+
+    @Test
+    fun `coming back reads again and shows what a page changed`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.stored["s1"] = settings(userRules = listOf("||a^"), on = false)
+        vm.open()
+        assertEquals("kept until the answer comes", true, vm.now.isOn(security))
+        advanceUntilIdle()
+        assertEquals(false, vm.now.isOn(security))
+        assertEquals(AdGuardOnOf(1, 1), vm.now.userRules)
+        assertTrue(vm.now.filtersNothing)
+    }
+
+    @Test
+    fun `before AdGuard answered nothing is off and nothing is counted`() = runTest(dispatcher) {
+        adGuard.offline = true
+        val vm = opened()
+        assertEquals(all.associateWith { null }, all.associateWith { vm.now.isOn(it) })
+        assertEquals(listOf(null, null, null), listOf(vm.now.devices, vm.now.blocklists, vm.now.userRules))
+        assertFalse(vm.now.filtersNothing)
+        assertNull("Settings works offline: no message", vm.now.page.notice)
+        all.forEach { vm.set(it, false) }
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `offline later keeps what was shown`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.offline = true
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(true, vm.now.isOn(blocklists))
+        assertEquals(2, vm.now.devices)
+        assertNull(vm.now.page.notice)
+    }
+
+    @Test
+    fun `a list AdGuard left out has no number`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(userRules = null).let { it.copy(filterLists = it.filterLists?.copy(lists = null)) }
+        val vm = opened()
+        assertNull(vm.now.userRules)
+        assertNull(vm.now.blocklists)
+        assertEquals(true, vm.now.isOn(rules))
+    }
+
+    // --- switching ---
+
+    @Test
+    fun `a page switched off can be undone, once`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.gate = CompletableDeferred()
+        vm.set(security, false)
+        advanceUntilIdle()
+        assertEquals("the switch moves at once", false, vm.now.isOn(security))
+        assertNull("the message waits for the answer", vm.now.message)
+        vm.set(blocklists, false)
+        advanceUntilIdle()
+        assertEquals("one at a time", 1, adGuard.changes.size)
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardServerGroupMessage.SwitchedOff(security), vm.now.message)
+
+        vm.undo()
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(listOf("write s1 safebrowsing.enabled false", "write s1 safebrowsing.enabled true"), adGuard.changes)
+        assertEquals(true, vm.now.isOn(security))
+        assertNull("nothing left to undo", vm.now.message)
+    }
+
+    @Test
+    fun `a change that failed goes back, says so and offers no undo`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.applies = false
+        vm.set(parental, false)
+        advanceUntilIdle()
+        assertEquals(true, vm.now.isOn(parental))
+        assertNull(vm.now.message)
+        assertTrue(vm.now.page.notice is AdGuardSettingsNotice.Failed)
+        vm.consumeNotice()
+        advanceUntilIdle()
+        assertNull(vm.now.page.notice)
+    }
+
+    @Test
+    fun `the next change takes the message of the one before`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.set(security, false)
+        advanceUntilIdle()
+        adGuard.gate = CompletableDeferred()
+        vm.set(blocklists, false)
+        advanceUntilIdle()
+        assertNull(vm.now.message)
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardServerGroupMessage.SwitchedOff(blocklists), vm.now.message)
+    }
+
+    @Test
+    fun `a message is gone once the page was switched on elsewhere`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.set(security, false)
+        advanceUntilIdle()
+        assertTrue(vm.now.message != null)
+        adGuard.stored["s1"] = settings()
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.now.message)
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals("nothing to undo", 1, adGuard.changes.size)
+    }
+
+    // --- questions ---
+
+    @Test
+    fun `User rules and Access ask before they would cut the app off, Undo too`() = runTest(dispatcher) {
+        val against = "||adguard-dns.io^"
+        adGuard.stored["s1"] = settings(userRules = listOf(against), domains = listOf(against))
+        val vm = opened()
+        for (setting in listOf(rules, access)) {
+            adGuard.calls.clear()
+            vm.set(setting, false)
+            advanceUntilIdle()
+            assertNull("off never asks", vm.now.asking)
+            vm.undo()
+            advanceUntilIdle()
+            assertEquals(AdGuardLockoutQuestion(setting, AdGuardAccessRisk.AdGuardItself), vm.now.asking)
+            assertEquals("still off", false, vm.now.isOn(setting))
+            vm.dismiss()
+            advanceUntilIdle()
+            assertNull(vm.now.asking)
+            assertEquals(1, adGuard.changes.size)
+
+            vm.set(setting, true)
+            advanceUntilIdle()
+            vm.confirm()
+            vm.confirm()
+            advanceUntilIdle()
+            assertEquals(2, adGuard.changes.size)
+            assertEquals(true, vm.now.isOn(setting))
+        }
+    }
+
+    @Test
+    fun `entries that aren't known are asked about`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(domains = null, on = false)
+        val vm = opened()
+        vm.set(access, true)
+        advanceUntilIdle()
+        assertEquals(AdGuardLockoutQuestion(access, AdGuardAccessRisk.AdGuardItself), vm.now.asking)
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `the other pages, and harmless entries, are switched on without a question`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        for (setting in all) {
+            vm.set(setting, true)
+            advanceUntilIdle()
+            assertNull(vm.now.asking)
+            assertEquals(true, vm.now.isOn(setting))
+            assertNull("on needs no message", vm.now.message)
+        }
+    }
+
+    // --- another server, another account ---
+
+    @Test
+    fun `another server takes the message and the question of the one before`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(domains = listOf("||adguard-dns.io^"))
+        val accounts = accounts()
+        val vm = opened(accounts)
+        vm.set(access, false)
+        advanceUntilIdle()
+        vm.undo()
+        vm.set(security, false)
+        advanceUntilIdle()
+        assertTrue(vm.now.message != null)
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.now.message)
+        assertNull(vm.now.asking)
+        assertEquals(0, vm.now.devices)
+        assertTrue(vm.now.filtersNothing)
+        vm.undo()
+        vm.confirm()
+        advanceUntilIdle()
+        assertTrue(adGuard.changes.none { "s2" in it })
+    }
+
+    @Test
+    fun `a chosen server that was deleted elsewhere makes room for the default one, and it is said`() = runTest(dispatcher) {
+        val accounts = accounts().apply { setProfile(AccountId("id-1"), "s2", "Kids") }
+        adGuard.servers = adGuard.servers.filter { it.isDefault }
+        adGuard.stored.remove("s2")
+        val vm = opened(accounts)
+        assertEquals("s1", accounts.active.value?.profileId)
+        // The screen opens it again when the account's server changes.
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardServerGroupMessage.ChosenGone("Main"), vm.now.message)
+        assertEquals(2, vm.now.devices)
+        assertEquals(true, vm.now.isOn(security))
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `another account while a change runs sees nothing of it`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = opened(accounts)
+        adGuard.gate = CompletableDeferred()
+        vm.set(security, false)
+        advanceUntilIdle()
+        accounts.saveSignIn(
+            DnsService.ADGUARD, "other@example.com", AccountCredential.AdGuard(AdGuardCredential.ApiKey("key-2")), activate = true, target = null,
+        )
+        accounts.setProfile(requireNotNull(accounts.active.value).id, "s2", "Kids")
+        vm.open()
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.now.message)
+        assertNull(vm.now.page.saving)
+        assertEquals("id-2", vm.now.page.account?.id?.value)
+    }
+}
