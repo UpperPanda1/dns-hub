@@ -35,6 +35,7 @@ import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceRegistry
 import org.rafee_m.dnshub.data.nextdns.settings.NextDnsSettingRegistry
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCheckWay
 import org.rafee_m.dnshub.ui.screens.ActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardAccessScreen
@@ -45,6 +46,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDevicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistCatalogScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardBlocklistsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardCategoriesScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDomainCheckScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardRulesEditorScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
@@ -63,6 +65,7 @@ fun SettingsTabRouter(
     onOpenSignIn: (ProviderLoginPurpose) -> Unit,
     onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
     onOpenAdGuardLogs: () -> Unit,
+    onOpenHome: () -> Unit,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -99,6 +102,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
         page == SettingsViewModel.Page.ADGUARD_USER_RULES ||
         page == SettingsViewModel.Page.ADGUARD_USER_RULES_EDITOR ||
+        page == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN ||
         page == SettingsViewModel.Page.ADGUARD_ACCESS ||
         page == SettingsViewModel.Page.ADGUARD_ADVANCED ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
@@ -121,7 +125,7 @@ fun SettingsTabRouter(
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            if (targetState.ordinal > initialState.ordinal) {
+            if (opensForward(initialState, targetState)) {
                 (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
                         scaleIn(
                             initialScale = 0.92f,
@@ -375,16 +379,17 @@ fun SettingsTabRouter(
                 )
             }
             SettingsViewModel.Page.ADGUARD_DEVICES -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_DEVICES, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AdGuardDevicesScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     onSignInAgain = onOpenAdGuardSignIn,
                     onOpenDevice = viewModel::openAdGuardDevice,
                     onOpenLinks = { viewModel.openAdGuardAdvanced(from = SettingsViewModel.Page.ADGUARD_DEVICES) },
                 )
             }
             SettingsViewModel.Page.ADGUARD_DEVICE -> {
-                val backToList = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICES) }
+                val backToList = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_DEVICE, usual = SettingsViewModel.Page.ADGUARD_DEVICES) }
                 BackHandler { backToList() }
                 val deviceId = viewModel.adGuardDeviceId
                 if (deviceId == null) {
@@ -405,16 +410,18 @@ fun SettingsTabRouter(
                 }
             }
             SettingsViewModel.Page.ADGUARD_SECURITY -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_SECURITY, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AdGuardSecurityScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
             SettingsViewModel.Page.ADGUARD_BLOCKLISTS -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_BLOCKLISTS, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AdGuardBlocklistsScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     onManage = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
@@ -432,6 +439,7 @@ fun SettingsTabRouter(
                 AdGuardUserRulesScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     onOpenEditor = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_USER_RULES_EDITOR) },
+                    onCheckDomain = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
@@ -439,10 +447,20 @@ fun SettingsTabRouter(
                 // Back is the screen's own: it asks first when the text isn't saved.
                 AdGuardRulesEditorScreen(onClose = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_USER_RULES) })
             }
+            SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN -> {
+                // Back is the screen's own: it also forgets which site was looked up.
+                AdGuardDomainCheckScreen(
+                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_USER_RULES) },
+                    onOpen = { way -> if (way == AdGuardCheckWay.Home) onOpenHome() else viewModel.openFromDomainCheck(way) },
+                    onOpenDevices = viewModel::openDevicesFromDomainCheck,
+                    onSignInAgain = onOpenAdGuardSignIn,
+                )
+            }
             SettingsViewModel.Page.ADGUARD_ACCESS -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_ACCESS, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AdGuardAccessScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
@@ -455,9 +473,10 @@ fun SettingsTabRouter(
                 )
             }
             SettingsViewModel.Page.ADGUARD_PARENTAL -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_PARENTAL, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AdGuardParentalScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     onSchedule = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE) },
                     onServices = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES) },
                     onCategories = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES) },
@@ -466,18 +485,20 @@ fun SettingsTabRouter(
             }
             SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES -> {
                 // A sub-page of Parental control: back returns there, not to Settings.
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES, usual = SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                BackHandler(onBack = back)
                 AdGuardParentalServicesScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
+                    onBack = back,
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
             SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES, usual = SettingsViewModel.Page.ADGUARD_PARENTAL) }
+                BackHandler(onBack = back)
                 AdGuardCategoriesScreen(
                     scrollTo = viewModel.adGuardCategory,
                     onScrolled = viewModel::clearAdGuardCategory,
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
+                    onBack = back,
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
@@ -490,4 +511,14 @@ fun SettingsTabRouter(
             }
         }
     }
+}
+
+/**
+ * Whether going from one page to the other looks like opening something or like going back. The pages stand in the order in which they lie
+ * behind each other; only *Check a domain* leads to pages that stand before it.
+ */
+private fun opensForward(from: SettingsViewModel.Page, to: SettingsViewModel.Page): Boolean = when {
+    from == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN -> to != SettingsViewModel.Page.ADGUARD_USER_RULES
+    to == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN -> from == SettingsViewModel.Page.ADGUARD_USER_RULES
+    else -> to.ordinal > from.ordinal
 }

@@ -540,6 +540,7 @@ fun Greeting(
                                 logsFrom = MainTab.Settings
                                 selectedItem = MainTab.Logs
                             },
+                            onOpenHome = { selectedItem = MainTab.Home },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

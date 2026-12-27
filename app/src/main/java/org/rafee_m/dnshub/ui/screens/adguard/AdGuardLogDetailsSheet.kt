@@ -289,7 +289,7 @@ private fun ClientDetails(client: AdGuardLogClient) {
 
 /** One line of a card; nothing at all when AdGuard didn't say. */
 @Composable
-private fun Detail(icon: ImageVector, label: Int, value: String?) {
+internal fun Detail(icon: ImageVector, label: Int, value: String?) {
     if (value != null) BottomSheetDetailRow(icon = icon, label = "${stringResource(label)}:", value = value)
 }
 

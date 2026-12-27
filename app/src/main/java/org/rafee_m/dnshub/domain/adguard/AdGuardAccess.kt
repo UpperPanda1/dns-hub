@@ -290,6 +290,9 @@ fun accessRisk(before: AdGuardAccessState, after: AdGuardAccessState, apiHost: S
 private fun isWiderThanANetwork(client: String): Boolean =
     clientRange(client)?.let { it.prefix < if (it.ipv6) 16 else 8 } ?: false
 
+/** Whether a disallowed entry covers most of the internet: everybody who isn't on the allowed list is refused. */
+internal fun refusesNearlyEverybody(state: AdGuardAccessState): Boolean = state.enabled && state.disallowed.any(::isWiderThanANetwork)
+
 /** Whether Access settings refuse [host] itself, whoever asks: the request then gets an error and is in no log. */
 internal fun accessRefuses(state: AdGuardAccessState, host: String): Boolean =
     state.enabled && state.domains.any { ruleCoversHost(it, host) } && state.domains.none { isExceptionFor(it, host) }

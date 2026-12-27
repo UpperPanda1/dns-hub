@@ -61,6 +61,9 @@ sealed interface AdGuardDomainVerdict {
 
     /** Access settings refuse the name: the device gets an error, and neither the log nor a statistic knows about it. */
     data object RefusedByAccess : AdGuardDomainVerdict
+
+    /** Access settings refuse (nearly) every client, and with them the request of AdGuard's own check: it can't say anything about the name. */
+    data object ClientsRefused : AdGuardDomainVerdict
 }
 
 /** Whether AdGuard's [result] can only be understood together with the server's settings and the switches. */
@@ -70,8 +73,20 @@ fun needsSettings(result: ApiResult<AdGuardDomainCheck>): Boolean = when (result
     is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> false
 }
 
-/** What AdGuard answers for a name that Access settings refuse, but for other troubles too [live 2026-12-27]. */
+/**
+ * What AdGuard answers when Access settings stand in the way of its own check, but only after 30 seconds [live 2026-12-27]. The app has
+ * given up by then (15 seconds), so it looks at the settings itself when an answer takes long; this is for the day AdGuard gets faster.
+ */
 private const val ACCESS_STATUS = 503
+
+/** Whether Access settings explain why there is no answer about [domain]; `null` when they don't, or couldn't be read. */
+fun adGuardAccessVerdict(access: AdGuardAccessState?, domain: String): AdGuardDomainVerdict? = when {
+    access == null || !access.enabled -> null
+    // First, for it holds for every client, allowed ones too.
+    accessRefuses(access, domain) -> AdGuardDomainVerdict.RefusedByAccess
+    refusesNearlyEverybody(access) -> AdGuardDomainVerdict.ClientsRefused
+    else -> null
+}
 
 /**
  * What [result] means for [domain]; `null` when it isn't an answer (offline, the device is gone, AdGuard has a problem).
@@ -98,8 +113,7 @@ fun adGuardDomainVerdict(
             AdGuardDomainVerdict.Answer(result.value)
         }
     }
-    is ApiResult.ServerFailure ->
-        AdGuardDomainVerdict.RefusedByAccess.takeIf { result.status == ACCESS_STATUS && access != null && accessRefuses(access, domain) }
+    is ApiResult.ServerFailure -> if (result.status == ACCESS_STATUS) adGuardAccessVerdict(access, domain) else null
     is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> null
 }
 
@@ -120,7 +134,7 @@ sealed interface AdGuardCheckWay {
 
 /** Where [verdict] is changed; `null` when nothing decided it. */
 fun adGuardCheckWay(verdict: AdGuardDomainVerdict, deviceId: String): AdGuardCheckWay? = when (verdict) {
-    AdGuardDomainVerdict.RefusedByAccess -> AdGuardCheckWay.Access
+    AdGuardDomainVerdict.RefusedByAccess, AdGuardDomainVerdict.ClientsRefused -> AdGuardCheckWay.Access
     is AdGuardDomainVerdict.NothingFiltered -> when (verdict.offFor) {
         AdGuardProtectionPart.Account, AdGuardProtectionPart.Server -> AdGuardCheckWay.Home
         AdGuardProtectionPart.Device -> AdGuardCheckWay.Device(deviceId)

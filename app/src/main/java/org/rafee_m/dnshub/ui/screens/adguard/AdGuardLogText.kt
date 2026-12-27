@@ -29,16 +29,21 @@ internal fun AdGuardLogResult.label(): Int = when (this) {
  * reason. `null` when nothing decided anything (a processed request).
  */
 @Composable
-internal fun logReason(entry: AdGuardLogEntry, names: AdGuardLogNames): String? = when (entry.source) {
+internal fun logReason(entry: AdGuardLogEntry, names: AdGuardLogNames): String? =
+    logReason(entry.source, entry.blocklistId, entry.serviceId, entry.categoryId, names)
+
+/** The same for an answer of "Check a domain", which is no log entry. */
+@Composable
+internal fun logReason(source: AdGuardLogSource?, blocklistId: String?, serviceId: String?, categoryId: String?, names: AdGuardLogNames): String? = when (source) {
     null -> null
-    AdGuardLogSource.Blocklist -> names.blocklists[entry.blocklistId] ?: stringResource(R.string.adguard_logs_source_blocklist)
-    AdGuardLogSource.Service -> names.services[entry.serviceId] ?: stringResource(R.string.adguard_logs_source_service)
+    AdGuardLogSource.Blocklist -> names.blocklists[blocklistId] ?: stringResource(R.string.adguard_logs_source_blocklist)
+    AdGuardLogSource.Service -> names.services[serviceId] ?: stringResource(R.string.adguard_logs_source_service)
     AdGuardLogSource.UserRule -> stringResource(R.string.adguard_logs_source_user_rule)
     AdGuardLogSource.Security -> stringResource(R.string.adguard_logs_source_security)
     AdGuardLogSource.SafeSearch -> stringResource(R.string.adguard_parental_safe_search)
     AdGuardLogSource.YouTube -> stringResource(R.string.adguard_parental_youtube)
     AdGuardLogSource.Adult -> stringResource(R.string.adguard_logs_source_adult)
-    AdGuardLogSource.Category -> AdGuardParentalCategory.fromApi(entry.categoryId)?.let { stringResource(it.label()) }
+    AdGuardLogSource.Category -> AdGuardParentalCategory.fromApi(categoryId)?.let { stringResource(it.label()) }
         ?: stringResource(R.string.adguard_logs_source_category)
     AdGuardLogSource.Schedule -> stringResource(R.string.adguard_logs_source_schedule)
     AdGuardLogSource.NewDomain -> stringResource(R.string.adguard_logs_source_new_domain)

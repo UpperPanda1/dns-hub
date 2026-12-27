@@ -76,6 +76,16 @@ class AdGuardDomainCheckTest {
     }
 
     @Test
+    fun `Access that refuses everybody refuses AdGuard's own check too`() {
+        val everybody = AdGuardAccessState(true, emptyList(), listOf("0.0.0.0/0"), emptyList())
+        assertEquals(AdGuardDomainVerdict.ClientsRefused, adGuardAccessVerdict(everybody, "example.net"))
+        assertNull("off", adGuardAccessVerdict(everybody.copy(enabled = false), "example.net"))
+        assertNull("one address", adGuardAccessVerdict(everybody.copy(disallowed = listOf("192.0.2.1")), "example.net"))
+        // The name is the better reason: it holds for every client, allowed ones too.
+        assertEquals(AdGuardDomainVerdict.RefusedByAccess, adGuardAccessVerdict(everybody.copy(domains = listOf("example.net")), "example.net"))
+    }
+
+    @Test
     fun `any other error isn't an answer`() {
         assertNull("not on the list", verdict(refused, access = access("||example.org^")))
         assertNull("Access is off", verdict(refused, access = access("||example.net^", on = false)))
@@ -131,6 +141,7 @@ class AdGuardDomainCheckTest {
         assertEquals(AdGuardCheckWay.Home, adGuardCheckWay(AdGuardDomainVerdict.NothingFiltered(AdGuardProtectionPart.Server), "d1"))
         assertEquals(AdGuardCheckWay.Device("d1"), adGuardCheckWay(AdGuardDomainVerdict.NothingFiltered(AdGuardProtectionPart.Device), "d1"))
         assertEquals(AdGuardCheckWay.Access, adGuardCheckWay(AdGuardDomainVerdict.RefusedByAccess, "d1"))
+        assertEquals(AdGuardCheckWay.Access, adGuardCheckWay(AdGuardDomainVerdict.ClientsRefused, "d1"))
     }
 
     @Test

@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard: Check a domain (Slice 8b.3, Task 3)
+
+**What.** User rules → **Check a domain**, beside the rule counter as on the website: choose a device (this phone's is chosen already), type or paste a domain, **Check**. The answer says whether it is blocked and names the list, service or category (the website says only "Filter rule"); a row below leads to the page where that is set, and Back from there leads back to the check. It also says when nothing is blocked only because protection is off, with the way to the switch, and when Access settings refuse the domain. With an API key the row opens the website and says why.
+**Why.** "Why doesn't this site open?" is what people ask most about a DNS filter. Until now the answer meant opening the site and searching the log.
+**How (for a beginner).** (1) An answer belongs to one name and one device. The check runs in one `Job`; typing another letter cancels it and takes the old answer away, so an answer can never stand beside another name. (2) Back normally leads to a fixed page. `SettingsDetour` remembers that the check sent you somewhere else; it is a small class of its own because `SettingsViewModel` can't be built in a test. (3) If the answer comes in below the screen (large font, phone held sideways), the page moves to it.
+**Found by the live check:** for a domain that Access refuses AdGuard gives up only after **30 seconds**, but the app stops waiting after 15 and said "offline". No unit test could know that, for each had assumed a quick answer. Now the app looks at the Access settings itself when no answer has come after 3 seconds. The same for a server that refuses every client: there AdGuard's own check is refused too, and the app says so.
+**Verified.** 31 new tests and 9 for the screen (the gate only compiles those; they passed on the computer with Robolectric); 13 mutations, all caught in the end: one survived because its test tapped twice before the first request had started, and was made stricter. Screens drawn on the computer: light, dark, 320 dp with 200 % font. **Live** through the app's own code: last entry of the slice. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AA of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — AdGuard: checking a domain, the logic (Slice 8b.3, Task 2)
 
 **What.** Nothing to see yet. The app can ask AdGuard what a server does with a name for one device, and knows what the answer means: blocked or not and by what, "protection is off", or "Access settings refuse it"; and which page of the app that is set on.

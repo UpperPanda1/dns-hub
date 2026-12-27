@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import kotlinx.coroutines.yield
+import org.rafee_m.dnshub.domain.adguard.AdGuardCheckWay
 
 data class ProfileSessionState(
     val loading: Boolean = true,
@@ -106,6 +107,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_BLOCKLIST_CATALOG,
         ADGUARD_USER_RULES,
         ADGUARD_USER_RULES_EDITOR,
+        ADGUARD_CHECK_DOMAIN,
         ADGUARD_ACCESS,
         ADGUARD_ADVANCED,
         ADGUARD_PARENTAL,
@@ -405,8 +407,48 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (!requestPageAccess(page)) return false
         if (page == Page.ADGUARD_ADVANCED) adGuardAdvancedParent = Page.MAIN
         adGuardCategory = null
+        detour.arrived(page)
         _page.value = page
         return true
+    }
+
+    private val detour = SettingsDetour(home = Page.MAIN)
+
+    /** Back from an AdGuard page: to [usual], or to "Check a domain" when that led here. */
+    fun backFromAdGuardPage(page: Page, usual: Page) {
+        setPage(detour.backFrom(page, usual))
+    }
+
+    /** From "Check a domain" to the place where what it found is set; Back then leads back to the check. */
+    fun openFromDomainCheck(way: AdGuardCheckWay) {
+        val to = when (way) {
+            // The page the check belongs to: going there is going back.
+            AdGuardCheckWay.UserRules -> {
+                setPage(Page.ADGUARD_USER_RULES)
+                return
+            }
+            AdGuardCheckWay.Blocklists -> Page.ADGUARD_BLOCKLISTS
+            AdGuardCheckWay.Services -> Page.ADGUARD_PARENTAL_SERVICES
+            is AdGuardCheckWay.Category -> Page.ADGUARD_PARENTAL_CATEGORIES
+            AdGuardCheckWay.Security -> Page.ADGUARD_SECURITY
+            AdGuardCheckWay.Parental -> Page.ADGUARD_PARENTAL
+            AdGuardCheckWay.Access -> Page.ADGUARD_ACCESS
+            is AdGuardCheckWay.Device -> Page.ADGUARD_DEVICE
+            // Another tab: this one stays on the check.
+            AdGuardCheckWay.Home -> return
+        }
+        when (way) {
+            is AdGuardCheckWay.Category -> openAdGuardCategory(way.id)
+            is AdGuardCheckWay.Device -> openAdGuardDevice(way.id)
+            else -> setPage(to)
+        }
+        detour.start(from = Page.ADGUARD_CHECK_DOMAIN, to = to)
+    }
+
+    /** The Devices page from "Check a domain", for a server that has none. */
+    fun openDevicesFromDomainCheck() {
+        setPage(Page.ADGUARD_DEVICES)
+        detour.start(from = Page.ADGUARD_CHECK_DOMAIN, to = Page.ADGUARD_DEVICES)
     }
 
     private fun requestPageAccess(page: Page): Boolean = when (page) {
@@ -437,6 +479,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_BLOCKLIST_CATALOG,
         Page.ADGUARD_USER_RULES,
         Page.ADGUARD_USER_RULES_EDITOR,
+        Page.ADGUARD_CHECK_DOMAIN,
         Page.ADGUARD_ACCESS,
         Page.ADGUARD_ADVANCED,
         Page.ADGUARD_PARENTAL,
@@ -566,6 +609,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Opens the Categories page at [category], from a request in the log that it blocked. */
     fun openAdGuardCategory(category: String) {
+        detour.clear()
         adGuardCategory = category
         _page.value = Page.ADGUARD_PARENTAL_CATEGORIES
     }

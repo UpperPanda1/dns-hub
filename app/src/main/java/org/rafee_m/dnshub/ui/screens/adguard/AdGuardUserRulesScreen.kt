@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.ManageSearch
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +93,8 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardUserRulesViewModel
  * AdGuard stores, and a change that didn't happen leaves a message.
  */
 @Composable
-fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onCheckDomain: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+    val uriHandler = LocalUriHandler.current
     val viewModel: AdGuardUserRulesViewModel = viewModel(key = "adguard-user-rules", factory = AdGuardUserRulesViewModel.factory)
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,6 +140,14 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onSignI
         onEnabledChange = { on -> request(AdGuardUserRuleChange.Enable(on)) { viewModel.setEnabled(on) } },
         onAdd = { adding = true },
         onOpenEditor = { if (viewModel.editor.open()) onOpenEditor() },
+        onCheckDomain = {
+            val account = state.page.account
+            if (account?.hasAdGuardWebApi == true) {
+                onCheckDomain()
+            } else {
+                account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("userrules", it)) }
+            }
+        },
         onImport = import,
         onExport = export,
         onEdit = { editing = it },
@@ -227,6 +239,7 @@ fun AdGuardUserRulesContent(
     onEnabledChange: (Boolean) -> Unit,
     onAdd: () -> Unit,
     onOpenEditor: () -> Unit,
+    onCheckDomain: () -> Unit,
     onImport: () -> Unit,
     onExport: () -> Unit,
     onEdit: (AdGuardUserRuleRow) -> Unit,
@@ -260,7 +273,7 @@ fun AdGuardUserRulesContent(
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
         if (page.loaded) {
-            userRulesItems(state, canChange, onEnabledChange, { AsText(state, canChange, onOpenEditor, onImport, onExport) }, onEdit, onRuleOnChange, onDelete)
+            userRulesItems(state, canChange, onEnabledChange, onCheckDomain, { AsText(state, canChange, onOpenEditor, onImport, onExport) }, onEdit, onRuleOnChange, onDelete)
         }
     }
 }
@@ -269,6 +282,7 @@ private fun LazyListScope.userRulesItems(
     state: AdGuardUserRulesUiState,
     canChange: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    onCheckDomain: () -> Unit,
     asText: @Composable () -> Unit,
     onEdit: (AdGuardUserRuleRow) -> Unit,
     onRuleOnChange: (AdGuardUserRuleRow, Boolean) -> Unit,
@@ -303,6 +317,8 @@ private fun LazyListScope.userRulesItems(
             AdGuardNoticeCard(if (others) "$count\n$note" else count, Icons.Filled.Info)
         }
     }
+    // Beside the counter, as on the website. It needs no rules, so it is there even when they couldn't be read.
+    item(key = "check") { CheckDomainRow(inApp = page.account?.hasAdGuardWebApi == true, onClick = onCheckDomain) }
     val rows = state.rows
     if (rows != null) item(key = "as-text") { asText() }
     when {
@@ -329,6 +345,20 @@ private fun LazyListScope.userRulesItems(
             }
         }
     }
+}
+
+/** The way to "Check a domain". The official API has no such call, so with an API key it opens the website and says why. */
+@Composable
+private fun CheckDomainRow(inApp: Boolean, onClick: () -> Unit) = Column(Modifier.padding(bottom = 16.dp)) {
+    ActionSettingRow(
+        title = stringResource(R.string.adguard_check_title),
+        description = stringResource(if (inApp) R.string.adguard_check_entry_description else R.string.adguard_check_entry_description_api_key),
+        leading = { Icon(Icons.AutoMirrored.Filled.ManageSearch, contentDescription = null) },
+        trailing = {
+            Icon(if (inApp) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+        },
+        onClick = onClick,
+    )
 }
 
 /** The website's three buttons beside "Add new rule": all rules as text, from a file, into a file. */
@@ -468,6 +498,7 @@ private fun PreviewContent(state: AdGuardUserRulesUiState) = AdnsTheme {
         onEnabledChange = {},
         onAdd = {},
         onOpenEditor = {},
+        onCheckDomain = {},
         onImport = {},
         onExport = {},
         onEdit = {},

@@ -124,6 +124,16 @@ fun AdGuardServerSettingsSnapshot.filtersNothing(): Boolean {
 private val AdGuardServerSettingsSnapshot.Safebrowsing.protections
     get() = listOf(blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)
 
+/** The server's Access settings; `null` when AdGuard left out one of the lists. A switch that isn't known counts as on. */
+fun AdGuardServerSettingsSnapshot.accessState(): AdGuardAccessState? = access?.let {
+    AdGuardAccessState(
+        enabled = it.enabled ?: true,
+        allowed = it.allowedClients ?: return null,
+        disallowed = it.blockedClients ?: return null,
+        domains = it.blockedDomainRules ?: return null,
+    )
+}
+
 /**
  * What this server refuses; `null` when AdGuard left out any part of it. A switch that isn't known counts as on.
  *
@@ -131,14 +141,8 @@ private val AdGuardServerSettingsSnapshot.Safebrowsing.protections
  *   be known isn't asked about each time, while a read that failed is.
  */
 fun AdGuardServerSettingsSnapshot.gate(seesCategories: Boolean): AdGuardServerGate? {
-    val access = access ?: return null
     return AdGuardServerGate(
-        access = AdGuardAccessState(
-            enabled = access.enabled ?: true,
-            allowed = access.allowedClients ?: return null,
-            disallowed = access.blockedClients ?: return null,
-            domains = access.blockedDomainRules ?: return null,
-        ),
+        access = accessState() ?: return null,
         rulesOn = userRules?.enabled ?: true,
         rules = userRules?.rules ?: return null,
         parentalOn = parental?.enabled ?: true,
