@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard: checking a domain, the logic (Slice 8b.3, Task 2)
+
+**What.** Nothing to see yet. The app can ask AdGuard what a server does with a name for one device, and knows what the answer means: blocked or not and by what, "protection is off", or "Access settings refuse it"; and which page of the app that is set on.
+**Why.** The website's *Check a domain* is the only place that answers "is this site blocked, and by what?" without opening the site and searching the log.
+**How (for a beginner).** Three answers of AdGuard can't be taken as they come. "Nothing blocks it" is also what it says while protection is off, so the app then looks at the switches. For a name that Access refuses it answers with a plain server error, so the app looks whether the name is on that list. And to a name with a space in front it says "nothing blocks it", so the app cleans what was typed before it asks. A status the app doesn't know is an error and never "not blocked".
+**Verified.** 22 new tests with AdGuard's own answers of 2026-12-27; seven mutations, all caught (unknown status as "not blocked", every server error as "refused by Access", no trimming, …). **Not verified:** gate (last entry of the slice).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Nothing of its own.
+
+---
+
 ## 2026-12-27 — Fix: the rule counter also counts custom blocklists (Slice 8b.3, Task 1)
 
 **What.** The note under "Rules added: 6 of 100" on User rules now says that the rules of your other servers **and of your custom blocklists** count too. It also shows with a single server, as soon as AdGuard counts more than the rules on the page.

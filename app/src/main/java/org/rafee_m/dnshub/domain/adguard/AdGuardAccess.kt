@@ -281,7 +281,7 @@ fun accessRisk(before: AdGuardAccessState, after: AdGuardAccessState, apiHost: S
     return when {
         (wide - wideBefore.toSet()).isNotEmpty() -> AdGuardAccessRisk.Everybody
         wide.isNotEmpty() && (before.allowed - after.allowed.toSet()).isNotEmpty() -> AdGuardAccessRisk.AllowedRemoved
-        refuses(after, apiHost) && !refuses(before, apiHost) -> AdGuardAccessRisk.AdGuardItself
+        accessRefuses(after, apiHost) && !accessRefuses(before, apiHost) -> AdGuardAccessRisk.AdGuardItself
         else -> null
     }
 }
@@ -290,7 +290,8 @@ fun accessRisk(before: AdGuardAccessState, after: AdGuardAccessState, apiHost: S
 private fun isWiderThanANetwork(client: String): Boolean =
     clientRange(client)?.let { it.prefix < if (it.ipv6) 16 else 8 } ?: false
 
-private fun refuses(state: AdGuardAccessState, host: String): Boolean =
+/** Whether Access settings refuse [host] itself, whoever asks: the request then gets an error and is in no log. */
+internal fun accessRefuses(state: AdGuardAccessState, host: String): Boolean =
     state.enabled && state.domains.any { ruleCoversHost(it, host) } && state.domains.none { isExceptionFor(it, host) }
 
 /**

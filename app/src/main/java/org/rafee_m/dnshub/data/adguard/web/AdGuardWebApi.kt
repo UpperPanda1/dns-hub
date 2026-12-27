@@ -117,6 +117,13 @@ interface AdGuardWebApi {
     @PUT("api/v1/dns_servers/{id}/settings/parental/filtering_categories")
     suspend fun setBlockedCategory(@Path("id") serverId: String, @Body body: JsonObject): Response<Unit>
 
+    /**
+     * "Check a domain": what the server of device [deviceId] does with [domain]. It answers 503 for a name that Access settings refuse, and
+     * "nothing" for a name that isn't one (live 2026-12-27).
+     */
+    @GET("api/v1/devices/{id}/filtering_info")
+    suspend fun getFilteringInfo(@Path("id") deviceId: String, @Query("domain") domain: String): Response<AdGuardWebFilteringInfoDto>
+
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
