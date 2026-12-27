@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-27 — Docs: eighteenth review of the plan; plan for parental categories (8b.1) and a fix before it
+
+**What.** No code changed. (1) A plan, `docs/superpowers/plans/2026-12-27-adguard-parental-categories.md`; it waits for the owner's answers PC1–PC3. (2) The eighteenth review in the AdGuard plan (§0.17, FF1–FF9): a fix (C0) goes before 8b.1, Setup ID moves behind the account settings, the outdated status line at its top is gone. (3) New facts in `docs/API.md` §3.5; the screens
+design §7.9, the inventory, one rule in CLAUDE.md, PROJECT.md and the handoff with the prompt for the next session.
+**Why.** The owner asked for a critical look before the next step. The step stays; what we had written about it was wrong. The design would have saved categories in a way that can empty the whole list without an error. And the category "Software" also blocks AdGuard's own address: one tap, and the app can't switch it back.
+**How (for a beginner).** An app that configures a DNS server through that same server can saw off the branch it sits on. This branch is well hidden: the block "sleeps" while Parental control is off, and wakes when something else is switched on. So the plan asks not only at the category's own switch but at everything that can wake it.
+**Verified.** Measured with real DNS requests on a server and a device made for it: all 25 categories, all 147 services, each write read back; the website's pages used with every write aborted, its code read for who calls what. Afterwards both deleted, all settings compared equal, both tokens refused (401) before their copy was deleted. CI green on the tip (run 52032419097).
+**Not verified:** gate and build (not run, owner; documents only); DNS-over-TLS; what Android shows when its connectivity check is blocked; on a phone.
+**Size.** unchanged.
+
+**What to test on your phone**
+Nothing new. The short run of `docs/phone-test.md` is still the most useful step.
+
+---
+
 ## 2026-12-26 — Docs: Slice 8.3 done; every page the official API covers is built; 8b.1 is next
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8.3 plan (what came out differently), PROJECT.md, `docs/API.md` §3.5, inventory, screens design, two rules in CLAUDE.md (decide from a fresh read; the arrow), and section Y of `docs/phone-test.md` with 13 checks.

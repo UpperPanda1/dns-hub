@@ -340,8 +340,9 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Services page:** search; 141 services, alphabetical, letter badge (D13) + switch. Write: official settings PUT
   with the complete `blocked_services` list through `editServerList`, re-read. Group chips (12) only **filter** on the
   website and need the private catalog: 8b, password logins; nothing writes groups.
-- **Categories page** (8b, password logins): 25 switches with the dashboard's labels for AdGuard's ids (`adult` …
-  `weapons`), read P `settings/parental`, write O per D16; API key → "Set categories on the website".
+- **Categories page** (8b.1, password logins; *corrected 2026-12-27*, plan `2026-12-27-adguard-parental-categories.md`): search, 25 switches with the dashboard's
+  labels for AdGuard's ids (`adult` … `weapons`), read P `settings/parental`, write **P, one entry** (the official write replaces the list and empties it on an unknown
+  id). "Software" says that it also blocks AdGuard itself, and asks before it goes on. The row on the main page: "N categories blocked"; API key → the website.
 - **Data:** O settings (`parental_control_settings`, schedule as a replaced list), O `web_services`; P
   `dns_servers/{id}/settings/parental` and P `settings/web_services` (groups) only in 8b.
 

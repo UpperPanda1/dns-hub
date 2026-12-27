@@ -5,8 +5,9 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-26, after Slice 8.3; every official page is built): read only the table at the top of §0.17, the whole order from here; §0.1–§0.16 are history, opened
-when a row points there.** Done: 10.1, 10.2 and 10.3 (Logs, filters, block / unblock), 9a (Stats, plan `2026-12-23-adguard-stats.md`), 6.1 (Home, reading, plan `2026-12-24-adguard-home.md`). 6.2 (Home, switches, plan `2026-12-24-adguard-home-switches.md`). 9b (Companies, Destinations, plan `2026-12-24-adguard-companies-destinations.md`). 8.4 (Access, 2026-12-25, plan `2026-12-24-adguard-access.md`). 8.2 (Advanced, 2026-12-25, plan `2026-12-25-adguard-advanced.md`). 8.8 (Servers, 2026-12-25, plan `2026-12-25-adguard-servers.md`). 8.9 (Device extras, 2026-12-26, plan `2026-12-26-adguard-device-extras.md`). **Next: for the owner checkpoint M1, for a session 8.5b User rules import, export and editor**; neither waits for the other. The emulator job is skipped (owner, 2026-12-23).
+**Status (2026-12-27, after the eighteenth review; every page the official API covers is built): read only the table at the top of §0.17, the whole order from here
+with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** **Next: for the owner checkpoint M1, for a session C0 and C1** (one plan,
+`2026-12-27-adguard-parental-categories.md`, waits for a yes to PC1–PC3); neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -703,19 +704,20 @@ one branch make every later problem harder to find.
 | ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
 | ~~B6b~~ | — | **done 2026-12-26:** two fixes to built screens: the question before protection goes on (EE2), no "protected" by a server that filters nothing (EE1) |
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
-| **next, session: C1** | 8b.1 | Parental categories and service groups. Needs a plan first: the private API's first **writes** since 6.2, and what an API key sees instead |
-| C1b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4) |
-| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself: ask, or say so (EE7) |
+| **next, session: C0** | — | **Fix:** switching something on wakes the blocked category "Software", which holds AdGuard's own address; no built screen asks (FF2, FF3). Task 1 of C1's plan |
+| **C1** | 8b.1 | Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` (*owner:* PC1–PC3) |
+| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself (EE7), and unlike a rule or a category the app can't see in advance what is in it: decide there whether the app offers to add `@@\|\|adguard-dns.io^` (FF4) |
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
+| C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6) |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
 | D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7); performance; ease of use and accessibility |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to seventeenth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to eighteenth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -882,6 +884,21 @@ server and two devices made for it. No gate, no build (owner). The next step for
 | EE7 | **What else puts sleeping rules in force again?** Custom blocklists (C2: a list of one's own can hold `adguard-dns.io`), the server's import (C4). And three times now (BB2, CC2, EE1) a sentence of the app was untrue, found by chance | Notes in C2 and C4; 12a gets a part of its own: **every sentence that promises something** ("protected", "saved", "removed") against real DNS |
 | EE8 | **Still nothing run on Android, 188 commits** (twelfth time), and three answers are open: DD3, DD4, DD6. Seventeen reviews found flaws by reading and measuring; none can show whether the app starts on a phone | *Owner:* the short run (20 minutes) weighs more than 8.3; DD4 needs only a yes |
 | EE9 | Is the order still right? 8.3 closes B; nothing in C depends on it, and nothing in C is untrue today | Order unchanged. The first session in January reads spec and changelog again (Q10) |
+
+**Eighteenth review, 2026-12-27 (after 8.3, at `7572240`).** GitHub: 197 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 52032419097); spec still v1.17.4, 48 official operations, the website's build unchanged (`959f1d2b…`, 128 operations). Categories and services measured with real DNS requests on
+a server and a device made for it, the website's three Parental pages used signed in with every write aborted. No gate, no build (owner). The next step for a session stays **8b.1**, but a fix goes first (C0), and its description was wrong in four places. Plan: `2026-12-27-adguard-parental-categories.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| FF1 | **C1's description was wrong four times.** The official write for categories (design §7.9, D16) replaces the list, and with one unknown id it answers 200 and switches **all** off [live]; groups are never written, for no button of the website calls that operation, nor "all categories" [bundle]; so it is one private write, not several; and an API key gets nothing here, for it could write what it can't read | The private write for one entry, which refuses an unknown id. Design, inventory and `docs/API.md` corrected |
+| FF2 | **The category "Software" blocks `api.adguard-dns.io`** and the address Android checks for an internet connection [live]. The website doesn't say so. Built as described, C1 would have put a switch in the app that it can't take back | The row says it, the switch asks (*owner:* PC3) |
+| FF3 | **Built screens have the trap already** for whoever set it on the website: Parental control on wakes it in 2 s, protection in 7 s [live], and no question comes [src] | C0, first (*owner:* PC1) |
+| FF4 | The same trap for the **fifth** time (Access, user rules, patterns, protection, now a category), each found while planning something else. The checks lie in one type (`AdGuardServerGate`), but each new reason had to be remembered | C0 puts the category into that type, so all callers gain it. For C2 and C4: the first question of the plan is "can this make the server refuse `api.adguard-dns.io`?". An own exception rule beats a category [live]; whether the app offers to write it is decided at C2, where the app can't look into a list |
+| FF5 | The services catalog grew from 141 to 147 in eight days | The app reads it live; no test or text counts on a number |
+| FF6 | C1b (Setup ID) stood second in C, but serves only AdGuard's own app, creates a secret by looking at it, and nobody waits for it; custom blocklists and *Check a domain* are what people look for | Behind C6 |
+| FF7 | **The status line at the top of this plan still said that 8.5b comes next**, one slice after the table had moved on | Rewritten without a list of its own; the table is the only place |
+| FF8 | **Three answers have been open for two reviews** (DD3, DD4, DD6), and nothing has run on Android after 197 commits (thirteenth time). DD4, the merge, costs nothing and ends the risk that everything lies on one branch | *Owner:* DD4 first. The short run still weighs more than C1 |
+| FF9 | Is the order still right? C0 is wrong today, so first. After it C1 is small and measured | Order otherwise unchanged. The first session in January reads spec and changelog again (Q10) |
 
 ---
 

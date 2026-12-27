@@ -205,6 +205,8 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   Parental control off, the main page is unchanged and the sub-pages show "This setting isn't applied because
   Parental control is disabled" + Enable. Website order of the server settings: Devices, Blocklists, Security,
   Parental control, User rules, Access, Setup ID.
+- **Read again 2026-12-27** (signed in, writes aborted): 147 services; Categories has a **search field**, the "Enable" notice, 25 switches, each sending P `PUT …/parental/filtering_categories {id, enabled}`; the main page's row says "N categories blocked". Several group chips at once show the services of either.
+  Nothing on the website calls `…/filtering_categories/all` or `…/web_service_groups`. Nor does it say that "Software" blocks AdGuard's own address (`docs/API.md` §3.5).
 - **Native:** Slice 8.7 (plan `2026-12-19-adguard-parental.md`): Parental page (registry switches; categories row →
   website), Services (search + switches, letter badges, D13; official complete-list writes), Pause schedule (as the
   website, one official write per change). 8b: categories page, group chips (filter only).
@@ -325,7 +327,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules, Access, Advanced (official) |
 | Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}?to_dns_server_id` | built (official); the search field: 12a |
 | Parental | `GET dns_servers/{id}/settings/parental` · `PUT dns_servers/{id}/settings/parental` · `GET dns_servers/settings/web_services` · `PUT dns_servers/{id}/settings/parental/web_services` · `PUT dns_servers/{id}/settings/services` · `GET dns_servers/{id}/settings/parental/schedule` · `PUT dns_servers/{id}/settings/parental/schedule/{id}` · `DELETE dns_servers/{id}/settings/parental/schedule/{id}` | built (official) |
-| Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 |
+| Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 (plan `2026-12-27-adguard-parental-categories.md`): the per-category write. The list of ids comes with the settings. `…/all` and `web_service_groups`: **not built**, no button of the website calls them |
 | Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8c (Team/Enterprise only) |
 | Devices | `POST devices` · `GET devices/{id}` · `PUT devices/{id}` · `DELETE devices/{id}` · `PUT devices/{id}/settings` · `GET devices/{id}/dedicated_addresses` | built (official) |
 | Devices: numbers | `GET dns_servers/{id}/devices_detailed` · `GET dns_servers/{id}/devices_detailed/{id}` | **8.9, built 2026-12-26** from official calls with the same numbers (`stats/devices`, newest `query_log` row for the protocol) |

@@ -515,8 +515,9 @@ nothing applied.
   status alone, always re-read]: one filter list
   `PUT /api/v1/dns_servers/{id}/settings/filters {filter_id, enabled}`; one blocked service
   `PUT …/settings/parental/web_services {id, enabled}`; one category `PUT …/settings/parental/filtering_categories
-  {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. Under D16
-  (official first) the app uses only the groups endpoint (no official field); the others are fallbacks.
+  {id, enabled}`; one service group `PUT …/settings/parental/web_service_groups {group_name, enabled}`. **Corrected
+  2026-12-27:** the website never calls the groups endpoint, and the app won't; for one category the app uses the private write (see
+  "Parental categories, measured").
 - **Lists inside settings** (`filter_list`, `blocked_services`, `blocked_filtering_categories`, `rules`,
   `allowed_clients`…): the spec doesn't say whether an update replaces or merges; the live tests above showed
   **replace** for `filter_list` and `rules`, and were inconclusive for `blocked_services` (2026-11-28). So the app does
@@ -672,6 +673,16 @@ nothing applied.
   - `GET /oapi/v2/dns_servers` has `devices_count` and each server's settings with every `enabled`, `filter_list` and the right `rules_count` (but `rules: []`); 6 KB per server. `GET …/{id}/settings` has no number of devices.
   - Website, server settings page: calls `dns_servers/{id}`, `…/settings`, `filters`. Its five switches send `{"<section>":{"enabled":…}}` and never ask. "Blocklists · Enabled: 1 of 2" = lists on, of the lists added. "User rules · Enabled: 3 of 5" = `rules_count` (a `#` line included) of **all lines**, notes and switched-off rules included.
   - **In the app (2026-12-26, Slice 8.3) [run, the app's own code, password and API key]:** each of the five switches off, undone, read again; the questions before User rules, a server's and a device's protection went on; `filtersNothing` in Settings and on Home.
+- **Parental categories, measured** [live 2026-12-27, a server and a device made for it, DoH; website read signed in, writes aborted; bundle `959f1d2b…`]:
+  - **Official write** `blocked_filtering_categories`: **replaces** the list (`gambling`, `news` on, then `[games]` sent → only `games`). With an **unknown id: 200, and every category is off.** The official reads (`…/settings`, `v2/dns_servers`) never show categories. So an API key could only write blindly.
+  - **Private write** `PUT …/settings/parental/filtering_categories {id, enabled}`: one entry, the others stay; unknown id → 400 `FIELD_WRONG_VALUE` on `id`; without `enabled` → 200 and no change. `PUT …/filtering_categories/all?enabled=true|false` works; **no button of the website calls it, nor `web_service_groups`** (the chips only filter, several at once: either).
+  - **Private read** `GET …/settings/parental`: `enabled`, all 25 categories, `blocked_groups` (12, all off), services, schedule; 7 KB, 0.4 s. A deleted server: 404, also for the write.
+  - Official writes to `parental_control_settings` (services, a switch, the schedule) keep the categories.
+  - **"Software" blocks AdGuard itself:** `api.adguard-dns.io`, `adguard-dns.io`, `d.adguard-dns.com`, `api.nextdns.io`, `connectivitycheck.gstatic.com`, `connectivitycheck.android.com`, `time.android.com` (→ `0.0.0.0`, 9 s after the switch; open again 8 s after it). With the other 24 on, these are open; `www.google.com`, `github.com`, `f-droid.org`, `android.clients.google.com` and
+    `mtalk.google.com` (push) are in others as well. One name can be in several categories; the log and `filtering_info` name one.
+  - It **sleeps** while Parental control (2 s) or the server's protection (9 s) is off and wakes after 2 s and 7 s. An own rule `@@||adguard-dns.io^` opens the address (11 s).
+  - **Services:** 147 on 2026-12-27 (141 on 2026-12-19). All on at once blocks none of the addresses above, only Cloudflare's own names.
+  - Website: "Do not block this category" in the log is a link, `…/settings/parental/categories?server_id=…&parental_category=…`; the page scrolls there and changes nothing. The page has a search field.
 - **Not counted and not logged** [live 2026-12-26]: names that a server answers by itself for *Block access to iCloud Private Relay* (`mask.icloud.com`): hundreds of requests, no statistics, no log row, no "last activity". Use ordinary names to test numbers. Statistics follow the log by up to about 15 s.
 - **Setup ID, measured** [live-private 2026-12-26]: `POST /api/v1/devices/{id}/setup_id` and `…/dns_servers/{id}/setup_id` → `{"setup_id": "<16 characters>"}`, the same one until `DELETE` (200, also twice); `GET` → 405, so looking creates one. The website calls the server's one private: with it anyone can add devices.
 - **A removed device's address goes on answering** [live 2026-12-25, DoH]: filtered for about 11–17 s, then **unfiltered without an error**, like any unknown id. DNS-over-TLS (Android) can't be tried from here.
