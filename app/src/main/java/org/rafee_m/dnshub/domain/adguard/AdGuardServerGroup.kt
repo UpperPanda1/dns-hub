@@ -38,6 +38,10 @@ fun softwareRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? 
     return if (cutsOff) AdGuardAccessRisk.AdGuardItself else null
 }
 
+/** The same for ending a pause of Parental control. A category that already blocks AdGuard's address without the pause is all it needs. */
+fun pauseEndRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? =
+    if (gate?.parentalOn == false) null else parentalOnRisk(gate, apiHost)
+
 /** The same for the User rules page, with the rules it has. */
 fun userRulesOnRisk(gate: AdGuardServerGate?, apiHost: String): AdGuardAccessRisk? {
     val cutsOff = gate == null || userRulesCutOff(beforeOn = false, before = gate.rules, afterOn = true, after = gate.rules, host = apiHost)

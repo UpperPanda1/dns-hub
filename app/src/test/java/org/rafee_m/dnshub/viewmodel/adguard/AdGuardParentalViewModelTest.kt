@@ -485,6 +485,7 @@ class AdGuardParentalViewModelTest {
         vm.setCategoryBlocked("software", true)
         advanceUntilIdle()
         assertEquals(AdGuardParentalQuestion(AdGuardParentalRisky.Block("software"), certain = false), vm.state.value.asking)
+        assertEquals("the reason is what is being switched on", true, vm.state.value.asking?.namesCategory)
     }
 
     @Test
@@ -519,6 +520,91 @@ class AdGuardParentalViewModelTest {
         vm.setServiceBlocked("chatgpt", true)
         advanceUntilIdle()
         assertEquals(listOf("news"), vm.blocked())
+        vm.addPause(AdGuardWeekday.SUNDAY, t(9, 0), t(10, 0), false)
+        advanceUntilIdle()
+        assertEquals(1, fake.schedule?.size)
+        assertEquals(listOf("news"), vm.blocked())
+    }
+
+    @Test
+    fun `ending a pause asks when Software only sleeps because of it`() = runTest(dispatcher) {
+        fake.switches[AdGuardSettingRegistry.parentalEnabled] = true
+        fake.schedule = listOf(monday9to12)
+        blockSoftware()
+        val vm = opened(password)
+        val pause = monday9to12.pauses.single()
+        val ways = listOf<() -> Unit>(
+            { assertTrue(vm.removePause(AdGuardWeekday.MONDAY, pause)) },
+            { assertEquals(AdGuardPauseSubmit.Sent, vm.editPause(AdGuardWeekday.MONDAY, pause, t(20, 0), t(21, 0), false)) },
+        )
+        ways.forEach { end ->
+            end()
+            runCurrent()
+            advanceUntilIdle()
+            val asked = requireNotNull(vm.state.value.asking)
+            assertTrue(asked.change is AdGuardParentalRisky.EndPause)
+            assertFalse("it may not be running now", asked.certain)
+            assertTrue("but the reason is known", asked.namesCategory)
+            assertTrue(writes().isEmpty())
+            vm.dismiss()
+        }
+        vm.addPause(AdGuardWeekday.SUNDAY, t(9, 0), t(10, 0), false)
+        advanceUntilIdle()
+        assertNull("a new pause wakes nothing", vm.state.value.asking)
+        fake.log.clear()
+
+        vm.removePause(AdGuardWeekday.MONDAY, pause)
+        advanceUntilIdle()
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(1, writes().size)
+        assertEquals(listOf(AdGuardWeekday.SUNDAY), fake.schedule?.map { it.day })
+    }
+
+    @Test
+    fun `a pause ends without a question when nothing sleeps under it`() = runTest(dispatcher) {
+        fake.schedule = listOf(monday9to12)
+        blockSoftware()
+        val vm = opened(password)
+        vm.removePause(AdGuardWeekday.MONDAY, monday9to12.pauses.single())
+        advanceUntilIdle()
+        assertNull("Parental control is off", vm.state.value.asking)
+        assertEquals(1, writes().size)
+
+        fake.schedule = listOf(monday9to12)
+        fake.switches[AdGuardSettingRegistry.parentalEnabled] = true
+        fake.categories = listOf(AdGuardListEntry("software", false))
+        vm.refresh()
+        advanceUntilIdle()
+        vm.removePause(AdGuardWeekday.MONDAY, monday9to12.pauses.single())
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(2, writes().size)
+    }
+
+    @Test
+    fun `confirming while the page starts again keeps the question, so the change isn't lost`() = runTest(dispatcher) {
+        blockSoftware()
+        val vm = opened(password)
+        fake.readFails = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        vm.enable()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.asking != null)
+        // The phone is turned: the page appears again and, after an error, loads from the start.
+        fake.readFails = null
+        fake.readGate = CompletableDeferred()
+        vm.open()
+        runCurrent()
+        vm.confirm()
+        runCurrent()
+        assertTrue("still asking", vm.state.value.asking != null)
+        fake.readGate?.complete(Unit)
+        advanceUntilIdle()
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(listOf(on), writes())
     }
 
     // --- the services ---

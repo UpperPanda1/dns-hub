@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
@@ -25,10 +26,12 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardWebService
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.gate
 import org.rafee_m.dnshub.data.adguard.settings.parentalCategorySetting
+import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.adguard.settings.setServiceBlocked as serviceBlockedEdit
 import org.rafee_m.dnshub.data.adguard.settings.settingsWithCategories
 import org.rafee_m.dnshub.data.adguard.settings.webServiceCatalog
 import org.rafee_m.dnshub.data.adguard.settings.writeCategory
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -44,6 +47,7 @@ import org.rafee_m.dnshub.domain.adguard.addPause as addPauseEdit
 import org.rafee_m.dnshub.domain.adguard.checkPause as checkPauseRule
 import org.rafee_m.dnshub.domain.adguard.editPause as editPauseEdit
 import org.rafee_m.dnshub.domain.adguard.parentalOnRisk
+import org.rafee_m.dnshub.domain.adguard.pauseEndRisk
 import org.rafee_m.dnshub.domain.adguard.removePause as removePauseEdit
 import org.rafee_m.dnshub.domain.adguard.softwareRisk
 
@@ -71,10 +75,16 @@ sealed interface AdGuardParentalRisky {
 
     /** The category that holds AdGuard's own address. */
     data class Block(val category: String) : AdGuardParentalRisky
+
+    /** A pause removed or moved: if it is the one running now, Parental control works again at once. */
+    class EndPause(val edit: (List<AdGuardScheduleDay>) -> List<AdGuardScheduleDay>?) : AdGuardParentalRisky
 }
 
 /** The question before such a change. [certain] `false`: the server's settings couldn't be read whole, so it only may. */
-data class AdGuardParentalQuestion(val change: AdGuardParentalRisky, val certain: Boolean)
+data class AdGuardParentalQuestion(val change: AdGuardParentalRisky, val certain: Boolean) {
+    /** Whether the category "Software" can be given as the reason: known to be blocked, or just being blocked. */
+    val namesCategory: Boolean get() = certain || change !is AdGuardParentalRisky.Enable
+}
 
 /**
  * @param page the shared settings-page state (account, server, loading, the four switches, saving, notices).
@@ -128,7 +138,7 @@ data class AdGuardParentalUiState(
     val scheduleUnknown: Boolean get() = page.loaded && week == null
 
     /** A schedule change is being saved. */
-    val savingSchedule: Boolean get() = page.saving == AdGuardSettingRegistry.pauseSchedule.id
+    val savingSchedule: Boolean get() = looking is AdGuardParentalRisky.EndPause || page.saving == AdGuardSettingRegistry.pauseSchedule.id
 }
 
 /**
@@ -167,7 +177,7 @@ class AdGuardParentalViewModel(
     private var shownServer: Pair<AccountId?, String?>? = null
 
     val state: StateFlow<AdGuardParentalUiState> = combine(page.state, page.catalog, savingService, talk) { page, catalog, saving, talk ->
-        // Built here, once per change, not in composition (CLAUDE.md §9): 141 services sorted by name.
+        // Built here, once per change, not in composition (CLAUDE.md §9): about 150 services sorted by name.
         val entries = page.shownList(AdGuardSettingRegistry.blockedServices)
         AdGuardParentalUiState(
             page = page,
@@ -232,9 +242,15 @@ class AdGuardParentalViewModel(
             val risk = when (change) {
                 AdGuardParentalRisky.Enable -> parentalOnRisk(gate, apiHost)
                 is AdGuardParentalRisky.Block -> softwareRisk(gate, apiHost)
+                is AdGuardParentalRisky.EndPause -> pauseEndRisk(gate, apiHost)
             }
             if (risk != null && !read.wasNeverSent()) {
-                val certain = gate != null && (change is AdGuardParentalRisky.Block || gate.softwareBlocked != null)
+                val certain = when (change) {
+                    AdGuardParentalRisky.Enable -> gate?.softwareBlocked != null
+                    is AdGuardParentalRisky.Block -> gate != null
+                    // Whether that pause is running right now is AdGuard's to say: it depends on the account's time zone.
+                    is AdGuardParentalRisky.EndPause -> false
+                }
                 talk.value = Talk(asking = AdGuardParentalQuestion(change, certain))
             } else {
                 talk.value = Talk()
@@ -247,6 +263,7 @@ class AdGuardParentalViewModel(
         when (change) {
             AdGuardParentalRisky.Enable -> page.set(AdGuardSettingRegistry.parentalEnabled, true)
             is AdGuardParentalRisky.Block -> page.setValue(parentalCategorySetting(change.category), true)
+            is AdGuardParentalRisky.EndPause -> page.editList(AdGuardSettingRegistry.pauseSchedule, change.edit)
         }
     }
 
@@ -258,9 +275,10 @@ class AdGuardParentalViewModel(
         if (blocked && id == AdGuardParentalCategory.Software.apiValue) begin(AdGuardParentalRisky.Block(id)) else page.setValue(setting, blocked)
     }
 
-    /** "Continue anyway". */
+    /** "Continue anyway". While the page starts again after an error the question stays: the change would be dropped without a word. */
     fun confirm() {
         val asked = talk.value.asking ?: return
+        if (!ready()) return
         dismiss()
         send(asked.change)
     }
@@ -301,13 +319,20 @@ class AdGuardParentalViewModel(
         start: AdGuardTimeOfDay,
         end: AdGuardTimeOfDay,
         allDay: Boolean,
-    ): AdGuardPauseSubmit = submit(checkPause(day, start, end, allDay, replacing = old)) {
+    ): AdGuardPauseSubmit = submit(checkPause(day, start, end, allDay, replacing = old), ::endPause) {
         editPauseEdit(day, old, start, end, allDay)
     }
 
     /** Removes the pause [pause] from [day]. Returns `false` when another change runs. */
     fun removePause(day: AdGuardWeekday, pause: AdGuardPause): Boolean =
-        ready() && shownSchedule() != null && page.editList(AdGuardSettingRegistry.pauseSchedule, removePauseEdit(day, pause))
+        shownSchedule() != null && endPause(removePauseEdit(day, pause))
+
+    /** Sends [edit], after a look: the pause may be what keeps "Software" asleep. `false`, doing nothing, while another change runs. */
+    private fun endPause(edit: (List<AdGuardScheduleDay>) -> List<AdGuardScheduleDay>?): Boolean {
+        if (!ready()) return false
+        begin(AdGuardParentalRisky.EndPause(edit))
+        return true
+    }
 
     /** After the page showed the notice. */
     fun consumeNotice() = page.consumeNotice()
@@ -317,11 +342,12 @@ class AdGuardParentalViewModel(
 
     private fun submit(
         check: AdGuardPauseCheck?,
+        send: ((List<AdGuardScheduleDay>) -> List<AdGuardScheduleDay>?) -> Boolean = { page.editList(AdGuardSettingRegistry.pauseSchedule, it) },
         edit: () -> (List<AdGuardScheduleDay>) -> List<AdGuardScheduleDay>?,
     ): AdGuardPauseSubmit = when (check) {
         null -> AdGuardPauseSubmit.Busy
         is AdGuardPauseCheck.Ok ->
-            if (ready() && page.editList(AdGuardSettingRegistry.pauseSchedule, edit())) AdGuardPauseSubmit.Sent else AdGuardPauseSubmit.Busy
+            if (ready() && send(edit())) AdGuardPauseSubmit.Sent else AdGuardPauseSubmit.Busy
         AdGuardPauseCheck.EndsAtMidnight, is AdGuardPauseCheck.DayFull, is AdGuardPauseCheck.Overlaps ->
             AdGuardPauseSubmit.Invalid(check)
     }
@@ -336,13 +362,15 @@ class AdGuardParentalViewModel(
                     "AdGuardParentalViewModel needs the Application"
                 }
                 val accounts = AccountRepositories.getInstance(application)
+                val calls = AdGuardParentalCalls(
+                    official = ApiClient::adGuardApiFor,
+                    web = { id -> if (accounts.account(id)?.hasAdGuardWebApi == true) ApiClient.adGuardWebApiFor(id) else null },
+                    writes = ApiClient.adGuardServerWrites,
+                )
                 AdGuardParentalViewModel(
                     accounts = accounts,
-                    calls = parentalCalls { accounts.account(it)?.hasAdGuardWebApi == true },
-                    serviceCalls = object : AdGuardWebServiceCalls {
-                        override suspend fun catalog(account: AccountId) = ApiClient.adGuardApiFor(account)
-                            .webServiceCatalog(ApiClient.adGuardWebApiFor(account).takeIf { accounts.account(account)?.hasAdGuardWebApi == true })
-                    },
+                    calls = calls,
+                    serviceCalls = calls,
                     writes = ApiClient.adGuardServerWrites,
                     apiHost = ADGUARD_API_HOST,
                 )
@@ -352,27 +380,32 @@ class AdGuardParentalViewModel(
 }
 
 /**
- * The settings calls of the Parental pages: as on every page, but each read brings the blocked categories along, the one after a list was
- * changed too. So they are never missing after a change that has nothing to do with them.
+ * The calls of the Parental pages: as on every page, but each read brings the blocked categories along, the one after a list was changed
+ * too. So they are never missing after a change that has nothing to do with them.
  *
- * @param website whether the account is signed in with e-mail and password.
+ * @param web the website's own calls; `null` for an account signed in with an API key, which must never be sent there.
  */
-private fun parentalCalls(website: (AccountId) -> Boolean): AdGuardServerSettingsCalls {
-    val official = productionSettingsCalls()
-    return object : AdGuardServerSettingsCalls by official {
-        override suspend fun read(account: AccountId, serverId: String) =
-            ApiClient.adGuardApiFor(account).settingsWithCategories(serverId, if (website(account)) ApiClient.adGuardWebApiFor(account) else null)
+internal class AdGuardParentalCalls(
+    private val official: (AccountId) -> AdGuardApi,
+    private val web: (AccountId) -> AdGuardWebApi?,
+    private val writes: AdGuardServerWrites,
+) : AdGuardServerSettingsCalls, AdGuardWebServiceCalls {
 
-        // The only values of these pages are the categories.
-        override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V) =
-            ApiClient.adGuardWebApiFor(account).writeCategory(serverId, setting, value)
+    override suspend fun catalog(account: AccountId) = official(account).webServiceCatalog(web(account))
 
-        override suspend fun <E> editList(
-            account: AccountId,
-            serverId: String,
-            list: AdGuardListSetting<E>,
-            edit: (List<E>) -> List<E>?,
-        ): AdGuardListEdit<E> =
-            ApiClient.adGuardApiFor(account).editServerList(ApiClient.adGuardServerWrites, account, serverId, list, edit, read = { read(account, serverId) })
-    }
+    override suspend fun read(account: AccountId, serverId: String) = official(account).settingsWithCategories(serverId, web(account))
+
+    override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean) =
+        official(account).setServerSetting(serverId, setting, value)
+
+    /** The only values of these pages are the categories, which an API key never gets to see and so can't change. */
+    override suspend fun <V : Any> writeValue(account: AccountId, serverId: String, setting: AdGuardValueSetting<V>, value: V): ApiResult<Unit> =
+        requireNotNull(web(account)) { "an API key shows no categories" }.writeCategory(serverId, setting, value)
+
+    override suspend fun <E> editList(
+        account: AccountId,
+        serverId: String,
+        list: AdGuardListSetting<E>,
+        edit: (List<E>) -> List<E>?,
+    ): AdGuardListEdit<E> = official(account).editServerList(writes, account, serverId, list, edit, read = { read(account, serverId) })
 }

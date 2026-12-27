@@ -98,13 +98,16 @@ fun AdGuardCategoriesContent(
         state.categories?.let { all -> filterCategoryRows(all, query) { names[it.id].orEmpty() } }
     }
     val scroll = rememberLazyListState()
-    val target = scrollTo?.let { id -> rows?.indexOfFirst { it.id == id } }
-    // Once the rows are there, and only once: turning the phone must not scroll back. A list has no "scroll to this key", so the items
-    // above the rows are counted: title, server, an error, the notice while Parental control is off, the search.
-    val above = 3 + listOf(page.error != null, state.enabled == false).count { it }
+    // Used once: kept, it would scroll again whenever the row moves, for instance while the user types in the search.
+    var pending by rememberSaveable { mutableStateOf(scrollTo) }
+    val target = pending?.let { id -> rows?.indexOfFirst { it.id == id } }
+    // Once the rows are there. A list has no "scroll to this key", so the items
+    // above the rows are counted: title, server, the spinner, an error, the notice while Parental control is off, the search.
+    val above = 3 + listOf(page.loading, page.error != null, state.enabled == false).count { it }
     LaunchedEffect(target) {
         if (target == null) return@LaunchedEffect
         if (target >= 0) scroll.scrollToItem(above + target)
+        pending = null
         onScrolled()
     }
     SettingsScreenScaffold(

@@ -1,6 +1,9 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -85,6 +88,23 @@ class AdGuardCategoriesScreenTest {
         row("Dating").assertIsDisplayed()
         // The row above it is out of sight: the list starts at the category, whatever stands over the rows.
         row("Communication").assertIsNotDisplayed()
+        assertEquals(1, scrolled)
+    }
+
+    @Test
+    fun itScrollsOnceAndNotAgainWhileTheUserSearches() {
+        val all = parentalCategoryRows(AdGuardParentalCategory.entries.map { AdGuardListEntry(it.apiValue, false) })
+        var query by mutableStateOf("")
+        var scrolled = 0
+        composeRule.setContent {
+            MaterialTheme {
+                AdGuardCategoriesContent(state.copy(categories = all), query, {}, {}, {}, {}, {}, { _, _ -> }, {}, scrollTo = "dating", onScrolled = { scrolled++ })
+            }
+        }
+        composeRule.waitForIdle()
+        // The row stands elsewhere among the rows found.
+        query = "da"
+        composeRule.waitForIdle()
         assertEquals(1, scrolled)
     }
 

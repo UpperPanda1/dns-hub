@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-27 — Fix the independent review's findings about parental categories (Slice 8b.1)
+
+**What.** (1) Removing or moving a pause asks when "Software" is blocked: the category sleeps during a pause and wakes when it ends. (2) After "Do not block this category" the page jumps to the category once; it had jumped again while typing in the search. (3) When the AdGuard sign-in ends or another account becomes active, the Categories page closes like the other AdGuard pages. (4) "Continue anyway" tapped while the page is loading again keeps the question; the change had been dropped without a word. (5) The question names "Software" also when the settings couldn't be read.
+**Why.** A separate reviewer (owner's request) looked for what the author doesn't see and found all five, none of which a test had shown.
+**How (for a beginner).** (1) is the interesting one: the app asked wherever something is switched *on*. Deleting a pause switches nothing on, but the effect is the same. The better question is not "what does this button do?" but "what works afterwards that didn't before?".
+**Verified.** 6 new tests and one for the screen; six mutations, all caught. (3) has no test of its own: it is one line in the list of AdGuard pages, checked by reading. **Live**, through the app's own code with a password and with an API key, 41 steps: with a pause for the whole week AdGuard's address stays open although "Software" is blocked, each removed pause asks, and after the last one the address is gone. Account compared equal, key and tokens refused (401) before their copies were deleted.
+**Left as it is:** the app doesn't ask when the rule `@@||adguard-dns.io^`, which keeps AdGuard open, is what goes: deleted on the User rules page or in Logs, or User rules switched off in Settings. Decided with the custom blocklists (C2), where the app may offer to write that rule itself. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Z of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — AdGuard Advanced: the answer for blocked domains covers categories too
 
 **What.** The note under *Respond to blocked domains* now names blocked categories beside blocklists, user rules and blocked services.

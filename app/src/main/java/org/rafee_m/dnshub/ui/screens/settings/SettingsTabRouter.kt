@@ -103,6 +103,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_ADVANCED ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES ||
+        page == SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {

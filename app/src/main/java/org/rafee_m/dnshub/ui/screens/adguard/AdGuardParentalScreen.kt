@@ -72,14 +72,14 @@ import org.rafee_m.dnshub.viewmodel.adguard.filterServiceRows
 internal fun parentalViewModel(): AdGuardParentalViewModel =
     viewModel(key = AdGuardParentalViewModel.KEY, factory = AdGuardParentalViewModel.factory)
 
-/** The question before Parental control wakes a category that holds AdGuard's own address; on every page that can switch it on. */
+/** The question before the category that holds AdGuard's own address goes on or wakes; on every page that can do it. */
 @Composable
 internal fun ParentalQuestion(state: AdGuardParentalUiState, viewModel: AdGuardParentalViewModel) {
     val asked = state.asking ?: return
     AdGuardPhoneLockoutDialog(
         server = state.page.serverName,
         certain = asked.certain,
-        byCategory = asked.certain,
+        byCategory = asked.namesCategory,
         onConfirm = viewModel::confirm,
         onDismiss = viewModel::dismiss,
     )
