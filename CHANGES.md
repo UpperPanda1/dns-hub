@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-27 — Fix: the rule counter also counts custom blocklists (Slice 8b.3, Task 1)
+
+**What.** The note under "Rules added: 6 of 100" on User rules now says that the rules of your other servers **and of your custom blocklists** count too. It also shows with a single server, as soon as AdGuard counts more than the rules on the page.
+**Why.** AdGuard has one limit for both. With two rules on the page and "6 of 100" above them, the old note named only the other servers, and with one server there was no note at all.
+**How (for a beginner).** The page has two numbers from two places: the rules it lists, and AdGuard's own count. When they differ the app doesn't have to know why, only that something else counts too. The message "Rule limit exceeded" stays as it was: the Access page uses it too, and there blocklists don't count.
+**Verified.** 3 new tests; mutation (`>=` instead of `>`) failed `a count of only this server's rules needs no note`. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AA of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — Docs: nineteenth review of the plan; Check a domain before custom blocklists, both planned
 
 **What.** No code changed. (1) Two plans: `2026-12-27-adguard-check-domain.md` (8b.3, next) and `2026-12-27-adguard-custom-blocklists.md` (8b.2, after it); they wait for the owner's answers CD1–CD2 and CB1–CB3. (2) The nineteenth review in the AdGuard plan (§0.17, GG1–GG9): the two slices change places, a dry run of the release workflow and the open tasks of the roadmap

@@ -57,6 +57,13 @@ private val UNBLOCK = Regex("""^@@\|\|(.+)\^$""")
  */
 fun countedUserRules(rules: List<String>): Int = rules.count { !it.startsWith("!") }
 
+/**
+ * Whether the account's counter ([used]) holds more than this server's [rules]: those of other servers, or those of custom blocklists,
+ * which share the limit [live 2026-12-27, docs/API.md §3.5 "Custom blocklists, measured"]. Without a word about them "6 of 100" above
+ * two rules looks like a mistake. `false` while the rules aren't known.
+ */
+fun rulesCountedElsewhere(used: Long, rules: List<String>?): Boolean = rules != null && used > countedUserRules(rules)
+
 /** Reads one stored rule. */
 fun adGuardUserRuleRow(stored: String): AdGuardUserRuleRow {
     val off = OFF.containsMatchIn(stored)

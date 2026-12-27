@@ -310,4 +310,20 @@ class AdGuardUserRulesTest {
     fun `a comment stays as typed`() {
         assertEquals(AdGuardRuleInput.Valid("!münchen"), built(AdGuardRuleType.Comment, "münchen"))
     }
+
+    // --- the counter (plan 2026-12-27-adguard-check-domain, Task 1) ---
+
+    private val twoRulesAndANote = listOf("||a.example^", "@@||b.example^", "!a note")
+
+    @Test
+    fun `more rules counted than this server has come from other servers or custom blocklists`() =
+        assertTrue(rulesCountedElsewhere(used = 6, rules = twoRulesAndANote))
+
+    @Test
+    fun `a count of only this server's rules needs no note`() =
+        assertFalse(rulesCountedElsewhere(used = 2, rules = twoRulesAndANote))
+
+    @Test
+    fun `nothing is said about the count while the rules aren't known`() =
+        assertFalse(rulesCountedElsewhere(used = 6, rules = null))
 }

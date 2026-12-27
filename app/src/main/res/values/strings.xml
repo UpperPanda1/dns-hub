@@ -688,7 +688,7 @@
     <string name="adguard_user_rules_add">Add new rule</string><!-- user_rules_add_button -->
     <string name="adguard_user_rules_empty">You have no user rules yet. Add a rule to block unwanted domains.</string><!-- no_rules -->
     <string name="adguard_user_rules_count">Rules added: %1$d of %2$d</string><!-- rules_added_count_of_max -->
-    <string name="adguard_user_rules_count_all_servers">Counts the rules of all your servers.</string>
+    <string name="adguard_user_rules_count_all_servers">Also counts the rules of your other servers and of your custom blocklists.</string>
     <string name="adguard_user_rules_off_hint">User rules are off. Turn them on to apply the rules below.</string>
     <string name="adguard_user_rules_unknown">The rules couldn\'t be read. Pull down to try again.</string>
     <string name="adguard_user_rules_blocked">Blocked</string><!-- blocked -->

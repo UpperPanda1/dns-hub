@@ -62,6 +62,7 @@ import org.rafee_m.dnshub.domain.adguard.adGuardUserRuleRow
 import org.rafee_m.dnshub.domain.adguard.editText
 import org.rafee_m.dnshub.domain.adguard.editType
 import org.rafee_m.dnshub.domain.adguard.ruleText
+import org.rafee_m.dnshub.domain.adguard.rulesCountedElsewhere
 import org.rafee_m.dnshub.domain.adguard.rulesFileName
 import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -296,7 +297,10 @@ private fun LazyListScope.userRulesItems(
         item(key = "count") {
             val count = stringResource(R.string.adguard_user_rules_count, usage.rules.used, usage.rules.limit)
             val note = stringResource(R.string.adguard_user_rules_count_all_servers)
-            AdGuardNoticeCard(if ((usage.servers ?: 1) > 1) "$count\n$note" else count, Icons.Filled.Info)
+            val others = remember(usage, state.rows) {
+                (usage.servers ?: 1) > 1 || rulesCountedElsewhere(usage.rules.used, state.rows?.map { it.stored })
+            }
+            AdGuardNoticeCard(if (others) "$count\n$note" else count, Icons.Filled.Info)
         }
     }
     val rows = state.rows
