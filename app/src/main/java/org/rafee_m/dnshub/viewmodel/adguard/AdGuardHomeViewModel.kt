@@ -219,8 +219,12 @@ class AdGuardHomeViewModel(
 
     /** Every change goes through here, Undo included, so that none forgets to look. */
     private fun change(change: AdGuardProtectionChange, canUndo: Boolean) {
-        val serverId = if (change.on) _state.value.phoneServerBehind(change.target) else null
-        if (serverId == null) send(change, canUndo) else lookFirst(change, serverId, canUndo)
+        if (!change.on) return send(change, canUndo)
+        when (val behind = _state.value.phoneBehind(change.target)) {
+            AdGuardPhoneBehind.NoServer -> send(change, canUndo)
+            is AdGuardPhoneBehind.Server -> lookFirst(change, behind.id, canUndo)
+            AdGuardPhoneBehind.Unknown -> _state.update { it.copy(askingLockout = AdGuardProtectionQuestion(change, certain = false), notice = null) }
+        }
     }
 
     /**
@@ -236,7 +240,10 @@ class AdGuardHomeViewModel(
             val gate = read.valueOrNull()
             // Without any connection the change can't be sent either, and says so.
             if (read.wasNeverSent() || !protectionCutsOff(gate, apiHost)) return@launch send(change, canUndo)
-            _state.update { it.copy(saving = null, askingLockout = AdGuardProtectionQuestion(change, rulesKnown = gate != null)) }
+            _state.update {
+                val certain = gate != null && !it.heldBackBeside(change.target)
+                it.copy(saving = null, askingLockout = AdGuardProtectionQuestion(change, certain))
+            }
             if (readAfterChange) read(all = true)
         }
     }

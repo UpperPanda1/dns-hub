@@ -66,9 +66,20 @@ interface AdGuardHomeCalls {
 /**
  * Asked before [change] switches protection on for this phone, when a user rule of its server then blocks the address the app needs.
  *
- * @param rulesKnown `false` when the rules couldn't be read: there may be such a rule.
+ * @param certain `false` when it only may: the rules or this phone's server couldn't be read, or another switch is off and goes on
+ *   holding the rules back.
  */
-data class AdGuardProtectionQuestion(val change: AdGuardProtectionChange, val rulesKnown: Boolean)
+data class AdGuardProtectionQuestion(val change: AdGuardProtectionChange, val certain: Boolean)
+
+/** Whose user rules would count for this phone again if a switch went on. */
+sealed interface AdGuardPhoneBehind {
+    /** The switch isn't about this phone. */
+    data object NoServer : AdGuardPhoneBehind
+    data class Server(val id: String) : AdGuardPhoneBehind
+
+    /** This phone uses the account, but which server it is on couldn't be read. */
+    data object Unknown : AdGuardPhoneBehind
+}
 
 /** What became of a change of protection, or of the server being configured, for one message. */
 sealed interface AdGuardProtectionNotice {
@@ -143,18 +154,25 @@ data class AdGuardHomeUiState(
             devices?.firstOrNull { it.privateDnsHost?.ascii.equals(host, ignoreCase = true) }
         }
 
-    /**
-     * The server whose user rules would count for this phone again if [target] went on; `null` when it isn't about this phone. Without
-     * the list of devices the phone may be behind any server.
-     */
-    fun phoneServerBehind(target: AdGuardProtectionTarget): String? {
-        if (phone?.providerIsAdGuardAccount != true) return null
+    /** Whose user rules would count for this phone again if [target] went on. */
+    fun phoneBehind(target: AdGuardProtectionTarget): AdGuardPhoneBehind {
+        if (phone?.providerIsAdGuardAccount != true) return AdGuardPhoneBehind.NoServer
+        // The device itself says which server it is on: the list of servers may be missing.
+        val own = phoneDevice?.let { device -> device.serverId?.let(AdGuardPhoneBehind::Server) ?: AdGuardPhoneBehind.Unknown }
+            ?: if (devices == null) AdGuardPhoneBehind.Unknown else AdGuardPhoneBehind.NoServer
         return when (target) {
-            AdGuardProtectionTarget.Account -> phoneServer?.id
-            is AdGuardProtectionTarget.Server -> target.id.takeIf { devices == null || it == phoneServer?.id }
-            is AdGuardProtectionTarget.Device -> phoneServer?.id.takeIf { target.id == phoneDevice?.id }
+            AdGuardProtectionTarget.Account -> own
+            is AdGuardProtectionTarget.Server ->
+                if (own == AdGuardPhoneBehind.Unknown || own == AdGuardPhoneBehind.Server(target.id)) AdGuardPhoneBehind.Server(target.id) else AdGuardPhoneBehind.NoServer
+            is AdGuardProtectionTarget.Device -> if (devices == null || target.id == phoneDevice?.id) own else AdGuardPhoneBehind.NoServer
         }
     }
+
+    /** Another switch than [target] is known to be off, so with [target] on this phone's rules still sleep. */
+    fun heldBackBeside(target: AdGuardProtectionTarget): Boolean =
+        (target != AdGuardProtectionTarget.Account && accountOn == false) ||
+            (target !is AdGuardProtectionTarget.Server && phoneServer?.protectionEnabled == false) ||
+            (target !is AdGuardProtectionTarget.Device && phoneDevice?.protectionEnabled == false)
 
     val phoneServer: AdGuardServer? get() = phoneDevice?.serverId?.let { id -> servers?.firstOrNull { it.id == id } }
 

@@ -114,7 +114,9 @@ class AdGuardHomeProtectionTest {
         override suspend fun overview(account: AccountId) =
             read("overview") { AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), null, null, null, null, null, null) }
 
-        override suspend fun servers(account: AccountId) = read("servers ${account.value}") {
+        var serversFail = false
+
+        override suspend fun servers(account: AccountId): ApiResult<List<AdGuardServer>> = if (serversFail) failure(500) else read("servers ${account.value}") {
             listOf(
                 AdGuardServer("s1", "Main", isDefault = true, devicesCount = 1, protectionEnabled = stored[Server("s1")], filtersNothing = "s1" in filtersNothing),
                 AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = stored[Server("s2")]),
@@ -630,7 +632,7 @@ class AdGuardHomeProtectionTest {
             advanceUntilIdle()
 
             val change = AdGuardProtectionChange(target, true)
-            assertEquals("$target", AdGuardProtectionQuestion(change, rulesKnown = true), vm.now.askingLockout)
+            assertEquals("$target", AdGuardProtectionQuestion(change, certain = true), vm.now.askingLockout)
             assertEquals("only looked", listOf("gate id-1 s1"), adGuard.calls)
             assertNull(vm.now.saving)
             assertEquals("the switch is back", false, vm.now.protectionOf(target))
@@ -703,7 +705,7 @@ class AdGuardHomeProtectionTest {
             val vm = home()
             vm.setProtection(Server("s1"), true)
             advanceUntilIdle()
-            assertEquals("$unreadable", false, vm.now.askingLockout?.rulesKnown)
+            assertEquals("$unreadable", false, vm.now.askingLockout?.certain)
         }
         // Nothing could be sent at all: the change fails the same way, and says so.
         val nowhere: ApiResult<Nothing> = ApiResult.NetworkFailure(UnknownHostException())
@@ -759,5 +761,42 @@ class AdGuardHomeProtectionTest {
         assertEquals(AdGuardServerProtection.NothingOn, vm.server("s1").protection)
         assertEquals("its switch is still on", true, vm.server("s1").switchOn)
         assertEquals(AdGuardServerProtection.On, vm.server("s2").protection)
+    }
+
+    @Test
+    fun `lists that couldn't be read don't skip the question`() = runTest(dispatcher) {
+        // Which server the phone is on isn't known: then rather one question too many.
+        adGuard.stored[Account] = false
+        adGuard.devicesFail = true
+        val noDevices = home()
+        noDevices.setProtection(Account, true)
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionQuestion(AdGuardProtectionChange(Account, true), certain = false), noDevices.now.askingLockout)
+        assertEquals("nothing to look at", emptyList<String>(), adGuard.calls)
+
+        // The device says which server it is on, also without the list of servers.
+        adGuard.devicesFail = false
+        adGuard.serversFail = true
+        adGuard.gates["s1"] = cutsOff
+        val noServers = home()
+        noServers.setProtection(Account, true)
+        advanceUntilIdle()
+        assertEquals(AdGuardProtectionChange(Account, true), noServers.now.askingLockout?.change)
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `while another switch is off the rules go on sleeping, so the question only says may`() = runTest(dispatcher) {
+        adGuard.gates["s1"] = cutsOff
+        adGuard.stored[Account] = false
+        adGuard.stored[Server("s1")] = false
+        val vm = home()
+        vm.setProtection(Account, true)
+        advanceUntilIdle()
+        assertEquals(false, vm.now.askingLockout?.certain)
+        vm.dismissLockout()
+        vm.setProtection(Server("s1"), true)
+        advanceUntilIdle()
+        assertEquals(false, vm.now.askingLockout?.certain)
     }
 }

@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,11 +74,16 @@ class AdGuardServerGroupViewModelTest {
         var offline = false
         var applies = true
         var gate: CompletableDeferred<Unit>? = null
+        var readGate: CompletableDeferred<Unit>? = null
+        var readsFail = false
+        var cause = IOException("offline")
         val changes get() = calls.filter { it.startsWith("write") }
 
         override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
             calls += "read ${account.value} $serverId"
-            if (offline) return ApiResult.NetworkFailure(IOException("offline"))
+            readGate?.await()
+            if (readsFail) return ApiResult.ServerFailure(500, emptyList())
+            if (offline) return ApiResult.NetworkFailure(cause)
             return stored[serverId]?.let { ApiResult.Success(it, 200) } ?: ApiResult.ServerFailure(404, emptyList())
         }
 
@@ -89,7 +95,7 @@ class AdGuardServerGroupViewModelTest {
         override suspend fun write(account: AccountId, serverId: String, setting: AdGuardBooleanSetting, value: Boolean): ApiResult<Unit> {
             calls += "write $serverId ${setting.id.value} $value"
             gate?.await()
-            if (offline) return ApiResult.NetworkFailure(IOException("offline"))
+            if (offline) return ApiResult.NetworkFailure(cause)
             val now = stored.getValue(serverId)
             if (applies) stored[serverId] = when (setting) {
                 blocklists -> now.copy(filterLists = now.filterLists?.copy(enabled = value))
@@ -290,7 +296,7 @@ class AdGuardServerGroupViewModelTest {
         val vm = opened()
         vm.set(access, true)
         advanceUntilIdle()
-        assertEquals(AdGuardLockoutQuestion(access, AdGuardAccessRisk.AdGuardItself), vm.now.asking)
+        assertEquals(AdGuardLockoutQuestion(access, risk = null), vm.now.asking)
         assertEquals(emptyList<String>(), adGuard.changes)
     }
 
@@ -307,6 +313,96 @@ class AdGuardServerGroupViewModelTest {
         }
     }
 
+    @Test
+    fun `switching on looks at what AdGuard has now, not at what the row showed`() = runTest(dispatcher) {
+        // The rule was added while the page was off, so nothing asked about it there.
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        adGuard.stored["s1"] = settings(userRules = listOf("||adguard-dns.io^"), on = false)
+        adGuard.readGate = CompletableDeferred()
+        vm.open()
+        vm.set(rules, true)
+        advanceUntilIdle()
+        assertEquals("the switch moves at once", true, vm.now.isOn(rules))
+        assertFalse("and no other can be tapped meanwhile", vm.now.canSwitch)
+        vm.set(security, true)
+        adGuard.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardLockoutQuestion(rules, AdGuardAccessRisk.AdGuardItself), vm.now.asking)
+        assertEquals("back again", false, vm.now.isOn(rules))
+        assertTrue(vm.now.canSwitch)
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `rules that can't be read are asked about, but without a connection it just fails`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        adGuard.offline = true
+        vm.set(rules, true)
+        advanceUntilIdle()
+        assertEquals("cut off in the middle", AdGuardLockoutQuestion(rules, risk = null), vm.now.asking)
+        vm.dismiss()
+
+        adGuard.cause = UnknownHostException()
+        vm.set(rules, true)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertEquals(AdGuardSettingsNotice.Failed(AdGuardSettingWriteError.Offline), vm.now.page.notice)
+        assertEquals(false, vm.now.isOn(rules))
+    }
+
+    @Test
+    fun `the switches wait while the page starts again after an error`() = runTest(dispatcher) {
+        val vm = opened()
+        assertTrue(vm.now.canSwitch)
+        adGuard.offline = true
+        vm.open()
+        advanceUntilIdle()
+        assertTrue("the old values are still there", vm.now.canSwitch)
+        adGuard.offline = false
+        adGuard.readGate = CompletableDeferred()
+        vm.open()
+        advanceUntilIdle()
+        assertTrue(vm.now.page.loading)
+        assertFalse("a tap would be ignored", vm.now.canSwitch)
+        vm.set(rules, false)
+        adGuard.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.now.canSwitch)
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `nothing is said about the filters when the last read failed`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        assertTrue(vm.now.filtersNothing)
+        adGuard.readsFail = true
+        vm.set(blocklists, true)
+        advanceUntilIdle()
+        assertEquals("accepted", true, vm.now.isOn(blocklists))
+        assertFalse(vm.now.filtersNothing)
+    }
+
+    @Test
+    fun `another server while the app looks gets neither the change nor the question`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(userRules = listOf("||adguard-dns.io^"), on = false)
+        val accounts = accounts()
+        val vm = opened(accounts)
+        adGuard.readGate = CompletableDeferred()
+        vm.set(rules, true)
+        advanceUntilIdle()
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        vm.open()
+        adGuard.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertTrue(vm.now.canSwitch)
+        assertEquals(false, vm.now.isOn(rules))
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
     // --- another server, another account ---
 
     @Test
@@ -317,6 +413,8 @@ class AdGuardServerGroupViewModelTest {
         vm.set(access, false)
         advanceUntilIdle()
         vm.undo()
+        advanceUntilIdle()
+        assertTrue(vm.now.asking != null)
         vm.set(security, false)
         advanceUntilIdle()
         assertTrue(vm.now.message != null)

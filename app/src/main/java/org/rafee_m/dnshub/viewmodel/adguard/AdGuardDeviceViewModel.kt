@@ -113,7 +113,8 @@ enum class AdGuardDeviceLockoutAction { Protection, UseOnPhone, AllowOthers }
 /**
  * The question before [action], when the server may then refuse this phone, or refuse AdGuard's own address.
  *
- * @param certain a user rule does block AdGuard's address; otherwise "may", also when the settings couldn't be read.
+ * @param certain a user rule does block AdGuard's address; otherwise "may", also when the settings couldn't be read, or while the server or
+ *   the account is off and holds the rules back.
  */
 data class AdGuardDeviceLockout(val action: AdGuardDeviceLockoutAction, val certain: Boolean)
 
@@ -682,6 +683,8 @@ class AdGuardDeviceViewModel(
             val read = serverId?.let { calls.settings(key.account, it) }
             _state.update { it.looking(action, false) }
             if (loadedFor != key) return@launch
+            // Moved to another server meanwhile: that one's answer counts.
+            if (_state.value.detail?.device?.serverId != serverId) return@launch lookFirst(action)
             val gate = read.gateOrNull()
             val cutsOff = when (action) {
                 AdGuardDeviceLockoutAction.Protection -> protectionCutsOff(gate, apiHost)
@@ -691,7 +694,7 @@ class AdGuardDeviceViewModel(
             // Without any connection a change can't be sent either, and says so. The phone's own setting needs none.
             val hopeless = action != AdGuardDeviceLockoutAction.UseOnPhone && read?.wasNeverSent() == true
             if (cutsOff && !hopeless) {
-                val certain = action == AdGuardDeviceLockoutAction.Protection && gate != null
+                val certain = action == AdGuardDeviceLockoutAction.Protection && gate != null && _state.value.overruledBy == null
                 _state.update { it.copy(lockout = AdGuardDeviceLockout(action, certain)) }
             } else {
                 carryOut(action)

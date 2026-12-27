@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
@@ -38,8 +40,8 @@ import org.rafee_m.dnshub.domain.adguard.accessOnRisk
 import org.rafee_m.dnshub.domain.adguard.adGuardRulesOnOf
 import org.rafee_m.dnshub.domain.adguard.userRulesOnRisk
 
-/** The question before a page goes on whose entries would lock this phone or the app out. */
-data class AdGuardLockoutQuestion(val setting: AdGuardBooleanSetting, val risk: AdGuardAccessRisk)
+/** The question before a page goes on whose entries would lock this phone or the app out; [risk] `null`: they couldn't be read, so they may. */
+data class AdGuardLockoutQuestion(val setting: AdGuardBooleanSetting, val risk: AdGuardAccessRisk?)
 
 /** A one-off message; a change that failed is the page's own notice. */
 sealed interface AdGuardServerGroupMessage {
@@ -54,6 +56,7 @@ sealed interface AdGuardServerGroupMessage {
  * @param page the shared settings-page state: which switch stands where, what is being saved, a change that failed. Its load error is
  *   not for Settings, which has to work offline: the rows then look as they do without this state.
  * @param devices of the server being configured; like the two numbers `null` while it isn't known.
+ * @param looking a page about to go on, while its entries are read.
  * @param filtersNothing every page that filters is off or empty, so the server's protection does nothing.
  */
 data class AdGuardServerGroupUiState(
@@ -62,11 +65,15 @@ data class AdGuardServerGroupUiState(
     val blocklists: AdGuardOnOf? = null,
     val userRules: AdGuardOnOf? = null,
     val filtersNothing: Boolean = false,
+    val looking: AdGuardBooleanSetting? = null,
     val asking: AdGuardLockoutQuestion? = null,
     val message: AdGuardServerGroupMessage? = null,
 ) {
-    /** Where a page's switch stands; `null` = no switch, because AdGuard hasn't said. */
-    fun isOn(setting: AdGuardBooleanSetting): Boolean? = page.values[setting.id]
+    /** Where a page's switch stands, a change under way included; `null` = no switch, because AdGuard hasn't said. */
+    fun isOn(setting: AdGuardBooleanSetting): Boolean? = if (setting == looking) true else page.values[setting.id]
+
+    /** One change at a time, and none while the page starts again after an error: it would be ignored without a word. */
+    val canSwitch: Boolean get() = page.saving == null && !page.loading && looking == null
 }
 
 /**
@@ -75,23 +82,30 @@ data class AdGuardServerGroupUiState(
  * One more [AdGuardServerSettingsPage]: its rows are the switches of the five pages, its catalog the account's servers, which have the
  * number of devices (the settings don't). Both are read each time the group appears, so it shows what was changed on a page just left.
  *
- * Switching a page **on** can wake entries that lock this phone or the app out; then [AdGuardServerGroupUiState.asking] is set first, for
- * *Undo* as well. Switching off happens at once and can be undone.
+ * Switching User rules or Access **on** can wake entries that lock this phone or the app out. So AdGuard is asked for them at that moment
+ * (what the rows show may be from before the user added one), and then the user, for *Undo* as well. Switching off happens at once and can
+ * be undone.
  *
  * @param cpu where the rules are counted: there can be thousands.
  */
 class AdGuardServerGroupViewModel(
     private val accounts: AccountRepository,
-    calls: AdGuardServerSettingsCalls,
+    private val calls: AdGuardServerSettingsCalls,
     private val readServers: suspend (AccountId) -> ApiResult<List<AdGuardServer>>,
-    writes: AdGuardServerWrites,
+    private val writes: AdGuardServerWrites,
     private val apiHost: String,
     cpu: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     private val page = AdGuardServerSettingsPage(viewModelScope, AdGuardSettingRegistry.pageSwitches, accounts, calls, writes, ::servers)
 
-    private data class Talk(val asking: AdGuardLockoutQuestion? = null, val message: AdGuardServerGroupMessage? = null)
+    private data class Talk(
+        val looking: AdGuardBooleanSetting? = null,
+        val asking: AdGuardLockoutQuestion? = null,
+        val message: AdGuardServerGroupMessage? = null,
+    )
+
+    private var lookJob: Job? = null
 
     private val talk = MutableStateFlow(Talk())
 
@@ -104,7 +118,9 @@ class AdGuardServerGroupViewModel(
             devices = servers?.firstOrNull { it.id == page.account?.profileId }?.devicesCount,
             blocklists = page.settings?.filterLists?.lists?.let { lists -> AdGuardOnOf(lists.count { it.enabled }, lists.size) },
             userRules = rules.takeIf { page.settings != null },
-            filtersNothing = page.settings?.filtersNothing() == true,
+            // Not from settings that may be older than the switches beside them.
+            filtersNothing = !page.outdated && page.settings?.filtersNothing() == true,
+            looking = talk.looking,
             asking = talk.asking,
             // Switched on again elsewhere: then the message isn't true, and its "Undo" would undo nothing.
             message = talk.message.takeUnless { it is AdGuardServerGroupMessage.SwitchedOff && page.values[it.setting.id] != false },
@@ -118,6 +134,7 @@ class AdGuardServerGroupViewModel(
         page.open()
         val server = page.state.value.account.let { it?.id to it?.profileId }
         if (shownServer != null && shownServer != server) {
+            lookJob?.cancel()
             // The question and "Undo" are about the server before; that it is gone is what the user has to hear now.
             talk.update { Talk(message = it.message as? AdGuardServerGroupMessage.ChosenGone) }
         }
@@ -126,10 +143,26 @@ class AdGuardServerGroupViewModel(
 
     /** Switches a whole page on or off, or asks first. */
     fun set(setting: AdGuardBooleanSetting, on: Boolean) {
-        if (page.state.value.saving != null || page.state.value.values[setting.id] != !on) return
-        val risk = if (on) risk(setting) else null
-        talk.update { Talk(asking = risk?.let { AdGuardLockoutQuestion(setting, it) }) }
-        if (risk == null) send(setting, on)
+        val shown = page.state.value
+        if (shown.saving != null || shown.loading || talk.value.looking != null || shown.values[setting.id] != !on) return
+        talk.update { Talk() }
+        if (on && (setting == AdGuardSettingRegistry.accessEnabled || setting == AdGuardSettingRegistry.userRulesEnabled)) lookFirst(setting) else send(setting, on)
+    }
+
+    private fun lookFirst(setting: AdGuardBooleanSetting) {
+        val account = page.state.value.account ?: return
+        val serverId = account.profileId ?: return
+        talk.update { Talk(looking = setting) }
+        lookJob = viewModelScope.launch {
+            // Under the lock: an entry may be being saved on a page just left.
+            val read = writes.run(account.id, serverId) { calls.read(account.id, serverId) }
+            val gate = (read as? ApiResult.Success)?.value?.gate()
+            val risk = if (setting == AdGuardSettingRegistry.accessEnabled) accessOnRisk(gate, apiHost) else userRulesOnRisk(gate, apiHost)
+            // Without any connection the change can't be sent either, and says so.
+            val asks = risk != null && !read.wasNeverSent()
+            talk.update { Talk(asking = if (asks) AdGuardLockoutQuestion(setting, risk.takeIf { gate != null }) else null) }
+            if (!asks) send(setting, on = true)
+        }
     }
 
     fun confirm() {
@@ -154,15 +187,6 @@ class AdGuardServerGroupViewModel(
 
     private fun send(setting: AdGuardBooleanSetting, on: Boolean) = page.set(setting, on) { applied ->
         if (applied && !on) talk.update { it.copy(message = AdGuardServerGroupMessage.SwitchedOff(setting)) }
-    }
-
-    private fun risk(setting: AdGuardBooleanSetting): AdGuardAccessRisk? {
-        val gate = page.state.value.settings?.gate()
-        return when (setting) {
-            AdGuardSettingRegistry.accessEnabled -> accessOnRisk(gate, apiHost)
-            AdGuardSettingRegistry.userRulesEnabled -> userRulesOnRisk(gate, apiHost)
-            else -> null
-        }
     }
 
     /** The account's servers; if the one being configured isn't among them any more, the default one is configured instead. */

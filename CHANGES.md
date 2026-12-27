@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix the independent review's findings about the server group (Slice 8.3)
+
+**What.** (1) Switching **User rules** or **Access settings** on from Settings now asks AdGuard for the entries at that moment, not the ones the row was drawn from. (2) Home asks before the account's protection goes on also when it couldn't read which server this phone is on. (3) The switches are grey while they would ignore a tap. (4) The card "Nothing is filtered" isn't shown from settings older than the switches beside it. (5) While another protection switch is still off, the question says "may", not "will". (6) **Use on this phone** looks again if the device was moved to another server meanwhile.
+**Why.** A separate reviewer (owner's request) looked for what the author doesn't see. (1) mattered most: add a rule on the User rules page while that page is off (nothing asks, because the rule does nothing), go back, switch the page on at once, and the app could be cut off without a question.
+**How (for a beginner).** What a screen shows is always a little old. For showing that is fine. For a decision that can't be taken back it isn't: ask again at the moment of deciding, and if there is no answer, treat it as the worse case.
+**Verified.** Nine new tests; eight mutations, all caught. The screen walks again. **Live**, through the app's own code with a password and with an API key, 28 steps each: the numbers, each of the five switches off, undone and read again, the questions on User rules, on a server's and on a device's protection, "Nothing is filtered" in Settings and on Home. Real DNS requests show that pages that are on but empty filter nothing either. Account compared equal, key and tokens refused (401) before their copies were deleted.
+**Left as it is:** the User rules and Access pages themselves judge a switch by the list they show, which is read again when they open. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard: numbers and switches on the server's rows in Settings (Slice 8.3, Task 5)
 
 **What.** Settings → *AdGuard DNS server* now says "Connected: 2" for Devices, "Enabled: 1 of 2" for Blocklists and User rules, and has the switch of the page beside Blocklists, Security, Parental control, User rules and Access settings. A tap on the row still opens the page.

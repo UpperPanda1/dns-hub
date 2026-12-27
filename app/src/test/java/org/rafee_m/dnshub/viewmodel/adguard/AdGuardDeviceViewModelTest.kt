@@ -1571,4 +1571,33 @@ class AdGuardDeviceViewModelTest {
         assertTrue(state(filtersNothing = false).isProtected)
         assertFalse(state(filtersNothing = true).isProtected)
     }
+
+    @Test
+    fun `under a server that is off the question only says may`() = runTest(dispatcher) {
+        useThisDevice()
+        calls.stored = detail(protection = false)
+        calls.settings["s1"] = againstAdGuard
+        calls.serversNow = servers.map { it.copy(protectionEnabled = false) }
+        val vm = opened()
+        vm.setProtection(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardDeviceLockout(AdGuardDeviceLockoutAction.Protection, certain = false), vm.state.value.lockout)
+    }
+
+    @Test
+    fun `a device moved while the app looked is looked at again`() = runTest(dispatcher) {
+        calls.settings["s2"] = againstAdGuard
+        val vm = opened()
+        calls.settingsGate = CompletableDeferred()
+        vm.useOnThisPhone()
+        advanceUntilIdle()
+        calls.stored = detail(server = "s2")
+        vm.refresh()
+        advanceUntilIdle()
+        calls.settingsGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("settings:s1", "settings:s2"), looks())
+        assertEquals(AdGuardDeviceLockoutAction.UseOnPhone, vm.state.value.lockout?.action)
+        assertEquals(emptyList<String>(), writer.written)
+    }
 }

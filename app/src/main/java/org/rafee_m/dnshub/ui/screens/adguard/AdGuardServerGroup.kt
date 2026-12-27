@@ -69,7 +69,7 @@ internal fun AdGuardServerGroup(
             icon = icon,
             onClick = { onPage(page) },
             switch = setting?.let(state::isOn)?.let { on ->
-                SettingsEntrySwitch(on = on, enabled = state.page.saving == null, name = name, onChange = { onSwitch(setting, it) })
+                SettingsEntrySwitch(on = on, enabled = state.canSwitch, name = name, onChange = { onSwitch(setting, it) })
             },
         )
     }
@@ -157,7 +157,11 @@ internal fun AdGuardServerGroupEffects(account: Account, state: AdGuardServerGro
     }
 
     state.asking?.let { question ->
-        AdGuardLockoutDialog(risk = question.risk, busy = false, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+        if (question.risk != null) {
+            AdGuardLockoutDialog(risk = question.risk, busy = false, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+        } else {
+            AdGuardPhoneLockoutDialog(account.profileName, certain = false, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+        }
     }
 
     AdGuardSettingsNoticeEffect(state.page.notice, snackbar, viewModel::consumeNotice)
