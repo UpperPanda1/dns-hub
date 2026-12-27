@@ -286,7 +286,7 @@ data class AdGuardDeviceUiState(
             phoneUse != AdGuardPhoneDeviceUse.ThisDevice
 
     /**
-     * The device's switch and both above it are known to be on. With an API key the account's never is. For the device this phone uses,
+     * The device's switch and both above it are known to be on, and its server filters something. With an API key the account's never is. For the device this phone uses,
      * AdGuard must also recognise Private DNS.
      */
     val isProtected: Boolean
@@ -294,7 +294,7 @@ data class AdGuardDeviceUiState(
             val device = detail?.device ?: return false
             if (phoneUse == AdGuardPhoneDeviceUse.ThisDevice && device.dohPasswordOnly != false) return false
             val server = servers.firstOrNull { it.id == device.serverId }
-            return device.protectionEnabled == true && server?.protectionEnabled == true && accountOn == true
+            return device.protectionEnabled == true && server?.protectionEnabled == true && !server.filtersNothing && accountOn == true
         }
 
     /** The requests [counts] counts, for the Logs tab. */

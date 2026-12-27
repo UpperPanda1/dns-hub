@@ -100,6 +100,27 @@ private val AdGuardBlockingAnswer.apiValue: String
  */
 data class AdGuardListEntry(val id: String, val enabled: Boolean)
 
+/**
+ * Whether this server certainly filters nothing, though its protection may be on: Blocklists, Security, Parental control and User rules
+ * are each off, or on with nothing in them [live 2026-12-26: a blocked site opens, and AdGuard goes on saying `protection_enabled: true`].
+ *
+ * Anything AdGuard left out counts as filtering, for the answer takes a promise away and must be right. Parental control counts as
+ * filtering whenever it is on: it also blocks categories, which the official answer doesn't show. (Access refuses, it doesn't filter.)
+ */
+fun AdGuardServerSettingsSnapshot.filtersNothing(): Boolean {
+    val lists = filterLists ?: return false
+    val security = safebrowsing ?: return false
+    val rules = userRules ?: return false
+    return (lists.enabled == false || lists.lists?.none { it.enabled } == true) &&
+        (security.enabled == false || security.protections.all { it == false }) &&
+        // The list of servers leaves the rules out (`rules: []`), but not how many there are.
+        (rules.enabled == false || rules.rulesCount == 0) &&
+        parental?.enabled == false
+}
+
+private val AdGuardServerSettingsSnapshot.Safebrowsing.protections
+    get() = listOf(blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)
+
 /** What this server refuses at its door; `null` when AdGuard left out any part of it. A switch that isn't known counts as on. */
 fun AdGuardServerSettingsSnapshot.gate(): AdGuardServerGate? {
     val access = access ?: return null

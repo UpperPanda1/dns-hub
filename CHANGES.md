@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — Fix: a server that filters nothing was called protected (Slice 8.3, Task 2)
+
+**What.** With Blocklists, Security, Parental control and User rules all off (or on, but empty), Home now says "This phone isn’t protected. Nothing is filtered on the server …", in the warning colour, and the big line no longer says goodbye to the ads. A button **Settings** opens that server's pages. The server's card and the device page make no promise either.
+**Why.** AdGuard's protection switch stays "on" when every page that does the work is off. Measured with real DNS requests: a blocked site opens, and AdGuard still answers `protection_enabled: true`. The app believed the switch.
+**How (for a beginner).** The list of servers, which Home reads anyway, says which pages are on; the app had thrown that away. One pure function, `filtersNothing()`, decides. It takes a promise away, so it must be sure: anything AdGuard left out counts as "may filter", and so does Parental control whenever it is on, because it can block categories that the official API doesn't show.
+**Verified.** 8 new tests (one old one now names five cases instead of four); five mutations, all caught. Light and dark preview (not seen). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Fix: switching protection on can cut the app off without a question (Slice 8.3, Task 1)
 
 **What.** Home (server, whole account, "Enable protection", **Undo**) and the device page now look at the server's user rules before this phone's protection goes on. If one of them blocks `api.adguard-dns.io`, the app asks first, as User rules does. The same question comes before two other things that put this phone behind a server without changing it: **Use on this phone** and "Allow other protocols".

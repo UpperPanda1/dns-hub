@@ -8,6 +8,8 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardLimitDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
+import org.rafee_m.dnshub.data.adguard.settings.filtersNothing
+import org.rafee_m.dnshub.data.adguard.settings.toSnapshot
 import org.rafee_m.dnshub.domain.ApiResult
 
 // Account-level reads built on the official AdGuard API (docs/API.md §3.3). They are extension functions on
@@ -139,6 +141,7 @@ internal fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
         isDefault = isDefault == true,
         devicesCount = (devicesCount ?: 0).coerceAtLeast(0),
         protectionEnabled = settings?.protectionEnabled,
+        filtersNothing = settings?.toSnapshot()?.filtersNothing() == true,
     )
 }
 

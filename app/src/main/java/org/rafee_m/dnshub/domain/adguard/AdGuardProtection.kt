@@ -37,15 +37,19 @@ enum class AdGuardServerProtection {
     OnHere,
     Off,
 
+    /** Its switch is on, but every page that filters is off or empty. */
+    NothingOn,
+
     /** The account's switch is off, so the server's own doesn't matter. */
     AccountOff,
 }
 
 /** Both switches are `null` when they aren't known; without the server's own one there is nothing to say. */
-fun adGuardServerProtection(accountOn: Boolean?, serverOn: Boolean?): AdGuardServerProtection? = when {
+fun adGuardServerProtection(accountOn: Boolean?, serverOn: Boolean?, filtersNothing: Boolean = false): AdGuardServerProtection? = when {
     serverOn == null -> null
     accountOn == false -> AdGuardServerProtection.AccountOff
     !serverOn -> AdGuardServerProtection.Off
+    filtersNothing -> AdGuardServerProtection.NothingOn
     accountOn == true -> AdGuardServerProtection.On
     else -> AdGuardServerProtection.OnHere
 }

@@ -42,4 +42,14 @@ class AdGuardProtectionTest {
     fun `nothing is said about a server whose switch isn't known`() {
         listOf(true, false, null).forEach { assertNull(adGuardServerProtection(accountOn = it, serverOn = null)) }
     }
+
+    @Test
+    fun `a server whose pages are all off isn't called protected`() {
+        for (account in listOf(true, null)) {
+            assertEquals(AdGuardServerProtection.NothingOn, adGuardServerProtection(account, serverOn = true, filtersNothing = true))
+        }
+        assertEquals(AdGuardServerProtection.Off, adGuardServerProtection(true, serverOn = false, filtersNothing = true))
+        assertEquals(AdGuardServerProtection.AccountOff, adGuardServerProtection(false, serverOn = true, filtersNothing = true))
+        assertNull(adGuardServerProtection(true, serverOn = null, filtersNothing = true))
+    }
 }

@@ -1211,6 +1211,8 @@
     <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->
+    <string name="adguard_home_nothing_on">This phone isn’t protected. Nothing is filtered on the server %1$s: Blocklists, Security, Parental control, and User rules are off or empty.</string> <!-- our wording; measured 2026-12-26: the website goes on saying “protected” -->
+    <string name="adguard_home_server_nothing_on">Nothing is filtered: every page is off or empty</string> <!-- our wording -->
     <string name="adguard_home_no_devices">Welcome to AdGuard DNS! Connect your first device to start using the service</string> <!-- dns_is_unused -->
     <string name="adguard_home_blocked_more">%1$d%% more blocked than in the period before</string> <!-- our wording; the website: "+ 7 %" -->
     <string name="adguard_home_blocked_less">%1$d%% less blocked than in the period before</string> <!-- our wording; the website: "- 7 %" -->

@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.domain.adguard
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What Home may say about this phone, and the change against the period before (plan 2026-12-24-adguard-home, Task 2). */
@@ -14,7 +15,10 @@ class AdGuardHomeTest {
         server: Boolean? = true,
         device: Boolean? = true,
         dohPasswordOnly: Boolean? = false,
-    ) = adGuardPhoneStatus(use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly)
+        filtersNothing: Boolean = false,
+    ) = adGuardPhoneStatus(
+        use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly, serverFiltersNothing = filtersNothing,
+    )
 
     @Test
     fun `protected only when Private DNS and all three switches are known to be on`() {
@@ -71,10 +75,10 @@ class AdGuardHomeTest {
     }
 
     @Test
-    fun `nothing is blocked for certain in exactly four cases`() {
+    fun `nothing is blocked for certain in exactly five cases`() {
         assertEquals(
             setOf(
-                AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff,
+                AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
             ),
             AdGuardPhoneStatus.entries.filter { it.blocksNothing }.toSet(),
         )
@@ -94,5 +98,14 @@ class AdGuardHomeTest {
         assertNull(changePercent(before = 5, now = 5))
         assertNull("not known", changePercent(before = null, now = 5))
         assertNull("0 % says nothing", changePercent(before = 1000, now = 1001))
+    }
+
+    @Test
+    fun `a server that filters nothing protects nobody, whatever the switches say`() {
+        assertEquals(AdGuardPhoneStatus.NothingOn, status(filtersNothing = true))
+        assertEquals("an API key sees it too", AdGuardPhoneStatus.NothingOn, status(account = null, filtersNothing = true))
+        assertTrue(AdGuardPhoneStatus.NothingOn.blocksNothing)
+        assertEquals("the switch above comes first", AdGuardPhoneStatus.ServerOff, status(server = false, filtersNothing = true))
+        assertEquals(AdGuardPhoneStatus.PrivateDnsOff, status(dnsOn = false, filtersNothing = true))
     }
 }

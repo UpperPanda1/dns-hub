@@ -25,6 +25,9 @@ enum class AdGuardPhoneStatus {
     DeviceOff,
     ServerOff,
 
+    /** All three switches are on, but its server filters nothing: Blocklists, Security, Parental control and User rules are off or empty. */
+    NothingOn,
+
     /** Private DNS and all three switches are on. */
     Protected,
 
@@ -33,7 +36,7 @@ enum class AdGuardPhoneStatus {
     ;
 
     /** AdGuard certainly blocks nothing for this phone although its Private DNS is on. */
-    val blocksNothing: Boolean get() = this == DohPasswordOnly || this == AccountOff || this == DeviceOff || this == ServerOff
+    val blocksNothing: Boolean get() = this == DohPasswordOnly || this == AccountOff || this == DeviceOff || this == ServerOff || this == NothingOn
 }
 
 /**
@@ -44,6 +47,7 @@ enum class AdGuardPhoneStatus {
  *   [AdGuardPhoneDeviceUse.ThisDevice] both do).
  * @param privateDnsOn Android uses that setting right now.
  * @param serverOn the switch of the server that device belongs to.
+ * @param serverFiltersNothing that server's pages are known to be all off or empty.
  * @param dohPasswordOnly that device recognises only its DoH address with a password; `null` when AdGuard didn't say.
  */
 fun adGuardPhoneStatus(
@@ -53,6 +57,7 @@ fun adGuardPhoneStatus(
     serverOn: Boolean?,
     deviceOn: Boolean?,
     dohPasswordOnly: Boolean?,
+    serverFiltersNothing: Boolean,
 ): AdGuardPhoneStatus = when {
     use == AdGuardPhoneDeviceUse.NotAdGuard -> AdGuardPhoneStatus.OtherProvider
     !privateDnsOn -> AdGuardPhoneStatus.PrivateDnsOff
@@ -61,6 +66,7 @@ fun adGuardPhoneStatus(
     accountOn == false -> AdGuardPhoneStatus.AccountOff
     deviceOn == false -> AdGuardPhoneStatus.DeviceOff
     serverOn == false -> AdGuardPhoneStatus.ServerOff
+    serverFiltersNothing -> AdGuardPhoneStatus.NothingOn
     accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false -> AdGuardPhoneStatus.Protected
     else -> AdGuardPhoneStatus.Connected
 }

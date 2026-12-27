@@ -142,7 +142,7 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
         AdGuardPhoneStatus.Protected -> Icons.Filled.CheckCircle
         AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.PrivateDnsOff -> Icons.Filled.Info
         AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff,
-        AdGuardPhoneStatus.ServerOff,
+        AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
         -> Icons.Filled.Warning
     }
     fun enable(target: AdGuardProtectionTarget): Pair<Int, () -> Unit> =
@@ -154,6 +154,8 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
         AdGuardPhoneStatus.AccountOff -> enable(AdGuardProtectionTarget.Account)
         AdGuardPhoneStatus.DeviceOff -> state.phoneDevice?.let { enable(AdGuardProtectionTarget.Device(it.id)) }
         AdGuardPhoneStatus.ServerOff -> state.phoneServer?.let { enable(AdGuardProtectionTarget.Server(it.id)) }
+        // Which page to switch on is the user's choice: Settings shows them all for this server.
+        AdGuardPhoneStatus.NothingOn -> state.phoneServer?.let { server -> R.string.settings to { actions.onConfigure(server) } }
         AdGuardPhoneStatus.Protected, AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.PrivateDnsOff -> null
     }
     ExpressiveCard(Modifier.padding(bottom = 16.dp), containerColor = container) {
@@ -182,6 +184,7 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
         AdGuardPhoneStatus.AccountOff -> stringResource(R.string.adguard_home_account_off)
         AdGuardPhoneStatus.DeviceOff -> stringResource(R.string.adguard_home_device_off)
         AdGuardPhoneStatus.ServerOff -> stringResource(R.string.adguard_home_server_off, server.orEmpty())
+        AdGuardPhoneStatus.NothingOn -> stringResource(R.string.adguard_home_nothing_on, server.orEmpty())
         AdGuardPhoneStatus.Protected -> stringResource(R.string.adguard_home_protected, device, server.orEmpty())
         AdGuardPhoneStatus.Connected -> server?.let { stringResource(R.string.adguard_home_connected, device, it) }
             ?: stringResource(R.string.adguard_home_connected_no_server, device)
@@ -370,6 +373,12 @@ private fun AdGuardHomePreview() = PreviewHome(previewHomeState)
 @Preview(name = "AdGuard Home · account off", showBackground = true, heightDp = 1900)
 @Composable
 private fun AdGuardHomeOffPreview() = PreviewHome(previewHomeState.copy(accountOn = false))
+
+@Preview(name = "AdGuard Home · the server filters nothing · light", showBackground = true, heightDp = 1900)
+@Preview(name = "AdGuard Home · the server filters nothing · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardHomeNothingOnPreview() =
+    PreviewHome(previewHomeState.copy(servers = previewServers.map { it.copy(filtersNothing = it.id == "s1") }))
 
 @Preview(name = "AdGuard Home · device takes only DoH with a password · light", showBackground = true, heightDp = 1900)
 @Preview(name = "AdGuard Home · device takes only DoH with a password · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)

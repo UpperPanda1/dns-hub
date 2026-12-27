@@ -13,6 +13,7 @@ package org.rafee_m.dnshub.data.adguard.account
  *   never used.
  * @param protectionEnabled the server's own switch; `null` when AdGuard didn't say, which isn't "off". The account's switch overrides it
  *   and doesn't show here.
+ * @param filtersNothing the pages that filter are all off or empty, whatever [protectionEnabled] says; `false` also when AdGuard didn't say.
  */
 data class AdGuardServer(
     val id: String,
@@ -20,6 +21,7 @@ data class AdGuardServer(
     val isDefault: Boolean,
     val devicesCount: Int,
     val protectionEnabled: Boolean?,
+    val filtersNothing: Boolean = false,
 )
 
 /** One `{used, limit}` pair of the account's plan limits. Counters are `Long` (CLAUDE.md §9). */

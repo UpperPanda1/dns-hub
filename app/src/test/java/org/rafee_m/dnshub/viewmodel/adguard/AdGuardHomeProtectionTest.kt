@@ -94,6 +94,8 @@ class AdGuardHomeProtectionTest {
             return gates.getValue(serverId)
         }
 
+        var filtersNothing = emptySet<String>()
+
         val changes get() = calls.filter { it.startsWith("set") }
         val lists get() = calls.filter { it.startsWith("servers") }
 
@@ -114,7 +116,7 @@ class AdGuardHomeProtectionTest {
 
         override suspend fun servers(account: AccountId) = read("servers ${account.value}") {
             listOf(
-                AdGuardServer("s1", "Main", isDefault = true, devicesCount = 1, protectionEnabled = stored[Server("s1")]),
+                AdGuardServer("s1", "Main", isDefault = true, devicesCount = 1, protectionEnabled = stored[Server("s1")], filtersNothing = "s1" in filtersNothing),
                 AdGuardServer("s2", "Kids", isDefault = false, devicesCount = 0, protectionEnabled = stored[Server("s2")]),
             )
         }
@@ -747,5 +749,15 @@ class AdGuardHomeProtectionTest {
         vm.confirmLockout()
         advanceUntilIdle()
         assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `a server that filters nothing takes the promise from the phone and from its own card`() = runTest(dispatcher) {
+        adGuard.filtersNothing = setOf("s1")
+        val vm = home()
+        assertEquals(AdGuardPhoneStatus.NothingOn, vm.status)
+        assertEquals(AdGuardServerProtection.NothingOn, vm.server("s1").protection)
+        assertEquals("its switch is still on", true, vm.server("s1").switchOn)
+        assertEquals(AdGuardServerProtection.On, vm.server("s2").protection)
     }
 }

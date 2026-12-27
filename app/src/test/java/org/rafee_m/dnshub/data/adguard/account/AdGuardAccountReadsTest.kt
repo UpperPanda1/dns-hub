@@ -106,6 +106,16 @@ class AdGuardAccountReadsTest {
     }
 
     @Test
+    fun `the list says which server filters nothing`() = runTest {
+        fun server(id: String, rulesOn: Boolean) = """{"id":"$id","name":"$id","settings":{"protection_enabled":true,
+            "safebrowsing_settings":{"enabled":false},"filter_lists_settings":{"enabled":false,"filter_list":[]},
+            "parental_control_settings":{"enabled":false},"user_rules_settings":{"enabled":$rulesOn,"rules":[],"rules_count":2}}}"""
+        enqueue("""{"items":[${server("a", rulesOn = false)},${server("b", rulesOn = true)},{"id":"c","name":"c"}]}""")
+
+        assertEquals(listOf(true, false, false), api.allServers().value().map { it.filtersNothing })
+    }
+
+    @Test
     fun `servers follow the page cursor and put the default first`() = runTest {
         enqueue(
             """{"items":[{"id":"b","name":"Kids","default":false,"devices_count":1,

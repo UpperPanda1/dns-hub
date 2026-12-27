@@ -1560,4 +1560,15 @@ class AdGuardDeviceViewModelTest {
         assertFalse(vm.state.value.applyingPhone)
         assertEquals(emptyList<String>(), writer.written)
     }
+
+    @Test
+    fun `a device isn't protected by a server that filters nothing`() = runTest(dispatcher) {
+        fun state(filtersNothing: Boolean) = AdGuardDeviceUiState(
+            detail = detail(),
+            servers = servers.map { it.copy(filtersNothing = filtersNothing) },
+            accountOn = true,
+        )
+        assertTrue(state(filtersNothing = false).isProtected)
+        assertFalse(state(filtersNothing = true).isProtected)
+    }
 }

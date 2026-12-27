@@ -176,6 +176,7 @@ data class AdGuardHomeUiState(
         )
         return adGuardPhoneStatus(
             use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled, phoneDevice?.dohPasswordOnly,
+            serverFiltersNothing = phoneServer?.filtersNothing == true,
         )
     }
 
@@ -186,7 +187,7 @@ data class AdGuardHomeUiState(
                 AdGuardHomeServer(
                     server = server,
                     counts = byServer?.let { it[server.id] ?: AdGuardCounts(0, 0) },
-                    protection = adGuardServerProtection(accountOn, server.protectionEnabled),
+                    protection = adGuardServerProtection(accountOn, server.protectionEnabled, server.filtersNothing),
                     switchOn = switchOf(AdGuardProtectionTarget.Server(server.id)),
                 )
             }

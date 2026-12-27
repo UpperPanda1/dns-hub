@@ -2,7 +2,9 @@ package org.rafee_m.dnshub.data.adguard.settings
 
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerSettingsDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardFixture
@@ -157,5 +159,58 @@ class AdGuardServerSettingsSnapshotTest {
         assertNull(AdGuardServerSettingsSnapshot(userRules = rules).gate())
         assertNull(AdGuardServerSettingsSnapshot(access = access).gate())
         assertNull(AdGuardServerSettingsSnapshot(userRules = rules, access = access.copy(blockedClients = null)).gate())
+    }
+
+    // --- a server that filters nothing (measured 2026-12-26: its protection switch still says "on") ---
+
+    private val nothing = AdGuardServerSettingsSnapshot(
+        protectionEnabled = true,
+        safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(enabled = false, blockDangerousDomains = true),
+        filterLists = AdGuardServerSettingsSnapshot.FilterLists(enabled = false, lists = listOf(AdGuardListEntry("a", true))),
+        userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = false, rules = listOf("||a^"), rulesCount = 1),
+        parental = AdGuardServerSettingsSnapshot.Parental(enabled = false, blockAdultWebsites = true),
+    )
+
+    @Test
+    fun `a server filters nothing only while all four pages are off`() {
+        assertTrue(nothing.filtersNothing())
+        val oneOn = listOf(
+            nothing.copy(safebrowsing = nothing.safebrowsing?.copy(enabled = true)),
+            nothing.copy(filterLists = nothing.filterLists?.copy(enabled = true)),
+            nothing.copy(userRules = nothing.userRules?.copy(enabled = true)),
+            nothing.copy(parental = nothing.parental?.copy(enabled = true)),
+        )
+        oneOn.forEach { assertFalse("$it", it.filtersNothing()) }
+    }
+
+    @Test
+    fun `a page that is on with nothing in it filters nothing either`() {
+        val empty = listOf(
+            nothing.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(true, emptyList())),
+            nothing.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(true, listOf(AdGuardListEntry("a", false)))),
+            nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), 0)),
+            nothing.copy(safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(true, false, false, false, false)),
+        )
+        empty.forEach { assertTrue("$it", it.filtersNothing()) }
+        // Categories are blocked there too, and the official answer doesn't show them.
+        val parental = AdGuardServerSettingsSnapshot.Parental(true, false, false, false, emptyList(), emptyList())
+        assertFalse(nothing.copy(parental = parental).filtersNothing())
+        // `GET dns_servers` leaves the rules out, but not their number.
+        assertFalse(nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), 3)).filtersNothing())
+    }
+
+    @Test
+    fun `what AdGuard left out may filter`() {
+        val unknown = listOf(
+            AdGuardServerSettingsSnapshot(),
+            nothing.copy(safebrowsing = null),
+            nothing.copy(filterLists = null),
+            nothing.copy(userRules = null),
+            nothing.copy(parental = null),
+            nothing.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(true, null)),
+            nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), null)),
+            nothing.copy(safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(true, false, false, false, null)),
+        )
+        unknown.forEach { assertFalse("$it", it.filtersNothing()) }
     }
 }
