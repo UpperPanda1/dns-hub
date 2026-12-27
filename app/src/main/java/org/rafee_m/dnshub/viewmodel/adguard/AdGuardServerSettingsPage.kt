@@ -156,7 +156,8 @@ class AdGuardPendingListEdit<E>(val list: AdGuardListSetting<E>, val edit: (List
  * a re-read run together under [writes]' lock for (account, server), so a write from another screen to the same server
  * waits and can't land in between. **The re-read wins** over the write's status (docs/API.md §3.5: a write answered
  * 500 and applied), and also brings whatever changed elsewhere meanwhile. Only when the re-read fails does the status
- * decide. A switch that didn't change goes back, with a message.
+ * decide. A switch that didn't change goes back, with a message. A page's own reading takes the same lock: opened while another page of this
+ * server saves, it waits and shows what was saved.
  *
  * Every answer is checked against the (account, server) it was asked for; an answer for a server no longer shown is
  * dropped, so another server's or account's values can never appear here.
@@ -216,8 +217,11 @@ class AdGuardServerSettingsPage<R : Any>(
         load(key)
     }
 
-    /** Sets [setting] to [value]; ignored for a row of another page, an unknown value, or while a write runs. */
-    fun set(setting: AdGuardBooleanSetting, value: Boolean) {
+    /**
+     * Sets [setting] to [value]; ignored for a row of another page, an unknown value, or while a write runs. [onDone] hears whether AdGuard
+     * has it now, once that is shown; never for an answer dropped because another server or account is shown meanwhile.
+     */
+    fun set(setting: AdGuardBooleanSetting, value: Boolean, onDone: (applied: Boolean) -> Unit = {}) {
         val key = loadedFor ?: return
         val shown = _state.value
         if (setting !in rows || shown.saving != null || shown.loading || !shown.loaded) return
@@ -228,6 +232,7 @@ class AdGuardServerSettingsPage<R : Any>(
             read = setting::read,
             show = { copy(values = values + (setting.id to it)) },
             write = { calls.write(key.account, key.serverId, setting, value) },
+            onDone = onDone,
         )
     }
 
@@ -262,6 +267,7 @@ class AdGuardServerSettingsPage<R : Any>(
         read: (AdGuardServerSettingsSnapshot) -> V?,
         show: AdGuardSettingsPageUiState.(V) -> AdGuardSettingsPageUiState,
         write: suspend () -> ApiResult<Unit>,
+        onDone: (applied: Boolean) -> Unit = {},
     ) {
         loadJob?.cancel()
         _state.update { it.show(value).copy(saving = id, refreshing = false) }
@@ -282,6 +288,7 @@ class AdGuardServerSettingsPage<R : Any>(
                 shown.copy(saving = null, outdated = fresh == null)
             }
             if (!applied) fail(result)
+            onDone(applied)
         }
     }
 
@@ -375,7 +382,8 @@ class AdGuardServerSettingsPage<R : Any>(
         loadJob = scope.launch {
             // Both reads at once (structured concurrency: `coroutineScope` waits for both and cancels both together).
             val (result, catalogResult) = coroutineScope {
-                val settings = async { calls.read(key.account, key.serverId) }
+                // Under the lock of the writes: another page of this server may be saving, and an answer from before that would stay on screen.
+                val settings = async { writes.run(key.account, key.serverId) { calls.read(key.account, key.serverId) } }
                 val catalog = catalogRead?.let { read -> async { read(key.account) } }
                 settings.await() to catalog?.await()
             }

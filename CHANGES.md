@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard settings: a page waits for a change that is still being saved (Slice 8.3, Task 3)
+
+**What.** Tap a switch on one page of a server and open another page of the same server at once: the second page now shows what was saved, not what was there before.
+**Why.** Changes to a server wait for each other, but reading didn't wait for a change. The answer from before the change could arrive and stay on the screen. The server group, next in this slice, makes "tap, then go back" the normal way to use these pages.
+**How (for a beginner).** A `Mutex` is a door with one key. Saving already took the key; now a page's reading takes it too. If the user taps while the page still waits to read, the read is dropped and gives the key back by itself: that is what structured concurrency is for.
+**Verified.** 3 new tests, all tests of the settings pages; one mutation (read without the key), caught. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — Fix: a server that filters nothing was called protected (Slice 8.3, Task 2)
 
 **What.** With Blocklists, Security, Parental control and User rules all off (or on, but empty), Home now says "This phone isn’t protected. Nothing is filtered on the server …", in the warning colour, and the big line no longer says goodbye to the ads. A button **Settings** opens that server's pages. The server's card and the device page make no promise either.

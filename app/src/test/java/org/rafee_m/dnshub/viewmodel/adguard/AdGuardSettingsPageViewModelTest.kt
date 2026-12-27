@@ -404,4 +404,68 @@ class AdGuardSettingsPageViewModelTest {
         assertNull(vm.state.value.saving)
         assertNull(vm.state.value.notice)
     }
+
+    // --- two pages of the same server (AdGuard plan §0.17, EE6) ---
+
+    @Test
+    fun `a page opened while another one saves shows what was saved`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val first = opened(accounts)
+        calls.calls.clear()
+        calls.writeGate = CompletableDeferred()
+        first.set(master, false)
+        advanceUntilIdle()
+
+        val second = opened(accounts)
+        assertEquals("the read waits", listOf("write:id-1:s1:safebrowsing.enabled:false"), calls.calls)
+        assertTrue(second.state.value.loading)
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, second.value(master))
+        assertFalse(second.state.value.loading)
+    }
+
+    @Test
+    fun `a change ends the page's own reading, which leaves the lock free`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = opened(accounts)
+        val saving = CompletableDeferred<Unit>()
+        launch { writes.run(AccountId("id-1"), "s1") { saving.await() } }
+        advanceUntilIdle()
+        vm.refresh()
+        advanceUntilIdle()
+        // Its read still waits for the lock; the tap drops it and waits in its place.
+        vm.set(master, false)
+        saving.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, vm.value(master))
+        assertNull(vm.state.value.saving)
+        assertEquals(false, opened(accounts).value(master))
+    }
+
+    @Test
+    fun `the caller learns whether a switch really changed`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val page = AdGuardServerSettingsPage<Nothing>(this, security, accounts, calls, writes)
+        val done = mutableListOf<Boolean>()
+        page.open()
+        advanceUntilIdle()
+        page.set(master, false, done::add)
+        assertEquals("not before the answer", emptyList<Boolean>(), done)
+        advanceUntilIdle()
+        calls.applies = false
+        page.set(master, true, done::add)
+        advanceUntilIdle()
+        assertEquals(listOf(true, false), done)
+
+        calls.applies = null
+        calls.writeGate = CompletableDeferred()
+        page.set(master, true, done::add)
+        advanceUntilIdle()
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        page.open()
+        calls.writeGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("nothing about a server no longer shown", listOf(true, false), done)
+    }
 }
