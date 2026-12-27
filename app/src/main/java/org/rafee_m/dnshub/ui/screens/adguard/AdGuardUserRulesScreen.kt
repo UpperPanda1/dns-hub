@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
@@ -337,6 +338,8 @@ private fun AsText(state: AdGuardUserRulesUiState, canChange: Boolean, onOpenEdi
             position = SegmentPosition.First,
             enabled = canChange,
             leading = { Icon(Icons.Filled.EditNote, contentDescription = null) },
+            // It opens a page; Import and Export below don't.
+            trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
             onClick = onOpenEditor,
         )
         ActionSettingRow(

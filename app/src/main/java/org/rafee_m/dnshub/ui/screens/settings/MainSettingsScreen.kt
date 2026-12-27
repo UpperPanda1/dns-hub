@@ -62,7 +62,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -456,13 +455,11 @@ internal fun SettingsNavigationGroup(
                                 modifier = Modifier.semantics { contentDescription = switch.name },
                             )
                         }
-                        // With a large font the words need the room: the arrow only decorates, the switch doesn't.
-                        if (entry.switch == null || LocalDensity.current.fontScale <= 1.3f) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                            )
-                        }
+                        // Beside a switch too: it says that the row opens a page.
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
                     }
                 },
                 onClick = entry.onClick,

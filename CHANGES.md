@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-26 — The arrow on every row that opens a page (Slice 8.3)
+
+**What.** The server's rows in Settings keep their arrow at every font size, also beside a switch (Task 5 below had left it out for very large fonts). User rules → **Open editor** gets the arrow it lacked.
+**Why.** The arrow says "this opens something". ADNS has it on every such row, so a row without it looks as if a tap did nothing more (owner).
+**How it was checked.** All rows of all screens were listed with what a tap does. Every other AdGuard row that opens a page or a dialog has the arrow; rows that open the browser have the "open in browser" icon; rows that act at once (copy, import, export) and choices with a radio button have none, as in ADNS.
+**Verified.** Both screens drawn on the computer, one also with a 130 % font at 360 dp. **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md`, 9.
+
+---
+
 ## 2026-12-26 — Fix the independent review's findings about the server group (Slice 8.3)
 
 **What.** (1) Switching **User rules** or **Access settings** on from Settings now asks AdGuard for the entries at that moment, not the ones the row was drawn from. (2) Home asks before the account's protection goes on also when it couldn't read which server this phone is on. (3) The switches are grey while they would ignore a tap. (4) The card "Nothing is filtered" isn't shown from settings older than the switches beside it. (5) While another protection switch is still off, the question says "may", not "will". (6) **Use on this phone** looks again if the device was moved to another server meanwhile.
@@ -38,7 +51,7 @@ Section Y of `docs/phone-test.md` (added with the last entry of the slice).
 **What.** Settings → *AdGuard DNS server* now says "Connected: 2" for Devices, "Enabled: 1 of 2" for Blocklists and User rules, and has the switch of the page beside Blocklists, Security, Parental control, User rules and Access settings. A tap on the row still opens the page.
 **Better than the website, on purpose.** A page switched off offers **Undo**. Switching User rules or Access on asks first when a stored entry would cut the app off from AdGuard; the website switches it on without a word. When nothing is filtered any more, a card says so. Rules are counted without notes (the website says "3 of 5" for two rules on, one off and two notes).
 **How (for a beginner).** One row, two targets: the row opens, the switch switches. For TalkBack they are two stops, and the switch carries the page's name, or it would only say "on". Messages and questions live outside the scrolling list, for a row that is scrolled away takes everything in it along. Without a connection the rows look as before: Settings must work offline.
-**Verified.** Five screen tests (run with Robolectric; the gate only compiles them) and eight walks on the computer with a stand-in for AdGuard: undo, question, failure, offline, message gone after a page was opened. Pictures in light, dark, 320 dp and 200 % font; they showed one flaw, corrected: with a large font the arrow left too little room and "Blocklists" broke inside the word. Then the arrow goes, the switch stays.
+**Verified.** Five screen tests (run with Robolectric; the gate only compiles them) and eight walks on the computer with a stand-in for AdGuard: undo, question, failure, offline, message gone after a page was opened. Pictures in light, dark, 320 dp and 200 % font; at 200 % on 320 dp "Blocklists" breaks inside the word (what was done about it was taken back, see the entry about the arrow above).
 **Not verified:** gate (last entry of the slice); on a phone.
 **Size.** measured after the slice.
 
