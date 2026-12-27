@@ -1,8 +1,8 @@
 # AdGuard Slice 8b.1: parental categories and service groups, and a fix it needs first — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [x]`) syntax.
 >
-> **Status: approved 2026-12-27** (owner: yes to PC1, PC2 and PC3). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
+> **Status: approved 2026-12-27** (owner: yes to PC1, PC2 and PC3). **Done 2026-12-27**, see "Built" at the end. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** Parental control → *Block websites by category* is a page of the app, the Services page has the website's group chips, a request blocked by a category leads to that category; and no switch wakes the category "Software", which blocks AdGuard's own address, without a question.
 
@@ -84,7 +84,7 @@ My own calls, said here so they can be corrected: the private write for categori
 - `fun parentalCutsOff(gate: AdGuardServerGate?, apiHost: String): Boolean`; `protectionCutsOff` and `movingCutsOff` keep their signatures
 - Every caller's `gate(account: AccountId, serverId: String, website: Boolean)`, with `website = account.hasAdGuardWebApi`
 
-- [ ] **Step 1: Failing tests, domain** (`AdGuardAccessTest`)
+- [x] **Step 1: Failing tests, domain** (`AdGuardAccessTest`)
 
 ```kotlin
 private fun category(parentalOn: Boolean = true, blocked: Boolean? = true, rulesOn: Boolean = true, vararg rules: String) =
@@ -100,14 +100,14 @@ private fun category(parentalOn: Boolean = true, blocked: Boolean? = true, rules
 @Test fun `unknown on the old server isn't an excuse for the new one`() = assertTrue(movingCutsOff(category(blocked = null), category(), API))
 ```
 
-- [ ] **Step 2: Run, see them fail:** `./gradlew testFossDebugUnitTest --tests '*AdGuardAccessTest'` → unresolved `parentalCutsOff`.
-- [ ] **Step 3: Implement.** One private function decides whether a gate's rules or category block the host; its parameter says what "unknown" counts as (blocked for the new state, open for the old one). `AdGuardParentalCategory.Software` is named once, with F1 and its date in the KDoc.
-- [ ] **Step 4: Failing tests, data** (MockWebServer): both requests sent, private path exact; with `web = null` **only** the official one; private 404, 500, malformed, network failure → `softwareBlocked == null`; the list without `software` → `null`; official failure → failure.
-- [ ] **Step 5: Implement; add the DTOs to `AdGuardWebApiPathsTest`'s icon check.**
-- [ ] **Step 6: Failing tests, callers.** Parental page: master switch on and "Enable" ask, confirm sends once, dismiss sends nothing, off never asks, API key never asks. Server group: Parental control on and *Undo* ask. Home and device page: one test each that the category reaches the question that exists. The read is under the lock (`writes.run`); only a read that was **never sent** (offline) skips the question.
-- [ ] **Step 7: Implement.** The Parental ViewModel gets `lookFirst` as `AdGuardServerGroupViewModel` has it; `set(parentalEnabled, true)` and `enable()` both go through it. The dialog sits in all three pages that can switch it on (Parental, Services, Pause schedule).
-- [ ] **Step 8: Mutations:** "Enable" past the question; `null` harmless; the exception counted while rules are off; the private call made for an API key. Each must fail a test.
-- [ ] **Step 9: Commit** (when the owner has asked for commits) "Fix: a blocked category can cut the app off".
+- [x] **Step 2: Run, see them fail:** `./gradlew testFossDebugUnitTest --tests '*AdGuardAccessTest'` → unresolved `parentalCutsOff`.
+- [x] **Step 3: Implement.** One private function decides whether a gate's rules or category block the host; its parameter says what "unknown" counts as (blocked for the new state, open for the old one). `AdGuardParentalCategory.Software` is named once, with F1 and its date in the KDoc.
+- [x] **Step 4: Failing tests, data** (MockWebServer): both requests sent, private path exact; with `web = null` **only** the official one; private 404, 500, malformed, network failure → `softwareBlocked == null`; the list without `software` → `null`; official failure → failure.
+- [x] **Step 5: Implement; add the DTOs to `AdGuardWebApiPathsTest`'s icon check.**
+- [x] **Step 6: Failing tests, callers.** Parental page: master switch on and "Enable" ask, confirm sends once, dismiss sends nothing, off never asks, API key never asks. Server group: Parental control on and *Undo* ask. Home and device page: one test each that the category reaches the question that exists. The read is under the lock (`writes.run`); only a read that was **never sent** (offline) skips the question.
+- [x] **Step 7: Implement.** The Parental ViewModel gets `lookFirst` as `AdGuardServerGroupViewModel` has it; `set(parentalEnabled, true)` and `enable()` both go through it. The dialog sits in all three pages that can switch it on (Parental, Services, Pause schedule).
+- [x] **Step 8: Mutations:** "Enable" past the question; `null` harmless; the exception counted while rules are off; the private call made for an API key. Each must fail a test.
+- [x] **Step 9: Commit** (when the owner has asked for commits) "Fix: a blocked category can cut the app off".
 
 ### Task 2: The Categories page
 
@@ -120,13 +120,13 @@ private fun category(parentalOn: Boolean = true, blocked: Boolean? = true, rules
 - Consumes: `serverCategories`, `parentalCutsOff`, the `gate` call of Task 1
 - Produces: `suspend fun AdGuardWebApi.blockCategory(serverId: String, id: String, blocked: Boolean): ApiResult<Unit>`; `fun categorySetting(id: String): AdGuardValueSetting<Boolean>` (its `body` is `{"id":…,"enabled":…}`); `data class AdGuardCategoryRow(val id: String, val category: AdGuardParentalCategory?, val blocked: Boolean)`; `AdGuardCategoriesUiState(page, rows: List<AdGuardCategoryRow>?, blockedCount: Int?, savingCategory: String?, asking, unavailable: Boolean)`; ViewModel `open()`, `refresh()`, `set(id, blocked)`, `enable()`, `confirm()`, `dismiss()`
 
-- [ ] **Step 1: Failing tests, data:** exact body `{"id":"news","enabled":true}` and path; 400 for an unknown id → failure; duplicate or blank ids in the answer; a list with an entry without `enabled` is unknown, not "off".
-- [ ] **Step 2: Implement** the calls object for `AdGuardServerSettingsPage`: `read` = the private read, put into a snapshot with only `parental.enabled` and `blockedCategories`; `write` = the official switch; `writeValue` = the private write; `editList` = `ListUnknown` (this page has no list to replace).
-- [ ] **Step 3: Failing test, then implement:** a private 404 while the official `GET …/settings` answers → `unavailable` with "Open on the website" (Review Focus 3); 404 from both → the server is gone, as on every page.
-- [ ] **Step 4: Failing tests, ViewModel:** a tap shows at once, the re-read wins, a refused change goes back with a message; "Software" on asks when Parental control is on, not when it is off, not with the exception rule; "Enable" with "Software" blocked asks; an answer for another server is dropped; rows in the website's order (`AdGuardParentalCategory.entries`), unknown ids last.
-- [ ] **Step 5: Implement ViewModel and screen.** One read when the Parental page opens too (its row needs the count), only with e-mail and password. New strings: AdGuard's `parental_categories_blocked`; ours under "Software": "Also blocks AdGuard itself and the address Android checks for an internet connection"; ours for an API key: "Restrict access to selected website categories. They can only be seen and changed on the AdGuard DNS website." Previews: light, dark, off, unavailable, nothing found, 200 % font.
-- [ ] **Step 6: Mutations:** count from the shown list while unknown; 404 always "gone"; no question for "Software". **Run** the three classes: pass.
-- [ ] **Step 7: Commit** "Add AdGuard parental categories".
+- [x] **Step 1: Failing tests, data:** exact body `{"id":"news","enabled":true}` and path; 400 for an unknown id → failure; duplicate or blank ids in the answer; a list with an entry without `enabled` is unknown, not "off".
+- [x] **Step 2: Implement** the calls object for `AdGuardServerSettingsPage`: `read` = the private read, put into a snapshot with only `parental.enabled` and `blockedCategories`; `write` = the official switch; `writeValue` = the private write; `editList` = `ListUnknown` (this page has no list to replace).
+- [x] **Step 3: Failing test, then implement:** a private 404 while the official `GET …/settings` answers → `unavailable` with "Open on the website" (Review Focus 3); 404 from both → the server is gone, as on every page.
+- [x] **Step 4: Failing tests, ViewModel:** a tap shows at once, the re-read wins, a refused change goes back with a message; "Software" on asks when Parental control is on, not when it is off, not with the exception rule; "Enable" with "Software" blocked asks; an answer for another server is dropped; rows in the website's order (`AdGuardParentalCategory.entries`), unknown ids last.
+- [x] **Step 5: Implement ViewModel and screen.** One read when the Parental page opens too (its row needs the count), only with e-mail and password. New strings: AdGuard's `parental_categories_blocked`; ours under "Software": "Also blocks AdGuard itself and the address Android checks for an internet connection"; ours for an API key: "Restrict access to selected website categories. They can only be seen and changed on the AdGuard DNS website." Previews: light, dark, off, unavailable, nothing found, 200 % font.
+- [x] **Step 6: Mutations:** count from the shown list while unknown; 404 always "gone"; no question for "Software". **Run** the three classes: pass.
+- [x] **Step 7: Commit** "Add AdGuard parental categories".
 
 ### Task 3: Group chips on Services
 
@@ -138,9 +138,9 @@ private fun category(parentalOn: Boolean = true, blocked: Boolean? = true, rules
 
 **Interfaces:** produces `fun filterServiceRows(rows: List<AdGuardServiceRow>, query: String, groups: Set<String> = emptySet())`; `AdGuardServiceRow.group: String?`; `AdGuardParentalUiState.groups: List<String>`, empty for an API key.
 
-- [ ] **Step 1: Failing tests:** two groups show the services of either; group and search narrow together; no group = all; a blocked service the catalog doesn't know has no group; the private catalog failing for good (`webFallback() == Always`) → the official one, without chips; an API key never asks for the private one.
-- [ ] **Step 2: Implement.** Chips sorted by label, chosen ones in `rememberSaveable`, between search and list; a chosen chip that the catalog no longer has is dropped. `icon_svg` isn't declared.
-- [ ] **Step 3: Mutation:** groups joined with "and". **Run; Step 4: Commit** "Add group chips to AdGuard services".
+- [x] **Step 1: Failing tests:** two groups show the services of either; group and search narrow together; no group = all; a blocked service the catalog doesn't know has no group; the private catalog failing for good (`webFallback() == Always`) → the official one, without chips; an API key never asks for the private one.
+- [x] **Step 2: Implement.** Chips sorted by label, chosen ones in `rememberSaveable`, between search and list; a chosen chip that the catalog no longer has is dropped. `icon_svg` isn't declared.
+- [x] **Step 3: Mutation:** groups joined with "and". **Run; Step 4: Commit** "Add group chips to AdGuard services".
 
 ### Task 4: From a blocked request to its category
 
@@ -148,20 +148,20 @@ private fun category(parentalOn: Boolean = true, blocked: Boolean? = true, rules
 
 **Interfaces:** produces `sealed interface AdGuardCategoryLink { data class InApp(val category: String); data class Website(val serverId: String, val category: String) }` and `fun categoryLink(source: AdGuardLogSource?, categoryId: String?, rowServer: String?, configuredServer: String?, website: Boolean): AdGuardCategoryLink?`
 
-- [ ] **Step 1: Failing tests:** row of the configured server with e-mail and password → `InApp`; another server's row → `Website` with the **row's** server; API key → `Website`; another reason than a category, or no id → `null`.
-- [ ] **Step 2: Implement** the button "Do not block this category" (`parental_do_not_block_category`). In the app: tell the categories ViewModel first, then select the tab (CLAUDE.md §9 "From one tab to another"); the list scrolls once and **changes nothing**, as on the website. Address: `…/settings/parental/categories?server_id=…&parental_category=…`, both encoded.
-- [ ] **Step 3: Run; mutation:** the configured server used for the website's link. **Step 4: Commit** "Lead from a blocked request to its category".
+- [x] **Step 1: Failing tests:** row of the configured server with e-mail and password → `InApp`; another server's row → `Website` with the **row's** server; API key → `Website`; another reason than a category, or no id → `null`.
+- [x] **Step 2: Implement** the button "Do not block this category" (`parental_do_not_block_category`). In the app: tell the categories ViewModel first, then select the tab (CLAUDE.md §9 "From one tab to another"); the list scrolls once and **changes nothing**, as on the website. Address: `…/settings/parental/categories?server_id=…&parental_category=…`, both encoded.
+- [x] **Step 3: Run; mutation:** the configured server used for the website's link. **Step 4: Commit** "Lead from a blocked request to its category".
 
 ### Task 5: Check it live, look at it, write it down
 
-- [ ] **Screens on the computer** (CLAUDE.md §12): light, dark, 320 dp, 200 % font; the walk Parental → Categories → "Software" → question → back.
-- [ ] **Live**, through the app's own code, on a server and a device made for it, password and API key, real DNS with a control name: a category on and off; "Software" with Parental control on and off; "Enable" with it; the exception rule. Put back in a `finally`, account compared, tokens refused (401) **before** their copy is deleted.
-- [ ] **Docs:** `PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.9, `docs/phone-test.md` section Z, AdGuard plan §0.17 row C1, handoff when asked.
-- [ ] **Gate** from a clean build, APK size into CHANGES.
+- [x] **Screens on the computer** (CLAUDE.md §12): light, dark, 320 dp, 200 % font; the walk Parental → Categories → "Software" → question → back.
+- [x] **Live**, through the app's own code, on a server and a device made for it, password and API key, real DNS with a control name: a category on and off; "Software" with Parental control on and off; "Enable" with it; the exception rule. Put back in a `finally`, account compared, tokens refused (401) **before** their copy is deleted.
+- [x] **Docs:** `PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.9, `docs/phone-test.md` section Z, AdGuard plan §0.17 row C1, handoff when asked.
+- [x] **Gate** from a clean build, APK size into CHANGES.
 
 ## Known, left as it is
 
-- **User rules page:** removing the rule `@@||adguard-dns.io^`, or switching User rules off, while "Software" is blocked cuts the app off without a question. It takes three deliberate steps; the page would need the private read for it.
+- *(Wider than written here, see "Built":)* **User rules page:** removing the rule `@@||adguard-dns.io^`, or switching User rules off, while "Software" is blocked cuts the app off without a question. It takes three deliberate steps; the page would need the private read for it.
 - **A pause that ends** wakes the categories again. "Software" was asked about when it was switched on.
 - AdGuard can move its address to another category any day. The live check of a later slice repeats F1.
 
@@ -172,3 +172,18 @@ DNS-over-TLS, the way Android asks (port 853 can't be used from here); what Andr
 ## Self-review
 
 Every row of "everything the website has" has a task or a reason. Review Focus 1, 2 → Task 1 steps 1 and 6; 3 → Task 2 step 3; 4 → Task 4 step 1; 5 → Task 3 step 1. Names used in Tasks 2–4 are the ones Tasks 1–3 produce.
+
+## Built (2026-12-27), and what came out differently
+
+- **No ViewModel of its own for the categories.** All Parental pages share one, so that a change on one is on the others at once; a second one would have shown an old switch on the way back. The categories are part of the settings snapshot (`Parental.blockedCategories`), so loading, the lock, "the re-read wins" and dropping late answers
+  cover them without new code. `editServerList` takes its read as a parameter for that: the read after a service or a pause was changed brings the categories too.
+- **Task 2, step 3** (404 of the private call taken for a deleted server) fell away with it: the official read decides whether the server is there, a failed private one only makes the categories unknown.
+- **Task 1:** with an API key nothing is even read before Parental control goes on. The question gives its reason ("The category “Software” in Parental control includes AdGuard’s own address."), on Home and the device page too.
+- **Task 3:** the fallback asks the official catalog after any failure; an early exit for "offline" changed nothing and is gone.
+- **Task 4:** a row with an arrow, not a button: it changes nothing. For another server's request it opens the website at that server.
+- **Found on the way:** the note under *Respond to blocked domains* left the categories out; measured and completed.
+- **Independent review** (a separate reviewer, owner's request): three important findings and four small ones, checked against the code and corrected, except one half: a question still pending when the page is left comes up on the next visit, for dropping it would drop the user's tap without a word.
+  The one that mattered most: **ending a pause wakes the categories too**, and nothing asked. Measured afterwards: right.
+- **Left as it is:** nothing asks when the exception rule `@@||adguard-dns.io^` goes away while "Software" is blocked: on the User rules page, with "Remove rule" in Logs, or by switching User rules off in Settings. All three belong to the question at C2 whether the app offers to write that rule itself (FF4).
+- **Live**, through the app's own code, password and API key, 41 steps with real DNS. Account compared equal, keys and tokens refused before their copies were deleted.
+- Gate: 1,687 tests per flavor; foss APK 5,195,645 bytes (+24,008).

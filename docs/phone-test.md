@@ -13,7 +13,7 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## Short run (about 20 minutes, start here)
 
-Added 2026-12-24. The full script below has 299 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 311 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -618,6 +618,23 @@ You need the AdGuard account and a second server on it that this phone doesn't u
 11. This phone's server: Home → switch its protection off, then on. *Expected:* no question (no rule against AdGuard).
 12. Protection of this phone's server off; User rules → add `||adguard-dns.io^`, **Continue anyway**; Home → protection on. *Expected:* "Cut DNS Hub off from AdGuard?"; **Cancel**, delete the rule, protection on.
 13. A device on the second server, where Access disallows `0.0.0.0/0`: its page → **Use on this phone**. *Expected:* "Continue with this server?"; **Cancel**, and Android's Private DNS hasn't changed. Take the entry out again.
+
+## Z. AdGuard: website categories (added 2026-12-27, Slice 8b.1)
+
+You need the AdGuard account signed in with **e-mail and password** and a second server that this phone doesn't use (Settings → Server → create one, configure it). Do 1 to 9 there, 10 to 12 with the server of this phone.
+
+1. Settings → Parental control. *Expected:* **Block websites by category** says how many categories are blocked and ends in an arrow. Tap it: a search and 25 switches, in the website's order.
+2. With Parental control off: "This setting isn’t applied …" with **Enable**, as on Services. The switches can be changed all the same.
+3. Switch **News media** on. *Expected:* it moves at once; the website (reload) shows it on and no other category changed. Back: the number went up by one.
+4. Search "vpn", then "zzz". *Expected:* "Anonymizers, VPN, proxies"; then "nothing found".
+5. Parental control off, switch **Software** on. *Expected:* no question, for it sleeps. Now **Enable**: "Cut DNS Hub off from AdGuard?" with the reason first; **Cancel** leaves Parental control off. The same question from Services, Pause schedule, the Parental control page and its switch in Settings.
+6. Parental control on, Software off, then on again. *Expected:* the same question; **Cancel** leaves it off.
+7. User rules → add `@@||adguard-dns.io^`; Software on. *Expected:* no question. Remove the rule and switch Software off again.
+8. Services: tap the chip **AI**, then **Streaming** too. *Expected:* only services of these two; the search looks among them; the chips scroll sideways and survive turning the phone. Tap both again: all services.
+9. Flight mode on, pull down on the categories. *Expected:* a message about the connection, never "0 categories". Largest font, sideways, dark, TalkBack: each row is one switch with the category's name.
+10. This phone's server: block **News media**, Parental control on, wait 15 seconds, open a news site, then Logs → that request. *Expected:* "Blocked", "Reason: News media" and the row **Do not block this category**; a tap opens the categories at News media. Switch it off there; after 15 seconds the site opens.
+11. *Only if you know the way back:* Software on, **Continue anyway**. *Expected:* after about 10 seconds the app can't reach AdGuard any more. **What does Android say?** (Wi-Fi without internet? A switch to mobile data?) Way back: Home → big switch off, Software off, big switch on. Please write down what you saw: nobody has seen this yet.
+12. An account signed in with an **API key**: *Expected:* the row Block websites by category opens the website and says why; no chips on Services; switching Parental control on asks nothing.
 
 ## Left out, and why
 

@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-26, on Slice 8.3]:** the gate passes: **1,637 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-27, on Slice 8b.1]:** the gate passes: **1,687 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -318,8 +318,9 @@ it, in its own commit.
   saying "protected" after switching something on, all three switches are read again. DNS answers follow a switch 4–15 s later [live 2026-12-24].
 - **Protection on isn't filtering** [live 2026-12-26]: with Blocklists, Security, Parental control and User rules off, nothing is blocked and every protection switch still says on. And switching protection **on** wakes the user rules, so it can cut the app off like a new rule; Access refuses with protection off too (`docs/API.md` §3.5 "Page switches and protection, measured").
   So "protected" also needs `AdGuardServer.filtersNothing == false`, and whatever puts this phone behind a server's rules looks first (`protectionCutsOff`, `movingCutsOff`).
-- **The category "Software" blocks `api.adguard-dns.io`** [live 2026-12-27] and sleeps while Parental control or protection is off (`docs/API.md` §3.5 "Parental categories, measured"). Every new way to block or to switch something on starts with the question: can it make the server refuse AdGuard's own address? The answer belongs
-  into `AdGuardServerGate`, so that all callers ask. **Never write categories officially:** the list is replaced, and an unknown id empties it with a 200.
+- **The category "Software" blocks `api.adguard-dns.io`** [live 2026-12-27] and sleeps while Parental control or protection is off, and during a pause (`docs/API.md` §3.5 "Parental categories, measured"). Of every new action ask: can the server refuse AdGuard's own address **afterwards**? Not only when something is switched
+  on: ending a pause was forgotten in 8b.1 and found by the review. The answer belongs into `AdGuardServerGate`, so that all callers ask. **Never write categories officially:** the list is replaced, and an unknown id empties it with a 200.
+- **A new AdGuard page** also goes into `onAdGuardPage` (`SettingsTabRouter`), or it stays open after the sign-in has ended (forgotten in 8b.1).
 - **Show from what is kept, decide from a fresh read** (review of 8.3): a change that can't be taken back is judged by what AdGuard has at that moment, read under the write lock, never by what the screen was drawn from; no answer counts as the worse case (`lookFirst` on Home, the device page and the server group).
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].

@@ -326,7 +326,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Shows:** master switch ("Block unwanted content, enforce safe search, and set a schedule for Parental control");
   **Pause schedule ›** "Set when to pause Parental control"; switches with descriptions: Block adult websites, Safe
   search, YouTube restricted mode; **Block popular services and websites ›** ("N services blocked", our touch with the
-  dashboard's string); **Block websites by category** (8.7: opens the website; 8b: its own page, password logins).
+  dashboard's string); **Block websites by category** (its own page for password logins since 8b.1, with "N categories blocked"; an API key opens the website).
   While Parental control is off the switches stay changeable and the page shows no banner (as the website); the
   sub-pages show "This setting isn't applied because Parental control is disabled" with **Enable**. "Respond to
   blocked domains" (Team/Enterprise) is not shown.
@@ -340,7 +340,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Services page:** search; 141 services, alphabetical, letter badge (D13) + switch. Write: official settings PUT
   with the complete `blocked_services` list through `editServerList`, re-read. Group chips (12) only **filter** on the
   website and need the private catalog: 8b, password logins; nothing writes groups.
-- **Categories page** (8b.1, password logins; *corrected 2026-12-27*, plan `2026-12-27-adguard-parental-categories.md`): search, 25 switches with the dashboard's
+- **Categories page** (8b.1, **built 2026-12-27**, password logins; *corrected 2026-12-27*, plan `2026-12-27-adguard-parental-categories.md`): search, 25 switches with the dashboard's
   labels for AdGuard's ids (`adult` … `weapons`), read P `settings/parental`, write **P, one entry** (the official write replaces the list and empties it on an unknown
   id). "Software" says that it also blocks AdGuard itself, and asks before it goes on. The row on the main page: "N categories blocked"; API key → the website.
 - **Data:** O settings (`parental_control_settings`, schedule as a replaced list), O `web_services`; P

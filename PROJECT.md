@@ -292,7 +292,9 @@ pages on top of that tab (`AdGuardStatsPages` in the ViewModel: one shared quest
 (`AdGuardHomeUiState.saving`), every text only what AdGuard said when asked again (`protectionAfterChange`; "on" reads all switches again) (`AdGuardProtection.kt`, `AdGuardHomeWrites.kt`,
 `AdGuardHomeProtection.kt`); plan `docs/superpowers/plans/2026-12-24-adguard-home-switches.md`. **Built 2026-12-25 (Slice 8.4):** Settings → **Access settings** (switch, known scanners, counter, allowed and
 disallowed clients, disallowed domains; several entries at once; each entry says what it covers), and a **question before a change that locks this phone or the app out**, here, on User rules and in Logs; plan `docs/superpowers/plans/2026-12-24-adguard-access.md`. **Built 2026-12-25 (Slice 8.2):** Settings → **Advanced** (answer for blocked domains, TTL, five switches, link generator); plan `docs/superpowers/plans/2026-12-25-adguard-advanced.md`. **Built 2026-12-25 (Slice 8.8):** Settings → **Server**: numbers per server and period, create, rename, delete (the app moves the devices first; the question names those that would stay online unfiltered, and this phone); a chosen server that was deleted
-elsewhere makes room for the default one; plan `docs/superpowers/plans/2026-12-25-adguard-servers.md`. Not yet:
+elsewhere makes room for the default one; plan `docs/superpowers/plans/2026-12-25-adguard-servers.md`. **Built 2026-12-27 (Slice 8b.1):** Parental control → **Block websites by category** (`AdGuardCategoriesScreen`; the categories are part of the settings snapshot,
+`Parental.blockedCategories`, read with `settingsWithCategories` and written one at a time with `writeCategory`, both `AdGuardCategories.kt`; no ViewModel of its own), group chips on Services, the way from a blocked request in Logs to its category (`adGuardCategoryLink`), and the question before the category
+"Software", which holds AdGuard's own address, goes on or wakes (`AdGuardServerGate.softwareBlocked`); plan `docs/superpowers/plans/2026-12-27-adguard-parental-categories.md`. Not yet:
 the other server settings pages (design `docs/superpowers/specs/2026-12-01-adguard-screens-design.md`
 §9; order: plan §0.17).
 
@@ -465,7 +467,7 @@ texts); release workflow (signing retested, builds reproducible).
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
    every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home (6.1, 6.2)~~ done 2026-12-24 → **checkpoint M1** (owner: short phone run, merge; sessions don't wait for it) →
-   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, ~~8.2~~ done 2026-12-25, ~~8.8~~ done 2026-12-25, ~~8.9~~ done 2026-12-26, ~~8.5b~~ done 2026-12-26, ~~8.3~~ done 2026-12-26) → private-API features (8b.1–8b.5, 10b; next: a fix and 8b.1, plan `2026-12-27-adguard-parental-categories.md`) → wording,
+   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, ~~8.2~~ done 2026-12-25, ~~8.8~~ done 2026-12-25, ~~8.9~~ done 2026-12-26, ~~8.5b~~ done 2026-12-26, ~~8.3~~ done 2026-12-26) → private-API features (~~8b.1~~ done 2026-12-27; next 8b.2 custom blocklists, then 8b.3–8b.5, 10b) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.

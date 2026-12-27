@@ -5,9 +5,9 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-27, after the eighteenth review; every page the official API covers is built): read only the table at the top of §0.17, the whole order from here
-with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** **Next: for the owner checkpoint M1, for a session C0 and C1** (one plan,
-`2026-12-27-adguard-parental-categories.md`, waits for a yes to PC1–PC3); neither waits for the other.
+**Status (2026-12-27, after Slice 8b.1; every page the official API covers is built): read only the table at the top of §0.17, the whole order from here
+with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** **Next: for the owner checkpoint M1, for a session C2**, custom blocklists,
+which needs a plan first; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -704,9 +704,9 @@ one branch make every later problem harder to find.
 | ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
 | ~~B6b~~ | — | **done 2026-12-26:** two fixes to built screens: the question before protection goes on (EE2), no "protected" by a server that filters nothing (EE1) |
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
-| **next, session: C0** | — | **Fix:** switching something on wakes the blocked category "Software", which holds AdGuard's own address; no built screen asks (FF2, FF3). Task 1 of C1's plan |
-| **C1** | 8b.1 | Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` (*owner:* PC1–PC3) |
-| C2 | 8b.2 | Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself (EE7), and unlike a rule or a category the app can't see in advance what is in it: decide there whether the app offers to add `@@\|\|adguard-dns.io^` (FF4) |
+| ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
+| ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
+| **next, session: C2** | 8b.2 | Needs a plan first. Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself (EE7), and unlike a rule or a category the app can't see in advance what is in it: decide there whether the app offers to add `@@\|\|adguard-dns.io^` (FF4), and whether removing that rule asks (8b.1 plan, "Left as it is") |
 | C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |

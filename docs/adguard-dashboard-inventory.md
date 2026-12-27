@@ -209,7 +209,7 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
   Nothing on the website calls `…/filtering_categories/all` or `…/web_service_groups`. Nor does it say that "Software" blocks AdGuard's own address (`docs/API.md` §3.5).
 - **Native:** Slice 8.7 (plan `2026-12-19-adguard-parental.md`): Parental page (registry switches; categories row →
   website), Services (search + switches, letter badges, D13; official complete-list writes), Pause schedule (as the
-  website, one official write per change). 8b: categories page, group chips (filter only).
+  website, one official write per change). 8b.1, built 2026-12-27: categories page (with a warning at "Software" the website lacks), group chips (filter only).
 
 ### 3.12 Access settings (`/settings/access`)
 - **Shows:** "Your DNS server will only accept a request if it is allowed by the rules below. Denied requests don't
@@ -327,7 +327,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Servers | `GET dns_servers/{id}` · `GET dns_servers/{id}/settings` · `PUT dns_servers/{id}/settings` · `GET filters` · `PUT dns_servers/{id}/settings/filters` · `GET dns_servers/settings/user_rules` | built: Security, Blocklists, User rules, Access, Advanced (official) |
 | Servers: manage | `GET dns_servers/detailed` · `POST dns_servers` · `PUT dns_servers/{id}` · `DELETE dns_servers/{id}?to_dns_server_id` | built (official); the search field: 12a |
 | Parental | `GET dns_servers/{id}/settings/parental` · `PUT dns_servers/{id}/settings/parental` · `GET dns_servers/settings/web_services` · `PUT dns_servers/{id}/settings/parental/web_services` · `PUT dns_servers/{id}/settings/services` · `GET dns_servers/{id}/settings/parental/schedule` · `PUT dns_servers/{id}/settings/parental/schedule/{id}` · `DELETE dns_servers/{id}/settings/parental/schedule/{id}` | built (official) |
-| Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | 8b.1 (plan `2026-12-27-adguard-parental-categories.md`): the per-category write. The list of ids comes with the settings. `…/all` and `web_service_groups`: **not built**, no button of the website calls them |
+| Parental: categories, groups | `GET dns_servers/settings/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories` · `PUT dns_servers/{id}/settings/parental/filtering_categories/all` · `PUT dns_servers/{id}/settings/parental/web_service_groups` | **8b.1, built 2026-12-27** (plan `2026-12-27-adguard-parental-categories.md`): the per-category write. The list of ids comes with the settings. `…/all` and `web_service_groups`: **not built**, no button of the website calls them |
 | Parental: blocking answer | `PUT dns_servers/{id}/settings/parental/blocking_mode` | 8c (Team/Enterprise only) |
 | Devices | `POST devices` · `GET devices/{id}` · `PUT devices/{id}` · `DELETE devices/{id}` · `PUT devices/{id}/settings` · `GET devices/{id}/dedicated_addresses` | built (official) |
 | Devices: numbers | `GET dns_servers/{id}/devices_detailed` · `GET dns_servers/{id}/devices_detailed/{id}` | **8.9, built 2026-12-26** from official calls with the same numbers (`stats/devices`, newest `query_log` row for the protocol) |
@@ -364,7 +364,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
   (`www.facebook.com` or `facebook.com`; it also offers `co.uk` for a British site), the button in the type's words. Behaviour: `docs/API.md` §3.5.
 - **Request details, "Related rules":** "Blocked by / Unblocked by / Modified by: …" with the rule; own rules that match the site **now** are listed too.
 - **Links, which the table above can't show because they call nothing** (found 2026-12-23, in no plan until then): *Report blocking issue* (a form on AdGuard's
-  site, filled in) → 8b.2; the device name → device page; "Do not block this category" → 8b.1.
+  site, filled in) → 8b.2; the device name → device page; "Do not block this category" → 8b.1, built 2026-12-27.
 - **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
 - **Custom blocklist:** name, URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets).
 - **Retention** of logs and statistics: None · Last hour · Last 24 hours · Last 7 / 30 / 90 days (§4 lacked "Last hour").

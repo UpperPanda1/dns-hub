@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-27 — Docs: Slice 8b.1 done; custom blocklists are next
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.1 plan (what came out differently), PROJECT.md, `docs/API.md` §3.5 and §3.9, inventory, screens design, two rules in CLAUDE.md, and section Z of `docs/phone-test.md` with 12 checks.
+**Verified.** Gate from a clean build: passed, **1,687 tests per flavor**, none failed (1,637 before); lint no new issues; both release APKs build, and R8 keeps the new JSON classes; the instrumented tests compile. The 7 tests of the Categories screen passed on the computer with Robolectric.
+**Not verified:** on a phone, as everything so far. New there: what Android does when its own connectivity check is blocked (Z, 11).
+**Size.** foss release APK 5,171,637 → 5,195,645 bytes (+24,008; clean build).
+
+**What to test on your phone**
+The short run of `docs/phone-test.md`, then section Z.
+
+---
+
 ## 2026-12-27 — Fix the independent review's findings about parental categories (Slice 8b.1)
 
 **What.** (1) Removing or moving a pause asks when "Software" is blocked: the category sleeps during a pause and wakes when it ends. (2) After "Do not block this category" the page jumps to the category once; it had jumped again while typing in the search. (3) When the AdGuard sign-in ends or another account becomes active, the Categories page closes like the other AdGuard pages. (4) "Continue anyway" tapped while the page is loading again keeps the question; the change had been dropped without a word. (5) The question names "Software" also when the settings couldn't be read.
