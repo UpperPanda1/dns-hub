@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-26 — AdGuard: numbers and switches on the server's rows in Settings (Slice 8.3, Task 5)
+
+**What.** Settings → *AdGuard DNS server* now says "Connected: 2" for Devices, "Enabled: 1 of 2" for Blocklists and User rules, and has the switch of the page beside Blocklists, Security, Parental control, User rules and Access settings. A tap on the row still opens the page.
+**Better than the website, on purpose.** A page switched off offers **Undo**. Switching User rules or Access on asks first when a stored entry would cut the app off from AdGuard; the website switches it on without a word. When nothing is filtered any more, a card says so. Rules are counted without notes (the website says "3 of 5" for two rules on, one off and two notes).
+**How (for a beginner).** One row, two targets: the row opens, the switch switches. For TalkBack they are two stops, and the switch carries the page's name, or it would only say "on". Messages and questions live outside the scrolling list, for a row that is scrolled away takes everything in it along. Without a connection the rows look as before: Settings must work offline.
+**Verified.** Five screen tests (run with Robolectric; the gate only compiles them) and eight walks on the computer with a stand-in for AdGuard: undo, question, failure, offline, message gone after a page was opened. Pictures in light, dark, 320 dp and 200 % font; they showed one flaw, corrected: with a large font the arrow left too little room and "Blocklists" broke inside the word. Then the arrow goes, the switch stays.
+**Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Y of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-26 — AdGuard: the server's rows in Settings, the logic (Slice 8.3, Task 4)
 
 **What.** No change on the screen yet. `AdGuardServerGroupViewModel` reads what the server has switched on, switches a whole page on or off, asks before that locks the app out, and offers *Undo*.

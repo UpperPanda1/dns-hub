@@ -5,8 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,20 +21,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.BroadcastOnPersonal
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.LockPerson
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsSuggest
 import androidx.compose.material.icons.filled.SwitchAccount
@@ -45,6 +43,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,8 +62,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -80,12 +83,16 @@ import org.rafee_m.dnshub.ui.components.ExpressiveIcon
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.TabSnackbarHost
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerGroup
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerGroupEffects
 import org.rafee_m.dnshub.ui.theme.pageTitle
 import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel.Page
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardServerGroupViewModel
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -108,12 +115,17 @@ fun MainSettingsScreen(
     /**
      * The active account when it is an AdGuard DNS account: shows "AdGuard DNS settings" and, while it is signed in,
      * the server group (screens design §7.0). Signed out, the row stays and opens the sign-in, as NextDNS's row does
-     * (Slice 7c). Its e-mail and chosen server come from the account store, so the main page needs no network request.
+     * (Slice 7c). Its e-mail and chosen server come from the account store; the group's numbers and switches are read when the page
+     * appears, and without a connection the rows look the same without them (Slice 8.3).
      */
     adGuardAccount: Account? = null,
     onAdGuardSignInAgain: (AccountId) -> Unit = {},
 ) {
     val viewModel: SettingsViewModel = viewModel()
+    val serverAccount = adGuardAccount?.takeIf { it.signedIn }
+    val serverGroup: AdGuardServerGroupViewModel = viewModel(key = "adguard-server-group", factory = AdGuardServerGroupViewModel.factory)
+    val serverGroupState by serverGroup.state.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
     val nestedScrollConnection = remember(onScrollVisibilityChange) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -178,14 +190,6 @@ fun MainSettingsScreen(
 
     val onAccountSettingsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNT_SETTINGS) } }
     val onAdGuardAccountClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCOUNT) } }
-    val onAdGuardServersClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SERVERS) } }
-    val onAdGuardDevicesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_DEVICES) } }
-    val onAdGuardSecurityClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_SECURITY) } }
-    val onAdGuardBlocklistsClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_BLOCKLISTS) } }
-    val onAdGuardUserRulesClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_USER_RULES) } }
-    val onAdGuardAccessClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ACCESS) } }
-    val onAdGuardAdvancedClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_ADVANCED) } }
-    val onAdGuardParentalClick = remember(onPageChange) { { onPageChange(Page.ADGUARD_PARENTAL) } }
     val onSetupClick = remember(onPageChange) { { onPageChange(Page.SETUP) } }
     val onProvidersClick = remember(onPageChange) { { onPageChange(Page.PROVIDERS) } }
     val onAccountsClick = remember(onPageChange) { { onPageChange(Page.ACCOUNTS) } }
@@ -201,7 +205,7 @@ fun MainSettingsScreen(
     val onLanguagePageClick = remember(onPageChange) { { onPageChange(Page.LANGUAGE) } }
     val onAppearancePageClick = remember(onPageChange) { { onPageChange(Page.APPEARANCE) } }
 
-
+    Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
             modifier = Modifier
@@ -284,87 +288,20 @@ fun MainSettingsScreen(
                 )
             }
 
-            if (adGuardAccount?.signedIn == true) {
+            if (serverAccount != null) {
                 item {
-                    SettingsNavigationGroup(
-                        title = stringResource(R.string.adguard_server_group),
-                        entries = buildList {
-                            add(
-                                SettingsNavigationEntry(
-                                    title = stringResource(R.string.adguard_server_entry),
-                                    description = adGuardAccount.profileName
-                                        ?: adGuardAccount.profileId
-                                        ?: stringResource(R.string.adguard_no_server),
-                                    icon = Icons.Filled.Dns,
-                                    onClick = onAdGuardServersClick,
-                                ),
-                            )
-                            // Devices belong to a server: the row shows once one is chosen (plan Task 3).
-                            if (adGuardAccount.profileId != null) {
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_devices_title),
-                                        description = stringResource(R.string.adguard_devices_entry_description),
-                                        icon = Icons.Filled.Devices,
-                                        onClick = onAdGuardDevicesClick,
-                                    ),
-                                )
-                                // The server's settings pages (Slice 8), in the website's order.
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_blocklists_title),
-                                        description = stringResource(R.string.adguard_blocklists_description),
-                                        icon = Icons.Filled.FilterList,
-                                        onClick = onAdGuardBlocklistsClick,
-                                    ),
-                                )
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.security),
-                                        description = stringResource(R.string.adguard_security_description),
-                                        icon = Icons.Filled.Security,
-                                        onClick = onAdGuardSecurityClick,
-                                    ),
-                                )
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_parental_title),
-                                        description = stringResource(R.string.adguard_parental_entry_description),
-                                        icon = Icons.Filled.FamilyRestroom,
-                                        onClick = onAdGuardParentalClick,
-                                    ),
-                                )
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_user_rules_title),
-                                        description = stringResource(R.string.adguard_user_rules_entry_description),
-                                        icon = Icons.AutoMirrored.Filled.Rule,
-                                        onClick = onAdGuardUserRulesClick,
-                                    ),
-                                )
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_access_title),
-                                        description = stringResource(R.string.adguard_access_entry_description),
-                                        icon = Icons.Filled.LockPerson,
-                                        onClick = onAdGuardAccessClick,
-                                    ),
-                                )
-                                add(
-                                    SettingsNavigationEntry(
-                                        title = stringResource(R.string.adguard_advanced_title),
-                                        description = stringResource(R.string.adguard_advanced_entry_description),
-                                        icon = Icons.Filled.Tune,
-                                        onClick = onAdGuardAdvancedClick,
-                                    ),
-                                )
-                            }
+                    AdGuardServerGroup(
+                        account = serverAccount,
+                        state = serverGroupState,
+                        onPage = { page ->
+                            // Its switch may be changed again there: neither the message nor its "Undo" would be true any more.
+                            serverGroup.consumeMessage()
+                            onPageChange(page)
                         },
+                        onSwitch = serverGroup::set,
                     )
                 }
             }
-
-
 
             if (showNextDnsSettings) {
                 item {
@@ -392,10 +329,11 @@ fun MainSettingsScreen(
                                     stringResource(R.string.dns_toggling_mode),
                                     stringResource(if (disableBehavior == DnsDisableBehavior.Off) R.string.dns_disable_off else R.string.dns_disable_automatic),
                                     Icons.Filled.Tune,
-                                ) {
-                                    pendingDisableBehavior = disableBehavior
-                                    disableBehaviorDialogVisible = true
-                                },
+                                    onClick = {
+                                        pendingDisableBehavior = disableBehavior
+                                        disableBehaviorDialogVisible = true
+                                    },
+                                ),
                             )
                             add(SettingsNavigationEntry(stringResource(R.string.state_notifications), stringResource(R.string.enable_or_disable_blocker_state_notifications), Icons.Filled.Notifications, onNotificationSettingsClick))
                             add(SettingsNavigationEntry(stringResource(R.string.wifi_rules), stringResource(R.string.wifi_rules_enable_description), Icons.Filled.Wifi, onWifiRulesClick))
@@ -470,18 +408,25 @@ fun MainSettingsScreen(
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-
+        TabSnackbarHost(snackbar, innerPadding, Modifier.align(Alignment.BottomCenter))
+    }
+    if (serverAccount != null) AdGuardServerGroupEffects(serverAccount, serverGroupState, serverGroup, snackbar)
 }
 
-private data class SettingsNavigationEntry(
+/** @param switch the opened page's own switch beside the row, which goes on opening the page; `null` for none. */
+internal data class SettingsNavigationEntry(
     val title: String,
     val description: String,
     val icon: ImageVector,
     val onClick: () -> Unit,
+    val switch: SettingsEntrySwitch? = null,
 )
 
+/** @param name read aloud with the switch, which is a stop of its own beside the row. */
+internal data class SettingsEntrySwitch(val on: Boolean, val enabled: Boolean, val name: String, val onChange: (Boolean) -> Unit)
+
 @Composable
-private fun SettingsNavigationGroup(
+internal fun SettingsNavigationGroup(
     title: String,
     entries: List<SettingsNavigationEntry>,
 ) {
@@ -502,10 +447,23 @@ private fun SettingsNavigationGroup(
                 position = segmentPosition(index, entries.size),
                 leading = { ExpressiveIcon(entry.icon, Modifier.size(36.dp)) },
                 trailing = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        entry.switch?.let { switch ->
+                            Switch(
+                                checked = switch.on,
+                                enabled = switch.enabled,
+                                onCheckedChange = switch.onChange,
+                                modifier = Modifier.semantics { contentDescription = switch.name },
+                            )
+                        }
+                        // With a large font the words need the room: the arrow only decorates, the switch doesn't.
+                        if (entry.switch == null || LocalDensity.current.fontScale <= 1.3f) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                            )
+                        }
+                    }
                 },
                 onClick = entry.onClick,
             )

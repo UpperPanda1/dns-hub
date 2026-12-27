@@ -512,6 +512,10 @@
     <string name="adguard_servers_title">Servers</string>
     <string name="adguard_server_group">AdGuard DNS server</string>
     <string name="adguard_server_entry">Server</string>
+    <string name="adguard_server_devices">Connected: %1$d</string> <!-- the website's Server settings page -->
+    <string name="adguard_server_on_of">Enabled: %1$d of %2$d</string> <!-- the website's Server settings page; it counts notes as rules, we don’t -->
+    <string name="adguard_server_switched_off">Switched off: %1$s</string> <!-- our wording: a page of the server, e.g. “Blocklists” -->
+    <string name="adguard_server_filters_nothing">Nothing is filtered on this server: Blocklists, Security, Parental control, and User rules are off or empty.</string> <!-- our wording; the website doesn’t say it -->
     <string name="adguard_no_server">No server chosen</string>
     <!-- AdGuard devices (plan 2026-12-13, Task 3). Type names follow the AdGuard DNS dashboard's own; D15 wording not re-checked live. -->
     <string name="adguard_devices_title">Devices</string>
@@ -1212,7 +1216,7 @@
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->
     <string name="adguard_home_nothing_on">This phone isn’t protected. Nothing is filtered on the server %1$s: Blocklists, Security, Parental control, and User rules are off or empty.</string> <!-- our wording; measured 2026-12-26: the website goes on saying “protected” -->
-    <string name="adguard_home_server_nothing_on">Nothing is filtered: every page is off or empty</string> <!-- our wording -->
+    <string name="adguard_home_server_nothing_on">Protection is on, but nothing is filtered</string> <!-- our wording -->
     <string name="adguard_home_no_devices">Welcome to AdGuard DNS! Connect your first device to start using the service</string> <!-- dns_is_unused -->
     <string name="adguard_home_blocked_more">%1$d%% more blocked than in the period before</string> <!-- our wording; the website: "+ 7 %" -->
     <string name="adguard_home_blocked_less">%1$d%% less blocked than in the period before</string> <!-- our wording; the website: "- 7 %" -->
