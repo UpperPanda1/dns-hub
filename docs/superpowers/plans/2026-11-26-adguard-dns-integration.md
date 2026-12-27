@@ -6,8 +6,7 @@
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
 **Status (2026-12-27, after Slice 8b.1; every page the official API covers is built): read only the table at the top of §0.17, the whole order from here
-with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** **Next: for the owner checkpoint M1, for a session C2**, custom blocklists,
-which needs a plan first; neither waits for the other.
+with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
 plan is not permission to commit or push (CLAUDE.md §3).
@@ -694,7 +693,8 @@ one branch make every later problem harder to find.
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
 | ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
-| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*). Proposed: merge now, the phone run stays open (DD4; *owner*) |
+| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*). Proposed: merge now, the phone run stays open (DD4; *owner*); and before the short run the **first five minutes** at the top of `docs/phone-test.md`, which need neither Shizuku nor a computer (GG5) |
+| **any time, owner: R2** | — | **Release dry run** (roadmap 1.2): Actions → Release → Run workflow → branch `claude/magical-noether-4po977`, key `test`. Publishes nothing, needs no secret. `release.yml` has **never run** (GG4) |
 | ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
 | ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
 | ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
@@ -706,18 +706,19 @@ one branch make every later problem harder to find.
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
 | ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
 | ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
-| **next, session: C2** | 8b.2 | Needs a plan first. Custom blocklists; blocklist details; Report blocking issue (Q7). A list of one's own can block AdGuard itself (EE7), and unlike a rule or a category the app can't see in advance what is in it: decide there whether the app offers to add `@@\|\|adguard-dns.io^` (FF4), and whether removing that rule asks (8b.1 plan, "Left as it is") |
-| C3 | 8b.3 | Check a domain (Q6), the Access lists included (Z5) |
+| **next, session: C3** | 8b.3 | **Check a domain**, with a wrong sentence on User rules corrected first. *Goes before C2* (GG1; *owner:* CD1). Plan ready: `2026-12-27-adguard-check-domain.md` |
+| then: C2 | 8b.2 | Custom blocklists; a list's details; Report blocking issue (Q7). Plan ready: `2026-12-27-adguard-custom-blocklists.md` (*owner:* CB1–CB3). Holds a third false "protected" (GG3) and the question whether the app offers the exception `@@\|\|adguard-dns.io^` (FF4) |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6) |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
 | D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7); performance; ease of use and accessibility |
-| D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9), full phone run, **release** |
+| D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; full phone run, **release** |
+| after the release | — | App lock (roadmap Phase 5, D9). Proposed (GG6; *owner*): not before the first release |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to eighteenth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to nineteenth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -899,6 +900,21 @@ a server and a device made for it, the website's three Parental pages used signe
 | FF7 | **The status line at the top of this plan still said that 8.5b comes next**, one slice after the table had moved on | Rewritten without a list of its own; the table is the only place |
 | FF8 | **Three answers have been open for two reviews** (DD3, DD4, DD6), and nothing has run on Android after 197 commits (thirteenth time). DD4, the merge, costs nothing and ends the risk that everything lies on one branch | *Owner:* DD4 first. The short run still weighs more than C1 |
 | FF9 | Is the order still right? C0 is wrong today, so first. After it C1 is small and measured | Order otherwise unchanged. The first session in January reads spec and changelog again (Q10) |
+
+**Nineteenth review, 2026-12-27, evening (after 8b.1, at `22358a9`).** GitHub: 205 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip (run 52039823346); spec still v1.17.4, 48 official operations, the website's build unchanged (`959f1d2b…`). Custom lists and the website's domain check measured with real DNS requests on a server and a
+device made for it, both website pages used signed in with every write aborted, the rules of all 66 built-in lists read. No gate, no build (owner). The next step for a session changes: **8b.3 before 8b.2**. Plans: `2026-12-27-adguard-check-domain.md`, `2026-12-27-adguard-custom-blocklists.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| GG1 | **C2 is worth less than its place, C3 more.** The rules of custom lists share the user rules' limit: 100 on a free plan, 1,000 on Personal [live]. Of AdGuard's own 66 lists 5 and 28 would fit. *Check a domain* works on every plan, writes nothing, can lock nobody out, and is what explains later what a custom list blocked | C3 first (*owner:* CD1). Both stay before the release (D22) |
+| GG2 | **"The app can't look into a list" (FF4) is nearly right:** the website's preview call shows the first 512 characters [live]. And a list that blocks AdGuard's address does cut the app off, after 25 s; an own exception beats it, `$important` included [live] | One question with an exception that settles it for good (*owner:* CB1), and one when the exception goes away (*owner:* CB2) |
+| GG3 | **A false "protected", the third time** (CC2, EE1): a custom list over the limit can be switched on, is stored as on, and blocks nothing [live]. The app counts it as filtering [src]. Rare: only when nothing else filters | Task 1 of the C2 plan |
+| GG4 | **The release workflow has never run**, not even as a dry run [GitHub: 0 runs], though it is task 1.2 of the roadmap since 2026-11-23, is on `main` and needs no secret. Everything known about signing and F-Droid comes from this sandbox. What it finds is found now or on the release day | New row R2, *owner:* one tap |
+| GG5 | **The phone run asks too much to begin with**: even the short one needs Shizuku or ADB in its second step. It has been asked for fourteen times, 205 commits have none | A **first five minutes** in front of it: install, open, sign in without the permission, look at four tabs. It answers the biggest question, whether the app starts. The emulator job (N10) was skipped at 96 commits; it would answer the same without anybody's phone (*owner:* still no?) |
+| GG6 | **"The complete order" wasn't complete:** the release key, the name and screenshots, the F-Droid recipe, D5 and the app lock stood only in the roadmap | In the table now. App lock after the first release: it needs a decision about a library (D9), and nothing that is built depends on it |
+| GG7 | A built sentence is wrong: "Counts the rules of all your servers" leaves out the custom blocklists [live, src] | Task 1 of the C3 plan. And Settings counts custom lists where the Blocklists page leaves them out [src]: C2, Task 1 |
+| GG8 | Checked, and nothing to do: none of the 66 built-in lists holds AdGuard's address, so the built page needs no question. "No Google" blocks Android's connectivity check (`gstatic.com`, `android.com`), as its name says; what Android does then is phone check Z, 11 | — |
+| GG9 | **The reviews repeat themselves.** This plan has 190 KB. What found things was the measuring for the next slice; the rest mostly repeated the state and the open questions | From now on the measuring belongs to the slice's plan, written **right after** the slice before it, and a review of the whole order comes only at M1, before D1, or when something contradicts the table |
 
 ---
 

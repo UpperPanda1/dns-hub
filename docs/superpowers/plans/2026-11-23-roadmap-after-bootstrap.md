@@ -46,6 +46,7 @@ Android at the edges. Every step is a commit that passes the gate.
 - [ ] Record the result (run number, duration) in `handoff.md` §1.
 
 ### Task 1.2: Release dry run with the test key (owner or session)
+*2026-12-27: never done, `release.yml` has 0 runs. Needs nothing any more, it is on `main`: row R2 of the AdGuard plan's order (§0.17).*
 - [ ] Actions → Release → Run workflow → key `test`. Expected: both APKs signed, "apksigcopier compare (foss/normal):
   passed" on the summary, **no release and no tag created**. Compare the summary's unsigned SHA-256s with a local
   build of the same commit (from a normal clone): they must match (reproducibility across machines).

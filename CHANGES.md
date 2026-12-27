@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-27 — Docs: nineteenth review of the plan; Check a domain before custom blocklists, both planned
+
+**What.** No code changed. (1) Two plans: `2026-12-27-adguard-check-domain.md` (8b.3, next) and `2026-12-27-adguard-custom-blocklists.md` (8b.2, after it); they wait for the owner's answers CD1–CD2 and CB1–CB3. (2) The nineteenth review in the AdGuard plan (§0.17, GG1–GG9): the two slices change places, a dry run of the release workflow and the open tasks of the roadmap
+stand in the order now. (3) `docs/phone-test.md` starts with five minutes that need no Shizuku. (4) New facts in `docs/API.md` §3.5; inventory, screens design §7.7 and §7.8, one rule in CLAUDE.md, PROJECT.md, roadmap, handoff with the prompt for the next session.
+**Why.** The owner asked for a critical look before the next step. Custom blocklists came next, but on a free plan they may hold 100 rules together with the user rules, and most lists people know have thousands. *Check a domain* helps everybody and can break nothing. And the release workflow, on which the release day depends, had never run once.
+**How (for a beginner).** "On" and "works" are two things. AdGuard lets you switch on a list that is too big, answers that it is on, and uses none of it. An app that reads only the switch would tell you that you are protected. So for everything that carries a promise the plans ask what a real DNS request says, not what the settings say.
+**Verified.** Measured with real DNS requests on a server and a device made for it: lists that work, that are too big and that block AdGuard itself; the exception rule; every kind of answer of the domain check; the website's two pages used with every write aborted; the rules of all 66 built-in lists read. Afterwards everything deleted, all settings compared equal, the token refused (401) before its copy was deleted.
+CI green on the tip (run 52039823346).
+**Not verified:** gate and build (not run, owner; documents only); a list behind a real login; the states "fails to update", "too large" and "broken" of a list; on a phone.
+**Size.** unchanged.
+
+**What to test on your phone**
+The first five minutes at the top of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-27 — Docs: Slice 8b.1 done; custom blocklists are next
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.1 plan (what came out differently), PROJECT.md, `docs/API.md` §3.5 and §3.9, inventory, screens design, two rules in CLAUDE.md, and section Z of `docs/phone-test.md` with 12 checks.

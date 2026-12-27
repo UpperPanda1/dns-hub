@@ -340,8 +340,8 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Companies, destinations | `GET stats/companies` · `GET stats/traffic_geo` | **9b, built 2026-12-24** (destinations from the official `stats/countries`, which is complete; `traffic_geo` is not called) |
 | Query log | `GET query_log/scrollable` · `GET query_log/scrollable/update` · `GET query_log` | 10.1, 10.2 |
 | Clear, export log | `DELETE query_log` · `DELETE account/clear_log_stats` · `DELETE dns_servers/{id}/clear_log_stats` · `DELETE devices/{id}/clear_log_stats` · `GET query_log/download` · `POST query_log/download` · `POST query_log/download_link` | 8b.4 (clear), 8b.5 (export) |
-| Custom blocklists | `GET filters/custom` · `POST filters/custom/preview` · `POST filters/custom` · `POST filters/custom/{id}` · `POST filters/custom/sync` · `DELETE filters/custom/{id}` | 8b.2 |
-| Check a domain | `GET devices/{id}/filtering_info` | 8b.3 |
+| Custom blocklists | `GET filters/custom` · `POST filters/custom/preview` · `POST filters/custom` · `POST filters/custom/{id}` · `POST filters/custom/sync` · `DELETE filters/custom/{id}` | 8b.2, measured and planned 2026-12-27 (`2026-12-27-adguard-custom-blocklists.md`) |
+| Check a domain | `GET devices/{id}/filtering_info` | 8b.3, measured and planned 2026-12-27 (`2026-12-27-adguard-check-domain.md`); goes before 8b.2 |
 | Server actions | `POST dns_servers/{id}/settings/export` · `POST dns_servers/{id}/settings/import` · `PUT dns_servers/{id}/settings/reset` · `DELETE dns_servers/{id}/devices_detailed` · `GET operations/{id}` | 8b.4 |
 | Account settings | `GET account/settings` · `PUT account/settings` · `GET account/timezones` · `GET api_tokens` · `POST api_tokens` · `PUT api_tokens/{id}` · `DELETE api_tokens/{id}` | 8b.5 |
 | Team plans | `GET account/members` · `POST account/members/invite` · `PUT account/members/invite` · `DELETE account/members/invite` · `PUT account/members/{id}` · `DELETE account/members/{id}` · `GET account/member_settings` · `PUT account/member_settings` · `POST user/account_invitation` | **new in the plan:** 8c, once a Team account can be used for testing |
@@ -366,7 +366,9 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 - **Links, which the table above can't show because they call nothing** (found 2026-12-23, in no plan until then): *Report blocking issue* (a form on AdGuard's
   site, filled in) → 8b.2; the device name → device page; "Do not block this category" → 8b.1, built 2026-12-27.
 - **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
-- **Custom blocklist:** name, URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets).
+- **Custom blocklist:** name (128), URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets). *Next* shows a preview of the start, then *Add*. **[site 2026-12-27]:** below "General" a section "Custom" with "Update all", "Rules: 5 of 100" (a tap: the limits of each plan), "Custom blocklists: 1"; each list with a tick,
+  rules, age, description, **Source**, **Edit** (name and description), a bin; a list that does nothing says why. The count above ("Blocklists: 2") includes custom lists.
+- **Check a domain [site 2026-12-27]:** answers "Domain is blocked / unblocked / processed", "Response is modified", the kind of reason ("User rule", "Filter rule", "Parental filtering category", without the list's or category's name) and "Rule: …". For a name that Access refuses it goes on loading.
 - **Retention** of logs and statistics: None · Last hour · Last 24 hours · Last 7 / 30 / 90 days (§4 lacked "Last hour").
 - **"Deny other protocols"** asks "Allow DoH only? … All other protocols will be blocked". **Not true** [live 2026-12-26]: the device's other addresses go on answering, unfiltered and without an error (`docs/API.md` §3.5). "Regenerate address" promises that a device
   with the old address "will be disconnected": it stays online unfiltered too. The app says what happens.

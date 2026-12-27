@@ -11,7 +11,18 @@ commit here before you start: `________`.
 **How to report:** for each check that fails or surprises you, note its number (e.g. "F4"), what you did and what you
 saw; a screenshot helps. Checks that pass need no note. A check marked *optional* can be skipped.
 
-## Short run (about 20 minutes, start here)
+## First five minutes (start here)
+
+Added 2026-12-27. No Shizuku, no computer, no change to your phone's DNS. It answers the biggest open question: does the app run on a real phone at all?
+
+1. On GitHub: Actions → the newest green **CI** run of the branch → Artifacts → `apks-<commit>`; unpack it and install the `foss` APK (uninstall an older test build first). Open it. *Expected:* no crash, the first-run pages.
+2. Choose AdGuard DNS; where the app asks for the permission, tap **Use dashboard only**. Sign in with e-mail and password. *Expected:* the app opens with your account's numbers.
+3. Tap Home, Stats, Logs, Settings; scroll each one, turn the phone sideways once. *Expected:* nothing crashes, nothing is cut off, Logs shows requests.
+4. Close the app completely and open it again. *Expected:* still signed in.
+
+Write down the commit, the phone and its Android version, and send a screenshot of each tab, also when all is well: nobody has seen them on a phone yet.
+
+## Short run (about 20 minutes, next)
 
 Added 2026-12-24. The full script below has 311 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.

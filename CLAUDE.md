@@ -76,7 +76,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 1. **Understand.** Read the relevant `PROJECT.md` sections and the real code. If the request can be read two ways,
    ask before building.
-2. **Design.** For anything beyond a small fix: `superpowers:brainstorming` → `superpowers:writing-plans` (plans go
+2. **Design.** Measure a slice live and write its plan before any code; a review of the whole order comes only at M1, before D1, or when a finding contradicts the table (AdGuard plan GG9). For anything beyond a small fix: `superpowers:brainstorming` → `superpowers:writing-plans` (plans go
    to `docs/superpowers/plans/`). For UI: follow the existing screens (ADNS's look is the standard, D4).
 3. **Build in small steps, test first** (§10). After each step: the gate passes.
 4. **Review your own diff adversarially.** Two things at once? Account removed or switched while a request runs?
@@ -294,7 +294,7 @@ it, in its own commit.
   stores rules verbatim (no trimming, duplicates kept) and checks only their length (≤ 1024), not their syntax
   [live 2026-12-18], so a page cleans and checks what the user typed before it calls. A rule switched off on the
   website is stored as `!rule<rule>`: show it as an off rule, never as a comment, and switch it with the same prefix
-  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server. Write Access clients in the
+  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server, and the rules of custom blocklists count in it. Write Access clients in the
   form AdGuard stores (`AS1234`, never `1234`), or `editServerList` reports a saved change as failed (§0.14 L8). Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
   answered 500 yet applied).
 - **Rules have two limits, and one read lacks them** [live 2026-12-26, `docs/API.md` §3.5]: `!` lines (comments and switched-off rules) are free of the rule limit but have a limit of their own per server, which no call shows; so "limit reached" can mean either. The list calls `GET dns_servers` (v1, v2) answer `rules: []` for a server that has rules: read lists
@@ -336,6 +336,8 @@ it, in its own commit.
 - **"Deny other protocols" denies nothing** [live 2026-12-26, DoH]: with `detect_doh_auth_only` on, a device's normal addresses answer unfiltered, without an error, in no log; an old or wrong DoH password does the same. So "protected" needs it known to be off, and AdGuard's own sentences about both aren't taken over.
   The address with the password is passed on exactly as AdGuard sent it (percent-encoded), and the app never calls the password a protection.
 - **After an unclear answer the worse case counts:** "unknown" isn't "fine". Said for the switches (`protectionAfterChange`), forgotten twice for "Deny other protocols" (2026-12-26): once in the rule for Home, once after a write whose read failed (`afterUnclear`). For every new field ask what the page offers while it is unknown.
+- **"On" isn't "works"** [live 2026-12-27]: a custom blocklist over the rule limit is stored as `enabled: true` and blocks nothing, so it is no reason to say "protected". A new list reaches all of AdGuard's servers only after some minutes: wait 5 before judging a DNS answer. And `filtering_info` answers `NONE` for everything while protection is off,
+  and 503 for a name Access refuses: neither is "not blocked" (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.

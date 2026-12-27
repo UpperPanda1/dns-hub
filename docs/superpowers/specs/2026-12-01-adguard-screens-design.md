@@ -295,6 +295,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   `problematic` ask first ("This blocklist may cause issues"). With the master switch off the lists stay changeable.
   Slice 8.6 builds built-in lists only; custom lists: a row that opens the website (Slice 8b). The details sheet
   (homepage, source) is left for later.
+- **Corrected 2026-12-27** (plan `2026-12-27-adguard-custom-blocklists.md`): custom lists are read **and switched officially**, so an API key gets them too; only add, edit, remove and "Update all" are private. Their rules share the user rules' limit; one over the limit can be on and blocks nothing. Switching one on asks, for the app can't see what is in it.
 
 ### 7.8 User rules — web: User rules
 *Revised 2026-12-18 after reading the signed-in website and its bundle (AdGuard plan §0.11 I1–I6; build plan
@@ -315,8 +316,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   the switch writes only `user_rules_settings.enabled`. `FIELD_REACHED_LIMIT` (on `user_rules_settings.rules`) →
   "Rule limit reached", counter re-read.
 - **Import, export, editor (8.5b, built 2026-12-26):** three rows under the counter; the file is chosen first, then one question with its numbers (*Add* / *Replace*), Undo afterwards; the editor is a page of its own that never overwrites a change made elsewhere. Plan `2026-12-26-adguard-rules-import-export.md`.
-- **Later:** **Check a domain** (P
-  `devices/{id}/filtering_info?domain`, password logins) → 8b.
+- **Check a domain** (8b.3, planned 2026-12-27, `2026-12-27-adguard-check-domain.md`; password logins, an API key opens the website): a page behind a row here: device, name, *Check*; the answer in the log's words with the name of the list, service or category and the way there; says when Access refuses the name or protection is off.
 - **Notes:** Logs' "Block/Allow domain" use the same helpers and switch an off rule on instead of adding a second
   one (§0.11 I7).
 
