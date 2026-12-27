@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-27 — Fix the independent review's findings about Check a domain (Slice 8b.3)
+
+**What.** (1) "Protection is off" leads to the switches on Home; Back from there now returns to the check, before it closed the app. (2) For a site that one of your **own** blocklists blocks, the row opens AdGuard's website: the app's Blocklists page doesn't show those lists yet, so it led to a page without the list it had just named. (3) When the sign-in ends while the page is open, the name and its answer go too. (4) A device opened from Home after a detour leads back to Devices again and not to the check. (5) If a protection switch couldn't be read, "nothing blocks it" now says so. (6) An answer that has come no longer waits for the Access settings.
+**Why.** A separate reviewer (owner's request) looked for what the author doesn't see. No test had shown any of the six.
+**How (for a beginner).** (1) and (2) are of one kind: the row was right, but nobody had walked the whole way there and back. On Android the first tab is where Back leaves the app, so a way that ends there needs its own rule.
+**Verified.** 5 new tests, five mutations, all caught. (1) has no test of its own (it is in the activity), it was checked by reading. The reviewer's open question was measured: with the **account's** switch off AdGuard's check says "nothing" too, so "protection is off" is right for all three switches; the switch was put back and read again.
+**Left as it is:** whether TalkBack reads the answer aloud when it appears can only be tried on a phone (AA, 12). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AA of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-27 — AdGuard: Check a domain (Slice 8b.3, Task 3)
 
 **What.** User rules → **Check a domain**, beside the rule counter as on the website: choose a device (this phone's is chosen already), type or paste a domain, **Check**. The answer says whether it is blocked and names the list, service or category (the website says only "Filter rule"); a row below leads to the page where that is set, and Back from there leads back to the check. It also says when nothing is blocked only because protection is off, with the way to the switch, and when Access settings refuse the domain. With an API key the row opens the website and says why.

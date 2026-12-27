@@ -61,8 +61,14 @@ class AdGuardDomainCheckTest {
     }
 
     @Test
-    fun `a switch that isn't known claims nothing`() =
-        assertEquals(AdGuardDomainVerdict.Answer(nothing), verdict(ok(nothing), AdGuardProtectionState(null, null, null)))
+    fun `a switch that isn't known leaves a doubt`() =
+        assertEquals(AdGuardDomainVerdict.Answer(nothing, protectionUnknown = true), verdict(ok(nothing), allOn.copy(account = null)))
+
+    @Test
+    fun `with the switches known to be on there is no doubt left`() {
+        assertEquals(AdGuardDomainVerdict.Answer(nothing, protectionUnknown = false), verdict(ok(nothing)))
+        assertEquals(AdGuardDomainVerdict.Answer(blocked, protectionUnknown = false), verdict(ok(blocked), AdGuardProtectionState(null, null, null)))
+    }
 
     @Test
     fun `what AdGuard blocks is blocked, whatever the switches say`() =
@@ -127,6 +133,13 @@ class AdGuardDomainCheckTest {
         )
         assertEquals("a new reason needs its page", AdGuardLogSource.entries.toSet(), expected.keys)
         expected.forEach { (source, page) -> assertEquals(source.name, page, way(source, category = "news")) }
+    }
+
+    @Test
+    fun `a list of one's own leads to the website, for the Blocklists page doesn't show it`() {
+        fun list(id: String) = adGuardCheckWay(AdGuardDomainVerdict.Answer(AdGuardDomainCheck(AdGuardLogResult.Blocked, AdGuardLogSource.Blocklist, id)), "d1")
+        assertEquals(AdGuardCheckWay.CustomBlocklists, list("custom_5113"))
+        assertEquals(AdGuardCheckWay.Blocklists, list("adguard_dns_filter"))
     }
 
     @Test

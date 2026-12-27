@@ -87,7 +87,11 @@ class AdGuardDomainCheckViewModelTest {
             return result
         }
 
-        override suspend fun settings(account: AccountId, serverId: String) = settings.also { sent += "settings" }
+        var settingsTake = 0L
+        override suspend fun settings(account: AccountId, serverId: String) = settings.also {
+            sent += "settings"
+            delay(settingsTake)
+        }
         override suspend fun device(account: AccountId, deviceId: String) = device.also { sent += "device" }
         override suspend fun accountProtected(account: AccountId) = this.account.also { sent += "account" }
 
@@ -224,7 +228,7 @@ class AdGuardDomainCheckViewModelTest {
         val vm = opened()
         vm.check()
         advanceUntilIdle()
-        assertEquals(AdGuardDomainVerdict.Answer(nothing), vm.answer?.verdict)
+        assertEquals(AdGuardDomainVerdict.Answer(nothing, protectionUnknown = true), vm.answer?.verdict)
     }
 
     @Test
@@ -292,6 +296,30 @@ class AdGuardDomainCheckViewModelTest {
         advanceUntilIdle()
         assertEquals(AdGuardDomainVerdict.Answer(byRule), vm.answer?.verdict)
         assertEquals(1, checks())
+    }
+
+    @Test
+    fun `an answer that is there doesn't wait for the settings`() = runTest(dispatcher) {
+        calls.takes = 4_000
+        calls.settingsTake = 15_000
+        val vm = opened()
+        val start = testScheduler.currentTime
+        vm.check()
+        while (vm.state.value.checking) testScheduler.advanceTimeBy(100)
+        assertEquals(AdGuardDomainVerdict.Answer(byRule), vm.answer?.verdict)
+        assertTrue(testScheduler.currentTime - start < 5_000)
+    }
+
+    @Test
+    fun `a sign-in that ends takes the name and the answer with it`() = runTest(dispatcher) {
+        val accounts = accounts()
+        val vm = opened(accounts)
+        vm.check()
+        advanceUntilIdle()
+        accounts.signOut(AccountId("id-1"))
+        advanceUntilIdle()
+        assertEquals("", vm.state.value.typed)
+        assertNull(vm.answer)
     }
 
     @Test

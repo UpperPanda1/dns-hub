@@ -350,8 +350,10 @@ fun Greeting(
 
     // A number tapped in AdGuard's Stats tab or on a device's page in Settings opened Logs: Back then leads there again.
     var logsFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
-    BackHandler(enabled = selectedItem != capabilities.defaultTab) {
-        selectedItem = backTab(logsFrom, capabilities)
+    // "Check a domain" in Settings led to the switches on Home. Home is where Back leaves the app, so without this the check would be lost.
+    var homeFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
+    BackHandler(enabled = selectedItem != capabilities.defaultTab || homeFrom != null) {
+        selectedItem = backTab(if (selectedItem == MainTab.Home) homeFrom else logsFrom, capabilities)
     }
 
     var isFloatingMenuVisible by remember { mutableStateOf(true) }
@@ -364,6 +366,9 @@ fun Greeting(
         }
         if (selectedItem != MainTab.Logs) {
             logsFrom = null
+        }
+        if (selectedItem != MainTab.Home) {
+            homeFrom = null
         }
     }
 
@@ -540,7 +545,10 @@ fun Greeting(
                                 logsFrom = MainTab.Settings
                                 selectedItem = MainTab.Logs
                             },
-                            onOpenHome = { selectedItem = MainTab.Home },
+                            onOpenHome = {
+                                homeFrom = MainTab.Settings
+                                selectedItem = MainTab.Home
+                            },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

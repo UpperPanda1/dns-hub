@@ -39,6 +39,15 @@ class SettingsDetourTest {
     }
 
     @Test
+    fun `the same page opened anew from elsewhere is no detour any more`() {
+        detour.start(from = Page.Check, to = Page.Blocklists)
+        detour.opened(Page.Security)
+        assertEquals("another page changes nothing", Page.Check, detour.backFrom(Page.Blocklists, usual = Page.Main))
+        detour.opened(Page.Blocklists)
+        assertEquals(Page.Main, detour.backFrom(Page.Blocklists, usual = Page.Main))
+    }
+
+    @Test
     fun `other pages don't take part in it`() {
         detour.start(from = Page.Check, to = Page.Blocklists)
         assertEquals(Page.Main, detour.backFrom(Page.Security, usual = Page.Main))

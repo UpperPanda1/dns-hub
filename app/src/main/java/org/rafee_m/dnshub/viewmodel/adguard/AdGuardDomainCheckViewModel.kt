@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
@@ -149,6 +150,15 @@ class AdGuardDomainCheckViewModel(
 
     init {
         viewModelScope.launch { phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } } }
+        // The page is also left without Back, when the sign-in ends: nothing of it may be there for the next one.
+        viewModelScope.launch {
+            accounts.active.collect {
+                if (key != null && keyOf(activeAccount()) != key) {
+                    reset()
+                    key = null
+                }
+            }
+        }
     }
 
     /** Called when the page appears, also after turning the phone and on the way back from another page. */
@@ -255,9 +265,14 @@ class AdGuardDomainCheckViewModel(
         // Ends only the waiting, not the request.
         val quick = withTimeoutOrNull(SLOW_MILLIS) { check.await() }
         if (quick == null) {
-            val refused = adGuardAccessVerdict(calls.settings(now.first, now.second).valueOrNull()?.accessState(), domain)
-            // An answer that came meanwhile proves that nothing was in the way.
-            if (refused != null && !check.isCompleted) {
+            val settings = async { calls.settings(now.first, now.second) }
+            // Whichever comes first. An answer proves that nothing was in the way, and doesn't wait for the settings.
+            val refused = select {
+                check.onAwait { null }
+                settings.onAwait { adGuardAccessVerdict(it.valueOrNull()?.accessState(), domain) }
+            }
+            settings.cancel()
+            if (refused != null) {
                 check.cancel()
                 return@coroutineScope null to refused
             }

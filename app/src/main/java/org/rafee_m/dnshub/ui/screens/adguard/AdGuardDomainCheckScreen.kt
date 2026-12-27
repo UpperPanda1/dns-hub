@@ -114,8 +114,12 @@ fun AdGuardDomainCheckScreen(
         onType = viewModel::type,
         onCheck = viewModel::check,
         onOpen = { way ->
-            viewModel.leaveToChange()
-            onOpen(way)
+            if (way == AdGuardCheckWay.CustomBlocklists) {
+                state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("blocklist", it)) }
+            } else {
+                viewModel.leaveToChange()
+                onOpen(way)
+            }
         },
         onOpenDevices = onOpenDevices,
         onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("userrules", it)) } },
@@ -272,14 +276,21 @@ private fun LazyListScope.answerItems(
         }
     }
     adGuardCheckWay(answer.verdict, answer.deviceId)?.let { way ->
+        val website = way == AdGuardCheckWay.CustomBlocklists
         item(key = "way") {
             Column(Modifier.padding(bottom = 12.dp)) {
                 NavigationSettingRow(
                     title = wayTitle(way, devices),
                     description = stringResource(
-                        if (answer.verdict is AdGuardDomainVerdict.NothingFiltered) R.string.adguard_check_way_on else R.string.adguard_check_way,
+                        when {
+                            answer.verdict is AdGuardDomainVerdict.NothingFiltered -> R.string.adguard_check_way_on
+                            website -> R.string.adguard_check_way_website
+                            else -> R.string.adguard_check_way
+                        },
                     ),
-                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    trailing = {
+                        Icon(if (website) Icons.AutoMirrored.Outlined.OpenInNew else Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    },
                     onClick = { onOpen(way) },
                 )
             }
@@ -348,7 +359,11 @@ private fun AdGuardDomainVerdict.heading(): Int = when (this) {
 
 /** What the heading alone doesn't say. */
 private fun AdGuardDomainVerdict.note(): Int? = when (this) {
-    is AdGuardDomainVerdict.Answer -> R.string.adguard_check_processed_note.takeIf { check.result == AdGuardLogResult.Processed }
+    is AdGuardDomainVerdict.Answer -> when {
+        check.result != AdGuardLogResult.Processed -> null
+        protectionUnknown -> R.string.adguard_check_processed_note_unknown
+        else -> R.string.adguard_check_processed_note
+    }
     is AdGuardDomainVerdict.NothingFiltered -> when (offFor) {
         AdGuardProtectionPart.Account -> R.string.adguard_check_off_account
         AdGuardProtectionPart.Server -> R.string.adguard_check_off_server
@@ -363,6 +378,7 @@ private fun AdGuardDomainVerdict.note(): Int? = when (this) {
 private fun wayTitle(way: AdGuardCheckWay, devices: List<AdGuardDevice>): String = when (way) {
     AdGuardCheckWay.UserRules -> stringResource(R.string.adguard_user_rules_title)
     AdGuardCheckWay.Blocklists -> stringResource(R.string.adguard_blocklists_title)
+    AdGuardCheckWay.CustomBlocklists -> stringResource(R.string.adguard_blocklists_custom)
     AdGuardCheckWay.Services -> stringResource(R.string.adguard_parental_services)
     is AdGuardCheckWay.Category -> stringResource(R.string.adguard_parental_categories)
     AdGuardCheckWay.Security -> stringResource(R.string.security)

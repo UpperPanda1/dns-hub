@@ -706,6 +706,7 @@
     <string name="adguard_check_modified">Response is modified</string><!-- domain_modified -->
     <string name="adguard_check_processed">Domain is processed</string><!-- domain_processed -->
     <string name="adguard_check_processed_note">Nothing on this server blocks it for this device.</string><!-- our wording, also below -->
+    <string name="adguard_check_processed_note_unknown">Nothing blocks it for this device right now. Whether protection is on couldn’t be read, so that may be the reason.</string>
     <string name="adguard_check_off">Protection is off</string>
     <string name="adguard_check_off_account">Nothing is blocked, because protection is off for the whole account.</string>
     <string name="adguard_check_off_server">Nothing is blocked, because protection is off for this server.</string>
@@ -715,6 +716,7 @@
     <string name="adguard_check_clients_refused">Domain can’t be checked</string>
     <string name="adguard_check_clients_refused_note">Access settings refuse nearly every client on this server, and AdGuard’s own check with them.</string>
     <string name="adguard_check_way">This is where it’s set</string>
+    <string name="adguard_check_way_website">This is where it’s set, on the AdGuard DNS website</string>
     <string name="adguard_check_way_on">Switch protection on here</string>
     <string name="adguard_check_note">A change may take a minute to show here, a new custom blocklist some minutes. A domain can also be blocked through another address it leads to: then Logs shows it.</string>
     <string name="adguard_check_failed">AdGuard couldn’t check this domain just now. Try again, or check it on the AdGuard DNS website.</string>

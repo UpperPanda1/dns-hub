@@ -53,8 +53,12 @@ enum class AdGuardProtectionPart { Account, Server, Device }
 
 /** What the page says. */
 sealed interface AdGuardDomainVerdict {
-    /** AdGuard's answer as it is. */
-    data class Answer(val check: AdGuardDomainCheck) : AdGuardDomainVerdict
+    /**
+     * AdGuard's answer as it is.
+     *
+     * @param protectionUnknown nothing blocks the name, but one of the three switches couldn't be read: it may be off, and that be the reason.
+     */
+    data class Answer(val check: AdGuardDomainCheck, val protectionUnknown: Boolean = false) : AdGuardDomainVerdict
 
     /** Nothing blocks the name, but only because protection is off for [offFor]: "not blocked" alone would mislead. */
     data class NothingFiltered(val offFor: AdGuardProtectionPart) : AdGuardDomainVerdict
@@ -110,7 +114,8 @@ fun adGuardDomainVerdict(
         if (off != null && result.value.result == AdGuardLogResult.Processed) {
             AdGuardDomainVerdict.NothingFiltered(off)
         } else {
-            AdGuardDomainVerdict.Answer(result.value)
+            val switches = listOf(protection.account, protection.server, protection.device)
+            AdGuardDomainVerdict.Answer(result.value, result.value.result == AdGuardLogResult.Processed && null in switches)
         }
     }
     is ApiResult.ServerFailure -> if (result.status == ACCESS_STATUS) adGuardAccessVerdict(access, domain) else null
@@ -121,6 +126,9 @@ fun adGuardDomainVerdict(
 sealed interface AdGuardCheckWay {
     data object UserRules : AdGuardCheckWay
     data object Blocklists : AdGuardCheckWay
+
+    /** On the website: the app's Blocklists page doesn't show the account's own lists. */
+    data object CustomBlocklists : AdGuardCheckWay
     data object Services : AdGuardCheckWay
     data class Category(val id: String) : AdGuardCheckWay
     data object Security : AdGuardCheckWay
@@ -142,7 +150,8 @@ fun adGuardCheckWay(verdict: AdGuardDomainVerdict, deviceId: String): AdGuardChe
     is AdGuardDomainVerdict.Answer -> when (verdict.check.source) {
         null -> null
         AdGuardLogSource.UserRule -> AdGuardCheckWay.UserRules
-        AdGuardLogSource.Blocklist -> AdGuardCheckWay.Blocklists
+        AdGuardLogSource.Blocklist ->
+            if (verdict.check.blocklistId?.startsWith("custom_") == true) AdGuardCheckWay.CustomBlocklists else AdGuardCheckWay.Blocklists
         AdGuardLogSource.Service -> AdGuardCheckWay.Services
         AdGuardLogSource.Category -> verdict.check.categoryId?.let { AdGuardCheckWay.Category(it) } ?: AdGuardCheckWay.Parental
         AdGuardLogSource.Security, AdGuardLogSource.NewDomain, AdGuardLogSource.Typosquatting, AdGuardLogSource.Homoglyph,

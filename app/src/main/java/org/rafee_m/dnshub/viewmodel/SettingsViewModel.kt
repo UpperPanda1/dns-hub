@@ -434,8 +434,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             AdGuardCheckWay.Parental -> Page.ADGUARD_PARENTAL
             AdGuardCheckWay.Access -> Page.ADGUARD_ACCESS
             is AdGuardCheckWay.Device -> Page.ADGUARD_DEVICE
-            // Another tab: this one stays on the check.
-            AdGuardCheckWay.Home -> return
+            // Another tab, or the browser: this one stays on the check.
+            AdGuardCheckWay.Home, AdGuardCheckWay.CustomBlocklists -> return
         }
         when (way) {
             is AdGuardCheckWay.Category -> openAdGuardCategory(way.id)
@@ -598,6 +598,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Opens one AdGuard device's page from the Devices list; [addedName] when the device was just added. */
     fun openAdGuardDevice(deviceId: String, addedName: String? = null) {
+        detour.opened(Page.ADGUARD_DEVICE)
         adGuardDeviceId = deviceId
         adGuardDeviceAddedName = addedName
         _page.value = Page.ADGUARD_DEVICE
@@ -609,7 +610,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Opens the Categories page at [category], from a request in the log that it blocked. */
     fun openAdGuardCategory(category: String) {
-        detour.clear()
+        detour.opened(Page.ADGUARD_PARENTAL_CATEGORIES)
         adGuardCategory = category
         _page.value = Page.ADGUARD_PARENTAL_CATEGORIES
     }

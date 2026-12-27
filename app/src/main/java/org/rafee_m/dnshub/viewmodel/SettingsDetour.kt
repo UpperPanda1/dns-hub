@@ -29,6 +29,11 @@ class SettingsDetour<P>(private val home: P) {
         if (page == from || page == home) clear()
     }
 
+    /** [page] was opened anew from somewhere else, for instance another tab: Back from it has nothing to do with the detour any more. */
+    fun opened(page: P) {
+        if (page == to) clear()
+    }
+
     fun clear() {
         from = null
         to = null

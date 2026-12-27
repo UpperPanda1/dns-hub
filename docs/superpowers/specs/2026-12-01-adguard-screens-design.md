@@ -316,7 +316,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   the switch writes only `user_rules_settings.enabled`. `FIELD_REACHED_LIMIT` (on `user_rules_settings.rules`) →
   "Rule limit reached", counter re-read.
 - **Import, export, editor (8.5b, built 2026-12-26):** three rows under the counter; the file is chosen first, then one question with its numbers (*Add* / *Replace*), Undo afterwards; the editor is a page of its own that never overwrites a change made elsewhere. Plan `2026-12-26-adguard-rules-import-export.md`.
-- **Check a domain** (8b.3, planned 2026-12-27, `2026-12-27-adguard-check-domain.md`; password logins, an API key opens the website): a page behind a row here: device, name, *Check*; the answer in the log's words with the name of the list, service or category and the way there; says when Access refuses the name or protection is off.
+- **Check a domain** (8b.3, **built 2026-12-27**, `2026-12-27-adguard-check-domain.md`; password logins, an API key opens the website): a page behind a row here: device, name, *Check*; the answer in the log's words with the name of the list, service or category and the way there; says when Access refuses the name or protection is off. The row stands beside the rule counter, as on the website; Back from the page an answer leads to returns to the check.
 - **Notes:** Logs' "Block/Allow domain" use the same helpers and switch an off rule on instead of adding a second
   one (§0.11 I7).
 

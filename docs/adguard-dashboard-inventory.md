@@ -182,7 +182,7 @@ Each block: **Shows** (layout as seen) · **Controls** · **Requests** [site] ·
 - **[site 2026-12-26], import and editor:** with own rules *Import* first asks "Add imported rules to the existing ones?" ("Current number of rules: 1", "Rule limit: 100"; **Add** · **Replace existing rules**), then opens the file picker; without rules the picker at once. Over the limit "Out of limit": "You're about to import
   108 rules", "Total rules: 109", "8 rules over the limit will be deleted", **Add** · **Open editor**. A line over 1,024 characters: "Rules file is invalid". *Export* saves `rules.txt`. The editor: line numbers, **Save**, wrap lines, Import, Export, "You can create 99 rules". No undo for any of them.
 - **Native:** Rules screen (screens design §7.8, revised 2026-12-18; plan `2026-12-18-adguard-user-rules.md`);
-  **Import, Export, editor: built 2026-12-26** (8.5b, plan `2026-12-26-adguard-rules-import-export.md`, with a table of every function and where it is); "Check a domain" (P `filtering_info`, read-only) in 8b.
+  **Import, Export, editor: built 2026-12-26** (8.5b, plan `2026-12-26-adguard-rules-import-export.md`, with a table of every function and where it is); "Check a domain" built 2026-12-27 (8b.3).
 
 ### 3.11 Parental control (`/settings/parental`, `/schedule`, `/services`, `/categories`)
 - **Shows:** master switch; **Pause schedule** "Set when to pause Parental control" ›; **Settings:** Block adult
@@ -341,7 +341,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 | Query log | `GET query_log/scrollable` · `GET query_log/scrollable/update` · `GET query_log` | 10.1, 10.2 |
 | Clear, export log | `DELETE query_log` · `DELETE account/clear_log_stats` · `DELETE dns_servers/{id}/clear_log_stats` · `DELETE devices/{id}/clear_log_stats` · `GET query_log/download` · `POST query_log/download` · `POST query_log/download_link` | 8b.4 (clear), 8b.5 (export) |
 | Custom blocklists | `GET filters/custom` · `POST filters/custom/preview` · `POST filters/custom` · `POST filters/custom/{id}` · `POST filters/custom/sync` · `DELETE filters/custom/{id}` | 8b.2, measured and planned 2026-12-27 (`2026-12-27-adguard-custom-blocklists.md`) |
-| Check a domain | `GET devices/{id}/filtering_info` | 8b.3, measured and planned 2026-12-27 (`2026-12-27-adguard-check-domain.md`); goes before 8b.2 |
+| Check a domain | `GET devices/{id}/filtering_info` | **8b.3, built 2026-12-27** (`2026-12-27-adguard-check-domain.md`): device, name, clear, answer with its rule; besides the website's: the list, service or category by name, the way there, "protection is off", "refused by Access" |
 | Server actions | `POST dns_servers/{id}/settings/export` · `POST dns_servers/{id}/settings/import` · `PUT dns_servers/{id}/settings/reset` · `DELETE dns_servers/{id}/devices_detailed` · `GET operations/{id}` | 8b.4 |
 | Account settings | `GET account/settings` · `PUT account/settings` · `GET account/timezones` · `GET api_tokens` · `POST api_tokens` · `PUT api_tokens/{id}` · `DELETE api_tokens/{id}` | 8b.5 |
 | Team plans | `GET account/members` · `POST account/members/invite` · `PUT account/members/invite` · `DELETE account/members/invite` · `PUT account/members/{id}` · `DELETE account/members/{id}` · `GET account/member_settings` · `PUT account/member_settings` · `POST user/account_invitation` | **new in the plan:** 8c, once a Team account can be used for testing |
@@ -368,7 +368,7 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 - **Delete server:** "All devices will be moved to another DNS server", with a choice of the server.
 - **Custom blocklist:** name (128), URL, description (512), **"Use HTTP Basic Authentication"** (user name and password: secrets). *Next* shows a preview of the start, then *Add*. **[site 2026-12-27]:** below "General" a section "Custom" with "Update all", "Rules: 5 of 100" (a tap: the limits of each plan), "Custom blocklists: 1"; each list with a tick,
   rules, age, description, **Source**, **Edit** (name and description), a bin; a list that does nothing says why. The count above ("Blocklists: 2") includes custom lists.
-- **Check a domain [site 2026-12-27]:** answers "Domain is blocked / unblocked / processed", "Response is modified", the kind of reason ("User rule", "Filter rule", "Parental filtering category", without the list's or category's name) and "Rule: …". For a name that Access refuses it goes on loading.
+- **Check a domain [site 2026-12-27]:** answers "Domain is blocked / unblocked / processed", "Response is modified", the kind of reason ("User rule", "Filter rule", "Parental filtering category", without the list's or category's name) and "Rule: …". For a name that Access refuses it goes on loading (for 30 seconds).
 - **Retention** of logs and statistics: None · Last hour · Last 24 hours · Last 7 / 30 / 90 days (§4 lacked "Last hour").
 - **"Deny other protocols"** asks "Allow DoH only? … All other protocols will be blocked". **Not true** [live 2026-12-26]: the device's other addresses go on answering, unfiltered and without an error (`docs/API.md` §3.5). "Regenerate address" promises that a device
   with the old address "will be disconnected": it stays online unfiltered too. The app says what happens.

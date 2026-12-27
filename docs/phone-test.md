@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 311 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 325 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -646,6 +646,25 @@ You need the AdGuard account signed in with **e-mail and password** and a second
 10. This phone's server: block **News media**, Parental control on, wait 15 seconds, open a news site, then Logs → that request. *Expected:* "Blocked", "Reason: News media" and the row **Do not block this category**; a tap opens the categories at News media. Switch it off there; after 15 seconds the site opens.
 11. *Only if you know the way back:* Software on, **Continue anyway**. *Expected:* after about 10 seconds the app can't reach AdGuard any more. **What does Android say?** (Wi-Fi without internet? A switch to mobile data?) Way back: Home → big switch off, Software off, big switch on. Please write down what you saw: nobody has seen this yet.
 12. An account signed in with an **API key**: *Expected:* the row Block websites by category opens the website and says why; no chips on Services; switching Parental control on asks nothing.
+
+## AA. AdGuard: Check a domain (added 2026-12-27, Slice 8b.3)
+
+You need the AdGuard account signed in with **e-mail and password**. Use the server of this phone; nothing here can cut it off.
+
+1. Settings → User rules. *Expected:* below "Rules added: …" the row **Check a domain** with an arrow. If you have a custom blocklist, or rules on another server, the note says that they count too.
+2. Tap it. *Expected:* this phone's device is chosen already ("… · This phone"), the button waits for a name.
+3. Type `doubleclick.net`, tap the magnifier on the **keyboard**. *Expected:* the keyboard goes away; "Domain is blocked", the list's name, the rule; below it **Blocklists**.
+4. Tap **Blocklists**, then Back. *Expected:* you are on the check again, the name is still there, the old answer is gone. Back again: User rules. Open the check once more: the field is empty.
+5. Paste a whole address from the browser, such as `https://www.wikipedia.org/wiki/DNS`. *Expected:* the answer is for `www.wikipedia.org`: "Domain is processed. Nothing on this server blocks it for this device."
+6. Type `a b`. *Expected:* "Invalid domain name" at the field; it goes with the next letter.
+7. User rules: block `example.org`, wait 20 seconds, check it. *Expected:* "User rule" and the rule; the row leads to User rules. Delete the rule.
+8. Block a service (such as TikTok) and a category (News media) on a server with Parental control on, wait 20 seconds, check `tiktok.com` and `cnn.com`. *Expected:* "TikTok" and "News media" as reasons; the second row opens the categories at News media. Undo both.
+9. The device's page → Protection off, wait 20 seconds, check `doubleclick.net`. *Expected:* "Protection is off … for this device" with the device's name as the way there. On again. The same with this server's switch on Home: the row says **Home**. Tap it, then Back: you are on the check again.
+10. Access settings: disallow the **domain** `example.org`, wait 20 seconds, check `example.org`. *Expected:* after about 4 seconds "Domain is refused", with the way to Access settings. Remove the entry.
+11. Flight mode on, check something. *Expected:* a message about the connection at once, the name stays. Flight mode off.
+12. Largest font, then the phone sideways: tap **Check**. *Expected:* the page moves to the answer by itself. Dark. TalkBack: the answer is read out when it comes; the row, the clear button and the device have names.
+13. Choose another device in the list. *Expected:* the old answer goes. With only one device the list has one entry.
+14. An account signed in with an **API key**: the row says that this is only possible on the website, and opens it.
 
 ## Left out, and why
 
