@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.domain.ApiResult
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -22,15 +23,17 @@ class AdGuardWebServicesTest {
 
     private lateinit var server: MockWebServer
     private lateinit var api: AdGuardApi
+    private lateinit var web: AdGuardWebApi
 
     @Before
     fun setUp() {
         server = MockWebServer().also { it.start() }
-        api = Retrofit.Builder()
+        val retrofit = Retrofit.Builder()
             .baseUrl(server.url("/"))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(AdGuardApi::class.java)
+        api = retrofit.create(AdGuardApi::class.java)
+        web = retrofit.create(AdGuardWebApi::class.java)
     }
 
     @After
@@ -76,6 +79,42 @@ class AdGuardWebServicesTest {
             ),
             result,
         )
+    }
+
+    // --- the website's catalog, which knows the groups (plan 2026-12-27-adguard-parental-categories, Task 3) ---
+
+    private fun paths() = generateSequence { server.takeRequest(200, TimeUnit.MILLISECONDS) }.map { it.path }.toList()
+
+    @Test
+    fun `a password sign-in reads the groups from the website's catalog and asks nothing else`() = runTest {
+        server.enqueue(MockResponse().setBody("""[{"id":"4chan","name":"4chan","icon_svg":"<svg/>","group_name":"social_network"},{"id":"new","name":"New"}]"""))
+        assertEquals(
+            ApiResult.Success(listOf(AdGuardWebService("4chan", "4chan", "social_network"), AdGuardWebService("new", "New", null)), 200),
+            api.webServiceCatalog(web),
+        )
+        assertEquals(listOf("/api/v1/dns_servers/settings/web_services"), paths())
+    }
+
+    @Test
+    fun `when the website's catalog can't be used the official one is, without groups`() = runTest {
+        val unusable = listOf(404, 401, 500).map { MockResponse().setResponseCode(it) } +
+            listOf("{not json", "", "[]", """[{"group_name":"ai"}]""").map { MockResponse().setBody(it) }
+        unusable.forEachIndexed { index, answer ->
+            server.enqueue(answer)
+            server.enqueue(MockResponse().setBody(live))
+            val services = (api.webServiceCatalog(web) as ApiResult.Success).value
+            assertEquals("case $index", listOf("4chan" to null, "chatgpt" to null, "9gag" to null), services.map { it.id to it.group })
+            assertEquals(listOf("/api/v1/dns_servers/settings/web_services", "/oapi/v1/web_services"), paths())
+        }
+    }
+
+    @Test
+    fun `an API key asks only the official catalog, and offline is a network failure for both`() = runTest {
+        server.enqueue(MockResponse().setBody(live))
+        assertEquals(3, (api.webServiceCatalog(null) as ApiResult.Success).value.size)
+        assertEquals(listOf("/oapi/v1/web_services"), paths())
+        server.shutdown()
+        assertTrue(api.webServiceCatalog(web) is ApiResult.NetworkFailure)
     }
 
     @Test

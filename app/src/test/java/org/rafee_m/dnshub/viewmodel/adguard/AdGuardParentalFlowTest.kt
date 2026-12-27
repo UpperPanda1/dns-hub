@@ -58,6 +58,32 @@ class AdGuardParentalFlowTest {
         )
     }
 
+    private val grouped = listOf(
+        AdGuardWebService("youtube", "YouTube", "streaming"),
+        AdGuardWebService("chatgpt", "ChatGPT", "ai"),
+        AdGuardWebService("claude", "Claude", "ai"),
+        AdGuardWebService("tiktok", "TikTok", "social_network"),
+        AdGuardWebService("odd", "Odd one"),
+    )
+
+    @Test
+    fun `chosen groups show the services of either, and the search narrows them`() {
+        val rows = parentalServiceRows(grouped, listOf(AdGuardListEntry("retired", true)))
+        fun find(query: String, vararg groups: String) = filterServiceRows(rows, query, groups.toSet()).map { it.id }
+        assertEquals("no group is no filter", listOf("chatgpt", "claude", "odd", "tiktok", "youtube", "retired"), find(""))
+        assertEquals(listOf("chatgpt", "claude"), find("", "ai"))
+        assertEquals(listOf("chatgpt", "claude", "tiktok"), find("", "ai", "social_network"))
+        assertEquals(listOf("claude"), find("cl", "ai", "streaming"))
+        assertEquals(emptyList<String>(), find("youtube", "ai"))
+    }
+
+    @Test
+    fun `the groups are those the catalog has, each once`() {
+        assertEquals(setOf("streaming", "ai", "social_network"), serviceGroups(grouped).toSet())
+        assertEquals(3, serviceGroups(grouped).size)
+        assertEquals(emptyList<String>(), serviceGroups(catalog))
+    }
+
     @Test
     fun `a catalog service the server doesn't list shows as not blocked`() {
         val rows = parentalServiceRows(catalog, entries.filterNot { it.id == "youtube" })

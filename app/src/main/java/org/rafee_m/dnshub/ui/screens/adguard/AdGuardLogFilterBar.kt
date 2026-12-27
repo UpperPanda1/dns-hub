@@ -183,7 +183,7 @@ private val STATUS_CHOICES = listOf(
  * looks like the last one. The picture is drawn on its own layer first (`Offscreen`), so that only the chips fade and not what is
  * behind them. https://developer.android.com/develop/ui/compose/graphics/draw/brush
  */
-private fun Modifier.fadeWhereMoreFollows(scroll: ScrollState): Modifier = this
+internal fun Modifier.fadeWhereMoreFollows(scroll: ScrollState): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()

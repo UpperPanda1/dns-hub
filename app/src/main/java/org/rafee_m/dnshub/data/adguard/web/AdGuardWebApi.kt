@@ -102,6 +102,10 @@ interface AdGuardWebApi {
     @GET("api/v1/stats/dashboard")
     suspend fun getDashboard(@Query("timespan") timespan: String): Response<AdGuardWebDashboardDto>
 
+    /** The services Parental control can block, with their groups. */
+    @GET("api/v1/dns_servers/settings/web_services")
+    suspend fun getWebServices(): Response<List<AdGuardWebServiceGroupDto>>
+
     /** A server's Parental control. The app reads only its categories, which the official settings leave out. */
     @GET("api/v1/dns_servers/{id}/settings/parental")
     suspend fun getParentalSettings(@Path("id") serverId: String): Response<AdGuardWebParentalDto>

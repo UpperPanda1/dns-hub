@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-27 — AdGuard: groups of services (Slice 8b.1, Task 3)
+
+**What.** Parental control → Block popular services and websites has the website's twelve chips (AI, Streaming, Social networks, …) under the search. They narrow the list: several at once show the services of either, and the search looks only among those. Not with an API key, for only the website's own list of services knows the groups.
+**Why.** 147 services are a long list on a phone.
+**How (for a beginner).** A chip switches nothing on the server, as on the website: it is a filter on the list the phone already has. The plan had expected a way to block a whole group at once; the website's code has such a call, but no button uses it. If the website's list can't be read, the official one takes its place and only the chips are missing.
+**Verified.** 6 new tests; four mutations: three caught, the fourth showed that a line did nothing, so the line is gone. Preview (not seen). **Not verified:** gate (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section Z of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-27 — AdGuard: block websites by category (Slice 8b.1, Task 2)
 
 **What.** Settings → Parental control → **Block websites by category** is a page of the app now: a search and the 25 categories, each with its switch. The row says how many are blocked. While Parental control is off the page says so and offers **Enable**, as Services does. "Software" says that it also blocks AdGuard's own address and the ones Android asks to see whether there is internet, and asks before it goes on. With an API key the row still opens the website, and now says why.

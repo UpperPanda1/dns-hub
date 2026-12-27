@@ -10,3 +10,10 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardEnabledIdDto
 data class AdGuardWebParentalDto(
     @SerializedName("blocked_filtering_categories") val blockedCategories: List<AdGuardEnabledIdDto>? = null,
 )
+
+/** `GET /api/v1/dns_servers/settings/web_services`: the official catalog plus the group. The icon isn't declared (AG-22). */
+data class AdGuardWebServiceGroupDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("group_name") val group: String? = null,
+)

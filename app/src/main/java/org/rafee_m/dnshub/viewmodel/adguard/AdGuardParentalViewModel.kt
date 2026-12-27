@@ -84,6 +84,7 @@ data class AdGuardParentalQuestion(val change: AdGuardParentalRisky, val certain
  * @param savingService the service whose switch is being saved, for that row's progress.
  * @param week the pause schedule's seven days, Monday first (a free day has no pauses), with a change being saved
  *   already applied; `null` while unknown (not loaded, or a day AdGuard sent can't be sent back whole: read-only).
+ * @param serviceGroups the groups the Services page can be narrowed to; empty when the catalog has none (API key).
  * @param categories the Categories page's rows; `null` while unknown: not loaded, couldn't be read, or signed in with an API key.
  * @param looking a change about to be made, while the app reads what the server refuses; its switch shows it already.
  */
@@ -93,6 +94,7 @@ data class AdGuardParentalUiState(
     val blockedCount: Int? = null,
     val savingService: String? = null,
     val week: List<AdGuardScheduleDay>? = null,
+    val serviceGroups: List<String> = emptyList(),
     val categories: List<AdGuardCategoryRow>? = null,
     val looking: AdGuardParentalRisky? = null,
     val asking: AdGuardParentalQuestion? = null,
@@ -171,6 +173,7 @@ class AdGuardParentalViewModel(
             page = page,
             services = if (catalog != null && entries != null) parentalServiceRows(catalog, entries) else null,
             blockedCount = entries?.let(::blockedServiceCount),
+            serviceGroups = catalog?.let(::serviceGroups).orEmpty(),
             savingService = saving.takeIf { page.saving == AdGuardSettingRegistry.blockedServices.id },
             week = page.shownList(AdGuardSettingRegistry.pauseSchedule)?.let(::adGuardWeek),
             categories = page.settings?.parental?.blockedCategories?.let(::parentalCategoryRows)?.map {
@@ -337,7 +340,8 @@ class AdGuardParentalViewModel(
                     accounts = accounts,
                     calls = parentalCalls { accounts.account(it)?.hasAdGuardWebApi == true },
                     serviceCalls = object : AdGuardWebServiceCalls {
-                        override suspend fun catalog(account: AccountId) = ApiClient.adGuardApiFor(account).webServiceCatalog()
+                        override suspend fun catalog(account: AccountId) = ApiClient.adGuardApiFor(account)
+                            .webServiceCatalog(ApiClient.adGuardWebApiFor(account).takeIf { accounts.account(account)?.hasAdGuardWebApi == true })
                     },
                     writes = ApiClient.adGuardServerWrites,
                     apiHost = ADGUARD_API_HOST,

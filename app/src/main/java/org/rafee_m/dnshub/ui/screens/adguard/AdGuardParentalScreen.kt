@@ -1,22 +1,29 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,6 +46,7 @@ import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
+import org.rafee_m.dnshub.domain.adguard.AdGuardServiceGroup
 import org.rafee_m.dnshub.ui.components.LetterBadge
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
@@ -257,6 +265,7 @@ fun AdGuardParentalServicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId)
     val snackbarHostState = remember { SnackbarHostState() }
     // The search text is no secret, so it may survive rotation and process death (CLAUDE.md §9).
     var query by rememberSaveable { mutableStateOf("") }
+    var groups by rememberSaveable { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(viewModel) { viewModel.open() }
     ParentalNoticeEffect(state, viewModel, snackbarHostState)
     ParentalQuestion(state, viewModel)
@@ -265,6 +274,8 @@ fun AdGuardParentalServicesScreen(onBack: () -> Unit, onSignInAgain: (AccountId)
         state = state,
         query = query,
         onQueryChange = { query = it },
+        chosenGroups = groups,
+        onGroup = { groups = if (it in groups) groups - it else groups + it },
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onSignInAgain = { state.page.account?.id?.let(onSignInAgain) },
@@ -279,6 +290,8 @@ fun AdGuardParentalServicesContent(
     state: AdGuardParentalUiState,
     query: String,
     onQueryChange: (String) -> Unit,
+    chosenGroups: List<String>,
+    onGroup: (String) -> Unit,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onSignInAgain: () -> Unit,
@@ -288,7 +301,9 @@ fun AdGuardParentalServicesContent(
 ) {
     val page = state.page
     // Derived once per change of the inputs, not on every recomposition (no work in composition, CLAUDE.md §9).
-    val rows = remember(state.services, query) { state.services?.let { filterServiceRows(it, query) } }
+    // A group the catalog no longer has must not hide everything behind a chip that isn't there.
+    val chosen = remember(state.serviceGroups, chosenGroups) { chosenGroups.filter { it in state.serviceGroups }.toSet() }
+    val rows = remember(state.services, query, chosen) { state.services?.let { filterServiceRows(it, query, chosen) } }
     SettingsScreenScaffold(
         onBack = onBack,
         title = stringResource(R.string.adguard_parental_services),
@@ -307,6 +322,9 @@ fun AdGuardParentalServicesContent(
         parentalOffNotice(state, onEnable)
         val idle = !state.busy
         item(key = "search") { AdGuardSearchField(query, onQueryChange) }
+        if (state.serviceGroups.isNotEmpty()) {
+            item(key = "groups") { ServiceGroupChips(state.serviceGroups, chosen, onGroup) }
+        }
         itemsIndexed(rows, key = { _, row -> "service-${row.id}" }) { index, row ->
             ServiceRow(
                 row = row,
@@ -338,6 +356,48 @@ internal fun LazyListScope.parentalOffNotice(state: AdGuardParentalUiState, onEn
             onAction = onEnable,
         )
     }
+}
+
+/** The website's chips: they only narrow the list, several at once show the services of either. One row, as in Logs, so the list stays near. */
+@Composable
+private fun ServiceGroupChips(groups: List<String>, chosen: Set<String>, onGroup: (String) -> Unit) {
+    val scroll = rememberScrollState()
+    // In the order of the names shown, as on the website; a group the app doesn't know has only its id.
+    val named = groups.map { id -> id to (AdGuardServiceGroup.fromApi(id)?.let { stringResource(it.label()) } ?: id) }.sortedBy { it.second.lowercase() }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 8.dp).fadeWhereMoreFollows(scroll).horizontalScroll(scroll),
+    ) {
+        named.forEach { (id, name) ->
+            val on = id in chosen
+            FilterChip(
+                selected = on,
+                onClick = { onGroup(id) },
+                label = { Text(name) },
+                // The check mark as well as the colour says which are on.
+                leadingIcon = if (on) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                } else {
+                    null
+                },
+            )
+        }
+    }
+}
+
+private fun AdGuardServiceGroup.label(): Int = when (this) {
+    AdGuardServiceGroup.Ai -> R.string.adguard_service_group_ai
+    AdGuardServiceGroup.Cdn -> R.string.adguard_service_group_cdn
+    AdGuardServiceGroup.Dating -> R.string.adguard_service_group_dating
+    AdGuardServiceGroup.Gambling -> R.string.adguard_service_group_gambling
+    AdGuardServiceGroup.Gaming -> R.string.adguard_service_group_gaming
+    AdGuardServiceGroup.Hosting -> R.string.adguard_service_group_hosting
+    AdGuardServiceGroup.Messenger -> R.string.adguard_service_group_messaging
+    AdGuardServiceGroup.Privacy -> R.string.adguard_service_group_privacy
+    AdGuardServiceGroup.Shopping -> R.string.adguard_service_group_shopping
+    AdGuardServiceGroup.Social -> R.string.adguard_service_group_social
+    AdGuardServiceGroup.Software -> R.string.adguard_service_group_development
+    AdGuardServiceGroup.Streaming -> R.string.adguard_service_group_streaming
 }
 
 @Composable
@@ -413,9 +473,20 @@ private fun PreviewMain(state: AdGuardParentalUiState) = AdnsTheme {
 }
 
 @Composable
-private fun PreviewServices(state: AdGuardParentalUiState, query: String = "") = AdnsTheme {
-    AdGuardParentalServicesContent(state, query, {}, {}, {}, {}, {}, { _, _ -> })
+private fun PreviewServices(state: AdGuardParentalUiState, query: String = "", groups: List<String> = emptyList()) = AdnsTheme {
+    AdGuardParentalServicesContent(state, query, {}, groups, {}, {}, {}, {}, {}, { _, _ -> })
 }
+
+@Preview(name = "AdGuard parental services · groups · light", showBackground = true)
+@Preview(name = "AdGuard parental services · groups · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardParentalServicesGroupsPreview() = PreviewServices(
+    previewParental().copy(
+        services = listOf(AdGuardServiceRow("chatgpt", "ChatGPT", true, "ai"), AdGuardServiceRow("claude", "Claude", false, "ai")),
+        serviceGroups = AdGuardServiceGroup.entries.map { it.apiValue },
+    ),
+    groups = listOf("ai"),
+)
 
 @Preview(name = "AdGuard parental · light", showBackground = true, heightDp = 1000)
 @Preview(name = "AdGuard parental · dark", showBackground = true, heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)

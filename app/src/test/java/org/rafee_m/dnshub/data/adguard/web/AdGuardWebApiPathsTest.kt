@@ -47,7 +47,7 @@ class AdGuardWebApiPathsTest {
             AdGuardWebQueryLogDto::class.java, AdGuardWebLogItemDto::class.java, AdGuardWebLogRequestDto::class.java,
             AdGuardWebLogCompanyDto::class.java, AdGuardWebLogResponseDto::class.java, AdGuardWebLogIpInfoDto::class.java,
             AdGuardWebLogNameDto::class.java, AdGuardWebStatsDto::class.java, AdGuardWebClientRowDto::class.java, AdGuardStatsRowDto::class.java,
-            AdGuardWebParentalDto::class.java,
+            AdGuardWebParentalDto::class.java, AdGuardWebServiceGroupDto::class.java,
         )
         assertEquals(emptyList<String>(), classes.flatMap { it.declaredFields.toList() }.map { it.name }.filter { "icon" in it.lowercase() })
     }

@@ -544,6 +544,15 @@ class AdGuardParentalViewModelTest {
     }
 
     @Test
+    fun `the groups come with the catalog, and there are none without`() = runTest(dispatcher) {
+        assertEquals(emptyList<String>(), opened().state.value.serviceGroups)
+        fake.catalogResult = ApiResult.Success(listOf(AdGuardWebService("chatgpt", "ChatGPT", "ai"), AdGuardWebService("youtube", "YouTube", "streaming")), 200)
+        val vm = opened(password)
+        assertEquals(listOf("ai", "streaming"), vm.state.value.serviceGroups)
+        assertEquals("ai", vm.state.value.services?.first()?.group)
+    }
+
+    @Test
     fun `a service write AdGuard refused goes back with a message`() = runTest(dispatcher) {
         val vm = opened()
         fake.writeResult = ApiResult.NetworkFailure(IOException("offline"))

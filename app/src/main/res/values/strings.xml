@@ -971,6 +971,18 @@
         <item quantity="one">%1$d service blocked</item>
         <item quantity="other">%1$d services blocked</item>
     </plurals>
+    <string name="adguard_service_group_ai">AI</string> <!-- parental_group_ai -->
+    <string name="adguard_service_group_cdn">CDN</string> <!-- parental_group_cdn -->
+    <string name="adguard_service_group_dating">Dating</string> <!-- parental_group_dating -->
+    <string name="adguard_service_group_gambling">Gambling, betting</string> <!-- parental_group_gambling -->
+    <string name="adguard_service_group_gaming">Gaming</string> <!-- parental_group_gaming -->
+    <string name="adguard_service_group_hosting">Web hosting</string> <!-- parental_group_hosting -->
+    <string name="adguard_service_group_messaging">Messaging</string> <!-- parental_group_messaging -->
+    <string name="adguard_service_group_privacy">Privacy tools</string> <!-- parental_group_privacy -->
+    <string name="adguard_service_group_shopping">Shopping</string> <!-- parental_group_shopping -->
+    <string name="adguard_service_group_social">Social networks</string> <!-- parental_group_social -->
+    <string name="adguard_service_group_development">Software development</string> <!-- parental_group_development -->
+    <string name="adguard_service_group_streaming">Streaming</string> <!-- parental_group_streaming -->
     <string name="adguard_parental_services_unknown">Unknown service</string> <!-- our wording: a blocked service AdGuard's catalog no longer lists -->
     <string name="adguard_parental_categories">Block websites by category</string> <!-- parental_block_by_category -->
     <string name="adguard_parental_categories_description">Restrict access to selected website categories</string> <!-- parental_block_by_category_description -->
