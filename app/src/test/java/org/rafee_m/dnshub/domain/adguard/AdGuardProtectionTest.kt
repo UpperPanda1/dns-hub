@@ -52,4 +52,10 @@ class AdGuardProtectionTest {
         assertEquals(AdGuardServerProtection.AccountOff, adGuardServerProtection(false, serverOn = true, filtersNothing = true))
         assertNull(adGuardServerProtection(true, serverOn = null, filtersNothing = true))
     }
+
+    @Test
+    fun `a server that may filter nothing is on without a promise`() {
+        assertEquals(AdGuardServerProtection.OnHere, adGuardServerProtection(accountOn = true, serverOn = true, filtersNothing = null))
+        assertEquals(AdGuardServerProtection.Off, adGuardServerProtection(accountOn = true, serverOn = false, filtersNothing = null))
+    }
 }

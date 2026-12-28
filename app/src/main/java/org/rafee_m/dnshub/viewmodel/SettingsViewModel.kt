@@ -434,8 +434,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             AdGuardCheckWay.Parental -> Page.ADGUARD_PARENTAL
             AdGuardCheckWay.Access -> Page.ADGUARD_ACCESS
             is AdGuardCheckWay.Device -> Page.ADGUARD_DEVICE
-            // Another tab, or the browser: this one stays on the check.
-            AdGuardCheckWay.Home, AdGuardCheckWay.CustomBlocklists -> return
+            // Another tab: this one stays on the check.
+            AdGuardCheckWay.Home -> return
         }
         when (way) {
             is AdGuardCheckWay.Category -> openAdGuardCategory(way.id)

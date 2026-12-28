@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.data.adguard.settings
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.api.AdGuardCustomFilterListDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardFilterListDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardFilterListPageDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
@@ -23,7 +24,7 @@ enum class AdGuardBlocklistCategory { General, Security, Regional, Other }
  *
  * @param rulesCount how many rules the list has; `null` when AdGuard didn't say.
  * @param updatedAtMillis when AdGuard last updated the list (epoch milliseconds); `null` when unknown.
- * @param custom a list the account added itself by URL (`type: CUSTOM`); the official API can't manage those (8b).
+ * @param customState for a list the account added itself by its address (`type: CUSTOM`): whether it does anything; `null` for AdGuard's lists.
  * @param problematic AdGuard tags it `problematic`: the website warns before adding it (J2).
  */
 data class AdGuardBlocklist(
@@ -33,9 +34,54 @@ data class AdGuardBlocklist(
     val rulesCount: Long? = null,
     val updatedAtMillis: Long? = null,
     val category: AdGuardBlocklistCategory = AdGuardBlocklistCategory.Other,
-    val custom: Boolean = false,
+    val customState: AdGuardCustomListState? = null,
     val problematic: Boolean = false,
-)
+) {
+    /** One of the account's own lists. */
+    val custom: Boolean get() = customState != null
+}
+
+/**
+ * Whether an own list works. "On" says nothing about that: a list over the account's rule limit can be switched on, is stored as on and
+ * blocks nothing [live 2026-12-27, docs/API.md §3.5 "Custom blocklists, measured"].
+ *
+ * @param filters `null` when it can't be known.
+ */
+enum class AdGuardCustomListState(val filters: Boolean?) {
+    Working(true),
+
+    /** Just added; AdGuard is still reading it. */
+    Checking(null),
+
+    /** Its rules don't fit into the account's limit. */
+    OverLimit(false),
+
+    /** Its address can't be reached at the moment; the rules AdGuard has go on working. */
+    Outdated(true),
+
+    /** Its address couldn't be reached for so long that AdGuard switched it off. */
+    Broken(false),
+    TooLarge(false),
+    Unknown(null),
+}
+
+private fun AdGuardCustomFilterListDto?.toState(): AdGuardCustomListState = when (this?.syncStatus) {
+    "DISABLED" -> AdGuardCustomListState.Broken
+    "TOO_LARGE" -> AdGuardCustomListState.TooLarge
+    "NORMAL", "FAILING" -> when (availabilityStatus) {
+        "NOT_READY" -> AdGuardCustomListState.Checking
+        "OVER_LIMIT" -> AdGuardCustomListState.OverLimit
+        "AVAILABLE" -> if (syncStatus == "FAILING") AdGuardCustomListState.Outdated else AdGuardCustomListState.Working
+        else -> AdGuardCustomListState.Unknown
+    }
+    else -> AdGuardCustomListState.Unknown
+}
+
+/** The state of each own list, by id. */
+fun List<AdGuardBlocklist>.customStates(): Map<String, AdGuardCustomListState> = mapNotNull { list -> list.customState?.let { list.id to it } }.toMap()
+
+/** AdGuard gives the account's own lists ids like `custom_5113`; its own have names. */
+internal fun isCustomBlocklist(id: String): Boolean = id.startsWith("custom_")
 
 /**
  * AdGuard's blocklist catalog, names in the app's language (the AdGuard client sends `Accept-Language`).
@@ -74,7 +120,7 @@ private fun AdGuardFilterListDto.toBlocklist(): AdGuardBlocklist? {
             "REGIONAL" -> AdGuardBlocklistCategory.Regional
             else -> AdGuardBlocklistCategory.Other
         },
-        custom = type == "CUSTOM",
+        customState = if (type == "CUSTOM") custom.toState() else null,
         problematic = internal?.tags?.contains(PROBLEMATIC_TAG) == true,
     )
 }
@@ -98,6 +144,18 @@ object AdGuardBlocklistEdits {
     /** Switches list [id] on or off where it stands; refuses (`null`) when it is no longer on the server. */
     fun setEnabled(id: String, enabled: Boolean): (List<AdGuardListEntry>) -> List<AdGuardListEntry>? = { lists ->
         if (lists.none { it.id == id }) null else lists.map { if (it.id == id) it.copy(enabled = enabled) else it }
+    }
+
+    /**
+     * Switches one of the account's own lists. A server has it only once it was switched on there for the first time, so switching on may
+     * mean adding it.
+     */
+    fun setCustomEnabled(id: String, enabled: Boolean): (List<AdGuardListEntry>) -> List<AdGuardListEntry> = { lists ->
+        when {
+            lists.any { it.id == id } -> lists.map { if (it.id == id) it.copy(enabled = enabled) else it }
+            enabled -> lists + AdGuardListEntry(id, enabled = true)
+            else -> lists
+        }
     }
 
     /** Adds list [id] at the end, switched on, as the website's "Add" does; a list already there stays as it is. */

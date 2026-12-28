@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,7 @@ import java.text.NumberFormat
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistCategory
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -53,6 +55,7 @@ import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.settingsLabel
+import org.rafee_m.dnshub.viewmodel.adguard.AddedBlocklist
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistWork
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsNotice
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsUiState
@@ -103,6 +106,7 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
         onSignInAgain = { state.account?.id?.let(onSignInAgain) },
         onMasterChange = viewModel::setMaster,
         onListChange = viewModel::setEnabled,
+        onCustomChange = viewModel::setCustomEnabled,
         onManage = onManage,
         onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("blocklist", it)) } },
         snackbarHostState = snackbarHostState,
@@ -117,6 +121,7 @@ fun AdGuardBlocklistsContent(
     onSignInAgain: () -> Unit,
     onMasterChange: (Boolean) -> Unit,
     onListChange: (String, Boolean) -> Unit,
+    onCustomChange: (String, Boolean) -> Unit,
     onManage: () -> Unit,
     onOpenWebsite: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
@@ -133,7 +138,10 @@ fun AdGuardBlocklistsContent(
         if (state.gone) {
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
-        if (state.loaded) blocklistsItems(state, onMasterChange, onListChange, onManage, onOpenWebsite)
+        if (state.loaded) {
+            blocklistsItems(state, onMasterChange, onListChange, onManage)
+            customListsItems(state, onCustomChange, onOpenWebsite)
+        }
     }
 }
 
@@ -142,7 +150,6 @@ private fun LazyListScope.blocklistsItems(
     onMasterChange: (Boolean) -> Unit,
     onListChange: (String, Boolean) -> Unit,
     onManage: () -> Unit,
-    onOpenWebsite: () -> Unit,
 ) {
     val idle = state.saving == null
     val master = state.masterEnabled
@@ -187,31 +194,53 @@ private fun LazyListScope.blocklistsItems(
     if (added.isEmpty()) {
         item(key = "none") { AdGuardNoticeCard(stringResource(R.string.adguard_blocklists_none), Icons.Filled.FilterList) }
     }
-    itemsIndexed(added, key = { _, row -> "list-${row.id}" }) { index, row ->
-        Column(Modifier.padding(bottom = if (index == added.lastIndex) 0.dp else 4.dp)) {
-            ToggleSettingRow(
-                title = row.list?.name ?: stringResource(R.string.adguard_blocklists_unknown),
-                description = row.list?.let { blocklistDetails(it) } ?: row.id,
-                checked = row.enabled,
-                position = segmentPosition(index, added.size),
-                enabled = idle,
-                saving = state.saving == AdGuardBlocklistWork.Entry(row.id),
-                toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
-                onCheckedChange = { onListChange(row.id, it) },
-            )
-        }
-    }
-    item(key = "custom") {
-        Column(Modifier.padding(top = 20.dp, bottom = 24.dp)) {
+    blocklistRows(added, state, onListChange)
+}
+
+/** The account's own lists, below AdGuard's as on the website: **all** of them, for a server has one only once it was switched on there. */
+private fun LazyListScope.customListsItems(state: AdGuardBlocklistsUiState, onCustomChange: (String, Boolean) -> Unit, onOpenWebsite: () -> Unit) {
+    val lists = state.custom
+    item(key = "custom") { Column(Modifier.padding(top = 12.dp)) { SectionLabel(stringResource(R.string.adguard_blocklists_custom)) } }
+    blocklistRows(lists, state, onCustomChange)
+    item(key = "custom-add") {
+        Column(Modifier.padding(top = if (lists.isEmpty()) 0.dp else 12.dp, bottom = 24.dp)) {
             NavigationSettingRow(
-                title = stringResource(R.string.adguard_blocklists_custom),
-                description = stringResource(R.string.adguard_blocklists_custom_description),
+                title = stringResource(R.string.adguard_blocklists_custom_add),
+                description = stringResource(R.string.adguard_blocklists_custom_website),
                 trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
                 onClick = onOpenWebsite,
             )
         }
     }
 }
+
+private fun LazyListScope.blocklistRows(rows: List<AddedBlocklist>, state: AdGuardBlocklistsUiState, onChange: (String, Boolean) -> Unit) =
+    itemsIndexed(rows, key = { _, row -> "list-${row.id}" }) { index, row ->
+        Column(Modifier.padding(bottom = if (index == rows.lastIndex) 0.dp else 4.dp)) {
+            ToggleSettingRow(
+                title = row.list?.name ?: stringResource(R.string.adguard_blocklists_unknown),
+                description = row.list?.let { blocklistDetails(it) } ?: row.id,
+                checked = row.enabled,
+                position = segmentPosition(index, rows.size),
+                enabled = state.saving == null,
+                saving = state.saving == AdGuardBlocklistWork.Entry(row.id),
+                toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
+                onCheckedChange = { onChange(row.id, it) },
+            )
+        }
+    }
+
+/** Why an own list does nothing, or may stop working; `null` when there is nothing to say. Each in AdGuard's words. */
+private val AdGuardCustomListState.note: Int?
+    @StringRes get() = when (this) {
+        AdGuardCustomListState.Working -> null
+        AdGuardCustomListState.Checking -> R.string.adguard_custom_list_checking
+        AdGuardCustomListState.OverLimit -> R.string.adguard_custom_list_over_limit
+        AdGuardCustomListState.Outdated -> R.string.adguard_custom_list_outdated
+        AdGuardCustomListState.Broken -> R.string.adguard_custom_list_broken
+        AdGuardCustomListState.TooLarge -> R.string.adguard_custom_list_too_large
+        AdGuardCustomListState.Unknown -> R.string.adguard_custom_list_unknown
+    }
 
 @Composable
 fun AdGuardBlocklistCatalogScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
@@ -388,11 +417,11 @@ private fun CatalogRowItem(
     }
 }
 
-/** "207,344 rules · Updated 2 hours ago", from what AdGuard said; `null` when it said neither. */
+/** "207,344 rules · Updated 2 hours ago", from what AdGuard said, and what keeps an own list from working; `null` when it said nothing. */
 @Composable
 private fun blocklistDetails(list: AdGuardBlocklist): String? {
     val format = remember { NumberFormat.getIntegerInstance() }
-    return listOfNotNull(
+    val facts = listOfNotNull(
         list.rulesCount?.let { count ->
             pluralStringResource(
                 R.plurals.adguard_blocklist_rules,
@@ -402,6 +431,7 @@ private fun blocklistDetails(list: AdGuardBlocklist): String? {
         },
         list.updatedAtMillis?.let { stringResource(R.string.adguard_blocklist_updated, relativeTime(it)) },
     ).joinToString(" · ").ifEmpty { null }
+    return listOfNotNull(facts, list.customState?.note?.let { stringResource(it) }).joinToString("\n").ifEmpty { null }
 }
 
 @Composable
@@ -440,9 +470,22 @@ private val previewState = AdGuardBlocklistsUiState(
     loaded = true,
 )
 
+private fun previewOwn(id: Int, name: String, state: AdGuardCustomListState, rules: Long? = 40) =
+    AdGuardBlocklist("custom_$id", name, "Kept by hand", rules, System.currentTimeMillis() - 86_400_000L, customState = state)
+
+private val previewCustom = previewState.copy(
+    entries = previewState.entries + AdGuardListEntry("custom_1", true) + AdGuardListEntry("custom_2", true),
+    catalog = previewCatalog + listOf(
+        previewOwn(1, "Family list", AdGuardCustomListState.Working),
+        previewOwn(2, "Everything I found", AdGuardCustomListState.OverLimit, 12_000),
+        previewOwn(3, "Old list", AdGuardCustomListState.Broken),
+        previewOwn(4, "New list", AdGuardCustomListState.Checking, null),
+    ),
+)
+
 @Composable
 private fun PreviewPage(state: AdGuardBlocklistsUiState) = AdnsTheme {
-    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, {}, {})
+    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {})
 }
 
 @Composable
@@ -454,6 +497,12 @@ private fun PreviewCatalog(state: AdGuardBlocklistsUiState, query: String = "") 
 @Preview(name = "AdGuard blocklists · dark", showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AdGuardBlocklistsPreview() = PreviewPage(previewState)
+
+@Preview(name = "AdGuard blocklists · own lists · light", showBackground = true, heightDp = 1500)
+@Preview(name = "AdGuard blocklists · own lists · dark", showBackground = true, heightDp = 1500, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "AdGuard blocklists · own lists · 200 % font", showBackground = true, heightDp = 2200, fontScale = 2f)
+@Composable
+private fun AdGuardBlocklistsCustomPreview() = PreviewPage(previewCustom)
 
 @Preview(name = "AdGuard blocklists · off · light", showBackground = true, heightDp = 1100)
 @Preview(name = "AdGuard blocklists · off · dark", showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)

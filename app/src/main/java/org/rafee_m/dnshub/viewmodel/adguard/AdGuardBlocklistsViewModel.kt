@@ -79,7 +79,10 @@ data class AdGuardBlocklistsUiState(
 ) {
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
     val added: List<AddedBlocklist> get() = addedBlocklists(catalog, entries)
-    val summary: AdGuardBlocklistsSummary get() = blocklistsSummary(added)
+
+    /** The account's own lists, on or off on this server. */
+    val custom: List<AddedBlocklist> get() = customBlocklists(catalog, entries)
+    val summary: AdGuardBlocklistsSummary get() = blocklistsSummary(added + custom)
 }
 
 /**
@@ -116,7 +119,10 @@ class AdGuardBlocklistsViewModel(
     /** The list entry being saved, for the row's progress; the page itself only knows "the blocklists list". */
     private val savingEntry = MutableStateFlow<String?>(null)
 
-    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry) { page, catalog, entry ->
+    /** AdGuard accepted a list that isn't there any more: it says 200 and stores nothing [live 2026-12-27]. */
+    private val listGone = MutableStateFlow(false)
+
+    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry, listGone) { page, catalog, entry, gone ->
         val entries = page.shownList(listRow)
         AdGuardBlocklistsUiState(
             account = page.account,
@@ -137,7 +143,7 @@ class AdGuardBlocklistsViewModel(
             notice = when (val notice = page.notice) {
                 null -> null
                 is AdGuardSettingsNotice.Failed ->
-                    if (notice.error == AdGuardSettingWriteError.ChangedElsewhere) {
+                    if (gone || notice.error == AdGuardSettingWriteError.ChangedElsewhere) {
                         AdGuardBlocklistsNotice.ChangedElsewhere
                     } else {
                         AdGuardBlocklistsNotice.Failed(notice.error)
@@ -158,19 +164,39 @@ class AdGuardBlocklistsViewModel(
     /** Switches an added list on or off. */
     fun setEnabled(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setEnabled(id, enabled))
 
+    /** Switches one of the account's own lists on or off for this server. */
+    fun setCustomEnabled(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setCustomEnabled(id, enabled)) { outcome ->
+        if (outcome is AdGuardListEdit.Written && !outcome.applied && outcome.write is ApiResult.Success) {
+            listGone.value = true
+            // Its row goes too, with the next catalog.
+            page.refresh()
+        }
+    }
+
     /** Adds a catalog list, switched on (Manage). */
     fun add(id: String) = change(id, AdGuardBlocklistEdits.add(id))
 
     /** Removes a list from the server (Manage). */
     fun remove(id: String) = change(id, AdGuardBlocklistEdits.remove(id))
 
-    fun consumeNotice() = page.consumeNotice()
+    fun consumeNotice() {
+        listGone.value = false
+        page.consumeNotice()
+    }
 
-    private fun change(id: String, edit: (List<AdGuardListEntry>) -> List<AdGuardListEntry>?) {
+    private fun change(
+        id: String,
+        edit: (List<AdGuardListEntry>) -> List<AdGuardListEntry>?,
+        onDone: (AdGuardListEdit<AdGuardListEntry>) -> Unit = {},
+    ) {
         // Nothing to send when the edit wouldn't change what is shown (e.g. adding a list already added).
         val shown = page.state.value.shownList(listRow) ?: return
         if (edit(shown).let { it == null || it == shown }) return
-        if (page.editList(listRow, edit, onDone = { savingEntry.value = null })) savingEntry.value = id
+        val started = page.editList(listRow, edit, onDone = { done ->
+            savingEntry.value = null
+            onDone(done.outcome)
+        })
+        if (started) savingEntry.value = id
     }
 
     companion object {

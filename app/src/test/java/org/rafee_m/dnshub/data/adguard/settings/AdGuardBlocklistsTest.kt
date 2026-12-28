@@ -224,4 +224,58 @@ class AdGuardBlocklistsTest {
     fun `removing a list that is already gone changes nothing`() {
         assertEquals(stored, AdGuardBlocklistEdits.remove("gone")(stored))
     }
+
+    // --- the account's own lists (AdGuard's answer of 2026-12-27, addresses replaced) ---
+
+    private fun customList(id: String, availability: String?, sync: String?) =
+        """{"filter_id":"$id","type":"CUSTOM","name":"Mine $id","description":null,"rules_count":2,"time_updated":"2026-12-27T21:02:11.512Z",
+            "internal":null,"custom":{"source":{"source_url":"https://***@example.org/$id.txt"},
+            "sync_status":${sync?.let { "\"$it\"" }},"availability_status":${availability?.let { "\"$it\"" }}}}"""
+
+    @Test
+    fun `an own list says whether it works`() {
+        val expected = mapOf(
+            ("AVAILABLE" to "NORMAL") to AdGuardCustomListState.Working,
+            ("AVAILABLE" to "FAILING") to AdGuardCustomListState.Outdated,
+            ("NOT_READY" to "NORMAL") to AdGuardCustomListState.Checking,
+            ("OVER_LIMIT" to "NORMAL") to AdGuardCustomListState.OverLimit,
+            ("OVER_LIMIT" to "FAILING") to AdGuardCustomListState.OverLimit,
+            ("AVAILABLE" to "TOO_LARGE") to AdGuardCustomListState.TooLarge,
+            ("AVAILABLE" to "DISABLED") to AdGuardCustomListState.Broken,
+            ("AVAILABLE" to "SOMETHING_NEW") to AdGuardCustomListState.Unknown,
+            ("SOMETHING_NEW" to "NORMAL") to AdGuardCustomListState.Unknown,
+            (null to null) to AdGuardCustomListState.Unknown,
+        )
+        val lists = catalog(
+            """{"items":[${expected.keys.withIndex().joinToString(",") { (i, status) -> customList("custom_$i", status.first, status.second) }}]}""",
+        )
+
+        assertEquals(expected.values.toList(), lists.map { it.customState })
+        assertTrue(lists.all { it.custom })
+    }
+
+    @Test
+    fun `only a list that surely works filters, and only one that surely doesn't filters nothing`() {
+        val filters = AdGuardCustomListState.entries.associateWith { it.filters }
+
+        assertEquals(setOf(AdGuardCustomListState.Working, AdGuardCustomListState.Outdated), filters.filterValues { it == true }.keys)
+        assertEquals(setOf(AdGuardCustomListState.Checking, AdGuardCustomListState.Unknown), filters.filterValues { it == null }.keys)
+    }
+
+    @Test
+    fun `AdGuard's lists have no such state`() {
+        assertEquals(listOf(null, null, null), catalog(liveCatalog).map { it.customState })
+    }
+
+    @Test
+    fun `an own list the server doesn't have yet is added, one it has is switched in place`() {
+        val lists = listOf(AdGuardListEntry("custom_1", false), AdGuardListEntry("dns", true))
+
+        assertEquals(
+            listOf(AdGuardListEntry("custom_1", true), AdGuardListEntry("dns", true)),
+            AdGuardBlocklistEdits.setCustomEnabled("custom_1", true)(lists),
+        )
+        assertEquals(lists + AdGuardListEntry("custom_2", true), AdGuardBlocklistEdits.setCustomEnabled("custom_2", true)(lists))
+        assertEquals("off already", lists, AdGuardBlocklistEdits.setCustomEnabled("custom_2", false)(lists))
+    }
 }

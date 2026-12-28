@@ -15,7 +15,7 @@ class AdGuardHomeTest {
         server: Boolean? = true,
         device: Boolean? = true,
         dohPasswordOnly: Boolean? = false,
-        filtersNothing: Boolean = false,
+        filtersNothing: Boolean? = false,
     ) = adGuardPhoneStatus(
         use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly, serverFiltersNothing = filtersNothing,
     )
@@ -107,5 +107,10 @@ class AdGuardHomeTest {
         assertTrue(AdGuardPhoneStatus.NothingOn.blocksNothing)
         assertEquals("the switch above comes first", AdGuardPhoneStatus.ServerOff, status(server = false, filtersNothing = true))
         assertEquals(AdGuardPhoneStatus.PrivateDnsOff, status(dnsOn = false, filtersNothing = true))
+    }
+
+    @Test
+    fun `not protected while nobody knows whether the server filters`() {
+        assertEquals(AdGuardPhoneStatus.Connected, status(filtersNothing = null))
     }
 }

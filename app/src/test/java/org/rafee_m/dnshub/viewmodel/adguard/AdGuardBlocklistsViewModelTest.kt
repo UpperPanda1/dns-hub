@@ -24,6 +24,7 @@ import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistCategory
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
@@ -52,6 +53,7 @@ class AdGuardBlocklistsViewModelTest {
 
     private val dns = AdGuardBlocklist("dns", "AdGuard DNS filter", rulesCount = 207_344, category = AdGuardBlocklistCategory.General)
     private val popup = AdGuardBlocklist("popup", "Popup Hosts", rulesCount = 1_000, category = AdGuardBlocklistCategory.General)
+    private val mine = AdGuardBlocklist("custom_1", "Mine", rulesCount = 5, customState = AdGuardCustomListState.Working)
     private val catalog = listOf(dns, popup)
 
     private class Server(var master: Boolean? = true, var lists: List<AdGuardListEntry>? = listOf(AdGuardListEntry("dns", true)))
@@ -357,5 +359,40 @@ class AdGuardBlocklistsViewModelTest {
 
         assertEquals("Other", vm.state.value.serverName)
         assertTrue(vm.state.value.added.isEmpty())
+    }
+
+    // --- the account's own lists ---
+
+    @Test
+    fun `an own list the server doesn't have yet is switched on by adding it`() = runTest(dispatcher) {
+        calls.catalogResult = ApiResult.Success(catalog + mine, 200)
+        val vm = opened()
+        assertEquals(listOf(AddedBlocklist("custom_1", mine, enabled = false)), vm.state.value.custom)
+
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+
+        assertTrue("write:s1:dns=true,custom_1=true" in calls.calls)
+        assertEquals(listOf(true), vm.state.value.custom.map { it.enabled })
+        assertEquals(2, vm.state.value.summary.enabledLists)
+
+        vm.setCustomEnabled("custom_1", false)
+        advanceUntilIdle()
+        assertEquals("it stays on the server, off", listOf(AdGuardListEntry("dns", true), AdGuardListEntry("custom_1", false)), calls.servers.getValue("s1").lists)
+    }
+
+    @Test
+    fun `an own list deleted elsewhere is never shown as on`() = runTest(dispatcher) {
+        // AdGuard answers 200 to a list that is gone, and stores nothing (live 2026-12-27).
+        calls.catalogResult = ApiResult.Success(catalog + mine, 200)
+        calls.applies = false
+        val vm = opened()
+        calls.catalogResult = ApiResult.Success(catalog, 200)
+
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+
+        assertEquals(AdGuardBlocklistsNotice.ChangedElsewhere, vm.state.value.notice)
+        assertEquals("the catalog was read again", emptyList<AddedBlocklist>(), vm.state.value.custom)
     }
 }

@@ -120,13 +120,14 @@ class AdGuardServerGroupViewModel(
     private val userRules = page.state.map { it.settings?.userRules?.rules }.distinctUntilChanged().map { it?.let(::adGuardRulesOnOf) }.flowOn(cpu)
 
     val state: StateFlow<AdGuardServerGroupUiState> = combine(page.state, page.catalog, userRules, talk) { page, servers, rules, talk ->
+        val server = servers?.firstOrNull { it.id == page.account?.profileId }
         AdGuardServerGroupUiState(
             page = page,
-            devices = servers?.firstOrNull { it.id == page.account?.profileId }?.devicesCount,
+            devices = server?.devicesCount,
             blocklists = page.settings?.filterLists?.lists?.let { lists -> AdGuardOnOf(lists.count { it.enabled }, lists.size) },
             userRules = rules.takeIf { page.settings != null },
             // Not from settings that may be older than the switches beside them.
-            filtersNothing = !page.outdated && page.settings?.filtersNothing() == true,
+            filtersNothing = !page.outdated && page.settings?.filtersNothing(server?.customLists.orEmpty()) == true,
             looking = talk.looking,
             asking = talk.asking,
             // Switched on again elsewhere: then the message isn't true, and its "Undo" would undo nothing.

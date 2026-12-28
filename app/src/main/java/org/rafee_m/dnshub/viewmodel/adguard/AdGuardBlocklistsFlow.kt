@@ -6,7 +6,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 
 // What the two Blocklists pages show (plan 2026-12-18-adguard-blocklists, Task 3), as plain functions of the catalog
 // and the server's `filter_list`, so the rules are tested on the JVM and the composables only draw them (CLAUDE.md §8).
-// Custom lists (`custom`) are left out everywhere here: the official API can't manage them (AdGuard plan §0.12 J5).
+// The account's own lists stand in a part of their own (plan 2026-12-27-adguard-custom-blocklists, Task 1); Manage shows AdGuard's only.
 
 /**
  * A list the server has, on or off. [list] is `null` when the catalog doesn't know [id] (a list AdGuard retired):
@@ -14,7 +14,10 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
  */
 data class AddedBlocklist(val id: String, val list: AdGuardBlocklist?, val enabled: Boolean)
 
-/** The website's "Rules: 207K / Blocklists: 1": lists that are **on**, and the rules of those with a known count. */
+/**
+ * The website's "Rules: 207K / Blocklists: 1": lists that are **on**, and the rules of those with a known count. Unlike the website it
+ * counts the account's own lists too, as Settings does, but not the rules of one that does nothing.
+ */
 data class AdGuardBlocklistsSummary(val enabledLists: Int, val enabledRules: Long)
 
 /** One catalog list on the Manage page; [added] = the server has it (on or off). */
@@ -29,9 +32,13 @@ fun addedBlocklists(catalog: List<AdGuardBlocklist>, entries: List<AdGuardListEn
         .map { AddedBlocklist(it.id, byId[it.id], it.enabled) }
 }
 
+/** **Every** own list of the account, in AdGuard's order; one this server never had is simply off. */
+fun customBlocklists(catalog: List<AdGuardBlocklist>, entries: List<AdGuardListEntry>): List<AddedBlocklist> =
+    catalog.filter { it.custom }.map { list -> AddedBlocklist(list.id, list, entries.firstOrNull { it.id == list.id }?.enabled == true) }
+
 fun blocklistsSummary(added: List<AddedBlocklist>): AdGuardBlocklistsSummary {
     val on = added.filter { it.enabled }
-    return AdGuardBlocklistsSummary(enabledLists = on.size, enabledRules = on.sumOf { it.list?.rulesCount ?: 0L })
+    return AdGuardBlocklistsSummary(enabledLists = on.size, enabledRules = on.filter { it.list?.customState?.filters != false }.sumOf { it.list?.rulesCount ?: 0L })
 }
 
 /**

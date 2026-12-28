@@ -138,7 +138,7 @@ class AdGuardDomainCheckTest {
     @Test
     fun `a list of one's own leads to the website, for the Blocklists page doesn't show it`() {
         fun list(id: String) = adGuardCheckWay(AdGuardDomainVerdict.Answer(AdGuardDomainCheck(AdGuardLogResult.Blocked, AdGuardLogSource.Blocklist, id)), "d1")
-        assertEquals(AdGuardCheckWay.CustomBlocklists, list("custom_5113"))
+        assertEquals("own lists stand on the same page", AdGuardCheckWay.Blocklists, list("custom_5113"))
         assertEquals(AdGuardCheckWay.Blocklists, list("adguard_dns_filter"))
     }
 

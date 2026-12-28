@@ -8,7 +8,11 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardDnsServerDto
 import org.rafee_m.dnshub.data.adguard.api.AdGuardLimitDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
+import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
+import org.rafee_m.dnshub.data.adguard.settings.customStates
 import org.rafee_m.dnshub.data.adguard.settings.filtersNothing
+import org.rafee_m.dnshub.data.adguard.settings.hasCustomListOn
 import org.rafee_m.dnshub.data.adguard.settings.toSnapshot
 import org.rafee_m.dnshub.domain.ApiResult
 
@@ -49,16 +53,19 @@ suspend fun AdGuardApi.signInEmail(): ApiResult<String?> {
  * `GET /oapi/v2/dns_servers` is paged with a cursor (`navigation.next.page_cursor`); this follows it until there is
  * no next page, but at most [maxPages] pages, so a server that kept sending a cursor couldn't keep the app (and the
  * battery) busy forever. A failing page fails the whole list: a partial list would look complete.
+ *
+ * When a server uses one of the account's own blocklists, a second read asks whether those work (8 KB): "on" doesn't say so. If that fails, the
+ * servers still come, and [AdGuardServer.filtersNothing] is `null` where it would have decided.
  */
 suspend fun AdGuardApi.allServers(maxPages: Int = 20): ApiResult<List<AdGuardServer>> {
-    val servers = mutableListOf<AdGuardServer>()
+    val servers = mutableListOf<AdGuardDnsServerDto>()
     var cursor: String? = null
     var lastStatus = 200
     for (page in 0 until maxPages) {
         when (val result = adGuardApiCall { getDnsServers(cursor = cursor).toAdGuardResult() }) {
             is ApiResult.Success -> {
                 lastStatus = result.status
-                result.value.items.orEmpty().mapNotNullTo(servers) { it.toServer() }
+                servers += result.value.items.orEmpty()
                 cursor = result.value.navigation?.next?.pageCursor?.takeIf(String::isNotBlank) ?: break
             }
             is ApiResult.ServerFailure -> return result
@@ -66,7 +73,9 @@ suspend fun AdGuardApi.allServers(maxPages: Int = 20): ApiResult<List<AdGuardSer
             is ApiResult.SerializationFailure -> return result
         }
     }
-    val sorted = servers.sortedWith(compareByDescending<AdGuardServer> { it.isDefault }.thenBy { it.name.lowercase() })
+    val usesOwnLists = servers.any { it.settings?.toSnapshot()?.hasCustomListOn == true }
+    val ownLists = if (usesOwnLists) (blocklistCatalog() as? ApiResult.Success)?.value.orEmpty().customStates() else emptyMap()
+    val sorted = servers.mapNotNull { it.toServer(ownLists) }.sortedWith(compareByDescending<AdGuardServer> { it.isDefault }.thenBy { it.name.lowercase() })
     return ApiResult.Success(sorted, lastStatus)
 }
 
@@ -133,7 +142,7 @@ private const val OWNER = "OWNER"
 private fun String?.cleanEmail(): String? = this?.trim()?.takeIf { '@' in it }
 
 /** `null` for an entry AdGuard sent without an id: nothing could be done with it (open, select, write). */
-internal fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
+internal fun AdGuardDnsServerDto.toServer(customLists: Map<String, AdGuardCustomListState> = emptyMap()): AdGuardServer? {
     val id = id?.trim()?.takeIf(String::isNotEmpty) ?: return null
     return AdGuardServer(
         id = id,
@@ -141,7 +150,9 @@ internal fun AdGuardDnsServerDto.toServer(): AdGuardServer? {
         isDefault = isDefault == true,
         devicesCount = (devicesCount ?: 0).coerceAtLeast(0),
         protectionEnabled = settings?.protectionEnabled,
-        filtersNothing = settings?.toSnapshot()?.filtersNothing() == true,
+        // Nothing said about the settings isn't "filters nothing"; its switch is unknown then too.
+        filtersNothing = if (settings == null) false else settings.toSnapshot().filtersNothing(customLists),
+        customLists = customLists,
     )
 }
 

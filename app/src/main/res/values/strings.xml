@@ -721,7 +721,6 @@
     <string name="adguard_check_clients_refused">Domain can’t be checked</string>
     <string name="adguard_check_clients_refused_note">Access settings refuse nearly every client on this server, and AdGuard’s own check with them.</string>
     <string name="adguard_check_way">This is where it’s set</string>
-    <string name="adguard_check_way_website">This is where it’s set, on the AdGuard DNS website</string>
     <string name="adguard_check_way_on">Switch protection on here</string>
     <string name="adguard_check_note">A change may take a minute to show here, a new custom blocklist some minutes. A domain can also be blocked through another address it leads to: then Logs shows it.</string>
     <string name="adguard_check_failed">AdGuard couldn’t check this domain just now. Try again, or check it on the AdGuard DNS website.</string>
@@ -986,7 +985,15 @@
     <string name="adguard_blocklists_unknown">Unknown blocklist</string>
     <string name="adguard_blocklists_unknown_section">Not in AdGuard\'s catalog</string>
     <string name="adguard_blocklists_custom">Custom blocklists</string>
-    <string name="adguard_blocklists_custom_description">Add and update your own blocklists on the AdGuard DNS website</string>
+    <string name="adguard_blocklists_custom_website">On the AdGuard DNS website</string>
+    <!-- The account's own blocklists (plan 2026-12-27-adguard-custom-blocklists). D15: read from window.LOCALES.en on 2026-12-28. -->
+    <string name="adguard_blocklists_custom_add">Add custom blocklist</string> <!-- blocklist_custom_add -->
+    <string name="adguard_custom_list_checking">Processing… The blocklist will be available automatically once the check is complete</string> <!-- blocklist_custom_processing -->
+    <string name="adguard_custom_list_over_limit">The blocklist is disabled because the limit of allowed rules for your plan has been reached</string> <!-- blocklist_custom_disabled -->
+    <string name="adguard_custom_list_outdated">The blocklist fails to update: the source is unavailable</string> <!-- blocklist_custom_failed_to_update -->
+    <string name="adguard_custom_list_broken">The blocklist is broken: the initial source is unavailable. The rules are not applied</string> <!-- blocklist_custom_broken -->
+    <string name="adguard_custom_list_too_large">The blocklist exceeds the 5 MB size limit. If you reduce its size, it will be activated after the next update</string> <!-- blocklist_custom_too_large -->
+    <string name="adguard_custom_list_unknown">DNS Hub can’t tell whether this blocklist works</string> <!-- our wording -->
 
     <!-- AdGuard Parental control pages (plan 2026-12-19-adguard-parental, Slice 8.7). D15: AdGuard's dashboard wording, read from window.LOCALES.en on 2026-12-19; the key is in each comment. "our wording" marks our own texts. -->
     <string name="adguard_parental_title">Parental control</string> <!-- settings_tab_parental_control -->

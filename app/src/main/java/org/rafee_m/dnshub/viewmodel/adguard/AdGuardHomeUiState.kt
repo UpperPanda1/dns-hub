@@ -195,7 +195,7 @@ data class AdGuardHomeUiState(
         )
         return adGuardPhoneStatus(
             use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled, phoneDevice?.dohPasswordOnly,
-            serverFiltersNothing = phoneServer?.filtersNothing == true,
+            serverFiltersNothing = phoneServer?.filtersNothing,
         )
     }
 

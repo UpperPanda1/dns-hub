@@ -264,4 +264,42 @@ class AdGuardAccountReadsTest {
         server.shutdown()
         assertTrue(api.accessRulesUsage() is ApiResult.NetworkFailure)
     }
+
+    private fun serverWithLists(id: String, vararg lists: String) = """{"id":"$id","name":"$id","settings":{"protection_enabled":true,
+        "safebrowsing_settings":{"enabled":false},"parental_control_settings":{"enabled":false},
+        "user_rules_settings":{"enabled":false,"rules":[],"rules_count":0},
+        "filter_lists_settings":{"enabled":true,"filter_list":[${lists.joinToString(",") { """{"filter_id":"$it","enabled":true}""" }}]}}}"""
+
+    private val ownLists = """{"items":[
+        {"filter_id":"custom_1","type":"CUSTOM","name":"Big","custom":{"sync_status":"NORMAL","availability_status":"OVER_LIMIT"}},
+        {"filter_id":"custom_2","type":"CUSTOM","name":"Small","custom":{"sync_status":"NORMAL","availability_status":"AVAILABLE"}}]}"""
+
+    @Test
+    fun `an own list over the limit doesn't count as a filter`() = runTest {
+        enqueue("""{"items":[${serverWithLists("a", "custom_1")},${serverWithLists("b", "custom_1", "custom_2")}]}""")
+        enqueue(ownLists)
+
+        val servers = api.allServers().value()
+
+        assertEquals(listOf(true, false), servers.map { it.filtersNothing })
+        assertEquals(setOf("custom_1", "custom_2"), servers.first().customLists.keys)
+        path()
+        assertEquals("/oapi/v2/filter_lists", path())
+    }
+
+    @Test
+    fun `the state of own lists is asked for only when one is on`() = runTest {
+        enqueue("""{"items":[${serverWithLists("a", "adguard_dns_filter")}]}""")
+
+        assertEquals(listOf(false), api.allServers().value().map { it.filtersNothing })
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `without an answer about own lists the servers still come, and nothing is claimed`() = runTest {
+        enqueue("""{"items":[${serverWithLists("a", "custom_1")}]}""")
+        enqueue("", code = 500)
+
+        assertEquals(listOf(null), api.allServers().value().map { it.filtersNothing })
+    }
 }

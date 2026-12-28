@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard: custom blocklists on the Blocklists page, and only lists that work count (Slice 8b.2, Task 1)
+
+**What.** Settings → Blocklists shows the account's own lists below AdGuard's, each with its switch for this server, also with an API key. A list that doesn't work says why (over the plan's rule limit, still being checked, can't be updated, broken, too large). **Fix:** Home, the device page and Settings no longer count a list that does nothing as protection; while nobody knows whether the only list works they promise nothing. *Check a domain* now leads to this page for an own list too, no longer to the website. Adding a list still opens the website (Task 4).
+**Why.** AdGuard lets you switch on a list that is over the limit, says that it is on, and uses none of its rules. A server with only such a list let every advert through, and the app called the phone protected.
+**How (for a beginner).** (1) The answer to "does this server filter anything?" was yes or no; it has a third value now, `null`, for "nobody knows". Kotlin makes every place that reads a `Boolean?` say what it does with `null`, so none could be forgotten. (2) The second question costs a request (8 KB), so `allServers` asks it only when a server really uses an own list. (3) The website leaves these lists out of its counter while Settings counts them; the app counts them in both places, but not the rules of a list that does nothing.
+**Verified.** 16 new tests with AdGuard's own answers of 2026-12-27; six mutations, all caught (over the limit counted as working; unknown shown as "protected" on Home, for a server and on the device page; the extra request sent every time; a deleted list without its message). **Not verified:** gate, live and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — Fix: say when the chosen device isn't switched on (Slice 8b.2, Task 0)
 
 **What.** The page of an AdGuard device said "This phone uses this device." with a tick, and the NextDNS card "This phone uses this profile.", also while Private DNS was off. Now they say "Chosen for this phone, but not switched on. The switch is on Home.", with **Open Home**; Back leads back to the page. In dashboard-only mode, where the app can't know, only "Chosen for this phone."

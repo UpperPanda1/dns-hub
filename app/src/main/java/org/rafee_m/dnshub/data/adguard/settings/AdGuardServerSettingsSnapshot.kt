@@ -109,17 +109,33 @@ data class AdGuardListEntry(val id: String, val enabled: Boolean)
  *
  * Anything AdGuard left out counts as filtering, for the answer takes a promise away and must be right. Parental control counts as
  * filtering whenever it is on: it also blocks categories, which the official answer doesn't show. (Access refuses, it doesn't filter.)
+ *
+ * The account's own lists are the exception: they can be on and do nothing, so what [customLists] says counts and not the switch.
+ *
+ * @return `null` when own lists are all that is on, none is known to work and at least one isn't known: then neither "protected" nor
+ *   "filters nothing" may be said.
  */
-fun AdGuardServerSettingsSnapshot.filtersNothing(): Boolean {
+fun AdGuardServerSettingsSnapshot.filtersNothing(customLists: Map<String, AdGuardCustomListState> = emptyMap()): Boolean? {
     val lists = filterLists ?: return false
     val security = safebrowsing ?: return false
     val rules = userRules ?: return false
-    return (lists.enabled == false || lists.lists?.none { it.enabled } == true) &&
-        (security.enabled == false || security.protections.all { it == false }) &&
+    val othersOff = (security.enabled == false || security.protections.all { it == false }) &&
         // The list of servers leaves the rules out (`rules: []`), but not how many there are.
         (rules.enabled == false || rules.rulesCount == 0) &&
         parental?.enabled == false
+    if (!othersOff) return false
+    if (lists.enabled == false) return true
+    val filtering = lists.lists?.filter { it.enabled }?.map { if (isCustomBlocklist(it.id)) customLists[it.id]?.filters else true }
+    return when {
+        filtering == null || true in filtering -> false
+        null in filtering -> null
+        else -> true
+    }
 }
+
+/** Whether one of the account's own lists is switched on here, whatever it does. */
+internal val AdGuardServerSettingsSnapshot.hasCustomListOn: Boolean
+    get() = filterLists?.lists?.any { it.enabled && isCustomBlocklist(it.id) } == true
 
 private val AdGuardServerSettingsSnapshot.Safebrowsing.protections
     get() = listOf(blockDangerousDomains, blockNewlyRegisteredDomains, typosquatting, homoglyph)

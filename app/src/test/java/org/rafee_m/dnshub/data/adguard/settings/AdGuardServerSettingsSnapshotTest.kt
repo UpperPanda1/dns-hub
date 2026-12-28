@@ -173,14 +173,14 @@ class AdGuardServerSettingsSnapshotTest {
 
     @Test
     fun `a server filters nothing only while all four pages are off`() {
-        assertTrue(nothing.filtersNothing())
+        assertEquals(true, nothing.filtersNothing())
         val oneOn = listOf(
             nothing.copy(safebrowsing = nothing.safebrowsing?.copy(enabled = true)),
             nothing.copy(filterLists = nothing.filterLists?.copy(enabled = true)),
             nothing.copy(userRules = nothing.userRules?.copy(enabled = true)),
             nothing.copy(parental = nothing.parental?.copy(enabled = true)),
         )
-        oneOn.forEach { assertFalse("$it", it.filtersNothing()) }
+        oneOn.forEach { assertEquals("$it", false, it.filtersNothing()) }
     }
 
     @Test
@@ -191,12 +191,12 @@ class AdGuardServerSettingsSnapshotTest {
             nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), 0)),
             nothing.copy(safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(true, false, false, false, false)),
         )
-        empty.forEach { assertTrue("$it", it.filtersNothing()) }
+        empty.forEach { assertEquals("$it", true, it.filtersNothing()) }
         // Categories are blocked there too, and the official answer doesn't show them.
         val parental = AdGuardServerSettingsSnapshot.Parental(true, false, false, false, emptyList(), emptyList())
-        assertFalse(nothing.copy(parental = parental).filtersNothing())
+        assertEquals(false, nothing.copy(parental = parental).filtersNothing())
         // `GET dns_servers` leaves the rules out, but not their number.
-        assertFalse(nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), 3)).filtersNothing())
+        assertEquals(false, nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), 3)).filtersNothing())
     }
 
     @Test
@@ -211,6 +211,33 @@ class AdGuardServerSettingsSnapshotTest {
             nothing.copy(userRules = AdGuardServerSettingsSnapshot.UserRules(true, emptyList(), null)),
             nothing.copy(safebrowsing = AdGuardServerSettingsSnapshot.Safebrowsing(true, false, false, false, null)),
         )
-        unknown.forEach { assertFalse("$it", it.filtersNothing()) }
+        unknown.forEach { assertEquals("$it", false, it.filtersNothing()) }
+    }
+
+    // --- own lists: "on" isn't "works" (live 2026-12-27: over the rule limit a list is stored as on and blocks nothing) ---
+
+    private fun onlyLists(vararg on: String) =
+        nothing.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(true, on.map { AdGuardListEntry(it, true) } + AdGuardListEntry("off", false)))
+
+    @Test
+    fun `an own list that doesn't work filters nothing`() {
+        val states = mapOf("custom_1" to AdGuardCustomListState.OverLimit, "custom_2" to AdGuardCustomListState.Broken)
+
+        assertEquals(true, onlyLists("custom_1", "custom_2").filtersNothing(states))
+        assertEquals(false, onlyLists("custom_1", "custom_3").filtersNothing(states + ("custom_3" to AdGuardCustomListState.Working)))
+        assertEquals("AdGuard's own list", false, onlyLists("custom_1", "adguard_dns_filter").filtersNothing(states))
+        assertEquals("another page", false, onlyLists("custom_1").copy(parental = AdGuardServerSettingsSnapshot.Parental(enabled = true)).filtersNothing(states))
+    }
+
+    @Test
+    fun `while nobody knows whether the only list works, neither is said`() {
+        assertNull(onlyLists("custom_1").filtersNothing())
+        assertNull(onlyLists("custom_1").filtersNothing(mapOf("custom_1" to AdGuardCustomListState.Checking)))
+        assertNull(
+            onlyLists("custom_1", "custom_2")
+                .filtersNothing(mapOf("custom_1" to AdGuardCustomListState.OverLimit, "custom_2" to AdGuardCustomListState.Unknown)),
+        )
+        val off = onlyLists("custom_1").let { it.copy(filterLists = it.filterLists?.copy(enabled = false)) }
+        assertEquals("the page is off, whatever the list does", true, off.filtersNothing())
     }
 }

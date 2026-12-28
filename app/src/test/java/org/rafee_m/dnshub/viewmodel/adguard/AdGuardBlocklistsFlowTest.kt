@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistCategory
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 
 /** What the Blocklists pages show, from the catalog and the server's list (plan 2026-12-18-adguard-blocklists, Task 3). */
@@ -14,7 +15,7 @@ class AdGuardBlocklistsFlowTest {
     private val popup = AdGuardBlocklist("popup", "Popup Hosts", "Pop-ups", 1_000, null, AdGuardBlocklistCategory.General)
     private val phishing = AdGuardBlocklist("phish", "Phishing Army", null, 50, null, AdGuardBlocklistCategory.Security)
     private val polish = AdGuardBlocklist("pl", "Polish filter", "Polish sites", null, null, AdGuardBlocklistCategory.Regional)
-    private val mine = AdGuardBlocklist("custom_1", "My list", null, 5, null, AdGuardBlocklistCategory.Other, custom = true)
+    private val mine = AdGuardBlocklist("custom_1", "My list", null, 5, null, AdGuardBlocklistCategory.Other, AdGuardCustomListState.Working)
     private val catalog = listOf(dns, popup, polish, phishing, mine)
 
     // --- the page: lists the server has ---
@@ -102,5 +103,23 @@ class AdGuardBlocklistsFlowTest {
         )
 
         assertEquals(listOf(AdGuardListEntry("retired", false)), unknown)
+    }
+
+    // --- the account's own lists ---
+
+    @Test
+    fun `every own list shows, whether this server has it or not`() {
+        val other = mine.copy(id = "custom_2", name = "Another")
+        val lists = customBlocklists(catalog + other, listOf(AdGuardListEntry("dns", true), AdGuardListEntry("custom_2", true)))
+
+        assertEquals(listOf(AddedBlocklist("custom_1", mine, false), AddedBlocklist("custom_2", other, true)), lists)
+    }
+
+    @Test
+    fun `own lists that are on count, but not the rules of one that does nothing`() {
+        val big = mine.copy(id = "custom_2", rulesCount = 900, customState = AdGuardCustomListState.OverLimit)
+        val summary = blocklistsSummary(listOf(AddedBlocklist("dns", dns, true), AddedBlocklist("custom_1", mine, true), AddedBlocklist("custom_2", big, true)))
+
+        assertEquals(AdGuardBlocklistsSummary(enabledLists = 3, enabledRules = 207_349), summary)
     }
 }

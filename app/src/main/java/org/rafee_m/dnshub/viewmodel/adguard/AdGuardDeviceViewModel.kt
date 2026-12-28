@@ -298,7 +298,7 @@ data class AdGuardDeviceUiState(
             val device = detail?.device ?: return false
             if (phoneUse == AdGuardPhoneDeviceUse.ThisDevice && device.dohPasswordOnly != false) return false
             val server = servers.firstOrNull { it.id == device.serverId }
-            return device.protectionEnabled == true && server?.protectionEnabled == true && !server.filtersNothing && accountOn == true
+            return device.protectionEnabled == true && server?.protectionEnabled == true && server.filtersNothing == false && accountOn == true
         }
 
     /** The requests [counts] counts, for the Logs tab. */

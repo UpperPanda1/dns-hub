@@ -47,7 +47,7 @@ enum class AdGuardPhoneStatus {
  *   [AdGuardPhoneDeviceUse.ThisDevice] both do).
  * @param privateDnsOn Android uses that setting right now.
  * @param serverOn the switch of the server that device belongs to.
- * @param serverFiltersNothing that server's pages are known to be all off or empty.
+ * @param serverFiltersNothing that server's pages are all off or empty; `null` when nobody knows, and then nothing is promised.
  * @param dohPasswordOnly that device recognises only its DoH address with a password; `null` when AdGuard didn't say.
  */
 fun adGuardPhoneStatus(
@@ -57,7 +57,7 @@ fun adGuardPhoneStatus(
     serverOn: Boolean?,
     deviceOn: Boolean?,
     dohPasswordOnly: Boolean?,
-    serverFiltersNothing: Boolean,
+    serverFiltersNothing: Boolean?,
 ): AdGuardPhoneStatus = when {
     use == AdGuardPhoneDeviceUse.NotAdGuard -> AdGuardPhoneStatus.OtherProvider
     !privateDnsOn -> AdGuardPhoneStatus.PrivateDnsOff
@@ -66,8 +66,8 @@ fun adGuardPhoneStatus(
     accountOn == false -> AdGuardPhoneStatus.AccountOff
     deviceOn == false -> AdGuardPhoneStatus.DeviceOff
     serverOn == false -> AdGuardPhoneStatus.ServerOff
-    serverFiltersNothing -> AdGuardPhoneStatus.NothingOn
-    accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false -> AdGuardPhoneStatus.Protected
+    serverFiltersNothing == true -> AdGuardPhoneStatus.NothingOn
+    serverFiltersNothing == false && accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false -> AdGuardPhoneStatus.Protected
     else -> AdGuardPhoneStatus.Connected
 }
 
