@@ -24,6 +24,12 @@ class AdGuardWebNewListDto(
     override fun toString(): String = "AdGuardWebNewListDto(****)"
 }
 
+/** `POST /api/v1/filters/custom/{id}`: a field left out stays as it is; an empty description takes it away (live 2026-12-28). */
+class AdGuardWebListChangeDto(
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("description") val description: String? = null,
+)
+
 /** The preview: the first 512 characters, and whether AdGuard can read the list. */
 class AdGuardWebListPreviewDto(
     @SerializedName("content") val content: String? = null,

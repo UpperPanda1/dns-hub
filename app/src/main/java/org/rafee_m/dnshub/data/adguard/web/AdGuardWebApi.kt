@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -132,6 +133,18 @@ interface AdGuardWebApi {
     /** Adds a list to the **account**: 200 without a body. No server uses it until it is switched on there. */
     @POST("api/v1/filters/custom")
     suspend fun addCustomList(@Body body: AdGuardWebNewListDto): Response<Unit>
+
+    /** Changes name or description; the address can't be changed. An unknown id is a 404. */
+    @POST("api/v1/filters/custom/{id}")
+    suspend fun changeCustomList(@Path("id") listId: String, @Body body: AdGuardWebListChangeDto): Response<Unit>
+
+    /** Removes a list from the account, and with it from every server. */
+    @DELETE("api/v1/filters/custom/{id}")
+    suspend fun removeCustomList(@Path("id") listId: String): Response<Unit>
+
+    /** Fetches all own lists again from their addresses; once an hour, then 429. */
+    @POST("api/v1/filters/custom/sync")
+    suspend fun updateCustomLists(): Response<Unit>
 
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")

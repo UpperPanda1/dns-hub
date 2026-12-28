@@ -53,6 +53,30 @@ class AdGuardCustomListsTest {
             if (adds) stored = stored + list(source.url)
             return addAnswer
         }
+
+        var answer: ApiResult<Unit> = ApiResult.Success(Unit, 200)
+
+        /** Whether AdGuard does what [answer] is about. */
+        var applies = true
+
+        override suspend fun change(account: AccountId, id: String, name: String?, description: String?): ApiResult<Unit> {
+            log += "change $id $name|$description"
+            gate?.await()
+            if (applies) stored = stored.map { if (it.id == id) it.copy(name = name ?: it.name, description = (description ?: it.description)?.ifEmpty { null }) else it }
+            return answer
+        }
+
+        override suspend fun remove(account: AccountId, id: String): ApiResult<Unit> {
+            log += "remove $id"
+            if (applies) stored = stored.filterNot { it.id == id }
+            return answer
+        }
+
+        override suspend fun update(account: AccountId): ApiResult<Unit> {
+            log += "update"
+            gate?.await()
+            return answer
+        }
     }
 
     private val adGuard = FakeAdGuard()
@@ -67,6 +91,7 @@ class AdGuardCustomListsTest {
             adGuard.log += "reread"
             adGuard.shown = adGuard.stored
         },
+        refresh = { adGuard.log += "refresh" },
     )
 
     private fun TestScope.filled(login: Boolean = false) = lists().apply {
@@ -258,5 +283,173 @@ class AdGuardCustomListsTest {
         own.setDescription("d".repeat(600))
         assertEquals(128, own.form.name.length)
         assertEquals(512, own.form.description.length)
+    }
+
+    // --- change, remove, update (Task 5) ---
+
+    private val mine = AdGuardBlocklist("custom_1", "Mine", "By hand", customState = AdGuardCustomListState.Working, source = url)
+    private val noAnswer = ApiResult.NetworkFailure(IOException("timeout"))
+    private val gone = ApiResult.ServerFailure(404, emptyList())
+
+    private fun TestScope.withMine() = lists().also {
+        adGuard.stored = listOf(mine)
+        adGuard.shown = adGuard.stored
+    }
+
+    @Test
+    fun `only what changed is sent, and nothing when nothing did`() = runTest {
+        val own = withMine()
+        own.openChange(mine)
+        own.setNewName(" Ours ")
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals(listOf("change custom_1 Ours|null", "reread"), adGuard.log)
+        assertEquals(AdGuardCustomListMessage.Saved, own.state.value.message)
+        assertNull(own.state.value.change)
+
+        adGuard.log.clear()
+        own.openChange(mine)
+        own.setNewDescription("")
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals("the description goes", "change custom_1 null|", adGuard.log.first())
+
+        adGuard.log.clear()
+        own.openChange(mine)
+        own.setNewName("Mine ")
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.log)
+        assertNull(own.state.value.change)
+        own.openChange(mine)
+        own.setNewName(" ")
+        assertFalse("a list needs a name", requireNotNull(own.state.value.change).canSave)
+    }
+
+    @Test
+    fun `a change that failed keeps the dialog, one that arrived without an answer doesn't`() = runTest {
+        val own = withMine()
+        adGuard.applies = false
+        adGuard.answer = noAnswer
+        own.openChange(mine)
+        own.setNewName("Ours")
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals(AdGuardListProblem.NoAnswer, own.state.value.change?.problem)
+        assertEquals("Ours", own.state.value.change?.name)
+
+        adGuard.applies = true
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Saved, own.state.value.message)
+    }
+
+    @Test
+    fun `a list removed elsewhere can't be changed, and is as good as removed`() = runTest {
+        val own = withMine()
+        adGuard.answer = gone
+        own.openChange(mine)
+        own.setNewName("Ours")
+        own.saveChange()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Gone, own.state.value.message)
+        assertNull(own.state.value.change)
+        assertTrue("the page shows AdGuard's lists", "reread" in adGuard.log)
+
+        own.askRemove(mine)
+        own.confirmRemove()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Removed("Mine"), own.state.value.message)
+    }
+
+    @Test
+    fun `removing asks, then reads the page again`() = runTest {
+        val own = withMine()
+        own.askRemove(mine)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.log)
+        own.dismissRemove()
+        own.confirmRemove()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), adGuard.log)
+
+        own.askRemove(mine)
+        own.confirmRemove()
+        own.confirmRemove()
+        advanceUntilIdle()
+        assertEquals("once", listOf("remove custom_1", "reread", "refresh"), adGuard.log)
+        assertNull(own.state.value.removal)
+    }
+
+    @Test
+    fun `a removal that failed says so and can be tried again`() = runTest {
+        val own = withMine()
+        adGuard.applies = false
+        for (answer in listOf(noAnswer, ApiResult.ServerFailure(500, emptyList()))) {
+            adGuard.answer = answer
+            own.askRemove(mine)
+            own.confirmRemove()
+            advanceUntilIdle()
+            assertNotNull(own.state.value.removal?.problem)
+            assertEquals(false, own.state.value.removal?.busy)
+            assertNull(own.state.value.message)
+        }
+        adGuard.applies = true
+        adGuard.answer = noAnswer
+        own.confirmRemove()
+        advanceUntilIdle()
+        assertEquals("AdGuard did it without a word", AdGuardCustomListMessage.Removed("Mine"), own.state.value.message)
+    }
+
+    @Test
+    fun `updating is possible once an hour`() = runTest {
+        val own = withMine()
+        adGuard.gate = CompletableDeferred()
+        own.updateAll()
+        own.updateAll()
+        advanceUntilIdle()
+        assertTrue(own.state.value.updating)
+        assertEquals("one at a time", listOf("update"), adGuard.log)
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Updating, own.state.value.message)
+        assertFalse(own.state.value.updating)
+
+        adGuard.answer = ApiResult.ServerFailure(429, listOf(ApiProblem("TOO_MANY_REQUESTS")))
+        own.updateAll()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.UpdatedLately, own.state.value.message)
+        adGuard.answer = noAnswer
+        own.updateAll()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Failed(AdGuardListProblem.NoAnswer), own.state.value.message)
+    }
+
+    @Test
+    fun `another server closes every dialog and drops its answer`() = runTest {
+        val own = withMine()
+        adGuard.gate = CompletableDeferred()
+        own.openChange(mine)
+        own.setNewName("Ours")
+        own.saveChange()
+        advanceUntilIdle()
+        own.closeAll()
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListsState(), own.state.value)
+    }
+
+    @Test
+    fun `closing the form doesn't stop an update under way`() = runTest {
+        val own = withMine()
+        adGuard.gate = CompletableDeferred()
+        own.updateAll()
+        advanceUntilIdle()
+        own.openForm()
+        own.closeForm()
+        adGuard.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(own.state.value.updating)
+        assertEquals(AdGuardCustomListMessage.Updating, own.state.value.message)
     }
 }

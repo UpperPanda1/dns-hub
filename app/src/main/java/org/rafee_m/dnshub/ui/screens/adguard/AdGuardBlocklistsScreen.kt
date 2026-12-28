@@ -2,7 +2,9 @@ package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,10 +17,13 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +43,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,6 +61,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.ConfirmationDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
@@ -119,6 +127,12 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
         }
         AdGuardCustomListDialog(form, state.usage, actions)
     }
+    own.change?.let {
+        val lists = viewModel.own
+        AdGuardListChangeDialog(it, lists::setNewName, lists::setNewDescription, onSave = lists::saveChange, onDismiss = lists::closeChange)
+    }
+    own.removal?.let { AdGuardListRemovalDialog(it, onConfirm = viewModel.own::confirmRemove, onDismiss = viewModel.own::dismissRemove) }
+    val showDetails = blocklistSheet(state, viewModel)
     state.asking?.let { AdGuardOwnListDialog(it.offer, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss) }
 
     AdGuardBlocklistsContent(
@@ -130,10 +144,38 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
         onListChange = viewModel::setEnabled,
         onCustomChange = viewModel::setCustomEnabled,
         onAddCustom = viewModel.own::openForm,
+        updating = own.updating,
+        onUpdateCustom = viewModel.own::updateAll,
+        onDetails = showDetails,
         onManage = onManage,
         onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("blocklist", it)) } },
         snackbarHostState = snackbarHostState,
     )
+}
+
+/** The sheet with a list's details, for both pages; returns what opens it. Its *Edit* and *Remove* go on in a dialog, in its place. */
+@Composable
+private fun blocklistSheet(state: AdGuardBlocklistsUiState, viewModel: AdGuardBlocklistsViewModel): (String) -> Unit {
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
+    val uriHandler = LocalUriHandler.current
+    val list = remember(shown, state.catalog) { state.catalog.firstOrNull { it.id == shown } }
+    if (list != null) {
+        AdGuardBlocklistSheet(
+            list = list,
+            canManage = list.custom && state.account?.hasAdGuardWebApi == true,
+            onOpen = uriHandler::openUri,
+            onChange = {
+                shown = null
+                viewModel.own.openChange(list)
+            },
+            onRemove = {
+                shown = null
+                viewModel.own.askRemove(list)
+            },
+            onDismiss = { shown = null },
+        )
+    }
+    return { shown = it }
 }
 
 @Composable
@@ -146,8 +188,11 @@ fun AdGuardBlocklistsContent(
     onListChange: (String, Boolean) -> Unit,
     onCustomChange: (String, Boolean) -> Unit,
     onAddCustom: () -> Unit,
+    onUpdateCustom: () -> Unit,
+    onDetails: (String) -> Unit,
     onManage: () -> Unit,
     onOpenWebsite: () -> Unit,
+    updating: Boolean = false,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     SettingsScreenScaffold(
@@ -163,8 +208,8 @@ fun AdGuardBlocklistsContent(
             item { AdGuardNoticeCard(stringResource(R.string.adguard_settings_server_gone), Icons.Filled.SearchOff) }
         }
         if (state.loaded) {
-            blocklistsItems(state, onMasterChange, onListChange, onManage)
-            customListsItems(state, onCustomChange, onAddCustom, onOpenWebsite)
+            blocklistsItems(state, onMasterChange, onListChange, onDetails, onManage)
+            customListsItems(state, updating, onCustomChange, onDetails, onAddCustom, onUpdateCustom, onOpenWebsite)
         }
     }
 }
@@ -173,6 +218,7 @@ private fun LazyListScope.blocklistsItems(
     state: AdGuardBlocklistsUiState,
     onMasterChange: (Boolean) -> Unit,
     onListChange: (String, Boolean) -> Unit,
+    onDetails: (String) -> Unit,
     onManage: () -> Unit,
 ) {
     val idle = state.saving == null
@@ -218,17 +264,20 @@ private fun LazyListScope.blocklistsItems(
     if (added.isEmpty()) {
         item(key = "none") { AdGuardNoticeCard(stringResource(R.string.adguard_blocklists_none), Icons.Filled.FilterList) }
     }
-    blocklistRows(added, state, onListChange)
+    blocklistRows(added, state, onListChange, onDetails)
 }
 
 /**
  * The account's own lists, below AdGuard's as on the website: **all** of them, for a server has one only once it was switched on there. With
- * an API key they can be seen and switched; adding needs the website's calls.
+ * an API key they can be seen and switched; everything else needs the website's calls.
  */
 private fun LazyListScope.customListsItems(
     state: AdGuardBlocklistsUiState,
+    updating: Boolean,
     onCustomChange: (String, Boolean) -> Unit,
+    onDetails: (String) -> Unit,
     onAdd: () -> Unit,
+    onUpdate: () -> Unit,
     onOpenWebsite: () -> Unit,
 ) {
     val lists = state.custom
@@ -238,19 +287,31 @@ private fun LazyListScope.customListsItems(
             CustomListsLimit(state)
         }
     }
-    blocklistRows(lists, state, onCustomChange)
+    blocklistRows(lists, state, onCustomChange, onDetails)
     item(key = "custom-add") {
         val inApp = state.account?.hasAdGuardWebApi == true
-        Column(Modifier.padding(top = if (lists.isEmpty()) 0.dp else 12.dp, bottom = 24.dp)) {
+        val canUpdate = inApp && lists.isNotEmpty()
+        Column(Modifier.padding(top = if (lists.isEmpty()) 0.dp else 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ActionSettingRow(
                 title = stringResource(R.string.adguard_blocklists_custom_add),
                 description = if (inApp) null else stringResource(R.string.adguard_blocklists_custom_website),
+                position = if (canUpdate) SegmentPosition.First else SegmentPosition.Single,
                 leading = { Icon(Icons.Filled.Add, contentDescription = null) },
                 trailing = {
                     Icon(if (inApp) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
                 },
                 onClick = if (inApp) onAdd else onOpenWebsite,
             )
+            if (canUpdate) {
+                ActionSettingRow(
+                    title = stringResource(if (updating) R.string.adguard_custom_list_updating else R.string.adguard_custom_list_update_all),
+                    description = stringResource(R.string.adguard_custom_list_update_description),
+                    position = SegmentPosition.Last,
+                    enabled = !updating,
+                    leading = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                    onClick = onUpdate,
+                )
+            }
         }
     }
 }
@@ -273,12 +334,18 @@ private fun CustomListsLimit(state: AdGuardBlocklistsUiState) {
     }
 }
 
-/** What became of a list the user added. */
+/** What became of a change to the account's own lists. */
 @Composable
 private fun CustomListMessageEffect(message: AdGuardCustomListMessage?, onShown: () -> Unit, host: SnackbarHostState) {
     val text = when (message) {
         null -> null
         is AdGuardCustomListMessage.Added -> stringResource(R.string.adguard_custom_list_added, message.name)
+        AdGuardCustomListMessage.Saved -> stringResource(R.string.adguard_device_saved)
+        is AdGuardCustomListMessage.Removed -> stringResource(R.string.adguard_custom_list_removed, message.name)
+        AdGuardCustomListMessage.Updating -> stringResource(R.string.adguard_custom_list_update_done)
+        AdGuardCustomListMessage.UpdatedLately -> stringResource(R.string.adguard_custom_list_update_limit)
+        AdGuardCustomListMessage.Gone -> stringResource(R.string.adguard_custom_list_gone)
+        is AdGuardCustomListMessage.Failed -> stringResource(message.problem.text)
     }
     LaunchedEffect(message) {
         if (text == null) return@LaunchedEffect
@@ -290,19 +357,45 @@ private fun CustomListMessageEffect(message: AdGuardCustomListMessage?, onShown:
     }
 }
 
-private fun LazyListScope.blocklistRows(rows: List<AddedBlocklist>, state: AdGuardBlocklistsUiState, onChange: (String, Boolean) -> Unit) =
+/** Two places to tap, as in Settings: the switch, and the row for the details. A list AdGuard doesn't know any more has none. */
+private fun LazyListScope.blocklistRows(
+    rows: List<AddedBlocklist>,
+    state: AdGuardBlocklistsUiState,
+    onChange: (String, Boolean) -> Unit,
+    onDetails: (String) -> Unit,
+) =
     itemsIndexed(rows, key = { _, row -> "list-${row.id}" }) { index, row ->
         Column(Modifier.padding(bottom = if (index == rows.lastIndex) 0.dp else 4.dp)) {
-            ToggleSettingRow(
-                title = row.list?.name ?: stringResource(R.string.adguard_blocklists_unknown),
-                description = row.list?.let { blocklistDetails(it) } ?: row.id,
-                checked = row.enabled,
-                position = segmentPosition(index, rows.size),
-                enabled = state.saving == null,
-                saving = state.saving == AdGuardBlocklistWork.Entry(row.id),
-                toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
-                onCheckedChange = { onChange(row.id, it) },
-            )
+            val name = row.list?.name ?: stringResource(R.string.adguard_blocklists_unknown)
+            if (row.list == null) {
+                ToggleSettingRow(
+                    title = name,
+                    description = row.id,
+                    checked = row.enabled,
+                    position = segmentPosition(index, rows.size),
+                    enabled = state.saving == null,
+                    toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
+                    onCheckedChange = { onChange(row.id, it) },
+                )
+            } else {
+                ActionSettingRow(
+                    title = name,
+                    description = blocklistDetails(row.list),
+                    position = segmentPosition(index, rows.size),
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Switch(
+                                checked = row.enabled,
+                                enabled = state.saving == null,
+                                onCheckedChange = { onChange(row.id, it) },
+                                modifier = Modifier.semantics { contentDescription = name },
+                            )
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        }
+                    },
+                    onClick = { onDetails(row.id) },
+                )
+            }
         }
     }
 
@@ -352,6 +445,7 @@ fun AdGuardBlocklistCatalogScreen(onBack: () -> Unit, onSignInAgain: (AccountId)
         // Lists AdGuard tags "problematic" ask first, as the website does (J2).
         onAdd = { list -> if (list.problematic) askFirst = list else viewModel.add(list.id) },
         onRemove = viewModel::remove,
+        onDetails = blocklistSheet(state, viewModel),
         snackbarHostState = snackbarHostState,
     )
 }
@@ -366,6 +460,7 @@ fun AdGuardBlocklistCatalogContent(
     onSignInAgain: () -> Unit,
     onAdd: (AdGuardBlocklist) -> Unit,
     onRemove: (String) -> Unit,
+    onDetails: (String) -> Unit,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     // Derived once per change of the inputs, not on every recomposition (no work in composition, CLAUDE.md §9).
@@ -398,6 +493,7 @@ fun AdGuardBlocklistCatalogContent(
                     position = segmentPosition(index, rows.size),
                     last = index == rows.lastIndex,
                     onChange = { add -> if (add) onAdd(row.list) else onRemove(row.list.id) },
+                    onDetails = { onDetails(row.list.id) },
                 )
             }
         }
@@ -457,7 +553,7 @@ private fun CategoryHeader(category: AdGuardBlocklistCategory) {
     }
 }
 
-/** A catalog row: tapping the row or the checkbox adds or removes the list. */
+/** A catalog row: tapping the row or the checkbox adds or removes the list; the "i" opens its details. */
 @Composable
 private fun CatalogRowItem(
     title: String,
@@ -465,9 +561,10 @@ private fun CatalogRowItem(
     details: String?,
     added: Boolean,
     enabled: Boolean,
-    position: org.rafee_m.dnshub.ui.components.SegmentPosition,
+    position: SegmentPosition,
     last: Boolean,
     onChange: (Boolean) -> Unit,
+    onDetails: (() -> Unit)? = null,
 ) {
     Column(Modifier.padding(bottom = if (last) 0.dp else 4.dp)) {
         ResourceSettingRow(
@@ -477,7 +574,16 @@ private fun CatalogRowItem(
             enabled = enabled,
             checked = added,
             checkedRole = Role.Checkbox,
-            trailing = { Checkbox(checked = added, enabled = enabled, onCheckedChange = onChange) },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onDetails != null) {
+                        IconButton(onClick = onDetails) {
+                            Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.adguard_blocklist_details, title))
+                        }
+                    }
+                    Checkbox(checked = added, enabled = enabled, onCheckedChange = onChange)
+                }
+            },
             supporting = details?.let { text ->
                 {
                     Text(
@@ -495,7 +601,7 @@ private fun CatalogRowItem(
 
 /** "207,344 rules · Updated 2 hours ago", from what AdGuard said, and what keeps an own list from working; `null` when it said nothing. */
 @Composable
-private fun blocklistDetails(list: AdGuardBlocklist): String? {
+internal fun blocklistDetails(list: AdGuardBlocklist): String? {
     val format = remember { NumberFormat.getIntegerInstance() }
     val facts = listOfNotNull(
         list.rulesCount?.let { count ->
@@ -563,12 +669,12 @@ private val previewCustom = previewState.copy(
 
 @Composable
 private fun PreviewPage(state: AdGuardBlocklistsUiState) = AdnsTheme {
-    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {})
+    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {})
 }
 
 @Composable
 private fun PreviewCatalog(state: AdGuardBlocklistsUiState, query: String = "") = AdnsTheme {
-    AdGuardBlocklistCatalogContent(state, query, {}, {}, {}, {}, {}, {})
+    AdGuardBlocklistCatalogContent(state, query, {}, {}, {}, {}, {}, {}, {})
 }
 
 @Preview(name = "AdGuard blocklists · light", showBackground = true, heightDp = 1100)

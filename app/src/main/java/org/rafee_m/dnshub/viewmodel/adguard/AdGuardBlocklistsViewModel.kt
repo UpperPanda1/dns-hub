@@ -31,10 +31,13 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
 import org.rafee_m.dnshub.data.adguard.settings.addList
 import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
+import org.rafee_m.dnshub.data.adguard.settings.changeList
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.previewList
+import org.rafee_m.dnshub.data.adguard.settings.removeList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
+import org.rafee_m.dnshub.data.adguard.settings.updateLists
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -163,6 +166,7 @@ class AdGuardBlocklistsViewModel(
             page.rereadCatalog()
             counter.load()
         },
+        refresh = page::refresh,
     )
 
     /** The list entry being saved, for the row's progress; the page itself only knows "the blocklists list". */
@@ -222,7 +226,7 @@ class AdGuardBlocklistsViewModel(
         if (shownServer != null && shownServer != server) {
             lookJob?.cancel()
             talk.value = Talk()
-            own.closeForm()
+            own.closeAll()
         }
         shownServer = server
         counter.load()
@@ -385,6 +389,13 @@ class AdGuardBlocklistsViewModel(
 
                         override suspend fun add(account: AccountId, name: String, description: String, source: AdGuardListSource) =
                             ApiClient.adGuardWebApiFor(account).addList(name, description, source)
+
+                        override suspend fun change(account: AccountId, id: String, name: String?, description: String?) =
+                            ApiClient.adGuardWebApiFor(account).changeList(id, name, description)
+
+                        override suspend fun remove(account: AccountId, id: String) = ApiClient.adGuardWebApiFor(account).removeList(id)
+
+                        override suspend fun update(account: AccountId) = ApiClient.adGuardWebApiFor(account).updateLists()
                     },
                     usageCalls = object : AdGuardRulesUsageCalls {
                         override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).userRulesUsage()

@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard: a blocklist's details; edit, remove and update your own (Slice 8b.2, Tasks 5 and 6)
+
+**What.** (1) A tap on a blocklist opens its details: description, rules, when it was updated, homepage and source. On *Manage blocklists* the "i" beside the box does the same. The switch keeps its own place, as in Settings. (2) For your own lists the sheet has **Edit** (name and description) and **Remove**, which says that every server loses the list. (3) **Update all** below them; AdGuard allows it once an hour, and the app says so.
+**Why.** What the website puts on every row as small links and icons. Homepage and source of AdGuard's own lists had been missing since the page was built.
+**How (for a beginner).** (1) Only what changed is sent. AdGuard keeps a field that is left out, so a description somebody changed on the website meanwhile survives when you only correct the name here. (2) A list that is gone already counts as removed: that is what was asked for. (3) Three kinds of requests can run side by side, so each has its own `Job`; with one shared `Job`, closing the "Add" dialog would have cancelled a running update, and the row would have said "Updating…" for ever.
+**Verified.** 12 new tests; four mutations, all caught ("too soon" shown as done, a request that changes nothing, a missing answer taken for a yes, a removed list shown as unknown). **Not verified:** gate, live and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard: add a blocklist of your own (Slice 8b.2, Task 4)
 
 **What.** Settings → Blocklists → **Add custom blocklist**: name, address, description and, if the list needs it, user name and password. **Next** shows what AdGuard found there, **Back** returns to the fields, **Add** adds it, switched off as on the website. The page then follows the list until AdGuard has checked it. Above the lists stands "Rules: 5 of 100", and which lists don't fit. With an API key the row opens the website.

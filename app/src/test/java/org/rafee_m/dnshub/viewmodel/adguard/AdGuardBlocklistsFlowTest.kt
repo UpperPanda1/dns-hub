@@ -122,4 +122,11 @@ class AdGuardBlocklistsFlowTest {
 
         assertEquals(AdGuardBlocklistsSummary(enabledLists = 3, enabledRules = 207_349), summary)
     }
+
+    @Test
+    fun `an own list that was just removed isn't an unknown one`() {
+        val entries = listOf(AdGuardListEntry("custom_9", true), AdGuardListEntry("retired", true))
+        assertEquals(listOf("retired"), addedBlocklists(catalog, entries).map { it.id })
+        assertEquals(listOf("retired"), unknownAdded(catalog, entries).map { it.id })
+    }
 }

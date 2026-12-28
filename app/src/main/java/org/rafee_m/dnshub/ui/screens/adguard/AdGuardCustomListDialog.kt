@@ -231,7 +231,7 @@ private fun PasswordField(form: AdGuardListForm, onChange: (String) -> Unit) {
 }
 
 /** AdGuard's own sentences where it has one. */
-private val AdGuardListProblem.text: Int
+internal val AdGuardListProblem.text: Int
     @StringRes get() = when (this) {
         AdGuardListProblem.NotWeb -> R.string.adguard_custom_list_error_not_web
         AdGuardListProblem.HasLogin -> R.string.adguard_custom_list_error_login

@@ -119,4 +119,28 @@ class AdGuardCustomListCallsTest {
             assertFalse(text, "secret" in text || "private-path" in text)
         }
     }
+
+    @Test
+    fun `a change sends only what changed, and an empty description`() = runTest {
+        answer("")
+        assertTrue(web.changeList("custom_7", name = "New", description = null) is ApiResult.Success)
+        val request = sent()
+        assertEquals("POST /api/v1/filters/custom/custom_7", "${request.method} ${request.path}")
+        assertEquals("""{"name":"New"}""", request.body.readUtf8())
+        answer("")
+        web.changeList("custom_7", name = null, description = "")
+        assertEquals("""{"description":""}""", sent().body.readUtf8())
+        answer("""{"message":"Requested resource not found","status":"404"}""", code = 404)
+        assertEquals(404, (web.changeList("custom_7", "x", null) as ApiResult.ServerFailure).status)
+    }
+
+    @Test
+    fun `removing and updating are the website's calls`() = runTest {
+        answer("")
+        assertTrue(web.removeList("custom_7") is ApiResult.Success)
+        assertEquals("DELETE /api/v1/filters/custom/custom_7", sent().let { "${it.method} ${it.path}" })
+        answer("")
+        assertTrue(web.updateLists() is ApiResult.Success)
+        assertEquals("POST /api/v1/filters/custom/sync", sent().let { "${it.method} ${it.path}" })
+    }
 }

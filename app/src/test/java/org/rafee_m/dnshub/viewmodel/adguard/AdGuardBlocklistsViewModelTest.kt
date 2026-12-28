@@ -171,6 +171,9 @@ class AdGuardBlocklistsViewModelTest {
     private val ownCalls = object : AdGuardCustomListCalls {
         override suspend fun preview(account: AccountId, source: AdGuardListSource) = ApiResult.Success(AdGuardListPreview("||ads.example^"), 200)
         override suspend fun add(account: AccountId, name: String, description: String, source: AdGuardListSource): ApiResult<Unit> = ApiResult.Success(Unit, 200)
+        override suspend fun change(account: AccountId, id: String, name: String?, description: String?): ApiResult<Unit> = ApiResult.Success(Unit, 200)
+        override suspend fun remove(account: AccountId, id: String): ApiResult<Unit> = ApiResult.Success(Unit, 200)
+        override suspend fun update(account: AccountId): ApiResult<Unit> = ApiResult.Success(Unit, 200)
     }
 
     private val usageCalls = object : AdGuardRulesUsageCalls {

@@ -4,6 +4,7 @@ import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebListChangeDto
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebListPreviewDto
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebListSourceDto
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebNewListDto
@@ -31,6 +32,16 @@ suspend fun AdGuardWebApi.previewList(source: AdGuardListSource): ApiResult<AdGu
 /** Adds a list to the account, switched off on every server. AdGuard then needs some seconds to read it ([AdGuardCustomListState.Checking]). */
 suspend fun AdGuardWebApi.addList(name: String, description: String?, source: AdGuardListSource): ApiResult<Unit> =
     adGuardApiCall { addCustomList(AdGuardWebNewListDto(name, description?.ifBlank { null }, source.toDto())).toAdGuardEmptyResult() }
+
+/** Changes only what isn't `null`. An empty [description] takes the old one away. */
+suspend fun AdGuardWebApi.changeList(id: String, name: String?, description: String?): ApiResult<Unit> =
+    adGuardApiCall { changeCustomList(id, AdGuardWebListChangeDto(name, description)).toAdGuardEmptyResult() }
+
+/** Removes the list from the account and from every server that uses it. */
+suspend fun AdGuardWebApi.removeList(id: String): ApiResult<Unit> = adGuardApiCall { removeCustomList(id).toAdGuardEmptyResult() }
+
+/** Asks AdGuard to fetch every own list again. AdGuard allows it once an hour. */
+suspend fun AdGuardWebApi.updateLists(): ApiResult<Unit> = adGuardApiCall { updateCustomLists().toAdGuardEmptyResult() }
 
 private fun AdGuardListSource.toDto() = AdGuardWebListSourceDto(url, user?.ifBlank { null }, password?.ifBlank { null })
 
