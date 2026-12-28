@@ -625,4 +625,20 @@ class AdGuardBlocklistsViewModelTest {
     fun `the rule limit is shown for the account on screen`() = runTest(dispatcher) {
         assertEquals(AdGuardUsage(5, 100), opened().state.value.usage)
     }
+
+    // --- found by the independent review ---
+
+    @Test
+    fun `an exception that is there but switched off is switched on again`() = runTest(dispatcher) {
+        val vm = openedWithOwnList()
+        calls.servers.getValue("s1").rules = listOf("||ads.example^", "!rule$KEEP_ADGUARD_OPEN")
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+
+        assertEquals(listOf("||ads.example^", KEEP_ADGUARD_OPEN), calls.servers.getValue("s1").rules)
+        assertEquals(listOf(true), vm.state.value.custom.map { it.enabled })
+        assertNull(vm.state.value.notice)
+    }
 }

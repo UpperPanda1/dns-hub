@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.app.Activity
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -112,6 +115,11 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
     val uriHandler = LocalUriHandler.current
     val own by viewModel.own.state.collectAsState()
     LaunchedEffect(viewModel) { viewModel.open() }
+    val context = LocalContext.current
+    DisposableEffect(viewModel, context) {
+        // The form may hold a password: it ends with the page, but not when Android only builds the page again, as after turning the phone.
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true) viewModel.own.closeForm() }
+    }
     LaunchedEffect(viewModel, state.checking) { if (state.checking) viewModel.followNewLists() }
     NoticeEffect(state, viewModel, snackbarHostState)
     CustomListMessageEffect(own.message, viewModel.own::consumeMessage, snackbarHostState)

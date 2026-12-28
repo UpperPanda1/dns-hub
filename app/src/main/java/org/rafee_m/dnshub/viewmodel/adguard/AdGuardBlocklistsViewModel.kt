@@ -286,6 +286,8 @@ class AdGuardBlocklistsViewModel(
     /** @param withException add the rule that keeps AdGuard's address open first, and switch on only once it is there. */
     fun confirm(withException: Boolean) {
         val work = talk.value.asking?.work ?: return
+        // The page couldn't take the change now: the question stays, instead of going without a word.
+        if (page.state.value.let { it.loading || it.saving != null }) return
         if (!withException) {
             dismiss()
             return send(work)

@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — Fix the independent review's findings about custom blocklists (Slice 8b.2)
+
+**What.** (1) With the rule `@@||adguard-dns.io^` there but **switched off**, "Keep AdGuard's address open" failed every time with "This changed on the website…", so only the unsafe way was left. Now that rule is switched on again. (2) If the connection breaks right after a list was added, the page reads itself again; before, the message said "added" and the list wasn't there. (3) The question stays open while the page can't take a change, instead of closing without a word. (4) Leaving the page ends an open "Add" form, and the password in it; turning the phone doesn't.
+**Why.** A separate reviewer (owner's request) found (1) to (3); (4) came from reading it once more.
+**How (for a beginner).** (1) is the classic gap between two right parts: the rule that adds a line refuses one that exists already, switched off or not, and the check "is it in force?" says no to one that is switched off. Each was tested; the case where both are true wasn't.
+**Verified.** 2 new tests that failed before the fix; 9 instrumented tests of the page and its dialogs. **Reviewed and left as it is:** the question before *Remove* says "every server that uses it" and not how many (the website says neither, and the number would cost a request); rows show no progress while saving (they never did).
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard Logs: Report blocking issue (Slice 8b.2, Task 6)
 
 **What.** The details of a request that one of AdGuard's blocklists blocked, or its search for lookalike names, have the website's row **Report blocking issue**. It opens AdGuard's form in the browser, filled in with the site, the rule, the list and which of AdGuard's lists you use.

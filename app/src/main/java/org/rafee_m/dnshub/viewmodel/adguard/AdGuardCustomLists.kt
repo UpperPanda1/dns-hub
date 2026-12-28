@@ -195,7 +195,10 @@ class AdGuardCustomLists(
             // No answer says nothing: the list may have been added all the same, and adding it again would be refused.
             val unsure = result is ApiResult.NetworkFailure && !result.wasNeverSent()
             if (result is ApiResult.Success || unsure) reread()
-            if (result is ApiResult.Success || (unsure && lists().any { list -> list.source?.let { sameListAddress(it, form.url) } == true })) {
+            val there = lists().any { list -> list.source?.let { sameListAddress(it, form.url) } == true }
+            if (result is ApiResult.Success || (unsure && there)) {
+                // Added, but the connection broke before it could be read back.
+                if (!there) refresh()
                 _state.update { it.copy(form = null, message = AdGuardCustomListMessage.Added(form.name.trim())) }
             } else {
                 // As on the website, what concerns the address is said at the address.

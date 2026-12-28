@@ -228,6 +228,8 @@ class AdGuardServerGroupViewModel(
     /** @param withException for own blocklists: add the rule that keeps AdGuard open first, and switch on only once it is there. */
     fun confirm(withException: Boolean = false) {
         val asked = talk.value.asking ?: return
+        // The page couldn't take the change now: the question stays, instead of going without a word.
+        if (page.state.value.let { it.loading || it.saving != null }) return
         dismiss()
         if (!withException) return send(asked.setting, asked.on)
         talk.update { it.copy(looking = asked.setting) }

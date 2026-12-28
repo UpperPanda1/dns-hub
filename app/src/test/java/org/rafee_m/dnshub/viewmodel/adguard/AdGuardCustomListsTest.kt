@@ -452,4 +452,17 @@ class AdGuardCustomListsTest {
         assertFalse(own.state.value.updating)
         assertEquals(AdGuardCustomListMessage.Updating, own.state.value.message)
     }
+
+    @Test
+    fun `a new list that can't be read back yet is asked for with the whole page`() = runTest {
+        val own = filled()
+        own.preview()
+        advanceUntilIdle()
+        // The connection breaks after AdGuard's yes: the lists on screen stay the old ones.
+        adGuard.adds = false
+        own.add()
+        advanceUntilIdle()
+        assertEquals(AdGuardCustomListMessage.Added("Mine"), own.state.value.message)
+        assertEquals("refresh", adGuard.log.last())
+    }
 }
