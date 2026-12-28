@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-28 — Docs: the app's first run on Android; custom blocklists plan revised
+
+**What.** No code changed. (1) `docs/emulator.md`: how a cloud session runs the app on real Android without a phone, and what that can't show. (2) The plan for custom blocklists (C2) revised: a new first task, eight tasks instead of six, one question simpler. (3) The order (AdGuard plan §0.17, HH1–HH4): every slice now ends with a run on the emulator. (4) New facts in `docs/API.md` §3.5 and §3.9; phone test, CLAUDE.md, PROJECT.md, handoff.
+**Why.** The owner asked for a critical look before the next step. The biggest open risk was that the app had never run on Android, and the docs said that no emulator was possible here. Nobody had tried.
+**How (for a beginner).** An emulator is a phone made of software. Usually the computer's processor helps it (KVM); without that help it calculates every step itself, which is slow but works. **Found within minutes:** with Private DNS off, a device's page says "This phone uses this device" though nothing is filtered. The unit tests couldn't see it, because in them Android's setting is a stand-in that does what the test says. It gets fixed first in the next slice.
+**Verified.** Android 11, the signed release APK of CI (`22358a9`), throwaway account: first run, sign-in, Home, Stats, Logs, Settings, sideways, dark, 200 % font, closed and opened again, Private DNS on, off and on again (read from Android's own setting), logout; no crash. The newest build (`99bdcb5`) installs and starts. CI green on it (run 52193140682). Live: small lists added five times, edited and deleted; account compared equal, token refused (401) before its copy was deleted.
+**Not verified:** gate and build (not run, owner; documents only); real name resolution over DNS-over-TLS, Shizuku, the tile, NextDNS, a restart, a real phone; the instrumented tests on the emulator.
+**Size.** unchanged.
+
+**What to test on your phone**
+The short run of `docs/phone-test.md`; its first five minutes passed on the emulator.
+
+---
+
 ## 2026-12-28 — Docs: Slice 8b.3 done; custom blocklists are next
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.3 plan (what came out differently), PROJECT.md, two rules in CLAUDE.md (measure how long an answer takes; walk every way there and back). Section AA of `docs/phone-test.md` with 14 checks came with the entry below.

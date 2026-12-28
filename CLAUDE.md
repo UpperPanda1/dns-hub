@@ -35,8 +35,8 @@ This file is loaded automatically in every session. It holds the rules; the othe
    **`docs/API.md`** only at the sections the task needs.
 3. **The gate** (§6): the state before you start is the CI result of the branch's tip; compare it with handoff §1 and report a
    difference before changing anything. Run the gate yourself when the implementation is done, or at the start if the owner asks.
-4. Work on the branch the session instructions name. There is **no phone or emulator** here: never claim on-device
-   behaviour was tested.
+4. Work on the branch the session instructions name. There is **no phone** here, but an **emulator without KVM works** (`docs/emulator.md`): run each
+   slice's CI build on it, and say "emulator" or "phone", never just "tested on Android".
 
 ## 2. The project in one paragraph
 
@@ -70,7 +70,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 - Facts about NextDNS, AdGuard or a library come from the **live docs, the live API or the library source**, never
   from memory. Write the date and the evidence label (§12) next to each.
 - **Report format** at the end of every task: what was done; how it was verified (commands and results); what is
-  not verified (always: no phone); the next step.
+  not verified (always: no phone; the emulator if it wasn't used); the next step.
 
 ## 4. How a round of work goes
 
@@ -525,8 +525,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **A dialog is measured twice per layout** [run 2026-12-26, Robolectric]: first 320 dp wide, then with the window's real width. Whatever stores a measured size as state (Material's text field label) can loop for ever; `sameWidthInEveryPass` in `BaseDialog.kt` prevents it, so build dialogs on `BaseDialog`. Real phones do the same [src Android 14, `DecorView.onMeasure`: the theme's minimum width]. A walk or test that "hangs" on a dialog may be this, not the tool.
 - **Material's list item decides what TalkBack says** [src material3 1.5.0-alpha16]: with `selected` it is a radio button, with `checked` a checkbox, with neither a plain row. They look the same, so only a semantics test shows a wrong one: test every kind of row that uses a shared component, not one.
 - **NextDNS's lists are public** [live 2026-12-26]: blocklists, native trackers, services, categories, TLDs and tracker information answer without a key; compare them with the bundled texts (D6) when either changes.
-- **Not verifiable here:** anything on a phone (Private DNS writes, Shizuku, tile, notifications, Wi-Fi rules,
-  Keystore, the real device's rendering). Live API calls need the owner's credentials (D18): never ask for them in chat.
+- **An emulator without KVM** [run 2026-12-28]: Android 11 starts in 5 to 6 minutes in software mode (`docs/emulator.md`). The first run found in minutes what 1,748 JVM tests can't show, for there Android's own setting is a fake: a lasting sentence ("This phone uses this device") drawn from the saved choice, not from Private DNS.
+- **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what
 
@@ -537,6 +537,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | Every endpoint of both services, auth flows, concept mapping | `docs/API.md` |
 | What each AdGuard web-dashboard page shows (parity reference) | `docs/adguard-dashboard-inventory.md` |
 | Build from source, troubleshooting | `BUILDING.md` |
+| Run the app on Android in a cloud session | `docs/emulator.md` |
 | Signing, GitHub release, IzzyOnDroid / F-Droid | `RELEASE.md` |
 | Each change, how verified, what to test on a phone | `CHANGES.md` |
 | Licence and attribution | `LICENSE` (GPL-3.0), `NOTICE` (ADNS, MIT) |

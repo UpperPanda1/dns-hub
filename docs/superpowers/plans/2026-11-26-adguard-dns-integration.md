@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-27, after Slice 8b.1; every page the official API covers is built): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-28, after Slice 8b.3; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -693,7 +693,7 @@ one branch make every later problem harder to find.
 | ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
 | ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
 | ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
-| **next, owner: M1** | | **Checkpoint: the short phone run (W4, P4), merge to `main`.** Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*). Proposed: merge now, the phone run stays open (DD4; *owner*); and before the short run the **first five minutes** at the top of `docs/phone-test.md`, which need neither Shizuku nor a computer (GG5) |
+| **next, owner: M1** | | **Checkpoint: merge to `main` (DD4; *owner*).** The reason to wait is gone: the release APK starts, signs in, shows its four tabs and switches Private DNS on Android 11 (HH1, 2026-12-28). **The short phone run (W4, P4)** stays: its checks marked "phone" need a real one. Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
 | **any time, owner: R2** | — | **Release dry run** (roadmap 1.2): Actions → Release → Run workflow → branch `claude/magical-noether-4po977`, key `test`. Publishes nothing, needs no secret. `release.yml` has **never run** (GG4) |
 | ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
 | ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
@@ -706,8 +706,9 @@ one branch make every later problem harder to find.
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
 | ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
 | ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
+| **every slice: E** | — | **A run on the emulator** with the slice's CI build, before the slice counts as done: `docs/emulator.md`, about half an hour, no KVM, no CI job. The next slice also runs the instrumented tests on Android once; so far they were only compiled (HH1) |
 | ~~C3~~ | 8b.3 | **done 2026-12-28:** Check a domain: blocked or not, by what, and the way there and back; "protection is off" and "refused by Access" told apart; the rule counter names custom blocklists. Before C2 (GG1, CD1: yes). Plan `2026-12-27-adguard-check-domain.md` |
-| **next, session: C2** | 8b.2 | Custom blocklists; a list's details; Report blocking issue (Q7). Plan ready: `2026-12-27-adguard-custom-blocklists.md` (*owner:* CB1–CB3). Holds a third false "protected" (GG3) and the question whether the app offers the exception `@@\|\|adguard-dns.io^` (FF4) |
+| **next, session: C2** | 8b.2 | Custom blocklists; a list's details; Report blocking issue (Q7). Plan revised 2026-12-28: `2026-12-27-adguard-custom-blocklists.md` (*owner:* CB1–CB3), eight tasks (0 to 7). **Tasks 0 to 3 first:** they correct what built pages say or don't ask (a false "This phone uses this device", HH2; a third false "protected", GG3; the exception `@@\|\|adguard-dns.io^`, FF4), and the app could be released after each. Tasks 4 to 7 add the new pages |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6) |
@@ -718,7 +719,7 @@ one branch make every later problem harder to find.
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to nineteenth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to twentieth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -915,6 +916,15 @@ device made for it, both website pages used signed in with every write aborted, 
 | GG7 | A built sentence is wrong: "Counts the rules of all your servers" leaves out the custom blocklists [live, src] | Task 1 of the C3 plan. And Settings counts custom lists where the Blocklists page leaves them out [src]: C2, Task 1 |
 | GG8 | Checked, and nothing to do: none of the 66 built-in lists holds AdGuard's address, so the built page needs no question. "No Google" blocks Android's connectivity check (`gstatic.com`, `android.com`), as its name says; what Android does then is phone check Z, 11 | — |
 | GG9 | **The reviews repeat themselves.** This plan has 190 KB. What found things was the measuring for the next slice; the rest mostly repeated the state and the open questions | From now on the measuring belongs to the slice's plan, written **right after** the slice before it, and a review of the whole order comes only at M1, before D1, or when something contradicts the table |
+
+**Twentieth review, 2026-12-28 (after 8b.3, at `99bdcb5`; the owner asked).** GitHub: 211 commits ahead of `main`, 0 behind, CI green on the tip (run 52193140682); spec still v1.17.4, 48 official operations. Short, as GG9 asks: only what contradicted the table. No gate, no build (owner). The next step for a session stays **C2**, with a revised plan.
+
+| # | Finding | Resolution |
+|---|---|---|
+| HH1 | **"No KVM here, so no emulator" was never tried, and wrong.** Review after review called "nothing run on Android" the biggest risk and waited for a phone or a CI job. An emulator in software mode starts here in 5 to 6 minutes, with CI's finished APK [run]. Result on Android 11 with `22358a9`: starts, signs in with the real API, four tabs with real data, sideways, dark, 200 % font, still signed in after closing, **Private DNS on, off and on with the right hostname**, logs out; no crash. The tip `99bdcb5` starts too | `docs/emulator.md`; row E: part of every slice from now on. GG5's question about a CI job is settled: not needed |
+| HH2 | **A false sentence, found within twenty minutes of the first run:** the device page says "This phone uses this device" while Private DNS is off and nothing is filtered. Every JVM test passes, for there Android's setting is a fake | Task 0 of the C2 plan |
+| HH3 | **The C2 plan had five weak places**: a contradiction about lists in an unknown state, a question that would have made two pages wait for a read they don't need, three of four ways a list goes on left out, a wrong size, and an error text that would have blamed the password for a typo [src, live] | Plan, "What the revision changed" |
+| HH4 | Is the order still right? Custom blocklists are worth little on a free plan (GG1), but Tasks 0 to 3 correct built pages, so C2 stays next. If time is short, stop after Task 3 and take C4 | Order unchanged |
 
 ---
 
@@ -1560,7 +1570,7 @@ refresh, saving the `X-Account-Id` accounts of a login (`GET /accounts`), AdGuar
 
 ### 9.2 Gaps
 
-- **No phone or emulator** here: rendering, TalkBack, Private DNS writes and the tile stay unverified until the
+- **No phone** here (since 2026-12-28 an emulator, `docs/emulator.md`): rendering, TalkBack, Private DNS writes and the tile stay unverified until the
   owner tests (CHANGES "What to test on your phone" in each entry).
 - Password + 2FA sign-in was tested live on 2026-11-28 with the owner's account (§0.1 F3); the app's own sign-in
   screens are still tested by the owner on a phone.

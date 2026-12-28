@@ -13,10 +13,10 @@ saw; a screenshot helps. Checks that pass need no note. A check marked *optional
 
 ## First five minutes (start here)
 
-Added 2026-12-27. No Shizuku, no computer, no change to your phone's DNS. It answers the biggest open question: does the app run on a real phone at all?
+Added 2026-12-27. No Shizuku, no computer, no change to your phone's DNS. **All four passed on an Android 11 emulator** on 2026-12-28 (CI build `22358a9`, `docs/emulator.md`), so they are no longer the big question; if you do the short run below, skip them.
 
 1. On GitHub: Actions → the newest green **CI** run of the branch → Artifacts → `apks-<commit>`; unpack it and install the `foss` APK (uninstall an older test build first). Open it. *Expected:* no crash, the first-run pages.
-2. Choose AdGuard DNS; where the app asks for the permission, tap **Use dashboard only**. Sign in with e-mail and password. *Expected:* the app opens with your account's numbers.
+2. Choose AdGuard DNS; sign in with e-mail and password, choose the server; where the app asks how to use it, tap **Dashboard only**. *Expected:* the app opens with your account's numbers.
 3. Tap Home, Stats, Logs, Settings; scroll each one, turn the phone sideways once. *Expected:* nothing crashes, nothing is cut off, Logs shows requests.
 4. Close the app completely and open it again. *Expected:* still signed in.
 
@@ -25,13 +25,14 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 ## Short run (about 20 minutes, next)
 
 Added 2026-12-24. The full script below has 325 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
-fails, stop and report it; the rest can wait. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
+fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
 2. Allow changing Private DNS (Shizuku or ADB), choose AdGuard DNS, sign in with e-mail and password, choose a server. *Expected:* the app opens on Home with your e-mail below the switch (F1).
 3. Close the app completely, open it again. *Expected:* still signed in, the same numbers after a moment.
 4. Restart the phone, open the app. *Expected:* still signed in.
 5. Settings → Devices → **Add device** → its page → **Use on this phone**. *Expected:* "This phone now uses …"; Android's Settings → Network → Private DNS shows that device's hostname (G5, H7).
+   If Private DNS was off, the message is "Chosen for this phone. Turn on protection on Home to use it.", and Android's setting changes only with the big switch on Home. (Known: the page then says "This phone uses this device" too early.)
 6. Home. *Expected:* "Your device … is protected through … server" (R1).
 7. Open two or three sites in the browser, wait 15 seconds, open **Logs**. *Expected:* they are there, on this device (P2).
 8. The big switch on Home off, then on. *Expected:* Android's Private DNS goes off and comes back with the same hostname; the internet works both times (R8).
