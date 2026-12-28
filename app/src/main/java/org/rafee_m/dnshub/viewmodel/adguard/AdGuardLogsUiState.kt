@@ -59,6 +59,8 @@ data class AdGuardLogNames(
     val devices: Map<String, String> = emptyMap(),
     val servers: Map<String, String> = emptyMap(),
     val blocklists: Map<String, String> = emptyMap(),
+    /** AdGuard's numbers of its own lists, for "Report blocking issue". */
+    val blocklistNumbers: Map<String, Int> = emptyMap(),
     val services: Map<String, String> = emptyMap(),
 )
 

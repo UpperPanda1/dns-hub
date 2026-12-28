@@ -63,6 +63,7 @@ internal fun AdGuardLogRuleHost(
                 onCreate = { creating = true },
                 onEnable = { request(AdGuardLogRuleChange.Enable, rules::enableRules) },
                 onRetry = rules::retry,
+                onReport = uriHandler::openUri,
                 onCategory = { link ->
                     rules.close()
                     when (link) {

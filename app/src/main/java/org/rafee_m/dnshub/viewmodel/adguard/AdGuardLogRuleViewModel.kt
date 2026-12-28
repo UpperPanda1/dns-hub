@@ -80,6 +80,7 @@ sealed interface AdGuardLogRuleProblem {
  * @param row the request whose details are open; `null` = closed.
  * @param rules the rules of the **row's** server as last read; `null` until then.
  * @param rulesOn that server's "User rules" switch.
+ * @param activeLists the blocklists that are on there, by id.
  * @param options what the details offer; `null` while the rules aren't known.
  * @param levels the choices of "Select domain level".
  * @param running the change on its way, maybe one begun in details that are closed by now: all buttons wait.
@@ -90,6 +91,7 @@ data class AdGuardLogRuleUiState(
     val error: AdGuardLoadError? = null,
     val rules: List<String>? = null,
     val rulesOn: Boolean? = null,
+    val activeLists: List<String> = emptyList(),
     val options: AdGuardLogRuleOptions? = null,
     val levels: List<String> = emptyList(),
     val running: AdGuardLogRuleRunning? = null,
@@ -201,6 +203,7 @@ class AdGuardLogRuleViewModel(
             state.copy(
                 rules = rules,
                 rulesOn = on,
+                activeLists = settings.filterLists?.takeIf { it.enabled != false }?.lists.orEmpty().filter { it.enabled }.map { it.id },
                 options = if (rules != null && state.row != null) adGuardLogRuleOptions(state.row.newest, rules, on) else null,
                 error = if (rules == null) AdGuardLoadError.Unknown else null,
             )

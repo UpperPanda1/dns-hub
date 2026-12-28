@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard Logs: Report blocking issue (Slice 8b.2, Task 6)
+
+**What.** The details of a request that one of AdGuard's blocklists blocked, or its search for lookalike names, have the website's row **Report blocking issue**. It opens AdGuard's form in the browser, filled in with the site, the rule, the list and which of AdGuard's lists you use.
+**Why.** The last link of the website's log page that the app didn't have (found as Q7: a link calls no operation, so the table of operations couldn't show it).
+**How (for a beginner).** The address is built with OkHttp's `HttpUrl`, piece by piece. A rule can hold `&`, `=` or `#`, which mean something in an address; glued together as text, half the rule would be lost. The website also passes on the names and addresses of your **own** lists without a word. The app leaves them out: such an address can be as good as a password.
+**Verified.** 5 new tests against the website's own code of today; two mutations, both caught (an own list reported; a request that wasn't blocked). **Not verified:** gate and emulator (last entry of the slice); the form itself was not sent; on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard: a blocklist's details; edit, remove and update your own (Slice 8b.2, Tasks 5 and 6)
 
 **What.** (1) A tap on a blocklist opens its details: description, rules, when it was updated, homepage and source. On *Manage blocklists* the "i" beside the box does the same. The switch keeps its own place, as in Settings. (2) For your own lists the sheet has **Edit** (name and description) and **Remove**, which says that every server loses the list. (3) **Update all** below them; AdGuard allows it once an hour, and the app says so.

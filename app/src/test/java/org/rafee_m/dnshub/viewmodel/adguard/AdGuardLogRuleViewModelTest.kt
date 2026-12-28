@@ -22,6 +22,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
@@ -74,7 +75,9 @@ class AdGuardLogRuleViewModelTest {
 
         private fun snapshot(serverId: String) = AdGuardServerSettingsSnapshot(
             userRules = AdGuardServerSettingsSnapshot.UserRules(enabled = rulesOn, rules = rules[serverId]),
+            filterLists = lists,
         )
+        var lists: AdGuardServerSettingsSnapshot.FilterLists? = null
 
         override suspend fun read(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
             log += "read ${account.value} $serverId"
@@ -649,5 +652,18 @@ class AdGuardLogRuleViewModelTest {
         vm.open(row(domain = "api.adguard-dns.io", result = AdGuardLogResult.Unblocked, source = AdGuardLogSource.UserRule))
         settle()
         assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardLogRuleChange.Remove))
+    }
+
+    @Test
+    fun `the blocklists that are on are known for a report`() = runTest(dispatcher) {
+        val lists = AdGuardServerSettingsSnapshot.FilterLists(true, listOf(AdGuardListEntry("dns", true), AdGuardListEntry("popup", false)))
+        calls.lists = lists
+        val vm = opened(row())
+        assertEquals(listOf("dns"), vm.now.activeLists)
+
+        calls.lists = lists.copy(enabled = false)
+        vm.retry()
+        settle()
+        assertEquals("the page is off", emptyList<String>(), vm.now.activeLists)
     }
 }

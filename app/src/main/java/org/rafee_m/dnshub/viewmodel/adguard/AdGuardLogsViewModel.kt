@@ -440,7 +440,10 @@ class AdGuardLogsViewModel(
         }
         if (entries.any { it.source == AdGuardLogSource.Blocklist }) {
             askOnce(NameKind.Blocklists, { calls.blocklists(key.account) }) { names, list ->
-                names.copy(blocklists = list.associate { it.id to it.name })
+                names.copy(
+                    blocklists = list.associate { it.id to it.name },
+                    blocklistNumbers = list.mapNotNull { l -> l.number?.let { l.id to it } }.toMap(),
+                )
             }
         }
         if (entries.any { it.source == AdGuardLogSource.Service }) {

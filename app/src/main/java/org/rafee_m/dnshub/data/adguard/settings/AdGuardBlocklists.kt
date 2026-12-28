@@ -26,6 +26,7 @@ enum class AdGuardBlocklistCategory { General, Security, Regional, Other }
  * @param updatedAtMillis when AdGuard last updated the list (epoch milliseconds); `null` when unknown.
  * @param customState for a list the account added itself by its address (`type: CUSTOM`): whether it does anything; `null` for AdGuard's lists.
  * @param homepage [source] where AdGuard found the list; for an own list only [source], a login in it shown as asterisks.
+ * @param number AdGuard's number of the list, for a report to it; `null` for an own one.
  * @param problematic AdGuard tags it `problematic`: the website warns before adding it (J2).
  */
 data class AdGuardBlocklist(
@@ -39,6 +40,7 @@ data class AdGuardBlocklist(
     val problematic: Boolean = false,
     val homepage: String? = null,
     val source: String? = null,
+    val number: Int? = null,
 ) {
     /** One of the account's own lists. */
     val custom: Boolean get() = customState != null
@@ -126,11 +128,14 @@ private fun AdGuardFilterListDto.toBlocklist(): AdGuardBlocklist? {
         customState = if (type == "CUSTOM") custom.toState() else null,
         problematic = internal?.tags?.contains(PROBLEMATIC_TAG) == true,
         homepage = internal?.homepageUrl?.takeIf { it.isNotBlank() },
+        number = internal?.downloadUrl?.let { FILTER_NUMBER.find(it) }?.groupValues?.get(1)?.toIntOrNull(),
         source = (custom?.source?.sourceUrl ?: internal?.sourceUrl)?.takeIf { it.isNotBlank() },
     )
 }
 
 private const val PROBLEMATIC_TAG = "problematic"
+
+private val FILTER_NUMBER = Regex("""/filter_(\d+)\.txt(?:[#?].*)?$""")
 
 /** AdGuard sends ISO-8601 instants (`2026-12-18T16:10:58Z`); anything else is "unknown", not a failure. */
 private fun String.toEpochMillisOrNull(): Long? = try {

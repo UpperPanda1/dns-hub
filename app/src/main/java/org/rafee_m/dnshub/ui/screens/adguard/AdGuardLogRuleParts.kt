@@ -76,6 +76,7 @@ class AdGuardLogRuleActions(
     val onEnable: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onCategory: (AdGuardCategoryLink) -> Unit = {},
+    val onReport: (String) -> Unit = {},
 )
 
 /**

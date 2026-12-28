@@ -278,4 +278,17 @@ class AdGuardBlocklistsTest {
         assertEquals(lists + AdGuardListEntry("custom_2", true), AdGuardBlocklistEdits.setCustomEnabled("custom_2", true)(lists))
         assertEquals("off already", lists, AdGuardBlocklistEdits.setCustomEnabled("custom_2", false)(lists))
     }
+
+    @Test
+    fun `homepage, source and number come along, a masked login stays masked`() {
+        val dns = catalog(liveCatalog).first()
+        assertEquals("https://github.com/AdguardTeam/AdGuardSDNSFilter", dns.homepage)
+        assertEquals("https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt", dns.source)
+        assertEquals(1, dns.number)
+
+        val mine = catalog("""{"items":[${customList("custom_7", "AVAILABLE", "NORMAL")}]}""").single()
+        assertEquals("https://***@example.org/custom_7.txt", mine.source)
+        assertNull(mine.homepage)
+        assertNull(mine.number)
+    }
 }

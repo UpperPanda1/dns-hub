@@ -74,6 +74,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardParentalCategory
 import org.rafee_m.dnshub.domain.adguard.adGuardAsciiDomain
 import org.rafee_m.dnshub.domain.adguard.adGuardCategoryLink
 import org.rafee_m.dnshub.domain.adguard.adGuardResponseCode
+import org.rafee_m.dnshub.domain.adguard.blockingReportUrl
 import org.rafee_m.dnshub.ui.components.BottomSheetDetailRow
 import org.rafee_m.dnshub.ui.components.DomainTitleText
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
@@ -170,6 +171,10 @@ internal fun AdGuardLogDetails(
         DetailsCard { OutcomeDetails(entry, names, realName) }
         AdGuardLogRuleSection(rule, serverName, actions)
         category?.let { CategoryLink(it) { actions.onCategory(it) } }
+        val report = remember(entry, names, rule.activeLists) {
+            blockingReportUrl(entry, entry.blocklistId?.let(names.blocklists::get), rule.activeLists.mapNotNull(names.blocklistNumbers::get))
+        }
+        report?.let { url -> ReportLink { actions.onReport(url) } }
         DetailsCard { RequestDetails(row, names, serverName) }
         if (row.entries.size > 1) DetailsCard { FoldedRequests(row) }
         if (!entry.client.isEmpty) {
@@ -207,6 +212,15 @@ private fun CategoryLink(link: AdGuardCategoryLink, onClick: () -> Unit) = Navig
             contentDescription = null,
         )
     },
+    onClick = onClick,
+)
+
+/** The website's "Report blocking issue": AdGuard's own form, in the browser, with what it needs filled in. */
+@Composable
+private fun ReportLink(onClick: () -> Unit) = NavigationSettingRow(
+    title = stringResource(R.string.adguard_logs_report),
+    description = stringResource(R.string.adguard_logs_report_description),
+    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
     onClick = onClick,
 )
 

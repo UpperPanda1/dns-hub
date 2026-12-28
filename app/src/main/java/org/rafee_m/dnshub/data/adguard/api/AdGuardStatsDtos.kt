@@ -25,6 +25,8 @@ data class AdGuardFilterListDto(
 data class AdGuardInternalFilterListDto(
     @SerializedName("homepage_url") val homepageUrl: String? = null,
     @SerializedName("source_url") val sourceUrl: String? = null,
+    /** AdGuard's own copy; only its number is used (`…/filter_27.txt`). */
+    @SerializedName("download_url") val downloadUrl: String? = null,
     @SerializedName("tags") val tags: List<String>? = null,
     @SerializedName("categories") val categories: List<AdGuardFilterCategoryDto>? = null,
 )
