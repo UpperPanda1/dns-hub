@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-28, after Slice 8b.3; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-28, after Slice 8b.2; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -576,7 +576,7 @@ efficient, and easier to use than the dashboard. Recorded as **D22**; it replace
 | C1 | 8b.1 | `AdGuardWebApi` (private API) with its fallback, then parental categories and service chips | foundation for C2–C6 |
 | C2 | 8b.2 | Custom blocklists; blocklist details sheet | |
 | C3 | 8b.3 | Check a domain | |
-| C4 | 8b.4 | Server actions (export, import, reset, clear statistics, remove all devices); device clear logs/statistics, protocol, linked IP | the most destructive, so late |
+| **next, session: C4** | 8b.4 | Server actions (export, import, reset, clear statistics, remove all devices); device clear logs/statistics, protocol, linked IP | the most destructive, so late |
 | C5 | 9c | Stats and Home extras: change against the previous period, top clients, encrypted share, blocked-first sort, account protection switch | |
 | C6 | 10b, 8b.5 | Logs: other filters, auto refresh (off by default); account: log and statistics retention, time zone, e-mail reports, export logs, API keys | |
 | D1 | 11 | Tile, notification and wording | names every feature, so after them |
@@ -706,9 +706,9 @@ one branch make every later problem harder to find.
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
 | ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
 | ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
-| **every slice: E** | — | **A run on the emulator** with the slice's CI build, before the slice counts as done: `docs/emulator.md`, about half an hour, no KVM, no CI job. The next slice also runs the instrumented tests on Android once; so far they were only compiled (HH1) |
+| **every slice: E** | — | **A run on the emulator** with the slice's CI build, before the slice counts as done: `docs/emulator.md`, about half an hour, no KVM, no CI job. The instrumented tests ran on Android for the first time on 2026-12-28; a slice that touches a screen runs its own there |
 | ~~C3~~ | 8b.3 | **done 2026-12-28:** Check a domain: blocked or not, by what, and the way there and back; "protection is off" and "refused by Access" told apart; the rule counter names custom blocklists. Before C2 (GG1, CD1: yes). Plan `2026-12-27-adguard-check-domain.md` |
-| **next, session: C2** | 8b.2 | Custom blocklists; a list's details; Report blocking issue (Q7). Plan revised 2026-12-28: `2026-12-27-adguard-custom-blocklists.md` (*owner:* CB1–CB3), eight tasks (0 to 7). **Tasks 0 to 3 first:** they correct what built pages say or don't ask (a false "This phone uses this device", HH2; a third false "protected", GG3; the exception `@@\|\|adguard-dns.io^`, FF4), and the app could be released after each. Tasks 4 to 7 add the new pages |
+| ~~C2~~ | 8b.2 | **done 2026-12-28:** custom blocklists (see and switch with every sign-in; add with preview and login, edit, remove, update all), a list's details, Report blocking issue (Q7); three corrections to built pages (HH2, GG3, the exception `@@\|\|adguard-dns.io^`). Plan `2026-12-27-adguard-custom-blocklists.md` |
 | C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
 | C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
 | C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6) |

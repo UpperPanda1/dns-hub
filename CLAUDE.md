@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-28, on Slice 8b.3]:** the gate passes: **1,748 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-28, on Slice 8b.2]:** the gate passes: **1,835 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -125,7 +125,7 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
 
 - **Results:** `app/build/test-results/testFossDebugUnitTest/*.xml`, report in `app/build/reports/tests/`. ADNS brought
   **224 tests** (CHANGES, first build); the gate runs every test once per flavor; the count only goes up (§10). `compileFossDebugAndroidTestKotlin` only *compiles* the instrumented
-  tests, so they can't rot; running them needs a device (the task is hidden from `tasks --all` but works [run]).
+  tests, so they can't rot; they **ran for the first time on 2026-12-28**, on the emulator (`docs/emulator.md`): 48 of 49 passed, the 49th was Android Studio's template with a wrong id.
 - **SDK:** `platforms;android-36.1` (`compileSdk { version = release(36) { minorApiLevel = 1 } }`), build-tools
   **36.0.0** (AGP 9.2.1 installed it by itself [run]), platform-tools. Cloud sessions:
   `.claude/hooks/session-start.sh` installs them and writes `local.properties`.
@@ -339,6 +339,8 @@ it, in its own commit.
 - **After an unclear answer the worse case counts:** "unknown" isn't "fine". Said for the switches (`protectionAfterChange`), forgotten twice for "Deny other protocols" (2026-12-26): once in the rule for Home, once after a write whose read failed (`afterUnclear`). For every new field ask what the page offers while it is unknown.
 - **"On" isn't "works"** [live 2026-12-27]: a custom blocklist over the rule limit is stored as `enabled: true` and blocks nothing, so it is no reason to say "protected". A new list reaches all of AdGuard's servers only after some minutes: wait 5 before judging a DNS answer. And `filtering_info` answers `NONE` for everything while protection is off,
   and 503 for a name Access refuses: neither is "not blocked". That 503 comes only after 30 s, when the app has long given up: **a unit test with a prompt answer proves nothing about time**, so a live check also measures how long an answer takes (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
+- **Own blocklists** (Slice 8b.2): nobody can see all that is in one, so whatever switches one **on** asks (`exceptionOffer`), and whatever takes the rule `@@||adguard-dns.io^` away asks too (`userRulesRisk`). A new way to do either has to call them. `AdGuardServer.filtersNothing` has three answers: `null` promises nothing.
+- **Two right parts can meet wrongly** (review of 8b.2): "is the rule in force?" says no to one that is switched off, "add the rule" refuses it because it is there. For every "make sure that X" test three starts: missing, there, there but off.
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
@@ -514,6 +516,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   `window.LOCALES.en` (1,733 strings, as on 2026-11-28); new AdGuard labels take their wording from it (D15) with the
   key in a comment.
 - **A wrapper must not have the name of the Retrofit function it wraps** [2026-12-26]: Kotlin prefers the member, so an extension `AdGuardApi.enableDohPassword(id)` is never called and the raw `Response` comes back. Name it differently (`turnDohPasswordOn`).
+- **`***@` after two slashes inside a comment opens a second comment** [run 2026-12-28]: Kotlin's comments nest, and everything below the KDoc is gone. Say it in words.
+- **On the emulator use the release APK** (signed with `~/.android/debug.keystore`): the debug build is so slow in software mode that typed characters get lost [run 2026-12-28].
 - **After adding a function to an interface, compile once with `--rerun`** [run 2026-12-25]: Gradle's incremental build missed an implementation in another file; 519 tests ran green on code that didn't compile from scratch.
 - **A surviving mutation isn't proof that a line is useless** [2026-12-24]: twice the test was missing, not the need. Look for the sequence in which the line matters (a change **during** another one) before removing it.
 - **Seeing a screen without a phone** [run 2026-12-23]: copy the project into the scratchpad, add there (never in the

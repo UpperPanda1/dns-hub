@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-28 — Docs: Slice 8b.2 done; the server's actions are next
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.2 plan (what came out differently), PROJECT.md, inventory, screens design, two rules and two facts in CLAUDE.md, `docs/emulator.md`, and section AB of `docs/phone-test.md` with 14 checks. The template test `useAppContext` expects the right id now.
+**Verified.** Gate from a clean build: passed, **1,835 tests per flavor**, none failed (1,748 before); lint no new issues; both release APKs build. **The instrumented tests ran on Android for the first time** (Android 11 emulator, debug build): 48 of 49 passed, the 9 new ones among them; the failing one was the template test corrected here. **Live**, a throwaway server filtering with own lists only: a small list blocked its site in 8 of 8 DNS answers, one over the rule limit, stored as "on", in 0 of 8, and `api.adguard-dns.io` stayed open. Account compared equal, token refused (401) before its copy was deleted.
+**Not verified:** the new pages in the running app, on the emulator or a phone (the owner tests them on the phone); the corrected template test wasn't run again; a list behind a real login; AdGuard's report form with the app's fields.
+**Size.** foss release APK 5,242,453 → 5,302,465 bytes (+60,012; clean build).
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-28 — Fix the independent review's findings about custom blocklists (Slice 8b.2)
 
 **What.** (1) With the rule `@@||adguard-dns.io^` there but **switched off**, "Keep AdGuard's address open" failed every time with "This changed on the website…", so only the unsafe way was left. Now that rule is switched on again. (2) If the connection breaks right after a list was added, the page reads itself again; before, the message said "added" and the list wasn't there. (3) The question stays open while the page can't take a change, instead of closing without a word. (4) Leaving the page ends an open "Add" form, and the password in it; turning the phone doesn't.

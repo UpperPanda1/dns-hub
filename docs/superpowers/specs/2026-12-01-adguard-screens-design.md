@@ -296,6 +296,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
   Slice 8.6 builds built-in lists only; custom lists: a row that opens the website (Slice 8b). The details sheet
   (homepage, source) is left for later.
 - **Corrected 2026-12-27** (plan `2026-12-27-adguard-custom-blocklists.md`): custom lists are read **and switched officially**, so an API key gets them too; only add, edit, remove and "Update all" are private. Their rules share the user rules' limit; one over the limit can be on and blocks nothing. Switching one on asks, for the app can't see what is in it.
+- **Built 2026-12-28 (Slice 8b.2):** one page, own lists below AdGuard's; every row has its switch and, with a tap, a sheet (description, homepage, source; for own lists Edit and Remove); "Add custom blocklist" in two steps (fields, preview); "Update all"; "Rules: 5 of 100" and which lists don't fit.
 
 ### 7.8 User rules — web: User rules
 *Revised 2026-12-18 after reading the signed-in website and its bundle (AdGuard plan §0.11 I1–I6; build plan

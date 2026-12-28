@@ -12,7 +12,7 @@ APK. It needs no build (CI attaches signed APKs), no phone and no new library, a
 | Start, crashes, R8 faults, first run, sign-in with the real API, Keystore/Tink | Whether names really resolve through AdGuard: Android asks over port 853, which this sandbox can't reach |
 | Every screen with real data: dark, 200 % font, sideways, Back | TalkBack as people use it, a manufacturer's own Android, speed, battery |
 | **Private DNS writes** (read back with `settings get global private_dns_mode`) | What Android does when a server refuses it, or when its address is gone |
-| Instrumented tests (`app/src/androidTest`), which the gate only compiles: **not tried yet** | Shizuku: not tried; ADB grants the same permission |
+| Instrumented tests (`app/src/androidTest`), which the gate only compiles: all 49 ran on 2026-12-28, in about 8 minutes | Shizuku: not tried; ADB grants the same permission |
 
 ## Recipe
 
@@ -55,5 +55,9 @@ ANDROID_I_WANT_MY_TCG=yes ANDROID_SDK_ROOT=$S/sdk ANDROID_AVD_HOME=$S/avd $S/sdk
 5. **Look and tap:** `adb exec-out screencap -p > x.png`; `adb exec-out uiautomator dump /dev/tty` lists every text with its place, which is also what TalkBack gets; `adb shell input tap x y`; `adb logcat -d -b crash` after each step.
    Sideways: `settings put system accelerometer_rotation 0`, `user_rotation 1`. Dark: `cmd uimode night yes`. Large font: `settings put system font_scale 2.0`.
 6. **At the end** log out **in the app** (it ends the sign-in at AdGuard), then stop the emulator. Credentials: CLAUDE.md §14, D18; screenshots of a signed-in app aren't committed.
+
+**Instrumented tests:** `./gradlew assembleFossDebug assembleFossDebugAndroidTest`, install both APKs, then `adb shell am instrument -w -r org.rafee_m.dnshub.debug.test/androidx.test.runner.AndroidJUnitRunner > log` in the background; `STATUS_CODE: 0` is a passed test, `-2` a failed one. One class: `-e class <full name>`.
+
+**An APK of your own:** use the **release** build, not the debug one (that is several times slower here, and loses typed characters): `apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out x.apk app/build/outputs/apk/foss/release/<name>.apk`. And before every tap wait until its text is on screen.
 
 A restart of the emulated phone loses step 2's certificate: do it again.

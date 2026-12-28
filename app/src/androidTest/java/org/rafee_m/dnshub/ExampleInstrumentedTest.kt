@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("org.rafee_m.dnshub", appContext.packageName)
+        // Debug builds have an id of their own (".debug").
+        assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
     }
 }

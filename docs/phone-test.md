@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 325 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 339 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -666,6 +666,25 @@ You need the AdGuard account signed in with **e-mail and password**. Use the ser
 12. Largest font, then the phone sideways: tap **Check**. *Expected:* the page moves to the answer by itself. Dark. TalkBack: the answer is read out when it comes; the row, the clear button and the device have names.
 13. Choose another device in the list. *Expected:* the old answer goes. With only one device the list has one entry.
 14. An account signed in with an **API key**: the row says that this is only possible on the website, and opens it.
+
+## AB. AdGuard: custom blocklists (added 2026-12-28, Slice 8b.2)
+
+You need a sign-in with e-mail and password, and the address of a small list (at most 100 rules on a free plan), for example `https://adguardteam.github.io/HostlistsRegistry/assets/filter_6.txt` (18 rules). Use a server this phone doesn't use, except for 5.
+
+1. Private DNS off (Home), then the page of the device this phone uses. *Expected:* "Chosen for this phone, but not switched on. The switch is on Home." and **Open Home**; Back returns to the page. Switched on: "This phone uses this device." The same on the NextDNS page with its profile.
+2. Settings → Blocklists. *Expected:* AdGuard's lists, then "Custom blocklists" with "Rules: 0 of 100" and **Add custom blocklist**. A tap on a list opens its details, the switch only switches.
+3. **Add custom blocklist**: type a name and `https://example.com/`, **Next**. *Expected:* the beginning of a web page, "Unsupported file type", **Add** is grey. **Back**: the fields are as they were. Change the last letter of the small list's address: "Can’t access the blocklist. …" at the address.
+4. The right address, **Next**, **Add**. *Expected:* a message, the list below the others, switched off, for a moment "Processing…", then its rules; "Rules: 18 of 100".
+5. Switch it on. *Expected:* "Switch on your own blocklist?" with "Keep AdGuard’s address open" ticked. **Switch on**: the list goes on, and User rules has `@@||adguard-dns.io^`. Off and on again: no question any more.
+6. User rules: delete `@@||adguard-dns.io^`. *Expected:* "Give up AdGuard’s exception?". Cancel. Settings, the switch of User rules off: the same question.
+7. Add a list with more rules than are left (`…/filter_35.txt`, 92). *Expected:* it says why it does nothing, above the lists "Rule limit reached. Disabled lists: …". Switch every other page of the server off and only this list on: Settings and Home say that the server filters nothing.
+8. A tap on your list → **Edit**, another name; **Source** opens the browser; **Remove**. *Expected:* each does what it says; removing asks.
+9. **Update all**, then once more. *Expected:* "Updates will be applied shortly…", then "You can update blocklists again in 1 hour".
+10. Open the "Add" dialog, fill it in with a login, turn the phone. *Expected:* everything is still there. Leave the page and come back: nothing is left of it.
+11. *Manage blocklists* → the "i" beside a list. *Expected:* its details with Homepage and Source.
+12. Logs → a request blocked by one of AdGuard's lists. *Expected:* **Report blocking issue** opens AdGuard's form in the browser, filled in. Don't send it. A request blocked by your own list doesn't have the row.
+13. Largest font, dark, sideways with the keyboard open in the "Add" dialog. *Expected:* everything can be reached by scrolling. TalkBack: row and switch are two stops, both with the list's name.
+14. An account signed in with an **API key**: the lists are there and can be switched; "Add custom blocklist" opens the website; no "Update all", no Edit, no Remove.
 
 ## Left out, and why
 

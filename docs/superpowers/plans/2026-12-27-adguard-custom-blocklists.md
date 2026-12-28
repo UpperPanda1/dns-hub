@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: proposed 2026-12-27, revised 2026-12-28 (see "What the revision changed"), waits for the owner** (CB1–CB3). After 8b.3 (`2026-12-27-adguard-check-domain.md`, done 2026-12-28); Task 1 also lets *Check a domain* lead to the Blocklists page for an own list (`AdGuardCheckWay.CustomBlocklists` goes away). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task; then the new build runs on the emulator (`docs/emulator.md`).
+> **Status: built 2026-12-28** (CB1–CB3: yes to all three; see "Built: what came out differently"). Proposed 2026-12-27, revised 2026-12-28. After 8b.3 (`2026-12-27-adguard-check-domain.md`, done 2026-12-28); Task 1 also lets *Check a domain* lead to the Blocklists page for an own list (`AdGuardCheckWay.CustomBlocklists` goes away). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task; then the new build runs on the emulator (`docs/emulator.md`).
 
 **Goal:** Settings → Blocklists shows, adds, edits, updates and removes the account's own lists as the website does; a list that does nothing is never counted as protection; and a list the app can't look into can't lock the app out unasked.
 
@@ -11,6 +11,17 @@
 **Tech Stack:** unchanged. No new library, no new host: AdGuard fetches the lists, the app never does. Six private operations, all in the snapshot of 128.
 
 **Spec:** AdGuard plan §0.17 row C2 and the nineteenth review; screens design §7.7; inventory §3.9; facts `docs/API.md` §3.5 "Custom blocklists, measured".
+
+## Built: what came out differently (2026-12-28)
+
+- **CB1 is a checkbox, not a third button:** "Keep AdGuard’s address open", ticked from the start. Every question here has two buttons, and the safe choice is the one already made.
+- **"Private DNS is off" became "not switched on"** (Task 0): the app knows only that Android doesn't use the chosen address; it may be off or set to something else.
+- **No number of servers in "Remove blocklist?"** (Task 5): "from every server that uses it" is always true and costs no request; the website says nothing about servers.
+- **No `AdGuardExceptionLoss`** (R4): `AdGuardAccessRisk` got a fourth value, and the pages' `cutsOff: Boolean` became `risk: AdGuardAccessRisk?`.
+- **`lists` and `reread` are official:** `GET filters/custom` isn't needed, the catalog has everything. Five private calls, not six.
+- **The details sheet is for every list**, on *Manage blocklists* by an "i" beside the box: there a tap on the row ticks the list.
+- **The report leaves out the user's own lists.** The website passes on their names and addresses without a word.
+- **The independent review found one real trap:** the exception there but switched off. Adding it was refused every time, and only the unsafe way was left. Each part was tested, their meeting wasn't.
 
 ## What the revision changed (2026-12-28, plan checked against the code and AdGuard once more)
 
@@ -97,9 +108,9 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 
 **Interfaces:** the value Home already uses is handed on: `privateDnsOn: Boolean?`, `null` in dashboard-only mode, where the app doesn't know. No second reader of Android's setting. The label "This phone" in the devices list and in *Check a domain* stays: it names the chosen device and promises nothing.
 
-- [ ] **Step 1: Failing test** of a pure rule `phoneCard(use, closed, privateDnsOn, …)` that names the sentence: this device and Private DNS on → "uses this device"; off → "This phone is set to this device, but Private DNS is off." with a warning sign and the way to Home; unknown → the saved choice without a promise. Today's other sentences unchanged.
-- [ ] **Step 2: Implement** for AdGuard, then NextDNS; previews. **Mutation:** `privateDnsOn` ignored. **Step 3: Commit** "Fix: say when Private DNS is off for the chosen device".
-- [ ] `docs/phone-test.md`, short run 5: what comes when Private DNS was off is written there since 2026-12-28; adapt the sentence.
+- [x] **Step 1: Failing test** of a pure rule `phoneCard(use, closed, privateDnsOn, …)` that names the sentence: this device and Private DNS on → "uses this device"; off → "This phone is set to this device, but Private DNS is off." with a warning sign and the way to Home; unknown → the saved choice without a promise. Today's other sentences unchanged.
+- [x] **Step 2: Implement** for AdGuard, then NextDNS; previews. **Mutation:** `privateDnsOn` ignored. **Step 3: Commit** "Fix: say when Private DNS is off for the chosen device".
+- [x] `docs/phone-test.md`, short run 5: what comes when Private DNS was off is written there since 2026-12-28; adapt the sentence.
 
 ### Task 1: Custom lists on the page, and no protection by a list that does nothing
 
@@ -113,12 +124,12 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 - `fun AdGuardServerSettingsSnapshot.filtersNothing(customLists: Map<String, AdGuardCustomListState> = emptyMap()): Boolean?`; `null` only when everything else is off and the lists that are on are custom ones of which none is known to work and one isn't known
 - `AdGuardServer.filtersNothing: Boolean?`, `AdGuardServer.customLists` (what `allServers` read)
 
-- [ ] **Step 1: Failing tests, states:** each pair of statuses, a status AdGuard adds later → `Unknown`; fixture = the official answer of 2026-12-27.
-- [ ] **Step 2: Failing tests, protection:** all pages off but one `OverLimit` list on → `true`; `Working` beside it → `false`; `Checking`, `Unknown` or no answer from the catalog → `null`, and then Home, the device page and Settings neither say "protected" nor "filters nothing"; a built-in list on → `false`, whatever the custom ones do.
-- [ ] **Step 3: Implement.** `allServers` reads the catalog only when a server has a `custom_…` list on (test: no such list, no request); a failed read leaves the servers as they are, with `null`.
-- [ ] **Step 4: Failing tests, page:** a custom list the server doesn't have yet is added switched on (`AdGuardBlocklistEdits.add`), one it has goes on and off in place; summary = AdGuard's and custom lists that are on, as in Settings; with an API key the same.
-- [ ] **Step 5: Implement;** section "Custom" below the built-in lists, a state that isn't `Working` in words under the name (AdGuard's `blocklist_custom_disabled`, `…_processing`, `…_failed_to_update`, `…_broken`, `…_too_large`). **Mutations:** over the limit counted as filtering; `null` shown as "protected"; the catalog read every time.
-- [ ] **Step 6: Commit** "Show custom blocklists and count only those that work".
+- [x] **Step 1: Failing tests, states:** each pair of statuses, a status AdGuard adds later → `Unknown`; fixture = the official answer of 2026-12-27.
+- [x] **Step 2: Failing tests, protection:** all pages off but one `OverLimit` list on → `true`; `Working` beside it → `false`; `Checking`, `Unknown` or no answer from the catalog → `null`, and then Home, the device page and Settings neither say "protected" nor "filters nothing"; a built-in list on → `false`, whatever the custom ones do.
+- [x] **Step 3: Implement.** `allServers` reads the catalog only when a server has a `custom_…` list on (test: no such list, no request); a failed read leaves the servers as they are, with `null`.
+- [x] **Step 4: Failing tests, page:** a custom list the server doesn't have yet is added switched on (`AdGuardBlocklistEdits.add`), one it has goes on and off in place; summary = AdGuard's and custom lists that are on, as in Settings; with an API key the same.
+- [x] **Step 5: Implement;** section "Custom" below the built-in lists, a state that isn't `Working` in words under the name (AdGuard's `blocklist_custom_disabled`, `…_processing`, `…_failed_to_update`, `…_broken`, `…_too_large`). **Mutations:** over the limit counted as filtering; `null` shown as "protected"; the catalog read every time.
+- [x] **Step 6: Commit** "Show custom blocklists and count only those that work".
 
 ### Task 2: The question before a list the app can't see into
 
@@ -126,10 +137,10 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 
 **Interfaces:** produces `const val KEEP_ADGUARD_OPEN = "@@||adguard-dns.io^"`; `fun keepsOpen(rulesOn: Boolean, rules: List<String>, host: String): Boolean` (made from `isExceptionFor`); `fun customListMayCutOff(gate: AdGuardServerGate?, apiHost: String): Boolean`
 
-- [ ] **Step 1: Failing tests:** exception on and User rules on → no question; exception switched off, or User rules off → question; gate unreadable → question; a wider exception (`@@||io^`) → none.
-- [ ] **Step 2: Implement; Step 3: Failing tests, callers:** the four ways of R5 ask from a fresh read under the write lock (`lookFirst`, as Settings does for User rules), the two page switches only when a custom list is on; "Add an exception" writes the rule through `editServerList`, reads it back, then switches the list on; rule refused → list stays off with the limit's message; User rules off → that button isn't offered and the text says why.
-- [ ] **Step 4: Implement; mutations:** list switched on although the rule failed; the switch in Settings past the question; switched-off exception counted.
-- [ ] **Step 5: Commit** "Ask before a custom blocklist can cut the app off".
+- [x] **Step 1: Failing tests:** exception on and User rules on → no question; exception switched off, or User rules off → question; gate unreadable → question; a wider exception (`@@||io^`) → none.
+- [x] **Step 2: Implement; Step 3: Failing tests, callers:** the four ways of R5 ask from a fresh read under the write lock (`lookFirst`, as Settings does for User rules), the two page switches only when a custom list is on; "Add an exception" writes the rule through `editServerList`, reads it back, then switches the list on; rule refused → list stays off with the limit's message; User rules off → that button isn't offered and the text says why.
+- [x] **Step 4: Implement; mutations:** list switched on although the rule failed; the switch in Settings past the question; switched-off exception counted.
+- [x] **Step 5: Commit** "Ask before a custom blocklist can cut the app off".
 
 ### Task 3: The question when the exception goes
 
@@ -137,9 +148,9 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 
 **Interfaces:** produces `fun exceptionGoes(beforeOn: Boolean, before: List<String>, afterOn: Boolean, after: List<String>, host: String): Boolean` = `keepsOpen` before and not after. The two pages' `cutsOff` answers which of the two questions, not only whether.
 
-- [ ] **Step 1: Failing tests:** the last copy goes, is switched off, is replaced by an import or in the editor, or User rules go off → question; one of two copies, a wider one that stays, or one that did nothing because User rules were off → none.
-- [ ] **Step 2: Implement; Step 3: Failing tests, callers:** Delete, switch, edit, import, editor, *Undo* on User rules; "Remove rule" and *Undo* in Logs; the User rules switch on its page and in Settings.
-- [ ] **Step 4: Implement; mutations:** *Undo* past the question; every deleted rule asks. **Step 5: Commit** "Ask before the rule goes that keeps AdGuard reachable".
+- [x] **Step 1: Failing tests:** the last copy goes, is switched off, is replaced by an import or in the editor, or User rules go off → question; one of two copies, a wider one that stays, or one that did nothing because User rules were off → none.
+- [x] **Step 2: Implement; Step 3: Failing tests, callers:** Delete, switch, edit, import, editor, *Undo* on User rules; "Remove rule" and *Undo* in Logs; the User rules switch on its page and in Settings.
+- [x] **Step 4: Implement; mutations:** *Undo* past the question; every deleted rule asks. **Step 5: Commit** "Ask before the rule goes that keeps AdGuard reachable".
 
 ### Task 4: Add a list
 
@@ -150,18 +161,18 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 - `class AdGuardListSource(val url: String, val user: String?, val password: String?)` (`toString()` shows nothing)
 - `suspend fun AdGuardWebApi.previewList(source): ApiResult<AdGuardListPreview>`, `AdGuardListPreview(start: String, complete: Boolean, problem: AdGuardListProblem?)` with `complete = content.length < 512`; `suspend fun AdGuardWebApi.addList(name, description, source): ApiResult<Unit>`
 
-- [ ] **Step 1: Failing tests:** address rules of F11; exact bodies, user name and password left out when blank; every refusal of F11 to its own error, `FORBIDDEN` with AdGuard's sentence (`blocklist_custom_url_access_blocked`: "Can’t access the blocklist. Verify the URL and access credentials"), for it is also what a typo gets; 100 lists reached → the limit's message; `toString()` of source, request and form without URL login and password.
-- [ ] **Step 2: Implement; Step 3: Failing tests, form:** *Next* previews, *Add* only after a readable preview; back keeps the fields; closing, another account or a finished *Add* clears the password; an answer for a closed form is dropped; after *Add* the page reads until the list isn't `Checking`, at most five times, 1.5 s apart, and stops when it is left.
-- [ ] **Step 4: Dialog:** name (128), URL, description (512), "Use HTTP Basic Authentication" opens two fields; above *Next*: "Rules: 5 of 100 …", so nobody adds a list that can't fit without having read it; the preview in monospace with AdGuard's sentence, and "This is only the beginning of the list" when it isn't complete. Previews of each step, 200 % font.
-- [ ] **Step 5: Mutations:** password kept after *Add*; login in the URL let through. **Step 6: Commit** "Add custom blocklists".
+- [x] **Step 1: Failing tests:** address rules of F11; exact bodies, user name and password left out when blank; every refusal of F11 to its own error, `FORBIDDEN` with AdGuard's sentence (`blocklist_custom_url_access_blocked`: "Can’t access the blocklist. Verify the URL and access credentials"), for it is also what a typo gets; 100 lists reached → the limit's message; `toString()` of source, request and form without URL login and password.
+- [x] **Step 2: Implement; Step 3: Failing tests, form:** *Next* previews, *Add* only after a readable preview; back keeps the fields; closing, another account or a finished *Add* clears the password; an answer for a closed form is dropped; after *Add* the page reads until the list isn't `Checking`, at most five times, 1.5 s apart, and stops when it is left.
+- [x] **Step 4: Dialog:** name (128), URL, description (512), "Use HTTP Basic Authentication" opens two fields; above *Next*: "Rules: 5 of 100 …", so nobody adds a list that can't fit without having read it; the preview in monospace with AdGuard's sentence, and "This is only the beginning of the list" when it isn't complete. Previews of each step, 200 % font.
+- [x] **Step 5: Mutations:** password kept after *Add*; login in the URL let through. **Step 6: Commit** "Add custom blocklists".
 
 ### Task 5: Edit, remove, update
 
 **Files:** `AdGuardWebApi.kt`, `AdGuardCustomLists.kt`, `AdGuardBlocklistsViewModel.kt`, `AdGuardBlocklistsScreen.kt`, tests
 
 - [x] **Step 1: Measured 2026-12-28:** F15, F17.
-- [ ] **Step 2: Failing tests, then implement** `editList(id, name, description)`, `removeList(id)`, `updateLists()`: exact method, path and body; 404 → "changed elsewhere" and a new read; 429 → `blocklist_custom_update_rate_limit`. Removing asks with the name and, when more than this server uses it, their number (`v2/dns_servers`; unknown → "all servers").
-- [ ] **Step 3: Mutation:** 429 shown as done. **Step 4: Commit** "Edit, remove and update custom blocklists".
+- [x] **Step 2: Failing tests, then implement** `editList(id, name, description)`, `removeList(id)`, `updateLists()`: exact method, path and body; 404 → "changed elsewhere" and a new read; 429 → `blocklist_custom_update_rate_limit`. Removing asks with the name and, when more than this server uses it, their number (`v2/dns_servers`; unknown → "all servers").
+- [x] **Step 3: Mutation:** 429 shown as done. **Step 4: Commit** "Edit, remove and update custom blocklists".
 
 ### Task 6: A list's details, and Report blocking issue
 
@@ -170,13 +181,13 @@ saying "This phone uses this device." with a tick, though nothing is filtered. A
 **Interfaces:** produces `fun blockingReportUrl(base: String, entry: AdGuardLogEntry, listName: String?, lists: List<String>, customUrls: List<String>): String?`
 
 - [x] **Step 1: Read 2026-12-28:** F16, `docs/API.md` §3.9. It is opened in the browser, the app sends nothing to it.
-- [ ] **Step 2: Failing tests:** the query the address has already (`_plc`) stays; only for a **blocked** request, by a list of AdGuard's (not a custom one) or by typosquatting; parameters as the website: `scheme_version=4`, `product_type=dns`, `dns_setup=router`, `dns_server=private`, `problem_type=incorrectBlocking`, `dns_report_source`, `dns_report_domain`, `dns_report_filter_name`, `dns_report_rule` or `dns_report_matched_domain`. The addresses of the user's **own lists are left out** (`custom_filters`): the website puts them in without a word, and they can hold a secret path.
-- [ ] **Step 3: Implement;** sheet with description, homepage, source, rules, updated; `OpenInNew` where the browser opens. **Step 4: Commit** "Show a blocklist's details and report wrong blocking".
+- [x] **Step 2: Failing tests:** the query the address has already (`_plc`) stays; only for a **blocked** request, by a list of AdGuard's (not a custom one) or by typosquatting; parameters as the website: `scheme_version=4`, `product_type=dns`, `dns_setup=router`, `dns_server=private`, `problem_type=incorrectBlocking`, `dns_report_source`, `dns_report_domain`, `dns_report_filter_name`, `dns_report_rule` or `dns_report_matched_domain`. The addresses of the user's **own lists are left out** (`custom_filters`): the website puts them in without a word, and they can hold a secret path.
+- [x] **Step 3: Implement;** sheet with description, homepage, source, rules, updated; `OpenInNew` where the browser opens. **Step 4: Commit** "Show a blocklist's details and report wrong blocking".
 
 ### Task 7: Check it live, look at it on Android, write it down
 
-- [ ] **On the emulator** (`docs/emulator.md`) with the CI build of the slice: add a list with the keyboard open, the question, back from the browser, 200 % font, dark; the instrumented tests of this slice once, the first time any run on Android.
-- [ ] **Live** through the app's own code (password and API key; add, switch on, exception, over the limit, remove; F6 and F7 again **with the app's question**), **docs** (`PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.7, `docs/phone-test.md`, AdGuard plan row C2) and the **gate** from a clean build, as in every slice (CLAUDE.md §4, §6, §12). Allow a new list 5 minutes before judging a DNS answer.
+- [ ] *(Open: the owner tests it on the phone instead, 2026-12-28; the instrumented tests ran.)* **On the emulator** (`docs/emulator.md`) with the CI build of the slice: add a list with the keyboard open, the question, back from the browser, 200 % font, dark; the instrumented tests of this slice once, the first time any run on Android.
+- [ ] *(Partly: what working and over-limit lists and the exception do was asked of real DNS on 2026-12-28, set up by script and not through the app.)* **Live** through the app's own code (password and API key; add, switch on, exception, over the limit, remove; F6 and F7 again **with the app's question**), **docs** (`PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.7, `docs/phone-test.md`, AdGuard plan row C2) and the **gate** from a clean build, as in every slice (CLAUDE.md §4, §6, §12). Allow a new list 5 minutes before judging a DNS answer.
 
 ## Known, left as it is
 
