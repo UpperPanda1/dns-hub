@@ -549,6 +549,7 @@ fun Greeting(
                                 homeFrom = MainTab.Settings
                                 selectedItem = MainTab.Home
                             },
+                            privateDnsOn = isEnabled.takeIf { capabilities.homeShowsPhone },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

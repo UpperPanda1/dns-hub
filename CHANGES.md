@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — Fix: say when the chosen device isn't switched on (Slice 8b.2, Task 0)
+
+**What.** The page of an AdGuard device said "This phone uses this device." with a tick, and the NextDNS card "This phone uses this profile.", also while Private DNS was off. Now they say "Chosen for this phone, but not switched on. The switch is on Home.", with **Open Home**; Back leads back to the page. In dashboard-only mode, where the app can't know, only "Chosen for this phone."
+**Why.** Found on the first run on Android: the tick promised a filter that wasn't there.
+**How (for a beginner).** "Chosen" and "in use" are two facts from two places: the first is saved by the app, the second belongs to Android. The page knew only the first. Home already reads the second, so that value is handed on (a parameter called `privateDnsOn`) instead of being read a second time somewhere else.
+**Verified.** 5 new tests; two mutations, both caught ("not on" shown as "uses"). **Not verified:** gate and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — Docs: the app's first run on Android; custom blocklists plan revised
 
 **What.** No code changed. (1) `docs/emulator.md`: how a cloud session runs the app on real Android without a phone, and what that can't show. (2) The plan for custom blocklists (C2) revised: a new first task, eight tasks instead of six, one question simpler. (3) The order (AdGuard plan §0.17, HH1–HH4): every slice now ends with a run on the emulator. (4) New facts in `docs/API.md` §3.5 and §3.9; phone test, CLAUDE.md, PROJECT.md, handoff.

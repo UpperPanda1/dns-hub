@@ -1,8 +1,10 @@
 package org.rafee_m.dnshub.ui.screens.settings
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
 
 class AccountSettingsVisibilityTest {
@@ -26,5 +28,15 @@ class AccountSettingsVisibilityTest {
         // the profile while nothing changed on the phone.
         assertTrue(shouldShowPhoneProfileRow(canControlPrivateDns = true))
         assertFalse(shouldShowPhoneProfileRow(canControlPrivateDns = false))
+    }
+
+    @Test
+    fun `the phone uses the chosen profile only while it is switched on`() {
+        // First run on Android, 2026-12-28: a saved choice was called "uses" while Private DNS was off.
+        val chosen = PhoneProfileUse.UsesThisProfile
+        assertEquals(R.string.phone_uses_this_profile, phoneProfileText(chosen, privateDnsOn = true))
+        assertEquals(R.string.phone_choice_not_on, phoneProfileText(chosen, privateDnsOn = false))
+        assertEquals(R.string.phone_choice_unknown, phoneProfileText(chosen, privateDnsOn = null))
+        assertEquals(R.string.phone_uses_other_profile, phoneProfileText(PhoneProfileUse.UsesOther, privateDnsOn = false))
     }
 }

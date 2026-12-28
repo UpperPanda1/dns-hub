@@ -66,6 +66,7 @@ fun SettingsTabRouter(
     onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
     onOpenAdGuardLogs: () -> Unit,
     onOpenHome: () -> Unit,
+    privateDnsOn: Boolean?,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -249,6 +250,8 @@ fun SettingsTabRouter(
                 AccountSettingsScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
                     canControlPrivateDns = capabilities.canControlPrivateDns,
+                    privateDnsOn = privateDnsOn,
+                    onOpenHome = onOpenHome,
                 )
             }
             SettingsViewModel.Page.SETUP -> {
@@ -399,6 +402,8 @@ fun SettingsTabRouter(
                     AdGuardDeviceScreen(
                         deviceId = deviceId,
                         canControlPrivateDns = capabilities.canControlPrivateDns,
+                        privateDnsOn = privateDnsOn,
+                        onOpenHome = onOpenHome,
                         onBack = { backToList() },
                         onRemoved = { backToList() },
                         onSignInAgain = onOpenAdGuardSignIn,

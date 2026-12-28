@@ -79,6 +79,8 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
+import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneLine
+import org.rafee_m.dnshub.domain.adguard.adGuardPhoneLine
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.profileFileName
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
@@ -112,6 +114,7 @@ class AdGuardDeviceActions(
     val onProtectionChange: (Boolean) -> Unit = {},
     val onUseOnThisPhone: () -> Unit = {},
     val onOpenActivation: () -> Unit = {},
+    val onOpenHome: () -> Unit = {},
     val onAllowOtherProtocols: () -> Unit = {},
     val onOpenLogs: () -> Unit = {},
     val doh: AdGuardDohActions = AdGuardDohActions(),
@@ -138,6 +141,8 @@ private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
  *
  * @param canControlPrivateDns DNS Hub may write Android's Private DNS (Shizuku/ADB permission). Without it "Use on this
  *   phone" becomes a way to the Activation page, as NextDNS's profile row hides its button then.
+ * @param privateDnsOn Android uses the phone's Private DNS choice right now; `null` in dashboard-only mode, where the app doesn't manage it.
+ * @param onOpenHome shows Home, where the switch for Private DNS is; Back returns here.
  * @param onOpenLogs shows the Logs tab, whose filter is set already.
  * @param onRemoved called once after "Remove device" worked: the router goes back to the list.
  * @param addedName set when the device was just added on the Devices page: "<name> added" is shown once.
@@ -146,10 +151,12 @@ private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
 fun AdGuardDeviceScreen(
     deviceId: String,
     canControlPrivateDns: Boolean,
+    privateDnsOn: Boolean?,
     onBack: () -> Unit,
     onRemoved: () -> Unit,
     onSignInAgain: (AccountId) -> Unit,
     onOpenActivation: () -> Unit,
+    onOpenHome: () -> Unit,
     onOpenLogs: () -> Unit,
     addedName: String? = null,
     onAddedShown: () -> Unit = {},
@@ -236,6 +243,7 @@ fun AdGuardDeviceScreen(
     AdGuardDeviceContent(
         state = state,
         canControlPrivateDns = canControlPrivateDns,
+        privateDnsOn = privateDnsOn,
         snackbarHostState = snackbarHostState,
         actions = AdGuardDeviceActions(
             onRefresh = viewModel::refresh,
@@ -244,6 +252,7 @@ fun AdGuardDeviceScreen(
             onProtectionChange = viewModel::setProtection,
             onUseOnThisPhone = viewModel::useOnThisPhone,
             onOpenActivation = onOpenActivation,
+            onOpenHome = onOpenHome,
             onAllowOtherProtocols = viewModel::allowOtherProtocols,
             onOpenLogs = {
                 viewModel.state.value.logFilter?.let { filter ->
@@ -286,6 +295,7 @@ fun AdGuardDeviceScreen(
 fun AdGuardDeviceContent(
     state: AdGuardDeviceUiState,
     canControlPrivateDns: Boolean,
+    privateDnsOn: Boolean?,
     actions: AdGuardDeviceActions,
     snackbarHostState: SnackbarHostState? = null,
 ) {
@@ -300,7 +310,7 @@ fun AdGuardDeviceContent(
     ) {
         loadStateItems(state, actions)
         if (state.gone) item { Notice(stringResource(R.string.adguard_device_gone), Icons.Filled.Info) }
-        if (detail != null) deviceItems(state, detail, canControlPrivateDns, actions)
+        if (detail != null) deviceItems(state, detail, canControlPrivateDns, privateDnsOn, actions)
     }
 
     state.edit?.let { edit -> EditDialog(edit, state.servers, actions) }
@@ -326,6 +336,7 @@ private fun LazyListScope.deviceItems(
     state: AdGuardDeviceUiState,
     detail: AdGuardDeviceDetail,
     canControlPrivateDns: Boolean,
+    privateDnsOn: Boolean?,
     actions: AdGuardDeviceActions,
 ) {
     val device = detail.device
@@ -357,7 +368,7 @@ private fun LazyListScope.deviceItems(
         }
     }
     item(key = "phone") {
-        PhoneCard(state, canControlPrivateDns, actions)
+        PhoneCard(state, canControlPrivateDns, privateDnsOn, actions)
     }
     // This phone is set up by the card above, a device added by a link by its link.
     if (state.phoneUse != AdGuardPhoneDeviceUse.ThisDevice && !device.addedByLink) {
@@ -463,55 +474,59 @@ private fun LazyListScope.deviceItems(
  * uses the device; else a line and a full-width button, disabled while it runs, so two taps apply once).
  */
 @Composable
-private fun PhoneCard(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean, actions: AdGuardDeviceActions) {
-    val hasHostname = state.detail?.device?.privateDnsHost != null
-    val closed = state.closedToPrivateDns
+private fun PhoneCard(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean, privateDnsOn: Boolean?, actions: AdGuardDeviceActions) {
+    val line = adGuardPhoneLine(
+        thisDevice = state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice,
+        privateDnsOn = privateDnsOn,
+        closed = state.closedToPrivateDns,
+        hasHostname = state.detail?.device?.privateDnsHost != null,
+        canControlPrivateDns = canControlPrivateDns,
+    )
     Column(Modifier.padding(bottom = 20.dp)) {
         ExpressiveCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val thisPhone = state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        when {
-                            thisPhone && closed -> Icons.Filled.Warning
-                            thisPhone -> Icons.Filled.CheckCircle
+                        when (line) {
+                            AdGuardPhoneLine.UsesItClosed, AdGuardPhoneLine.NotOn -> Icons.Filled.Warning
+                            AdGuardPhoneLine.UsesIt -> Icons.Filled.CheckCircle
                             else -> Icons.Filled.Info
                         },
                         contentDescription = null,
-                        tint = when {
-                            thisPhone && closed -> MaterialTheme.colorScheme.error
-                            thisPhone -> MaterialTheme.colorScheme.primary
+                        tint = when (line) {
+                            AdGuardPhoneLine.UsesItClosed, AdGuardPhoneLine.NotOn -> MaterialTheme.colorScheme.error
+                            AdGuardPhoneLine.UsesIt -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )
-                    Text(
-                        text = stringResource(
-                            when {
-                                thisPhone && closed -> R.string.adguard_device_phone_closed
-                                thisPhone -> R.string.adguard_device_phone_uses_it
-                                closed && hasHostname -> R.string.adguard_device_closed
-                                !hasHostname -> R.string.adguard_device_phone_no_hostname
-                                !canControlPrivateDns -> R.string.adguard_device_phone_needs_permission
-                                else -> R.string.adguard_device_phone_uses_other
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Text(stringResource(line.text), style = MaterialTheme.typography.bodyMedium)
                 }
-                // First things first: pointing the phone at a device that doesn't recognise it would leave it unfiltered.
-                if (closed && hasHostname) {
-                    PhoneButton(R.string.adguard_device_allow_others, state.working == null, actions.onAllowOtherProtocols)
-                } else if (!thisPhone && hasHostname) {
-                    PhoneButton(
-                        label = if (canControlPrivateDns) R.string.use_on_this_phone else R.string.adguard_device_phone_allow,
-                        enabled = !state.applyingPhone,
-                        onClick = if (canControlPrivateDns) actions.onUseOnThisPhone else actions.onOpenActivation,
-                    )
+                when (line) {
+                    // First things first: pointing the phone at a device that doesn't recognise it would leave it unfiltered.
+                    AdGuardPhoneLine.UsesItClosed, AdGuardPhoneLine.Closed ->
+                        PhoneButton(R.string.adguard_device_allow_others, state.working == null, actions.onAllowOtherProtocols)
+                    AdGuardPhoneLine.NotOn -> PhoneButton(R.string.open_home, enabled = true, actions.onOpenHome)
+                    AdGuardPhoneLine.NeedsPermission ->
+                        PhoneButton(R.string.adguard_device_phone_allow, !state.applyingPhone, actions.onOpenActivation)
+                    AdGuardPhoneLine.UsesOther -> PhoneButton(R.string.use_on_this_phone, !state.applyingPhone, actions.onUseOnThisPhone)
+                    AdGuardPhoneLine.UsesIt, AdGuardPhoneLine.Chosen, AdGuardPhoneLine.NoHostname -> Unit
                 }
             }
         }
     }
 }
+
+private val AdGuardPhoneLine.text: Int
+    @StringRes get() = when (this) {
+        AdGuardPhoneLine.UsesItClosed -> R.string.adguard_device_phone_closed
+        AdGuardPhoneLine.UsesIt -> R.string.adguard_device_phone_uses_it
+        AdGuardPhoneLine.NotOn -> R.string.phone_choice_not_on
+        AdGuardPhoneLine.Chosen -> R.string.phone_choice_unknown
+        AdGuardPhoneLine.NoHostname -> R.string.adguard_device_phone_no_hostname
+        AdGuardPhoneLine.Closed -> R.string.adguard_device_closed
+        AdGuardPhoneLine.NeedsPermission -> R.string.adguard_device_phone_needs_permission
+        AdGuardPhoneLine.UsesOther -> R.string.adguard_device_phone_uses_other
+    }
 
 @Composable
 private fun PhoneButton(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit) = Button(
@@ -773,9 +788,9 @@ private val previewState = AdGuardDeviceUiState(
 )
 
 @Composable
-private fun PreviewContent(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean = true) {
+private fun PreviewContent(state: AdGuardDeviceUiState, canControlPrivateDns: Boolean = true, privateDnsOn: Boolean? = true) {
     AdnsTheme {
-        AdGuardDeviceContent(state = state, canControlPrivateDns = canControlPrivateDns, actions = AdGuardDeviceActions())
+        AdGuardDeviceContent(state, canControlPrivateDns, privateDnsOn, actions = AdGuardDeviceActions())
     }
 }
 
@@ -789,6 +804,13 @@ private fun AdGuardDeviceOtherPreview() = PreviewContent(previewState)
 @Composable
 private fun AdGuardDeviceThisPhonePreview() = PreviewContent(
     previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")),
+)
+
+@Preview(name = "AdGuard device · this phone, not switched on · light", showBackground = true)
+@Preview(name = "AdGuard device · this phone, not switched on · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardDeviceNotOnPreview() = PreviewContent(
+    previewState.copy(phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1.d.adguard-dns.com")), privateDnsOn = false,
 )
 
 private const val PREVIEW_LOGIN = "d1:example"

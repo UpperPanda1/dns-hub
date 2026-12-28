@@ -31,6 +31,11 @@
     <string name="add_account">Add account</string>
     <!-- NextDNS settings, connection card: choosing a profile configures it; this puts it on the phone (Slice 5). -->
     <string name="phone_uses_this_profile">This phone uses this profile.</string>
+    <!-- A profile or a device chosen for this phone, while Android's Private DNS is off or set to something else. -->
+    <string name="phone_choice_not_on">Chosen for this phone, but not switched on. The switch is on Home.</string>
+    <!-- The same where the app can't see whether it is on. -->
+    <string name="phone_choice_unknown">Chosen for this phone.</string>
+    <string name="open_home">Open Home</string>
     <string name="phone_uses_other_profile">This phone uses another profile.</string>
     <string name="use_on_this_phone">Use on this phone</string>
     <string name="account_signed_out">Signed out · tap to sign in</string>

@@ -32,7 +32,7 @@ fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-2
 3. Close the app completely, open it again. *Expected:* still signed in, the same numbers after a moment.
 4. Restart the phone, open the app. *Expected:* still signed in.
 5. Settings → Devices → **Add device** → its page → **Use on this phone**. *Expected:* "This phone now uses …"; Android's Settings → Network → Private DNS shows that device's hostname (G5, H7).
-   If Private DNS was off, the message is "Chosen for this phone. Turn on protection on Home to use it.", and Android's setting changes only with the big switch on Home. (Known: the page then says "This phone uses this device" too early.)
+   If Private DNS was off, the message is "Chosen for this phone. Turn on protection on Home to use it.", and Android's setting changes only with the big switch on Home. The page then says "Chosen for this phone, but not switched on." with a button to Home.
 6. Home. *Expected:* "Your device … is protected through … server" (R1).
 7. Open two or three sites in the browser, wait 15 seconds, open **Logs**. *Expected:* they are there, on this device (P2).
 8. The big switch on Home off, then on. *Expected:* Android's Private DNS goes off and comes back with the same hostname; the internet works both times (R8).

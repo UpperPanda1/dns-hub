@@ -37,6 +37,8 @@ fun NextDnsConnectionStatusSection(
     phoneProfileUse: PhoneProfileUse = PhoneProfileUse.NoConfiguredProfile,
     applying: Boolean = false,
     onUseOnThisPhone: () -> Unit = {},
+    privateDnsOn: Boolean? = null,
+    onOpenHome: () -> Unit = {},
 ) {
     ExpressiveCard {
         ExpressiveCardHeader(
@@ -66,7 +68,7 @@ fun NextDnsConnectionStatusSection(
                 }
             } else null,
         )
-        PhoneProfileUseRow(use = phoneProfileUse, applying = applying, onUseOnThisPhone = onUseOnThisPhone)
+        PhoneProfileUseRow(phoneProfileUse, applying, onUseOnThisPhone, privateDnsOn, onOpenHome)
     }
 }
 

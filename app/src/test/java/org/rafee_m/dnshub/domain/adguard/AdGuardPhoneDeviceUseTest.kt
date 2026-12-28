@@ -75,4 +75,42 @@ class AdGuardPhoneDeviceUseTest {
             adGuardPhoneDeviceUse(mine, providerIsAdGuardAccount = true, phoneHost = null, accountDeviceHosts = accountDevices),
         )
     }
+
+    // --- what the page says about it (first run on Android, 2026-12-28: "uses this device" with Private DNS off) ---
+
+    private fun line(
+        thisDevice: Boolean = true,
+        privateDnsOn: Boolean? = true,
+        closed: Boolean = false,
+        hasHostname: Boolean = true,
+        canControl: Boolean = true,
+    ) = adGuardPhoneLine(thisDevice, privateDnsOn, closed, hasHostname, canControl)
+
+    @Test
+    fun `the phone uses its device only while Private DNS is on`() {
+        assertEquals(AdGuardPhoneLine.UsesIt, line(privateDnsOn = true))
+        assertEquals(AdGuardPhoneLine.NotOn, line(privateDnsOn = false))
+    }
+
+    @Test
+    fun `where the app does not manage Private DNS it promises nothing`() {
+        assertEquals(AdGuardPhoneLine.Chosen, line(privateDnsOn = null))
+        assertEquals(AdGuardPhoneLine.Chosen, line(privateDnsOn = null, canControl = false))
+    }
+
+    @Test
+    fun `a device that takes only a DoH password is the first thing to say`() {
+        assertEquals(AdGuardPhoneLine.UsesItClosed, line(closed = true))
+        assertEquals(AdGuardPhoneLine.UsesItClosed, line(closed = true, privateDnsOn = false))
+        assertEquals(AdGuardPhoneLine.Closed, line(thisDevice = false, closed = true))
+        assertEquals(AdGuardPhoneLine.NoHostname, line(thisDevice = false, closed = true, hasHostname = false))
+    }
+
+    @Test
+    fun `another device says what is needed to use it`() {
+        assertEquals(AdGuardPhoneLine.NoHostname, line(thisDevice = false, hasHostname = false))
+        assertEquals(AdGuardPhoneLine.NeedsPermission, line(thisDevice = false, canControl = false))
+        assertEquals(AdGuardPhoneLine.UsesOther, line(thisDevice = false))
+        assertEquals("the switch on Home is about the device in use", AdGuardPhoneLine.UsesOther, line(thisDevice = false, privateDnsOn = false))
+    }
 }

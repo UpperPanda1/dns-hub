@@ -59,6 +59,9 @@ import org.rafee_m.dnshub.viewmodel.nextdns.NextDnsConnectionStatusViewModel
 fun AccountSettingsScreen(
     onBack: () -> Unit = {},
     canControlPrivateDns: Boolean = true,
+    /** Android uses the phone's Private DNS choice right now; `null` where the app doesn't manage it. */
+    privateDnsOn: Boolean? = true,
+    onOpenHome: () -> Unit = {},
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val connectionViewModel: NextDnsConnectionStatusViewModel = viewModel()
@@ -274,6 +277,8 @@ fun AccountSettingsScreen(
                         },
                         applying = applyingProfile,
                         onUseOnThisPhone = viewModel::useProfileOnThisPhone,
+                        privateDnsOn = privateDnsOn,
+                        onOpenHome = onOpenHome,
                     )
                 }
                 item {

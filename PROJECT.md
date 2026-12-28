@@ -512,4 +512,3 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
   (§8 step 2); the exact Tink failure mode is unverified.
 - No phone: Shizuku, tile, Wi-Fi rules, notifications and real DNS-over-TLS are unverified by us. On an emulator (Android 11, 2026-12-28, `docs/emulator.md`) start, AdGuard sign-in, the four tabs and Private DNS writes work.
-- With Private DNS off, the device page still says "This phone uses this device" (fix planned: custom blocklists plan, Task 0).
