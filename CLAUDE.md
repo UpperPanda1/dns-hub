@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-27, on Slice 8b.1]:** the gate passes: **1,687 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-28, on Slice 8b.3]:** the gate passes: **1,748 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -320,6 +320,7 @@ it, in its own commit.
   So "protected" also needs `AdGuardServer.filtersNothing == false`, and whatever puts this phone behind a server's rules looks first (`protectionCutsOff`, `movingCutsOff`).
 - **The category "Software" blocks `api.adguard-dns.io`** [live 2026-12-27] and sleeps while Parental control or protection is off, and during a pause (`docs/API.md` §3.5 "Parental categories, measured"). Of every new action ask: can the server refuse AdGuard's own address **afterwards**? Not only when something is switched
   on: ending a pause was forgotten in 8b.1 and found by the review. The answer belongs into `AdGuardServerGate`, so that all callers ask. **Never write categories officially:** the list is replaced, and an unknown id empties it with a 200.
+- **A row that leads to a page with another parent** needs its way back (`SettingsDetour`, `backFromAdGuardPage`; for Home `homeFrom` in `MainActivity`): walk there **and back** when reviewing (forgotten for Home in 8b.3).
 - **A new AdGuard page** also goes into `onAdGuardPage` (`SettingsTabRouter`), or it stays open after the sign-in has ended (forgotten in 8b.1).
 - **Show from what is kept, decide from a fresh read** (review of 8.3): a change that can't be taken back is judged by what AdGuard has at that moment, read under the write lock, never by what the screen was drawn from; no answer counts as the worse case (`lookFirst` on Home, the device page and the server group).
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
@@ -337,7 +338,7 @@ it, in its own commit.
   The address with the password is passed on exactly as AdGuard sent it (percent-encoded), and the app never calls the password a protection.
 - **After an unclear answer the worse case counts:** "unknown" isn't "fine". Said for the switches (`protectionAfterChange`), forgotten twice for "Deny other protocols" (2026-12-26): once in the rule for Home, once after a write whose read failed (`afterUnclear`). For every new field ask what the page offers while it is unknown.
 - **"On" isn't "works"** [live 2026-12-27]: a custom blocklist over the rule limit is stored as `enabled: true` and blocks nothing, so it is no reason to say "protected". A new list reaches all of AdGuard's servers only after some minutes: wait 5 before judging a DNS answer. And `filtering_info` answers `NONE` for everything while protection is off,
-  and 503 for a name Access refuses: neither is "not blocked" (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
+  and 503 for a name Access refuses: neither is "not blocked". That 503 comes only after 30 s, when the app has long given up: **a unit test with a prompt answer proves nothing about time**, so a live check also measures how long an answer takes (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.

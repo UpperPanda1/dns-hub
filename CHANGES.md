@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-28 — Docs: Slice 8b.3 done; custom blocklists are next
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.3 plan (what came out differently), PROJECT.md, two rules in CLAUDE.md (measure how long an answer takes; walk every way there and back). Section AA of `docs/phone-test.md` with 14 checks came with the entry below.
+**Verified.** Gate from a clean build: passed, **1,748 tests per flavor**, none failed (1,687 before); lint no new issues; both release APKs build, and R8 keeps the new JSON class; the instrumented tests compile. The 9 tests of the new screen passed on the computer with Robolectric.
+**Not verified:** on a phone, as everything so far.
+**Size.** foss release APK 5,195,645 → 5,242,453 bytes (+46,808; clean build).
+
+**What to test on your phone**
+The first five minutes at the top of `docs/phone-test.md`, then section AA.
+
+---
+
 ## 2026-12-27 — Fix the independent review's findings about Check a domain (Slice 8b.3)
 
 **What.** (1) "Protection is off" leads to the switches on Home; Back from there now returns to the check, before it closed the app. (2) For a site that one of your **own** blocklists blocks, the row opens AdGuard's website: the app's Blocklists page doesn't show those lists yet, so it led to a page without the list it had just named. (3) When the sign-in ends while the page is open, the name and its answer go too. (4) A device opened from Home after a detour leads back to Devices again and not to the check. (5) If a protection switch couldn't be read, "nothing blocks it" now says so. (6) An answer that has come no longer waits for the Access settings.

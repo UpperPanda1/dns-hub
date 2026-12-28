@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: proposed 2026-12-27, waits for the owner** (CB1–CB3). Best after 8b.3 (`2026-12-27-adguard-check-domain.md`, CD1); nothing in here needs it. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
+> **Status: proposed 2026-12-27, waits for the owner** (CB1–CB3). After 8b.3 (`2026-12-27-adguard-check-domain.md`, done 2026-12-28); Task 1 also lets *Check a domain* lead to the Blocklists page for an own list (`AdGuardCheckWay.CustomBlocklists` goes away). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** Settings → Blocklists shows, adds, edits, updates and removes the account's own lists as the website does; a list that does nothing is never counted as protection; and a list the app can't look into can't lock the app out unasked.
 

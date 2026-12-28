@@ -1,8 +1,8 @@
 # AdGuard Slice 8b.3: Check a domain, and a wrong sentence on User rules first — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [x]`) syntax.
 >
-> **Status: proposed 2026-12-27, waits for the owner** (CD1, CD2). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
+> **Status: approved 2026-12-27** (owner: yes to CD1 and CD2). **Done 2026-12-28**, see "Built" at the end. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** User rules → *Check a domain* says for one of the server's devices whether a site is blocked, by what exactly, and leads to the place where that is changed.
 
@@ -69,10 +69,10 @@ My own calls, said here so they can be corrected: the device this phone uses is 
 
 **Interfaces:** produces `fun rulesCountedElsewhere(used: Int, rules: List<String>?): Boolean` (true when `used` is more than `countedUserRules(rules)`; false while the rules aren't known)
 
-- [ ] **Step 1: Failing tests:** `used = 6`, two rules and a comment → true; `used = 2`, the same → false; rules unknown → false.
-- [ ] **Step 2: Implement;** the note shows when it is true, instead of "more than one server". New text: "Also counts the rules of your other servers and of your custom blocklists." `adguard_settings_error_limit` becomes: "Rule limit exceeded. Delete unnecessary rules or custom blocklists, or upgrade your plan".
-- [ ] **Step 3: Run** `./gradlew testFossDebugUnitTest --tests '*AdGuardUserRulesTest' --tests '*StringResourceContractTest'`: pass. **Mutation:** `>=` instead of `>` → a test fails.
-- [ ] **Step 4: Commit** "Fix: say that custom blocklists use the rule limit".
+- [x] **Step 1: Failing tests:** `used = 6`, two rules and a comment → true; `used = 2`, the same → false; rules unknown → false.
+- [x] **Step 2: Implement;** the note shows when it is true, instead of "more than one server". New text: "Also counts the rules of your other servers and of your custom blocklists." `adguard_settings_error_limit` becomes: "Rule limit exceeded. Delete unnecessary rules or custom blocklists, or upgrade your plan".
+- [x] **Step 3: Run** `./gradlew testFossDebugUnitTest --tests '*AdGuardUserRulesTest' --tests '*StringResourceContractTest'`: pass. **Mutation:** `>=` instead of `>` → a test fails.
+- [x] **Step 4: Commit** "Fix: say that custom blocklists use the rule limit".
 
 ### Task 2: The check and what it means
 
@@ -89,7 +89,7 @@ My own calls, said here so they can be corrected: the device this phone uses is 
 - `sealed interface AdGuardDomainVerdict { data class Answer(val check: AdGuardDomainCheck); data class NothingFiltered(val offFor: AdGuardProtectionPart); data object RefusedByAccess; data object Unknown }`
 - `fun domainVerdict(check: AdGuardDomainCheck?, serverError: Boolean, access: AdGuardAccessState?, domain: String, accountOn: Boolean?, serverOn: Boolean?, deviceOn: Boolean?): AdGuardDomainVerdict`
 
-- [ ] **Step 1: Failing tests, name**
+- [x] **Step 1: Failing tests, name**
 
 ```kotlin
 @Test fun `a pasted address becomes its name`() = assertEquals("example.net", checkableDomain("  https://Example.net:443/a?b=c "))
@@ -97,11 +97,11 @@ My own calls, said here so they can be corrected: the device this phone uses is 
 @Test fun `what isn't a name is refused`() = listOf("", " ", "a b", "com", "1.1.1.1").forEach { assertNull(it, checkableDomain(it)) }
 ```
 
-- [ ] **Step 2: Failing tests, meaning:** `Processed` with the server off → `NothingFiltered(Server)`; account before server before device when several are off; an unknown switch (`null`) → `Answer`; `Blocked` stays `Answer` whatever the switches say; server error with the name on the Access list → `RefusedByAccess`; server error with Access off, unknown, or without the name → `Unknown`.
-- [ ] **Step 3: Failing tests, data** (MockWebServer): exact path and encoded query; each kind of answer in F1 (fixtures from 2026-12-27); `action_status` missing, `UNKNOWN` or one the app doesn't know → `SerializationFailure` (`adGuardLogResult` would call it processed, which here means "not blocked"); 503, 404, malformed, empty body, network failure.
-- [ ] **Step 4: Implement;** a known status goes through `adGuardLogResult`, which both logs use (an adult site is `MODIFIED` and counts as blocked), the source through `AdGuardLogSource.fromApi`.
-- [ ] **Step 5: Run the three classes; mutations:** unknown status taken as `Processed`; every 503 "refused by Access"; no trimming. Each must fail a test.
-- [ ] **Step 6: Commit** "Add checking a domain (logic)".
+- [x] **Step 2: Failing tests, meaning:** `Processed` with the server off → `NothingFiltered(Server)`; account before server before device when several are off; an unknown switch (`null`) → `Answer`; `Blocked` stays `Answer` whatever the switches say; server error with the name on the Access list → `RefusedByAccess`; server error with Access off, unknown, or without the name → `Unknown`.
+- [x] **Step 3: Failing tests, data** (MockWebServer): exact path and encoded query; each kind of answer in F1 (fixtures from 2026-12-27); `action_status` missing, `UNKNOWN` or one the app doesn't know → `SerializationFailure` (`adGuardLogResult` would call it processed, which here means "not blocked"); 503, 404, malformed, empty body, network failure.
+- [x] **Step 4: Implement;** a known status goes through `adGuardLogResult`, which both logs use (an adult site is `MODIFIED` and counts as blocked), the source through `AdGuardLogSource.fromApi`.
+- [x] **Step 5: Run the three classes; mutations:** unknown status taken as `Processed`; every 503 "refused by Access"; no trimming. Each must fail a test.
+- [x] **Step 6: Commit** "Add checking a domain (logic)".
 
 ### Task 3: The page
 
@@ -112,20 +112,20 @@ My own calls, said here so they can be corrected: the device this phone uses is 
 
 **Interfaces:** consumes Task 2, `AdGuardApi.devicesOf(serverId)`, `serverSettings(serverId)`, `blocklistCatalog()`, the services catalog, `adGuardPhoneSettings`. Produces `AdGuardDomainCheckUiState(devices: List<AdGuardDevice>?, deviceId: String?, loading, error, typed: String, invalid: Boolean, checking: Boolean, checked: String?, verdict: AdGuardDomainVerdict?, names: AdGuardLogNames, failure)` and `open()`, `choose(deviceId)`, `type(text)`, `check()`
 
-- [ ] **Step 1: Failing tests:** opening sends one read of the devices, no check; this phone's device is chosen, else the first; `check()` with a bad name sends nothing and sets `invalid`; a check reads the answer, the server's settings, the device and the account's switch (`isAccountProtected`) at the same time, the settings failing doesn't hide the answer; typing or choosing another device clears the answer; an answer for another account, server, device or name is dropped; a second tap while checking does nothing; offline → failure with the name still there; no device → `devices` empty.
-- [ ] **Step 2: Implement.** The names of lists and services are read after the answer and only when it needs one; until then its id's kind is shown, as in Logs.
-- [ ] **Step 3: Screen.** AdGuard's words: `user_rules_check_domain_title`, `…_description`, `user_rules_check_button`, `…_invalid_input`, `user_rules_device_select_label`, `domain_blocked`, `domain_unblocked`, `domain_modified`, `domain_processed`. Ours: "Protection is off for this account / server / device, so nothing is blocked."; "Access settings refuse this domain. Such requests aren’t in the log."; "A change may take a minute to show here, a new custom blocklist some minutes. A site can also be blocked through another address it leads to: then Logs shows it."
+- [x] **Step 1: Failing tests:** opening sends one read of the devices, no check; this phone's device is chosen, else the first; `check()` with a bad name sends nothing and sets `invalid`; a check reads the answer, the server's settings, the device and the account's switch (`isAccountProtected`) at the same time, the settings failing doesn't hide the answer; typing or choosing another device clears the answer; an answer for another account, server, device or name is dropped; a second tap while checking does nothing; offline → failure with the name still there; no device → `devices` empty.
+- [x] **Step 2: Implement.** The names of lists and services are read after the answer and only when it needs one; until then its id's kind is shown, as in Logs.
+- [x] **Step 3: Screen.** AdGuard's words: `user_rules_check_domain_title`, `…_description`, `user_rules_check_button`, `…_invalid_input`, `user_rules_device_select_label`, `domain_blocked`, `domain_unblocked`, `domain_modified`, `domain_processed`. Ours: "Protection is off for this account / server / device, so nothing is blocked."; "Access settings refuse this domain. Such requests aren’t in the log."; "A change may take a minute to show here, a new custom blocklist some minutes. A site can also be blocked through another address it leads to: then Logs shows it."
   Ways: user rule → back to User rules; list → Blocklists; service → Services; category → Categories at that category (`SettingsViewModel` has it); Security, new domains, typosquatting, homoglyph → Security; adult, safe search, YouTube, schedule → Parental control; Access → Access settings. Keyboard action *Search* = Check. The answer is announced (`liveRegion`). Name and device in `rememberSaveable`.
-- [ ] **Step 4: Previews:** blocked by a list, unblocked, protection off, refused by Access, no device, invalid name; light, dark, 200 % font.
-- [ ] **Step 5: Run; mutations:** answer kept after typing; page left out of `onAdGuardPage` (checked by reading, no test); old answer accepted after a switch of account.
-- [ ] **Step 6: Commit** "Add AdGuard Check a domain".
+- [x] **Step 4: Previews:** blocked by a list, unblocked, protection off, refused by Access, no device, invalid name; light, dark, 200 % font.
+- [x] **Step 5: Run; mutations:** answer kept after typing; page left out of `onAdGuardPage` (checked by reading, no test); old answer accepted after a switch of account.
+- [x] **Step 6: Commit** "Add AdGuard Check a domain".
 
 ### Task 4: Check it live, look at it, write it down
 
-- [ ] **Screens on the computer** (CLAUDE.md §12): light, dark, 320 dp, 200 % font; the walk User rules → Check → result → its page → back.
-- [ ] **Live**, through the app's own code, on a server and a device made for it: one name per source of F1, Access, the three switches off; put back in a `finally`, account compared, token refused (401) **before** its copy is deleted.
-- [ ] **Docs:** `PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.8, `docs/phone-test.md` section AA, AdGuard plan §0.17 row C3, handoff when asked.
-- [ ] **Gate** from a clean build, APK size into CHANGES.
+- [x] **Screens on the computer** (CLAUDE.md §12): light, dark, 320 dp, 200 % font; the walk User rules → Check → result → its page → back.
+- [x] **Live**, through the app's own code, on a server and a device made for it: one name per source of F1, Access, the three switches off; put back in a `finally`, account compared, token refused (401) **before** its copy is deleted.
+- [x] **Docs:** `PROJECT.md`, `docs/API.md` §3.9, inventory §7, design §7.8, `docs/phone-test.md` section AA, AdGuard plan §0.17 row C3, handoff when asked.
+- [x] **Gate** from a clean build, APK size into CHANGES.
 
 ## Not verified
 
@@ -134,3 +134,15 @@ Anything on a phone. The device's switch together with the account's. Schedule, 
 ## Self-review
 
 F1 → Task 2 step 3; F2, F3 → Task 2 step 2; F4 → Task 2 step 1; F5 → nothing to do; F6 → Task 3 step 1; F7 → Task 3 step 3; F8 → Task 1. Review Focus 1, 2, 5 → Task 2; 3, 4 → Task 3 step 1.
+
+## Built (2026-12-28), and what came out differently
+
+- **F2 was only half measured:** the 503 for a name that Access refuses takes **30 seconds**, the app stops waiting after 15. As planned it would have said "offline". Found by the live check; now the app reads the Access settings when no answer has come after 3 seconds, and also knows the server that refuses every client.
+- **Task 1:** the message "Rule limit exceeded" stays as it was: the Access page uses it too, and there blocklists don't count.
+- **Settings only when needed:** the switches are read after an answer that nothing blocks the name, not with every check. One request in the usual case.
+- **The way back:** Back from the page an answer leads to returns to the check (`SettingsDetour`); the old answer is gone then, for it may have been changed there. "Protection is off" leads to the switch.
+- The row stands beside the counter, as on the website. An answer below the screen is scrolled to. The list of devices is confirmed with "Select".
+- **Independent review** (a separate reviewer, owner's request): two important findings (Back from Home closed the app; an own blocklist led to a page that doesn't show it) and four small ones, all corrected. One is left for the phone: whether TalkBack reads a new answer aloud.
+- **For C2:** the row for an own blocklist opens the website (`AdGuardCheckWay.CustomBlocklists`); once the Blocklists page shows those lists it leads there.
+- **Live**, through the app's own code: each kind of reason, all three switches, both Access cases. Account compared equal each time, tokens refused before their copies were deleted.
+- Gate: 1,748 tests per flavor; foss APK 5,242,453 bytes (+46,808).
