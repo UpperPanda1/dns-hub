@@ -15,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
@@ -331,20 +332,20 @@ class AdGuardUserRulesViewModelTest {
         calls.rules = listOf("@@||api.adguard-dns.io^", "!rule||adguard-dns.io^\$important", "||io^", "||ads.example^")
         val vm = opened()
 
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important")))
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important", replacing = "||ads.example^")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.Custom, "||api.adguard-dns.io^\$important", replacing = "||ads.example^")))
         // The exception itself is edited into something else.
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.UnblockDomain, "x.example", replacing = "@@||api.adguard-dns.io^")))
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.SetOn("!rule||adguard-dns.io^\$important", on = true)))
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.SetOn("@@||api.adguard-dns.io^", on = false)))
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Delete("@@||api.adguard-dns.io^")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.UnblockDomain, "x.example", replacing = "@@||api.adguard-dns.io^")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.SetOn("!rule||adguard-dns.io^\$important", on = true)))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.SetOn("@@||api.adguard-dns.io^", on = false)))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.Delete("@@||api.adguard-dns.io^")))
 
         // The exception still wins, or the rule is about another site, or it goes.
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "my-adguard-dns.io")))
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "not a domain")))
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Delete("||io^")))
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Enable(false)))
+        assertNull(vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
+        assertNull(vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "my-adguard-dns.io")))
+        assertNull(vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "not a domain")))
+        assertNull(vm.risk(AdGuardUserRuleChange.Delete("||io^")))
+        assertEquals("the exception sleeps then", AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardUserRuleChange.Enable(false)))
         assertTrue(calls.sent.isEmpty())
     }
 
@@ -354,8 +355,8 @@ class AdGuardUserRulesViewModelTest {
         calls.rules = listOf("||adguard-dns.io^")
         val vm = opened()
 
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.Enable(true)))
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "api.adguard-dns.io")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.Enable(true)))
+        assertNull(vm.risk(AdGuardUserRuleChange.Save(AdGuardRuleType.BlockDomain, "api.adguard-dns.io")))
     }
 
     @Test

@@ -43,10 +43,12 @@ import org.rafee_m.dnshub.domain.adguard.adGuardRulesOnOf
 import org.rafee_m.dnshub.domain.adguard.exceptionOffer
 import org.rafee_m.dnshub.domain.adguard.parentalOnRisk
 import org.rafee_m.dnshub.domain.adguard.userRulesOnRisk
+import org.rafee_m.dnshub.domain.adguard.userRulesRisk
 
 /**
- * The question before a page goes on whose entries would lock this phone or the app out.
+ * The question before a page goes on whose entries would lock this phone or the app out, or User rules go off with the one that keeps AdGuard open.
  *
+ * @param on what the switch was asked to do.
  * @param risk `null`: they couldn't be read, so they may.
  * @param byCategory it is the blocked category "Software" and nothing else.
  * @param ownList it is about one of the account's own blocklists, which nobody can look into: what the question can offer.
@@ -56,6 +58,7 @@ data class AdGuardLockoutQuestion(
     val risk: AdGuardAccessRisk?,
     val byCategory: Boolean = false,
     val ownList: AdGuardExceptionOffer? = null,
+    val on: Boolean = true,
 )
 
 /** A one-off message; a change that failed is the page's own notice. */
@@ -99,7 +102,7 @@ data class AdGuardServerGroupUiState(
  *
  * Switching User rules, Access or Blocklists **on** can wake entries that lock this phone or the app out. So AdGuard is asked for them at that moment
  * (what the rows show may be from before the user added one), and then the user, for *Undo* as well. Switching off happens at once and can
- * be undone.
+ * be undone; only User rules ask when they hold the exception for AdGuard's own address.
  *
  * @param cpu where the rules are counted: there can be thousands.
  */
@@ -166,9 +169,15 @@ class AdGuardServerGroupViewModel(
         when {
             on && setting == AdGuardSettingRegistry.filterListsEnabled -> lookAtOwnLists()
             on && mayCutOff(setting) -> lookFirst(setting)
+            !on && setting == AdGuardSettingRegistry.userRulesEnabled && holdsException() ->
+                talk.update { Talk(asking = AdGuardLockoutQuestion(setting, AdGuardAccessRisk.ExceptionGoes, on = false)) }
             else -> send(setting, on)
         }
     }
+
+    /** Judged by the rules last read, as the User rules page judges its own switch. */
+    private fun holdsException(): Boolean =
+        page.state.value.settings?.userRules?.rules?.let { userRulesRisk(true, it, false, it, apiHost) } == AdGuardAccessRisk.ExceptionGoes
 
     /** Security holds nothing that could block AdGuard's address, and an API key can't see the categories: a look would tell nothing. */
     private fun mayCutOff(setting: AdGuardBooleanSetting): Boolean = when (setting) {
@@ -220,7 +229,7 @@ class AdGuardServerGroupViewModel(
     fun confirm(withException: Boolean = false) {
         val asked = talk.value.asking ?: return
         dismiss()
-        if (!withException) return send(asked.setting, on = true)
+        if (!withException) return send(asked.setting, asked.on)
         talk.update { it.copy(looking = asked.setting) }
         page.keepAdGuardOpen(
             apiHost,

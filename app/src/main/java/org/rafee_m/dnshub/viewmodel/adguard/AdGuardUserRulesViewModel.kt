@@ -20,6 +20,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInput
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleInputError
 import org.rafee_m.dnshub.domain.adguard.AdGuardRuleLines
@@ -32,9 +33,9 @@ import org.rafee_m.dnshub.domain.adguard.buildAdGuardRule
 import org.rafee_m.dnshub.domain.adguard.removeUserRule
 import org.rafee_m.dnshub.domain.adguard.replaceUserRule
 import org.rafee_m.dnshub.domain.adguard.setUserRuleOn
-import org.rafee_m.dnshub.domain.adguard.userRulesCutOff
+import org.rafee_m.dnshub.domain.adguard.userRulesRisk
 
-/** One change of this page, for [AdGuardUserRulesViewModel.cutsOff]. */
+/** One change of this page, for [AdGuardUserRulesViewModel.risk]. */
 sealed interface AdGuardUserRuleChange {
     data class Enable(val on: Boolean) : AdGuardUserRuleChange
     class Save(val type: AdGuardRuleType, val typed: String, val replacing: String? = null) : AdGuardUserRuleChange
@@ -205,12 +206,12 @@ class AdGuardUserRulesViewModel(
     fun setOn(stored: String, on: Boolean): Boolean = change { setUserRuleOn(stored, on) } == AdGuardRuleSubmit.Sent
 
     /**
-     * Whether [change] would block the address the app itself needs to reach AdGuard, so that the screen asks first: on a
-     * phone that uses this server the app couldn't take it back (plan 2026-12-24-adguard-access, Task 5). A pure check, made
-     * with the same edit the change would make.
+     * Whether [change] would block the address the app itself needs to reach AdGuard, or take away the rule that keeps it open, so
+     * that the screen asks first: on a phone that uses this server the app couldn't take it back (plan 2026-12-24-adguard-access,
+     * Task 5). `null`: nothing to ask. A pure check, made with the same edit the change would make.
      */
-    fun cutsOff(change: AdGuardUserRuleChange): Boolean {
-        val rules = shownRules() ?: return false
+    fun risk(change: AdGuardUserRuleChange): AdGuardAccessRisk? {
+        val rules = shownRules() ?: return null
         val on = page.state.value.values[enabledRow.id] ?: true
         val after = when (change) {
             is AdGuardUserRuleChange.Enable -> rules
@@ -222,12 +223,12 @@ class AdGuardUserRulesViewModel(
             is AdGuardUserRuleChange.SetOn -> setUserRuleOn(change.stored, change.on)(rules)
             is AdGuardUserRuleChange.Delete -> removeUserRule(change.stored)(rules)
             is AdGuardUserRuleChange.All -> change.after
-        } ?: return false
-        return userRulesCutOff(on, rules, if (change is AdGuardUserRuleChange.Enable) change.on else on, after, apiHost)
+        } ?: return null
+        return userRulesRisk(on, rules, if (change is AdGuardUserRuleChange.Enable) change.on else on, after, apiHost)
     }
 
-    /** The same for "Undo": it can bring back a rule that blocks AdGuard's address. */
-    fun undoCutsOff(): Boolean = bulk.undoRules()?.let { cutsOff(AdGuardUserRuleChange.All(it)) } ?: false
+    /** The same for "Undo": it can bring back a rule that blocks AdGuard's address, or take away the one that keeps it open. */
+    fun undoRisk(): AdGuardAccessRisk? = bulk.undoRules()?.let { risk(AdGuardUserRuleChange.All(it)) }
 
     /** The rules as the text of a file; `null` while they aren't known. */
     fun rulesText(): String? = shownRules()?.let(::adGuardRulesText)

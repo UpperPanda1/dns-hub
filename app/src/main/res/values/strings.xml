@@ -950,6 +950,8 @@
     <string name="adguard_lockout_allowed">Nearly everyone else is disallowed. If this is how your phone gets to this server, it loses its internet connection, and DNS Hub can\'t undo this.</string>
     <string name="adguard_lockout_adguard_title">Cut DNS Hub off from AdGuard?</string>
     <string name="adguard_lockout_adguard">After this change the server no longer answers for api.adguard-dns.io, which DNS Hub needs to reach your AdGuard account. While this phone uses this server, the app can\'t undo it.</string>
+    <string name="adguard_lockout_exception_title">Give up AdGuard’s exception?</string>
+    <string name="adguard_lockout_exception">One of your user rules keeps AdGuard’s own address open. Without it, a blocked category or a blocklist of your own can cut DNS Hub off from your AdGuard account while this phone uses this server.</string>
     <string name="adguard_lockout_phone_title">Continue with this server?</string> <!-- our wording -->
     <string name="adguard_lockout_its_server">its server</string> <!-- our wording: in “the Access settings, user rules or blocked categories of …”, when the name isn’t known -->
     <string name="adguard_lockout_software">The category “Software” in Parental control includes AdGuard’s own address.</string> <!-- our wording -->

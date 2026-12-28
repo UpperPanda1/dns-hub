@@ -619,4 +619,20 @@ class AdGuardServerGroupViewModelTest {
         adGuard.servers = adGuard.servers.map { it.copy(customLists = mapOf("custom_1" to AdGuardCustomListState.OverLimit)) }
         assertTrue(opened().now.filtersNothing)
     }
+
+    @Test
+    fun `User rules ask before they go off with the rule that keeps AdGuard open`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(userRules = listOf(KEEP_ADGUARD_OPEN))
+        val vm = opened()
+        vm.set(rules, false)
+        advanceUntilIdle()
+        assertEquals(AdGuardLockoutQuestion(rules, AdGuardAccessRisk.ExceptionGoes, on = false), vm.now.asking)
+        assertEquals(emptyList<String>(), adGuard.changes)
+        assertEquals("still on", true, vm.now.isOn(rules))
+
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(false, vm.now.isOn(rules))
+        assertEquals(AdGuardServerGroupMessage.SwitchedOff(rules), vm.now.message)
+    }
 }

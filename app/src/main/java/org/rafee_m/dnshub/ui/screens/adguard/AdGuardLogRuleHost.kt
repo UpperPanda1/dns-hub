@@ -46,9 +46,12 @@ internal fun AdGuardLogRuleHost(
     val openCategory by rememberUpdatedState(onOpenCategory)
     val state by rules.state.collectAsState()
     var creating by rememberSaveable { mutableStateOf(false) }
-    // A change that would cut the app off from AdGuard, waiting for an answer.
-    var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
-    fun request(change: AdGuardLogRuleChange, make: () -> Unit) = if (rules.cutsOff(change)) asking = make else make()
+    // A change that could cut the app off from AdGuard, waiting for an answer.
+    var asking by remember { mutableStateOf<Pair<AdGuardAccessRisk, () -> Unit>?>(null) }
+    fun request(change: AdGuardLogRuleChange, make: () -> Unit) {
+        val risk = rules.risk(change)
+        if (risk == null) make() else asking = risk to make
+    }
     AdGuardLogDetailsSheet(
         state = state,
         names = names,
@@ -73,16 +76,17 @@ internal fun AdGuardLogRuleHost(
         onDismiss = rules::close,
     )
     if (creating) CreateRule(state, rules, onDismiss = { creating = false })
-    asking?.let { make ->
+    asking?.let { (risk, make) ->
         // The details it was about are gone (closed, or another account): so is the question.
-        if (state.row == null) LaunchedEffect(Unit) { asking = null } else LockoutQuestion(state, onDismiss = { asking = null }, make)
+        if (state.row == null) LaunchedEffect(Unit) { asking = null } else LockoutQuestion(risk, state, onDismiss = { asking = null }, make)
     }
     // Not while details are open (another row's, opened while the change ran): the sheet would cover it until it is over.
-    var undoing by remember { mutableStateOf(false) }
+    var undoing by remember { mutableStateOf<AdGuardAccessRisk?>(null) }
     RuleMessage(state.message.takeIf { state.row == null }, snackbar, onShown = rules::consumeMessage) {
-        if (rules.undoCutsOff()) undoing = true else rules.undo()
+        val risk = rules.undoRisk()
+        if (risk == null) rules.undo() else undoing = risk
     }
-    if (undoing) LockoutQuestion(state, onDismiss = { undoing = false }, make = rules::undo)
+    undoing?.let { risk -> LockoutQuestion(risk, state, onDismiss = { undoing = null }, make = rules::undo) }
 }
 
 /** The website's "Create user rule", over the details. It closes with them. */
@@ -97,7 +101,7 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
     val unblockWarning = options.warning?.let { stringResource(it.text()) }
     // The unblocking rule typed for a dangerous site, until the question about it is answered.
     var asking by remember { mutableStateOf<String?>(null) }
-    // The rule typed that would cut the app off from AdGuard, likewise.
+    // The rule typed that would cut the app off from AdGuard, likewise. A new rule never takes the exception away.
     var cuttingOff by remember { mutableStateOf<Pair<AdGuardRuleType, String>?>(null) }
     AdGuardUserRuleDialog(
         editing = null,
@@ -109,7 +113,7 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
                     asking = text.trim()
                     AdGuardRuleSubmit.Busy // stays open under the question
                 }
-                rules.cutsOff(AdGuardLogRuleChange.Create(type, text)) -> {
+                rules.risk(AdGuardLogRuleChange.Create(type, text)) != null -> {
                     cuttingOff = type to text
                     AdGuardRuleSubmit.Busy
                 }
@@ -139,7 +143,7 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
         )
     }
     cuttingOff?.let { (type, text) ->
-        LockoutQuestion(state, onDismiss = { cuttingOff = null }) {
+        LockoutQuestion(AdGuardAccessRisk.AdGuardItself, state, onDismiss = { cuttingOff = null }) {
             if (rules.create(type, text) == AdGuardRuleSubmit.Sent) onDismiss()
         }
     }
@@ -147,8 +151,8 @@ private fun CreateRule(state: AdGuardLogRuleUiState, rules: AdGuardLogRuleViewMo
 
 /** "Cut DNS Hub off from AdGuard?", as on the Access page; [make] is what the user asked for. */
 @Composable
-private fun LockoutQuestion(state: AdGuardLogRuleUiState, onDismiss: () -> Unit, make: () -> Unit) = AdGuardLockoutDialog(
-    risk = AdGuardAccessRisk.AdGuardItself,
+private fun LockoutQuestion(risk: AdGuardAccessRisk, state: AdGuardLogRuleUiState, onDismiss: () -> Unit, make: () -> Unit) = AdGuardLockoutDialog(
+    risk = risk,
     busy = state.saving,
     onConfirm = {
         onDismiss()

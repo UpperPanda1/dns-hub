@@ -438,4 +438,27 @@ class AdGuardAccessTest {
         assertTrue(keepsOpen(rulesOn = true, listOf(KEEP_ADGUARD_OPEN), host))
         assertFalse(keepsOpen(rulesOn = false, listOf(KEEP_ADGUARD_OPEN), host))
     }
+
+    // --- the rule that keeps AdGuard open goes ---
+
+    private fun ruleRisk(before: List<String>, after: List<String>, onBefore: Boolean = true, onAfter: Boolean = true) =
+        userRulesRisk(onBefore, before, onAfter, after, host)
+
+    @Test
+    fun `the last rule that keeps AdGuard open is asked about, whatever way it goes`() {
+        val kept = listOf("||ads.example^", KEEP_ADGUARD_OPEN)
+        assertEquals("deleted", AdGuardAccessRisk.ExceptionGoes, ruleRisk(kept, listOf("||ads.example^")))
+        assertEquals("switched off", AdGuardAccessRisk.ExceptionGoes, ruleRisk(kept, listOf("||ads.example^", "!rule$KEEP_ADGUARD_OPEN")))
+        assertEquals("another list", AdGuardAccessRisk.ExceptionGoes, ruleRisk(kept, listOf("||other.example^")))
+        assertEquals("the page off", AdGuardAccessRisk.ExceptionGoes, ruleRisk(kept, kept, onAfter = false))
+        assertEquals("a rule was held back too", AdGuardAccessRisk.AdGuardItself, ruleRisk(listOf("||io^", KEEP_ADGUARD_OPEN), listOf("||io^")))
+    }
+
+    @Test
+    fun `nothing is asked while another rule keeps it open, or none did`() {
+        assertNull(ruleRisk(listOf(KEEP_ADGUARD_OPEN, KEEP_ADGUARD_OPEN), listOf(KEEP_ADGUARD_OPEN)))
+        assertNull(ruleRisk(listOf(KEEP_ADGUARD_OPEN, "@@||io^"), listOf("@@||io^")))
+        assertNull("asleep before", ruleRisk(listOf(KEEP_ADGUARD_OPEN), emptyList(), onBefore = false, onAfter = false))
+        assertNull("any other rule", ruleRisk(listOf("||ads.example^", KEEP_ADGUARD_OPEN), listOf(KEEP_ADGUARD_OPEN)))
+    }
 }

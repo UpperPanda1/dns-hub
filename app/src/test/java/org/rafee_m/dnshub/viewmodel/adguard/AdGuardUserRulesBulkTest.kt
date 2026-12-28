@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
@@ -515,12 +516,12 @@ class AdGuardUserRulesBulkTest {
     fun `an import or a text that locks the app out is noticed`() = runTest(dispatcher) {
         val vm = opened()
         choosing(vm, "0.0.0.0 api.adguard-dns.io")
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.All(vm.question.add.after)))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.All(vm.question.add.after)))
         choosing(vm, "||new.example^")
-        assertFalse(vm.cutsOff(AdGuardUserRuleChange.All(vm.question.add.after)))
+        assertNull(vm.risk(AdGuardUserRuleChange.All(vm.question.add.after)))
         vm.editor.open()
         vm.typed("/adguard-dns/")
-        assertTrue(vm.cutsOff(AdGuardUserRuleChange.All(requireNotNull(vm.editor.rulesNow()))))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardUserRuleChange.All(requireNotNull(vm.editor.rulesNow()))))
     }
 
     // --- found by the second review ---
@@ -531,11 +532,11 @@ class AdGuardUserRulesBulkTest {
         val vm = opened()
         vm.delete("||api.adguard-dns.io^")
         advanceUntilIdle()
-        assertTrue(vm.undoCutsOff())
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.undoRisk())
 
         vm.delete("||ads.example^")
         advanceUntilIdle()
-        assertFalse(vm.undoCutsOff())
+        assertNull(vm.undoRisk())
     }
 
     @Test
@@ -600,5 +601,21 @@ class AdGuardUserRulesBulkTest {
         advanceUntilIdle()
         assertEquals(own.joinToString("\n"), vm.editor.state.value?.text)
         assertFalse(vm.state.value.bulk.reading)
+    }
+
+    @Test
+    fun `the exception for AdGuard is asked about when an import, the editor or Undo takes it away`() = runTest(dispatcher) {
+        val exception = "@@||adguard-dns.io^"
+        calls.rules = own + exception
+        val vm = opened()
+        assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardUserRuleChange.All(listOf("||new.example^"))))
+        assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardUserRuleChange.Delete(exception)))
+        assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardUserRuleChange.SetOn(exception, on = false)))
+        assertNull(vm.risk(AdGuardUserRuleChange.All(listOf(exception))))
+
+        choosing(vm, "||new.example^")
+        vm.bulk.importRules(vm.question, Add)
+        advanceUntilIdle()
+        assertNull("the undo of another change keeps it", vm.undoRisk())
     }
 }

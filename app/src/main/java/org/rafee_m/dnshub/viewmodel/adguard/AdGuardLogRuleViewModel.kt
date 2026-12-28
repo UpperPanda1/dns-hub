@@ -29,6 +29,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleAction
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRuleOptions
@@ -45,7 +46,7 @@ import org.rafee_m.dnshub.domain.adguard.ruleWinningOver
 import org.rafee_m.dnshub.domain.adguard.unblockDomainEdit
 import org.rafee_m.dnshub.domain.adguard.undoUserRulesEdit
 import org.rafee_m.dnshub.domain.adguard.userRulesChange
-import org.rafee_m.dnshub.domain.adguard.userRulesCutOff
+import org.rafee_m.dnshub.domain.adguard.userRulesRisk
 
 /** What was changed, for the message on the Logs tab. */
 enum class AdGuardLogRuleDone { Blocked, Unblocked, CustomAdded, Removed, Undone }
@@ -56,7 +57,7 @@ sealed interface AdGuardLogRuleMessage {
     data class Failed(val error: AdGuardSettingWriteError, val canUndo: Boolean = false) : AdGuardLogRuleMessage
 }
 
-/** One change the details can make, for [AdGuardLogRuleViewModel.cutsOff]. */
+/** One change the details can make, for [AdGuardLogRuleViewModel.risk]. */
 sealed interface AdGuardLogRuleChange {
     /** "Block domain" or "Unblock domain", whichever is offered. */
     data object Act : AdGuardLogRuleChange
@@ -130,8 +131,8 @@ class AdGuardLogRuleViewModel(
 
     private data class Target(val account: AccountId, val serverId: String)
 
-    /** @param cutsOff whether taking [change] back would block the address the app needs. */
-    private class Undo(val target: Target, val change: AdGuardUserRulesChange, val cutsOff: Boolean)
+    /** @param risk what taking [change] back could do to the address the app needs. */
+    private class Undo(val target: Target, val change: AdGuardUserRulesChange, val risk: AdGuardAccessRisk?)
 
     private val _state = MutableStateFlow(AdGuardLogRuleUiState())
     val state: StateFlow<AdGuardLogRuleUiState> = _state.asStateFlow()
@@ -246,12 +247,12 @@ class AdGuardLogRuleViewModel(
     }
 
     /**
-     * Whether [change] would block the address the app itself needs to reach AdGuard, so that the screen asks first (plan
-     * 2026-12-24-adguard-access, Task 5). The app's own requests stand in this log, one tap from "Block domain". Pure, made
-     * with the same edit the change would make.
+     * Whether [change] would block the address the app itself needs to reach AdGuard, or take away the rule that keeps it open, so that
+     * the screen asks first (plan 2026-12-24-adguard-access, Task 5); `null`: nothing to ask. The app's own requests stand in this log,
+     * one tap from "Block domain". Pure, made with the same edit the change would make.
      */
-    fun cutsOff(change: AdGuardLogRuleChange): Boolean {
-        val rules = _state.value.rules ?: return false
+    fun risk(change: AdGuardLogRuleChange): AdGuardAccessRisk? {
+        val rules = _state.value.rules ?: return null
         val on = _state.value.rulesOn ?: true
         val options = _state.value.options
         val after = when (change) {
@@ -266,12 +267,12 @@ class AdGuardLogRuleViewModel(
             AdGuardLogRuleChange.Enable -> rules
             is AdGuardLogRuleChange.Create ->
                 (check(change.type, change.typed) as? AdGuardRuleInput.Valid)?.let { addUserRule(it.rule)(rules) }
-        } ?: return false
-        return userRulesCutOff(on, rules, on || change == AdGuardLogRuleChange.Enable, after, apiHost)
+        } ?: return null
+        return userRulesRisk(on, rules, on || change == AdGuardLogRuleChange.Enable, after, apiHost)
     }
 
-    /** Whether [undo] would cut the app off from AdGuard, so that it is asked about first, as every change. */
-    fun undoCutsOff(): Boolean = undo?.cutsOff == true
+    /** The same for [undo], which is asked about as every change. */
+    fun undoRisk(): AdGuardAccessRisk? = undo?.risk
 
     /** Takes the last change back, on the server it was made on. */
     fun undo() {
@@ -329,12 +330,12 @@ class AdGuardLogRuleViewModel(
             // `editList` applies the edit exactly once, to AdGuard's fresh list; what it did there is what undo takes back.
             var change: AdGuardUserRulesChange? = null
             var limit = AdGuardSettingWriteError.LimitReached
-            var cutsOffBack = false
+            var riskBack: AdGuardAccessRisk? = null
             val outcome = calls.editList(to.account, to.serverId, AdGuardSettingRegistry.userRules) { list ->
                 edit(list)?.also {
                     change = userRulesChange(list, it)
                     limit = userRulesLimitError(list, it)
-                    cutsOffBack = userRulesCutOff(true, it, true, list, apiHost)
+                    riskBack = userRulesRisk(true, it, true, list, apiHost)
                 }
             }
             if (begun != generation) return@launch
@@ -356,7 +357,7 @@ class AdGuardLogRuleViewModel(
                     load()
                 }
                 is AdGuardListEdit.Written -> if (outcome.applied) {
-                    undo = change?.takeIf { done != AdGuardLogRuleDone.Undone }?.let { Undo(to, it, cutsOffBack) }
+                    undo = change?.takeIf { done != AdGuardLogRuleDone.Undone }?.let { Undo(to, it, riskBack) }
                     val message = AdGuardLogRuleMessage.Done(done, canUndo = undo != null)
                     // Other details may be open by now: they stay, and their rules are read again, for they changed.
                     if (_state.value.row === row) close() else load()

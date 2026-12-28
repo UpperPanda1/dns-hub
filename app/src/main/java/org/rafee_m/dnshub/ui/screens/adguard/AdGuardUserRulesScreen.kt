@@ -116,19 +116,20 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onCheck
     var editing by remember { mutableStateOf<AdGuardUserRuleRow?>(null) }
     var deleting by remember { mutableStateOf<AdGuardUserRuleRow?>(null) }
 
-    // A change that would cut the app off from AdGuard, waiting for an answer; it runs over the dialog it came from.
-    var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // A change that could cut the app off from AdGuard, waiting for an answer; it runs over the dialog it came from.
+    var asking by remember { mutableStateOf<Pair<AdGuardAccessRisk, () -> Unit>?>(null) }
     var askingToRemove by remember { mutableStateOf<String?>(null) }
-    fun request(change: AdGuardUserRuleChange, make: () -> Unit) = if (viewModel.cutsOff(change)) asking = make else make()
+    fun ask(risk: AdGuardAccessRisk?, make: () -> Unit) = if (risk == null) make() else asking = risk to make
+    fun request(change: AdGuardUserRuleChange, make: () -> Unit) = ask(viewModel.risk(change), make)
 
     AdGuardRulesMessages(state.bulk.message, snackbarHostState, viewModel.bulk::consumeMessage) {
-        if (viewModel.undoCutsOff()) asking = viewModel.bulk::undo else viewModel.bulk.undo()
+        ask(viewModel.undoRisk(), viewModel.bulk::undo)
     }
 
     /** For the dialog: "Busy" keeps it open under the question; the answer "yes" saves and closes it. */
     fun submit(change: AdGuardUserRuleChange.Save, close: () -> Unit, save: () -> AdGuardRuleSubmit): AdGuardRuleSubmit {
-        if (!viewModel.cutsOff(change)) return save()
-        asking = { if (save() == AdGuardRuleSubmit.Sent) close() }
+        val risk = viewModel.risk(change) ?: return save()
+        asking = risk to { if (save() == AdGuardRuleSubmit.Sent) close() }
         return AdGuardRuleSubmit.Busy
     }
 
@@ -154,9 +155,10 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onCheck
         onRuleOnChange = { row, on -> request(AdGuardUserRuleChange.SetOn(row.stored, on)) { viewModel.setOn(row.stored, on) } },
         onDelete = { row ->
             // One question is enough: the one about the app replaces the ordinary confirmation.
-            if (viewModel.cutsOff(AdGuardUserRuleChange.Delete(row.stored))) {
+            val risk = viewModel.risk(AdGuardUserRuleChange.Delete(row.stored))
+            if (risk != null) {
                 askingToRemove = row.stored
-                asking = { viewModel.delete(row.stored) }
+                asking = risk to { viewModel.delete(row.stored) }
             } else {
                 deleting = row
             }
@@ -212,9 +214,9 @@ fun AdGuardUserRulesScreen(onBack: () -> Unit, onOpenEditor: () -> Unit, onCheck
             onDismiss = viewModel.bulk::closeImport,
         )
     }
-    asking?.let { make ->
+    asking?.let { (risk, make) ->
         AdGuardLockoutDialog(
-            risk = AdGuardAccessRisk.AdGuardItself,
+            risk = risk,
             busy = busy,
             removed = askingToRemove,
             onConfirm = {

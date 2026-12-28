@@ -122,7 +122,7 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
 
     ResizeForKeyboard()
 
-    var asking by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf<AdGuardAccessRisk?>(null) }
     var discarding by rememberSaveable { mutableStateOf(false) }
     val leave = { if (editor.changed) discarding = true else viewModel.editor.close() }
     BackHandler(onBack = leave)
@@ -136,7 +136,8 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
         onSave = {
             // A line that can't be stored: `rulesNow` has put it under the text.
             viewModel.editor.rulesNow()?.let { rules ->
-                if (viewModel.cutsOff(AdGuardUserRuleChange.All(rules))) asking = true else viewModel.editor.save()
+                val risk = viewModel.risk(AdGuardUserRuleChange.All(rules))
+                if (risk == null) viewModel.editor.save() else asking = risk
             }
         },
         onImport = pick,
@@ -157,15 +158,15 @@ fun AdGuardRulesEditorScreen(onClose: () -> Unit) {
         )
     }
     if (editor.conflict != null) ConflictDialog(editor.text, onLoadAgain = viewModel.editor::loadAgain, onDismiss = viewModel.editor::keepText)
-    if (asking) {
+    asking?.let { risk ->
         AdGuardLockoutDialog(
-            risk = AdGuardAccessRisk.AdGuardItself,
+            risk = risk,
             busy = state.page.saving != null,
             onConfirm = {
-                asking = false
+                asking = null
                 viewModel.editor.save()
             },
-            onDismiss = { asking = false },
+            onDismiss = { asking = null },
         )
     }
 }

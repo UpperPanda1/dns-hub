@@ -17,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
@@ -591,28 +592,28 @@ class AdGuardLogRuleViewModelTest {
         vm.removeRule()
         settle()
         assertEquals(emptyList<String>(), calls.rules["s1"])
-        assertTrue(vm.undoCutsOff())
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.undoRisk())
 
         vm.open(row())
         settle()
         vm.act()
         settle()
-        assertFalse(vm.undoCutsOff())
+        assertNull(vm.undoRisk())
     }
 
     @Test
     fun `blocking the app's own way to AdGuard is noticed, blocking anything else isn't`() = runTest(dispatcher) {
         val vm = opened(row(domain = "api.adguard-dns.io"))
         assertEquals(AdGuardLogRuleAction.Block, vm.now.options?.action)
-        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Act))
-        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
-        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.Custom, "||adguard-dns.io^")))
-        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.UnblockDomain, "adguard-dns.io")))
-        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "not a domain")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardLogRuleChange.Act))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "adguard-dns.io")))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardLogRuleChange.Create(AdGuardRuleType.Custom, "||adguard-dns.io^")))
+        assertNull(vm.risk(AdGuardLogRuleChange.Create(AdGuardRuleType.UnblockDomain, "adguard-dns.io")))
+        assertNull(vm.risk(AdGuardLogRuleChange.Create(AdGuardRuleType.BlockDomain, "not a domain")))
 
         vm.open(row())
         settle()
-        assertFalse(vm.cutsOff(AdGuardLogRuleChange.Act))
+        assertNull(vm.risk(AdGuardLogRuleChange.Act))
         assertTrue(calls.log.none { it.startsWith("write") })
     }
 
@@ -621,19 +622,32 @@ class AdGuardLogRuleViewModelTest {
         calls.rules["s1"] = listOf("@@||api.adguard-dns.io^", "||adguard-dns.io^")
         val vm = opened(row(domain = "api.adguard-dns.io", result = AdGuardLogResult.Unblocked, source = AdGuardLogSource.UserRule))
         assertEquals("@@||api.adguard-dns.io^", vm.now.options?.own?.stored)
-        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Remove))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardLogRuleChange.Remove))
 
         calls.rules["s1"] = listOf("||adguard-dns.io^")
         calls.rulesOn = false
         vm.retry()
         settle()
-        assertTrue(vm.cutsOff(AdGuardLogRuleChange.Enable))
+        assertEquals(AdGuardAccessRisk.AdGuardItself, vm.risk(AdGuardLogRuleChange.Enable))
     }
 
     @Test
     fun `with no details open nothing is noticed`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
         settle()
-        for (change in listOf(AdGuardLogRuleChange.Act, AdGuardLogRuleChange.Remove, AdGuardLogRuleChange.Enable)) assertFalse(vm.cutsOff(change))
+        for (change in listOf(AdGuardLogRuleChange.Act, AdGuardLogRuleChange.Remove, AdGuardLogRuleChange.Enable)) assertNull(vm.risk(change))
+    }
+
+    @Test
+    fun `the exception for AdGuard is asked about when it is removed, and when Undo takes it back`() = runTest(dispatcher) {
+        val vm = opened(row(domain = "api.adguard-dns.io"))
+        assertEquals(AdGuardRuleSubmit.Sent, vm.create(AdGuardRuleType.UnblockDomain, "adguard-dns.io"))
+        settle()
+        assertEquals("@@||adguard-dns.io^", calls.rules["s1"]?.first())
+        assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.undoRisk())
+
+        vm.open(row(domain = "api.adguard-dns.io", result = AdGuardLogResult.Unblocked, source = AdGuardLogSource.UserRule))
+        settle()
+        assertEquals(AdGuardAccessRisk.ExceptionGoes, vm.risk(AdGuardLogRuleChange.Remove))
     }
 }

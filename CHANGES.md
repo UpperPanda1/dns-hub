@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard: a question before the rule goes that keeps AdGuard reachable (Slice 8b.2, Task 3; CB2)
+
+**What.** Deleting, switching off or changing the last user rule that keeps AdGuard's own address open now asks first; so do an import or the editor that would drop it, "Remove rule" and *Undo* in Logs, and User rules going off, on their page or in Settings.
+**Why.** That rule is what keeps the blocked category "Software", and since Task 2 a blocklist of your own, from cutting the app off. Taking it away switches nothing on and has the same effect: the gap that 8b.1 left open.
+**How (for a beginner).** The plan first wanted to read the server before asking, to say "cuts off" or "may cut off". That would have made about ten taps on two pages wait for the network. But nobody writes this rule for any other reason, so the question can simply come every time: it is rare, and always true. The check stayed a pure function, and the old answer "yes or no" became "which question, or none".
+**Verified.** 5 new tests and the older ones about lockouts, which now name the question they expect; three mutations, all caught. **Not verified:** gate and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard: a question before a blocklist of your own goes on (Slice 8b.2, Task 2; CB1)
 
 **What.** Switching on one of the account's own blocklists asks first, because nobody can see everything in it: if it blocks AdGuard's own address, the app couldn't switch it off again. The question offers what settles it: **Keep AdGuard's address open** (ticked from the start) adds the user rule `@@||adguard-dns.io^`, and the question never comes again. It comes in all four ways a list goes on: its own switch, the Blocklists page's switch, the same switch in Settings, and *Undo* there. While User rules are off the rule wouldn't help; then the question says so.

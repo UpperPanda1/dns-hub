@@ -180,6 +180,7 @@ internal fun AdGuardLockoutDialog(
         AdGuardAccessRisk.Everybody -> R.string.adguard_lockout_everybody_title to R.string.adguard_lockout_everybody
         AdGuardAccessRisk.AllowedRemoved -> R.string.adguard_lockout_allowed_title to R.string.adguard_lockout_allowed
         AdGuardAccessRisk.AdGuardItself -> R.string.adguard_lockout_adguard_title to R.string.adguard_lockout_adguard
+        AdGuardAccessRisk.ExceptionGoes -> R.string.adguard_lockout_exception_title to R.string.adguard_lockout_exception
     }
     DestructiveConfirmationDialog(
         title = stringResource(title),

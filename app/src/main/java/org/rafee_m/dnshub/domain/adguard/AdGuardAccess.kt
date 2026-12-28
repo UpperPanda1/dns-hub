@@ -261,9 +261,9 @@ private fun AdGuardAccessState.edited(list: AdGuardAccessList, edit: (List<Strin
 /**
  * Why a change is asked about first. [Everybody]: it disallows more clients than any one network has. [AllowedRemoved]:
  * everybody else is disallowed, and one of the exceptions goes. [AdGuardItself]: the server would refuse the address the
- * app needs to undo it.
+ * app needs to undo it. [ExceptionGoes]: an own rule that kept that address open goes, so a blocked category or an own blocklist may.
  */
-enum class AdGuardAccessRisk { Everybody, AllowedRemoved, AdGuardItself }
+enum class AdGuardAccessRisk { Everybody, AllowedRemoved, AdGuardItself, ExceptionGoes }
 
 /**
  * What the change from [before] to [after] could lock out; `null` when there is nothing to ask. Only what is **new** counts:
@@ -338,6 +338,17 @@ private fun isExceptionFor(rule: String, host: String) = rule.startsWith("@@||")
  */
 fun userRulesCutOff(beforeOn: Boolean, before: List<String>, afterOn: Boolean, after: List<String>, host: String): Boolean =
     userRulesBlock(afterOn, after, host) && !userRulesBlock(beforeOn, before, host)
+
+/**
+ * What a change of the user rules, or of their switch, could lock out; `null` when there is nothing to ask. That the last rule goes which
+ * keeps [host] open is asked about without looking what else may block it: whoever wrote it wanted exactly that, so the question comes rarely
+ * and is always true, and the pages needn't wait for a read (plan 2026-12-27-adguard-custom-blocklists, CB2).
+ */
+fun userRulesRisk(beforeOn: Boolean, before: List<String>, afterOn: Boolean, after: List<String>, host: String): AdGuardAccessRisk? = when {
+    userRulesCutOff(beforeOn, before, afterOn, after, host) -> AdGuardAccessRisk.AdGuardItself
+    keepsOpen(beforeOn, before, host) && !keepsOpen(afterOn, after, host) -> AdGuardAccessRisk.ExceptionGoes
+    else -> null
+}
 
 private fun userRulesBlock(on: Boolean, rules: List<String>, host: String): Boolean {
     if (!on) return false
