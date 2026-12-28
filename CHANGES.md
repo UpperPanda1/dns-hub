@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard: a question before a blocklist of your own goes on (Slice 8b.2, Task 2; CB1)
+
+**What.** Switching on one of the account's own blocklists asks first, because nobody can see everything in it: if it blocks AdGuard's own address, the app couldn't switch it off again. The question offers what settles it: **Keep AdGuard's address open** (ticked from the start) adds the user rule `@@||adguard-dns.io^`, and the question never comes again. It comes in all four ways a list goes on: its own switch, the Blocklists page's switch, the same switch in Settings, and *Undo* there. While User rules are off the rule wouldn't help; then the question says so.
+**Why.** Measured with real DNS requests: a list with that address cuts the app off after about 25 seconds, and the exception beats the list, `$important` included.
+**How (for a beginner).** Two writes that belong together: first the rule, and only when AdGuard's own answer shows that it is there, the list. The other way round there would be half a minute in which the app may already be locked out; and a rule that can't be added (the limit is reached) leaves the list off, with the reason. The exception is a checkbox and not a third button: two buttons are what every other question here has, and the safe choice is the one already made.
+**Verified.** 19 new tests (rule refused, *Cancel*, another server chosen meanwhile, offline, rules that can't be read); five mutations, all caught (list switched on although the rule failed; the switch in Settings or on the page past the question; an exception that is asleep or switched off counted). **Not verified:** gate, live and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard: custom blocklists on the Blocklists page, and only lists that work count (Slice 8b.2, Task 1)
 
 **What.** Settings → Blocklists shows the account's own lists below AdGuard's, each with its switch for this server, also with an API key. A list that doesn't work says why (over the plan's rule limit, still being checked, can't be updated, broken, too large). **Fix:** Home, the device page and Settings no longer count a list that does nothing as protection; while nobody knows whether the only list works they promise nothing. *Check a domain* now leads to this page for an own list too, no longer to the website. Adding a list still opens the website (Task 4).

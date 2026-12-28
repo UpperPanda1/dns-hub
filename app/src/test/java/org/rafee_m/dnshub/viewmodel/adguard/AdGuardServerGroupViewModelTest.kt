@@ -17,6 +17,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.data.adguard.settings.editList
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
+import org.rafee_m.dnshub.domain.adguard.KEEP_ADGUARD_OPEN
+import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
@@ -127,7 +131,21 @@ class AdGuardServerGroupViewModelTest {
 
         override suspend fun <E> editList(
             account: AccountId, serverId: String, list: AdGuardListSetting<E>, edit: (List<E>) -> List<E>?,
-        ): AdGuardListEdit<E> = error("not used here")
+        ): AdGuardListEdit<E> = editList(
+            writes = AdGuardServerWrites(),
+            account = account,
+            serverId = serverId,
+            list = list,
+            edit = edit,
+            read = { read(account, serverId) },
+            write = { body ->
+                val sent = body.getAsJsonObject("user_rules_settings").getAsJsonArray("rules").map { it.asString }
+                calls += "write $serverId rules $sent"
+                val now = stored.getValue(serverId)
+                if (applies) stored[serverId] = now.copy(userRules = now.userRules?.copy(rules = sent))
+                if (applies) ApiResult.Success(Unit, 200) else ApiResult.ServerFailure(500, emptyList())
+            },
+        )
     }
 
     private val adGuard = FakeAdGuard()
@@ -525,5 +543,80 @@ class AdGuardServerGroupViewModelTest {
         assertNull(vm.now.message)
         assertNull(vm.now.page.saving)
         assertEquals("id-2", vm.now.page.account?.id?.value)
+    }
+
+    // --- own blocklists ---
+
+    private fun withOwnList(vararg userRules: String) = settings(userRules = userRules.toList()).let {
+        it.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(false, listOf(AdGuardListEntry("custom_1", true))))
+    }
+
+    @Test
+    fun `Blocklists ask when an own list wakes with them, and add the exception first`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = withOwnList()
+        val vm = opened()
+        vm.set(blocklists, true)
+        advanceUntilIdle()
+        assertEquals(AdGuardLockoutQuestion(blocklists, risk = null, ownList = AdGuardExceptionOffer.Offered), vm.now.asking)
+        assertEquals(emptyList<String>(), adGuard.changes)
+
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+        assertEquals(listOf("write s1 rules [$KEEP_ADGUARD_OPEN]", "write s1 ${blocklists.id.value} true"), adGuard.changes)
+        assertEquals(true, vm.now.isOn(blocklists))
+        assertNull(vm.now.looking)
+    }
+
+    @Test
+    fun `Blocklists stay off when the exception can't be added`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = withOwnList()
+        val vm = opened()
+        vm.set(blocklists, true)
+        advanceUntilIdle()
+        adGuard.applies = false
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+        assertEquals(listOf("write s1 rules [$KEEP_ADGUARD_OPEN]"), adGuard.changes)
+        assertEquals(false, vm.now.isOn(blocklists))
+        assertTrue(vm.now.canSwitch)
+        assertTrue(vm.now.page.notice is AdGuardSettingsNotice.Failed)
+    }
+
+    @Test
+    fun `Undo asks about an own list too, and an exception settles it`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = withOwnList().let { it.copy(filterLists = it.filterLists?.copy(enabled = true)) }
+        val vm = opened()
+        vm.set(blocklists, false)
+        advanceUntilIdle()
+        vm.undo()
+        advanceUntilIdle()
+        assertEquals(AdGuardExceptionOffer.Offered, vm.now.asking?.ownList)
+        vm.dismiss()
+
+        adGuard.stored["s1"] = withOwnList(KEEP_ADGUARD_OPEN)
+        vm.set(blocklists, true)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertEquals(true, vm.now.isOn(blocklists))
+    }
+
+    @Test
+    fun `AdGuard's own lists need no question`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(on = false)
+        val vm = opened()
+        vm.set(blocklists, true)
+        advanceUntilIdle()
+        assertNull(vm.now.asking)
+        assertEquals(true, vm.now.isOn(blocklists))
+    }
+
+    @Test
+    fun `a server with an own list over the limit filters nothing`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = settings(on = false).let {
+            it.copy(filterLists = AdGuardServerSettingsSnapshot.FilterLists(true, listOf(AdGuardListEntry("custom_1", true))))
+        }
+        assertFalse("not while nobody knows", opened().now.filtersNothing)
+        adGuard.servers = adGuard.servers.map { it.copy(customLists = mapOf("custom_1" to AdGuardCustomListState.OverLimit)) }
+        assertTrue(opened().now.filtersNothing)
     }
 }

@@ -401,4 +401,41 @@ class AdGuardAccessTest {
         assertFalse(software(parentalOn = false).softwareAloneBlocks(host))
         assertFalse(software(rules = listOf(exception)).softwareAloneBlocks(host))
     }
+
+    // --- own blocklists: the app can't look into them (live 2026-12-27: one with ||adguard-dns.io^ cuts the app off) ---
+
+    private fun ownListGate(rulesOn: Boolean = true, vararg rules: String) =
+        AdGuardServerGate(AdGuardAccessState(false, emptyList(), emptyList(), emptyList()), rulesOn, rules.toList(), customListOn = true)
+
+    @Test
+    fun `an own list asks unless an own rule keeps AdGuard open`() {
+        assertEquals(AdGuardExceptionOffer.Offered, exceptionOffer(ownListGate(), host))
+        assertNull(exceptionOffer(ownListGate(true, KEEP_ADGUARD_OPEN), host))
+        assertNull("a wider one does too", exceptionOffer(ownListGate(true, "@@||io^"), host))
+        assertEquals("switched off it does nothing", AdGuardExceptionOffer.Offered, exceptionOffer(ownListGate(true, "!rule$KEEP_ADGUARD_OPEN"), host))
+        assertEquals("for another name", AdGuardExceptionOffer.Offered, exceptionOffer(ownListGate(true, "@@||example.com^"), host))
+    }
+
+    @Test
+    fun `with User rules off an exception wouldn't help, so it isn't offered`() {
+        assertEquals(AdGuardExceptionOffer.RulesOff, exceptionOffer(ownListGate(false), host))
+        assertEquals("it is there, asleep", AdGuardExceptionOffer.RulesOff, exceptionOffer(ownListGate(false, KEEP_ADGUARD_OPEN), host))
+    }
+
+    @Test
+    fun `what couldn't be read is asked about without an offer`() {
+        assertEquals(AdGuardExceptionOffer.Unknown, exceptionOffer(null, host))
+    }
+
+    @Test
+    fun `nothing is asked where AdGuard is blocked already`() {
+        // Whoever sees this page doesn't use that server; a list can't make it worse.
+        assertNull(exceptionOffer(ownListGate(true, "||adguard-dns.io^"), host))
+    }
+
+    @Test
+    fun `the rule the app offers does keep the app's address open`() {
+        assertTrue(keepsOpen(rulesOn = true, listOf(KEEP_ADGUARD_OPEN), host))
+        assertFalse(keepsOpen(rulesOn = false, listOf(KEEP_ADGUARD_OPEN), host))
+    }
 }

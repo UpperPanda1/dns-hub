@@ -28,16 +28,19 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.filtersNothing
+import org.rafee_m.dnshub.data.adguard.settings.hasCustomListOn
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardAccessRisk
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
+import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
 import org.rafee_m.dnshub.domain.adguard.AdGuardOnOf
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.accessOnRisk
 import org.rafee_m.dnshub.domain.adguard.adGuardRulesOnOf
+import org.rafee_m.dnshub.domain.adguard.exceptionOffer
 import org.rafee_m.dnshub.domain.adguard.parentalOnRisk
 import org.rafee_m.dnshub.domain.adguard.userRulesOnRisk
 
@@ -46,8 +49,14 @@ import org.rafee_m.dnshub.domain.adguard.userRulesOnRisk
  *
  * @param risk `null`: they couldn't be read, so they may.
  * @param byCategory it is the blocked category "Software" and nothing else.
+ * @param ownList it is about one of the account's own blocklists, which nobody can look into: what the question can offer.
  */
-data class AdGuardLockoutQuestion(val setting: AdGuardBooleanSetting, val risk: AdGuardAccessRisk?, val byCategory: Boolean = false)
+data class AdGuardLockoutQuestion(
+    val setting: AdGuardBooleanSetting,
+    val risk: AdGuardAccessRisk?,
+    val byCategory: Boolean = false,
+    val ownList: AdGuardExceptionOffer? = null,
+)
 
 /** A one-off message; a change that failed is the page's own notice. */
 sealed interface AdGuardServerGroupMessage {
@@ -88,7 +97,7 @@ data class AdGuardServerGroupUiState(
  * One more [AdGuardServerSettingsPage]: its rows are the switches of the five pages, its catalog the account's servers, which have the
  * number of devices (the settings don't). Both are read each time the group appears, so it shows what was changed on a page just left.
  *
- * Switching User rules or Access **on** can wake entries that lock this phone or the app out. So AdGuard is asked for them at that moment
+ * Switching User rules, Access or Blocklists **on** can wake entries that lock this phone or the app out. So AdGuard is asked for them at that moment
  * (what the rows show may be from before the user added one), and then the user, for *Undo* as well. Switching off happens at once and can
  * be undone.
  *
@@ -154,10 +163,14 @@ class AdGuardServerGroupViewModel(
         val shown = page.state.value
         if (shown.saving != null || shown.loading || talk.value.looking != null || shown.values[setting.id] != !on) return
         talk.update { Talk() }
-        if (on && mayCutOff(setting)) lookFirst(setting) else send(setting, on)
+        when {
+            on && setting == AdGuardSettingRegistry.filterListsEnabled -> lookAtOwnLists()
+            on && mayCutOff(setting) -> lookFirst(setting)
+            else -> send(setting, on)
+        }
     }
 
-    /** The other pages hold nothing that could block AdGuard's address, and an API key can't see the categories: a look would tell nothing. */
+    /** Security holds nothing that could block AdGuard's address, and an API key can't see the categories: a look would tell nothing. */
     private fun mayCutOff(setting: AdGuardBooleanSetting): Boolean = when (setting) {
         AdGuardSettingRegistry.accessEnabled, AdGuardSettingRegistry.userRulesEnabled -> true
         AdGuardSettingRegistry.parentalEnabled -> page.state.value.account?.hasAdGuardWebApi == true
@@ -186,10 +199,37 @@ class AdGuardServerGroupViewModel(
         }
     }
 
-    fun confirm() {
+    /** Blocklists going on wake the account's own lists too, and what is in those nobody can say. */
+    private fun lookAtOwnLists() {
+        val account = page.state.value.account ?: return
+        val serverId = account.profileId ?: return
+        val setting = AdGuardSettingRegistry.filterListsEnabled
+        talk.update { Talk(looking = setting) }
+        lookJob = viewModelScope.launch {
+            val read = writes.run(account.id, serverId) { readGate(account.id, serverId, false) }
+            val gate = (read as? ApiResult.Success)?.value
+            // A read that failed says nothing about own lists; what the rows were drawn from does.
+            val usesOwnList = gate?.customListOn ?: (page.state.value.settings?.hasCustomListOn == true)
+            val offer = if (usesOwnList && !read.wasNeverSent()) exceptionOffer(gate, apiHost) else null
+            talk.update { Talk(asking = offer?.let { AdGuardLockoutQuestion(setting, risk = null, ownList = it) }) }
+            if (offer == null) send(setting, on = true)
+        }
+    }
+
+    /** @param withException for own blocklists: add the rule that keeps AdGuard open first, and switch on only once it is there. */
+    fun confirm(withException: Boolean = false) {
         val asked = talk.value.asking ?: return
         dismiss()
-        send(asked.setting, on = true)
+        if (!withException) return send(asked.setting, on = true)
+        talk.update { it.copy(looking = asked.setting) }
+        page.keepAdGuardOpen(
+            apiHost,
+            then = {
+                talk.update { it.copy(looking = null) }
+                send(asked.setting, on = true)
+            },
+            otherwise = { talk.update { it.copy(looking = null) } },
+        )
     }
 
     fun dismiss() = talk.update { it.copy(asking = null) }

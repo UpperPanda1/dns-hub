@@ -157,10 +157,13 @@ internal fun AdGuardServerGroupEffects(account: Account, state: AdGuardServerGro
     }
 
     state.asking?.let { question ->
-        if (question.risk != null) {
-            AdGuardLockoutDialog(risk = question.risk, busy = false, byCategory = question.byCategory, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+        val offer = question.ownList
+        if (offer != null) {
+            AdGuardOwnListDialog(offer, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+        } else if (question.risk != null) {
+            AdGuardLockoutDialog(risk = question.risk, busy = false, byCategory = question.byCategory, onConfirm = { viewModel.confirm() }, onDismiss = viewModel::dismiss)
         } else {
-            AdGuardPhoneLockoutDialog(account.profileName, certain = false, byCategory = false, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
+            AdGuardPhoneLockoutDialog(account.profileName, certain = false, byCategory = false, onConfirm = { viewModel.confirm() }, onDismiss = viewModel::dismiss)
         }
     }
 

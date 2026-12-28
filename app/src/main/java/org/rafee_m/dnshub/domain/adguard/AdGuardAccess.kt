@@ -362,6 +362,8 @@ fun protectionCutsOff(gate: AdGuardServerGate?, apiHost: String): Boolean =
  * @param parentalOn Parental control. While it is off, blocked categories do nothing.
  * @param softwareBlocked whether the category "Software" is blocked, the one that holds AdGuard's own addresses, `api.adguard-dns.io` too,
  *   and those Android asks to see whether there is internet [live 2026-12-27, docs/API.md §3.5]. `null`: it couldn't be read.
+ * @param customListOn one of the account's own blocklists is switched on. What is in it nobody can say, so it doesn't count in [filtersOut]; see
+ *   [exceptionOffer].
  */
 data class AdGuardServerGate(
     val access: AdGuardAccessState,
@@ -369,9 +371,10 @@ data class AdGuardServerGate(
     val rules: List<String>,
     val parentalOn: Boolean = true,
     val softwareBlocked: Boolean? = false,
+    val customListOn: Boolean = false,
 ) {
     override fun toString(): String =
-        "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size}, parentalOn=$parentalOn, softwareBlocked=$softwareBlocked)"
+        "AdGuardServerGate(access=$access, rulesOn=$rulesOn, ${rules.size}, parentalOn=$parentalOn, softwareBlocked=$softwareBlocked, customListOn=$customListOn)"
 
     /** Whether nothing but the category blocks [apiHost]: then a question can say so, for the user may never have heard of it. */
     fun softwareAloneBlocks(apiHost: String): Boolean =
@@ -386,8 +389,42 @@ data class AdGuardServerGate(
  */
 internal fun AdGuardServerGate.filtersOut(apiHost: String, unknown: Boolean): Boolean {
     if (userRulesBlock(rulesOn, rules, apiHost)) return true
-    val excepted = rulesOn && rules.any { isExceptionFor(it, apiHost) }
-    return parentalOn && (softwareBlocked ?: unknown) && !excepted
+    return parentalOn && (softwareBlocked ?: unknown) && !keepsOpen(rulesOn, rules, apiHost)
+}
+
+/**
+ * The rule the app offers to add: it unblocks AdGuard's own addresses, `api.adguard-dns.io` with them, and beats own blocklists and blocked
+ * categories, `$important` in a list included [live 2026-12-27, docs/API.md §3.5 "Custom blocklists, measured"].
+ */
+const val KEEP_ADGUARD_OPEN = "@@||adguard-dns.io^"
+
+/** Whether an own rule keeps [host] open whatever a blocklist or a category says. */
+fun keepsOpen(rulesOn: Boolean, rules: List<String>, host: String): Boolean = rulesOn && rules.any { isExceptionFor(it, host) }
+
+/** What the question before an own blocklist goes on can offer. */
+enum class AdGuardExceptionOffer {
+    /** To add [KEEP_ADGUARD_OPEN]. */
+    Offered,
+
+    /** The User rules are off, so a rule wouldn't help. */
+    RulesOff,
+
+    /** The rules couldn't be read. */
+    Unknown,
+}
+
+/**
+ * Whether switching on an own blocklist needs a question, and what that can offer; `null`: no question. AdGuard shows only the first 512
+ * characters of a list, so whether one blocks AdGuard's own address can't be known: with it, the app couldn't switch the list off again
+ * [live 2026-12-27]. With an exception rule there is nothing to ask, now or ever.
+ *
+ * @param gate `null` when it couldn't be read.
+ */
+fun exceptionOffer(gate: AdGuardServerGate?, apiHost: String): AdGuardExceptionOffer? = when {
+    gate == null -> AdGuardExceptionOffer.Unknown
+    keepsOpen(gate.rulesOn, gate.rules, apiHost) || gate.filtersOut(apiHost, unknown = false) -> null
+    gate.rulesOn -> AdGuardExceptionOffer.Offered
+    else -> AdGuardExceptionOffer.RulesOff
 }
 
 /**

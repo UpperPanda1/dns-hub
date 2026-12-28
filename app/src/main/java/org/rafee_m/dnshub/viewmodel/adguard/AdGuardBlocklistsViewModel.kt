@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
@@ -26,10 +29,14 @@ import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
+import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
+import org.rafee_m.dnshub.domain.adguard.exceptionOffer
 
 /** The AdGuard calls the Blocklists pages make, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardBlocklistCalls {
@@ -43,7 +50,16 @@ interface AdGuardBlocklistCalls {
         serverId: String,
         edit: (List<AdGuardListEntry>) -> List<AdGuardListEntry>?,
     ): AdGuardListEdit<AdGuardListEntry>
+
+    /** The same for the user rules, where the exception for AdGuard's own address goes. */
+    suspend fun editRules(account: AccountId, serverId: String, edit: (List<String>) -> List<String>?): AdGuardListEdit<String>
+
+    /** What the server refuses, for the question before an own list goes on. */
+    suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?>
 }
+
+/** The question before an own list, or the page with one on it, is switched on: nobody can see what is in it. */
+data class AdGuardOwnListQuestion(val work: AdGuardBlocklistWork, val offer: AdGuardExceptionOffer)
 
 /** What is being saved now; only one thing at a time per page. */
 sealed interface AdGuardBlocklistWork {
@@ -76,6 +92,7 @@ data class AdGuardBlocklistsUiState(
     val gone: Boolean = false,
     val saving: AdGuardBlocklistWork? = null,
     val notice: AdGuardBlocklistsNotice? = null,
+    val asking: AdGuardOwnListQuestion? = null,
 ) {
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
     val added: List<AddedBlocklist> get() = addedBlocklists(catalog, entries)
@@ -100,8 +117,9 @@ data class AdGuardBlocklistsUiState(
  */
 class AdGuardBlocklistsViewModel(
     accounts: AccountRepository,
-    calls: AdGuardBlocklistCalls,
-    writes: AdGuardServerWrites,
+    private val calls: AdGuardBlocklistCalls,
+    private val writes: AdGuardServerWrites,
+    private val apiHost: String = ADGUARD_API_HOST,
 ) : ViewModel() {
 
     private val masterRow = AdGuardSettingRegistry.filterListsEnabled
@@ -119,14 +137,26 @@ class AdGuardBlocklistsViewModel(
     /** The list entry being saved, for the row's progress; the page itself only knows "the blocklists list". */
     private val savingEntry = MutableStateFlow<String?>(null)
 
-    /** AdGuard accepted a list that isn't there any more: it says 200 and stores nothing [live 2026-12-27]. */
-    private val listGone = MutableStateFlow(false)
+    /**
+     * @param looking what is about to go on, while the server's rules are read or the exception is written; shown as if it were on already.
+     * @param listGone AdGuard accepted a list that isn't there any more: it says 200 and stores nothing [live 2026-12-27].
+     */
+    private data class Talk(
+        val looking: AdGuardBlocklistWork? = null,
+        val asking: AdGuardOwnListQuestion? = null,
+        val listGone: Boolean = false,
+    )
 
-    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry, listGone) { page, catalog, entry, gone ->
-        val entries = page.shownList(listRow)
+    private val talk = MutableStateFlow(Talk())
+    private var lookJob: Job? = null
+    private var shownServer: Pair<AccountId?, String?>? = null
+
+    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry, talk) { page, catalog, entry, talk ->
+        val stored = page.shownList(listRow)
+        val entries = (talk.looking as? AdGuardBlocklistWork.Entry)?.let { stored?.let(AdGuardBlocklistEdits.setCustomEnabled(it.id, true)) } ?: stored
         AdGuardBlocklistsUiState(
             account = page.account,
-            masterEnabled = page.values[masterRow.id],
+            masterEnabled = if (talk.looking == AdGuardBlocklistWork.Master) true else page.values[masterRow.id],
             entries = entries.orEmpty(),
             catalog = catalog.orEmpty(),
             loaded = page.loaded && entries != null && catalog != null,
@@ -135,15 +165,16 @@ class AdGuardBlocklistsViewModel(
             // Read fine but without the list: never shown as "nothing added" (AdGuard plan §0.10 H3).
             error = page.error ?: AdGuardLoadError.Unknown.takeIf { page.loaded && entries == null },
             gone = page.gone,
-            saving = when (page.saving) {
+            saving = talk.looking ?: when (page.saving) {
                 masterRow.id -> AdGuardBlocklistWork.Master
                 listRow.id -> entry?.let(AdGuardBlocklistWork::Entry)
                 else -> null
             },
+            asking = talk.asking,
             notice = when (val notice = page.notice) {
                 null -> null
                 is AdGuardSettingsNotice.Failed ->
-                    if (gone || notice.error == AdGuardSettingWriteError.ChangedElsewhere) {
+                    if (talk.listGone || notice.error == AdGuardSettingWriteError.ChangedElsewhere) {
                         AdGuardBlocklistsNotice.ChangedElsewhere
                     } else {
                         AdGuardBlocklistsNotice.Failed(notice.error)
@@ -153,21 +184,79 @@ class AdGuardBlocklistsViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AdGuardBlocklistsUiState())
 
     /** Called when either page appears: loads if nothing is kept for this account and server, else reads quietly. */
-    fun open() = page.open()
+    fun open() {
+        page.open()
+        val server = page.state.value.account.let { it?.id to it?.profileId }
+        if (shownServer != null && shownServer != server) {
+            lookJob?.cancel()
+            talk.value = Talk()
+        }
+        shownServer = server
+    }
 
     /** Pull-to-refresh; ignored while something loads or saves. */
     fun refresh() = page.refresh()
 
     /** The Blocklists switch. */
-    fun setMaster(value: Boolean) = page.set(masterRow, value)
+    fun setMaster(value: Boolean) = if (value) lookFirst(AdGuardBlocklistWork.Master) else page.set(masterRow, false)
 
     /** Switches an added list on or off. */
     fun setEnabled(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setEnabled(id, enabled))
 
-    /** Switches one of the account's own lists on or off for this server. */
-    fun setCustomEnabled(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setCustomEnabled(id, enabled)) { outcome ->
+    /** Switches one of the account's own lists on or off for this server. While the page is off a list sleeps, and the page's switch asks. */
+    fun setCustomEnabled(id: String, enabled: Boolean) =
+        if (enabled && page.state.value.values[masterRow.id] != false) lookFirst(AdGuardBlocklistWork.Entry(id)) else sendCustom(id, enabled)
+
+    /**
+     * Reads what the server refuses at this moment, and asks when an own list goes on that nothing keeps from blocking AdGuard's own address: the
+     * app couldn't switch it off again (plan 2026-12-27-adguard-custom-blocklists, Task 2).
+     */
+    private fun lookFirst(work: AdGuardBlocklistWork) {
+        val shown = page.state.value
+        val account = shown.account ?: return
+        val serverId = account.profileId ?: return
+        if (!shown.loaded || shown.saving != null || shown.loading || talk.value.looking != null) return
+        talk.value = Talk(looking = work)
+        lookJob = viewModelScope.launch {
+            // Under the lock: a rule may be being saved on a page just left.
+            val read = writes.run(account.id, serverId) { calls.gate(account.id, serverId) }
+            val gate = (read as? ApiResult.Success)?.value
+            // The page's switch wakes own lists only if there are any; a read that failed doesn't say, what is on screen does.
+            val ownList = work is AdGuardBlocklistWork.Entry || (gate?.customListOn ?: state.value.custom.any { it.enabled })
+            val offer = if (ownList && !read.wasNeverSent()) exceptionOffer(gate, apiHost) else null
+            talk.value = Talk(asking = offer?.let { AdGuardOwnListQuestion(work, it) })
+            if (offer == null) send(work)
+        }
+    }
+
+    /** @param withException add the rule that keeps AdGuard's address open first, and switch on only once it is there. */
+    fun confirm(withException: Boolean) {
+        val work = talk.value.asking?.work ?: return
+        if (!withException) {
+            dismiss()
+            return send(work)
+        }
+        talk.value = Talk(looking = work)
+        page.keepAdGuardOpen(
+            apiHost,
+            then = {
+                talk.value = Talk()
+                send(work)
+            },
+            otherwise = { talk.value = Talk() },
+        )
+    }
+
+    fun dismiss() = talk.update { it.copy(asking = null) }
+
+    private fun send(work: AdGuardBlocklistWork) = when (work) {
+        AdGuardBlocklistWork.Master -> page.set(masterRow, true)
+        is AdGuardBlocklistWork.Entry -> sendCustom(work.id, true)
+    }
+
+    private fun sendCustom(id: String, enabled: Boolean) = change(id, AdGuardBlocklistEdits.setCustomEnabled(id, enabled)) { outcome ->
         if (outcome is AdGuardListEdit.Written && !outcome.applied && outcome.write is ApiResult.Success) {
-            listGone.value = true
+            talk.update { it.copy(listGone = true) }
             // Its row goes too, with the next catalog.
             page.refresh()
         }
@@ -180,7 +269,7 @@ class AdGuardBlocklistsViewModel(
     fun remove(id: String) = change(id, AdGuardBlocklistEdits.remove(id))
 
     fun consumeNotice() {
-        listGone.value = false
+        talk.update { it.copy(listGone = false) }
         page.consumeNotice()
     }
 
@@ -232,6 +321,13 @@ class AdGuardBlocklistsViewModel(
                             list = AdGuardSettingRegistry.filterLists,
                             edit = edit,
                         )
+
+                        override suspend fun editRules(account: AccountId, serverId: String, edit: (List<String>) -> List<String>?) =
+                            ApiClient.adGuardApiFor(account)
+                                .editServerList(ApiClient.adGuardServerWrites, account, serverId, AdGuardSettingRegistry.userRules, edit)
+
+                        // Without the categories: a list is judged by what keeps AdGuard open, not by what else blocks it.
+                        override suspend fun gate(account: AccountId, serverId: String) = productionGate(account, serverId, website = false)
                     },
                     writes = ApiClient.adGuardServerWrites,
                 )
@@ -272,7 +368,12 @@ private fun AdGuardBlocklistCalls.asSettingsCalls(): AdGuardServerSettingsCalls 
             list: AdGuardListSetting<E>,
             edit: (List<E>) -> List<E>?,
         ): AdGuardListEdit<E> {
-            check(list === AdGuardSettingRegistry.filterLists) { "Blocklists edits only the blocklists list" }
+            if (list === AdGuardSettingRegistry.userRules) {
+                // Safe for the same reason as below: `userRules` is an AdGuardListSetting<String>.
+                @Suppress("UNCHECKED_CAST")
+                return calls.editRules(account, serverId, edit as (List<String>) -> List<String>?) as AdGuardListEdit<E>
+            }
+            check(list === AdGuardSettingRegistry.filterLists) { "Blocklists edits only the blocklists list, and the rule beside it" }
             // Safe: `filterLists` is an AdGuardListSetting<AdGuardListEntry>, so E is AdGuardListEntry here.
             @Suppress("UNCHECKED_CAST")
             return calls.editList(account, serverId, edit as (List<AdGuardListEntry>) -> List<AdGuardListEntry>?)

@@ -99,6 +99,8 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
     LaunchedEffect(viewModel) { viewModel.open() }
     NoticeEffect(state, viewModel, snackbarHostState)
 
+    state.asking?.let { AdGuardOwnListDialog(it.offer, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss) }
+
     AdGuardBlocklistsContent(
         state = state,
         onBack = onBack,

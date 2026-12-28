@@ -18,6 +18,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.domain.adguard.KEEP_ADGUARD_OPEN
+import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
+import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
+import org.rafee_m.dnshub.domain.adguard.AdGuardAccessState
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
@@ -31,6 +35,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.editList
+import org.rafee_m.dnshub.domain.ApiProblem
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
@@ -56,7 +61,12 @@ class AdGuardBlocklistsViewModelTest {
     private val mine = AdGuardBlocklist("custom_1", "Mine", rulesCount = 5, customState = AdGuardCustomListState.Working)
     private val catalog = listOf(dns, popup)
 
-    private class Server(var master: Boolean? = true, var lists: List<AdGuardListEntry>? = listOf(AdGuardListEntry("dns", true)))
+    private class Server(
+        var master: Boolean? = true,
+        var lists: List<AdGuardListEntry>? = listOf(AdGuardListEntry("dns", true)),
+        var rulesOn: Boolean = true,
+        var rules: List<String> = emptyList(),
+    )
 
     private inner class FakeCalls : AdGuardBlocklistCalls {
         val servers = mutableMapOf("s1" to Server(), "s2" to Server(lists = emptyList()))
@@ -68,6 +78,34 @@ class AdGuardBlocklistsViewModelTest {
         var applies: Boolean? = null
         var writeGate: CompletableDeferred<Unit>? = null
         val calls = mutableListOf<String>()
+        var gateFails: ApiResult<Nothing>? = null
+
+        /** AdGuard's answer to a list of rules; anything but a success stores nothing. */
+        var rulesResult: ApiResult<Unit> = ApiResult.Success(Unit, 200)
+
+        override suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?> {
+            gateFails?.let { return it }
+            val server = servers.getValue(serverId)
+            val open = AdGuardAccessState(false, emptyList(), emptyList(), emptyList())
+            val customOn = server.lists.orEmpty().any { it.enabled && it.id.startsWith("custom_") }
+            return ApiResult.Success(AdGuardServerGate(open, server.rulesOn, server.rules, customListOn = customOn), 200)
+        }
+
+        override suspend fun editRules(account: AccountId, serverId: String, edit: (List<String>) -> List<String>?): AdGuardListEdit<String> = editList(
+            writes = writes,
+            account = account,
+            serverId = serverId,
+            list = AdGuardSettingRegistry.userRules,
+            edit = edit,
+            read = { settings(account, serverId) },
+            write = { body ->
+                val sent = body.getAsJsonObject("user_rules_settings").getAsJsonArray("rules").map { it.asString }
+                calls += "rules:$serverId:$sent"
+                writeGate?.await()
+                if (rulesResult is ApiResult.Success) servers.getValue(serverId).rules = sent
+                rulesResult
+            },
+        )
 
         override suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot> {
             calls += "settings:$serverId"
@@ -76,6 +114,7 @@ class AdGuardBlocklistsViewModelTest {
             return ApiResult.Success(
                 AdGuardServerSettingsSnapshot(
                     filterLists = AdGuardServerSettingsSnapshot.FilterLists(server.master, server.lists),
+                    userRules = AdGuardServerSettingsSnapshot.UserRules(server.rulesOn, server.rules, server.rules.size),
                 ),
                 200,
             )
@@ -367,6 +406,7 @@ class AdGuardBlocklistsViewModelTest {
     fun `an own list the server doesn't have yet is switched on by adding it`() = runTest(dispatcher) {
         calls.catalogResult = ApiResult.Success(catalog + mine, 200)
         val vm = opened()
+        calls.servers.getValue("s1").rules = listOf(KEEP_ADGUARD_OPEN)
         assertEquals(listOf(AddedBlocklist("custom_1", mine, enabled = false)), vm.state.value.custom)
 
         vm.setCustomEnabled("custom_1", true)
@@ -386,6 +426,7 @@ class AdGuardBlocklistsViewModelTest {
         // AdGuard answers 200 to a list that is gone, and stores nothing (live 2026-12-27).
         calls.catalogResult = ApiResult.Success(catalog + mine, 200)
         calls.applies = false
+        calls.servers.getValue("s1").rules = listOf(KEEP_ADGUARD_OPEN)
         val vm = opened()
         calls.catalogResult = ApiResult.Success(catalog, 200)
 
@@ -394,5 +435,142 @@ class AdGuardBlocklistsViewModelTest {
 
         assertEquals(AdGuardBlocklistsNotice.ChangedElsewhere, vm.state.value.notice)
         assertEquals("the catalog was read again", emptyList<AddedBlocklist>(), vm.state.value.custom)
+    }
+
+    // --- the question before an own list goes on ---
+
+    private val changes get() = calls.calls.filterNot { it == "catalog" || it.startsWith("settings") }
+    private val entry = AdGuardBlocklistWork.Entry("custom_1")
+
+    private suspend fun openedWithOwnList(on: Boolean = false, master: Boolean = true): AdGuardBlocklistsViewModel {
+        calls.catalogResult = ApiResult.Success(catalog + mine, 200)
+        calls.servers["s1"] = Server(master, listOf(AdGuardListEntry("dns", true), AdGuardListEntry("custom_1", on)))
+        return opened()
+    }
+
+    @Test
+    fun `an own list asks first and offers the rule that keeps AdGuard open`() = runTest(dispatcher) {
+        val vm = openedWithOwnList()
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+
+        assertEquals(AdGuardOwnListQuestion(entry, AdGuardExceptionOffer.Offered), vm.state.value.asking)
+        assertEquals("nothing sent", emptyList<String>(), changes)
+        assertEquals("the switch is back", listOf(false), vm.state.value.custom.map { it.enabled })
+
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+        assertEquals("the rule first", listOf("rules:s1:[$KEEP_ADGUARD_OPEN]", "write:s1:dns=true,custom_1=true"), changes)
+        assertEquals(listOf(true), vm.state.value.custom.map { it.enabled })
+        assertNull(vm.state.value.saving)
+
+        vm.setCustomEnabled("custom_1", false)
+        advanceUntilIdle()
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        assertNull("never again", vm.state.value.asking)
+        assertEquals(listOf(true), vm.state.value.custom.map { it.enabled })
+    }
+
+    @Test
+    fun `without the rule the list goes on alone, and Cancel changes nothing`() = runTest(dispatcher) {
+        val vm = openedWithOwnList()
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        vm.dismiss()
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(emptyList<String>(), changes)
+
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        vm.confirm(withException = false)
+        advanceUntilIdle()
+        assertEquals(listOf("write:s1:dns=true,custom_1=true"), changes)
+    }
+
+    @Test
+    fun `when the rule can't be added the list stays off and the page says why`() = runTest(dispatcher) {
+        val vm = openedWithOwnList()
+        calls.rulesResult = ApiResult.ServerFailure(400, listOf(ApiProblem("FIELD_REACHED_LIMIT", "user_rules_settings.rules")))
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+
+        assertEquals(listOf("rules:s1:[$KEEP_ADGUARD_OPEN]"), changes)
+        assertEquals(listOf(false), vm.state.value.custom.map { it.enabled })
+        assertEquals(AdGuardBlocklistsNotice.Failed(AdGuardSettingWriteError.LimitReached), vm.state.value.notice)
+        assertNull("usable again", vm.state.value.saving)
+    }
+
+    @Test
+    fun `the page's switch asks when an own list would wake with it, and only then`() = runTest(dispatcher) {
+        val vm = openedWithOwnList(on = true, master = false)
+        vm.setMaster(true)
+        advanceUntilIdle()
+        assertEquals(AdGuardOwnListQuestion(AdGuardBlocklistWork.Master, AdGuardExceptionOffer.Offered), vm.state.value.asking)
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+        assertEquals(listOf("rules:s1:[$KEEP_ADGUARD_OPEN]", "master:s1:true"), changes)
+
+        calls.calls.clear()
+        val without = openedWithOwnList(on = false, master = false)
+        without.setMaster(true)
+        advanceUntilIdle()
+        assertEquals(listOf("master:s1:true"), changes)
+    }
+
+    @Test
+    fun `while the page is off an own list sleeps, so nothing is asked`() = runTest(dispatcher) {
+        val vm = openedWithOwnList(master = false)
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(listOf("write:s1:dns=true,custom_1=true"), changes)
+    }
+
+    @Test
+    fun `rules that can't be read are asked about, without an offer`() = runTest(dispatcher) {
+        val vm = openedWithOwnList()
+        calls.gateFails = ApiResult.ServerFailure(500, emptyList())
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        assertEquals(AdGuardOwnListQuestion(entry, AdGuardExceptionOffer.Unknown), vm.state.value.asking)
+        vm.dismiss()
+
+        calls.gateFails = ApiResult.NetworkFailure(java.net.UnknownHostException())
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        assertNull("offline the change can't be sent either, and says so", vm.state.value.asking)
+    }
+
+    @Test
+    fun `a page without own lists doesn't ask about them when a read fails`() = runTest(dispatcher) {
+        calls.servers["s1"] = Server(master = false)
+        val vm = opened()
+        calls.gateFails = ApiResult.ServerFailure(500, emptyList())
+        vm.setMaster(true)
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        assertEquals(listOf("master:s1:true"), changes)
+    }
+
+    @Test
+    fun `the question goes when another server is shown`() = runTest(dispatcher) {
+        val accounts = accounts()
+        calls.catalogResult = ApiResult.Success(catalog + mine, 200)
+        val vm = opened(accounts)
+        vm.setCustomEnabled("custom_1", true)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.asking != null)
+
+        accounts.setProfile(AccountId("id-1"), "s2", "Kids")
+        vm.open()
+        advanceUntilIdle()
+        assertNull(vm.state.value.asking)
+        vm.confirm(withException = true)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), changes)
     }
 }

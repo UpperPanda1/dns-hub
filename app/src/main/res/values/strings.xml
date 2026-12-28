@@ -993,6 +993,13 @@
     <string name="adguard_custom_list_outdated">The blocklist fails to update: the source is unavailable</string> <!-- blocklist_custom_failed_to_update -->
     <string name="adguard_custom_list_broken">The blocklist is broken: the initial source is unavailable. The rules are not applied</string> <!-- blocklist_custom_broken -->
     <string name="adguard_custom_list_too_large">The blocklist exceeds the 5 MB size limit. If you reduce its size, it will be activated after the next update</string> <!-- blocklist_custom_too_large -->
+    <!-- The question before an own list goes on; our wording. -->
+    <string name="adguard_own_list_title">Switch on your own blocklist?</string>
+    <string name="adguard_own_list_body">DNS Hub can’t see everything that is in a blocklist of your own. If it blocks AdGuard’s own address, DNS Hub can’t switch it off again while this phone uses this server.</string>
+    <string name="adguard_own_list_exception">Keep AdGuard’s address open</string>
+    <string name="adguard_own_list_exception_description">Adds the user rule %1$s. DNS Hub won’t ask again.</string>
+    <string name="adguard_own_list_rules_off">The user rule %1$s would prevent that, but User rules are off on this server.</string>
+    <string name="adguard_own_list_confirm">Switch on</string>
     <string name="adguard_custom_list_unknown">DNS Hub can’t tell whether this blocklist works</string> <!-- our wording -->
 
     <!-- AdGuard Parental control pages (plan 2026-12-19-adguard-parental, Slice 8.7). D15: AdGuard's dashboard wording, read from window.LOCALES.en on 2026-12-19; the key is in each comment. "our wording" marks our own texts. -->

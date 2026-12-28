@@ -167,6 +167,7 @@ fun AdGuardServerSettingsSnapshot.gate(seesCategories: Boolean): AdGuardServerGa
         } else {
             false
         },
+        customListOn = hasCustomListOn,
     )
 }
 
