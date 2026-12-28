@@ -5,6 +5,8 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -18,6 +20,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.rafee_m.dnshub.domain.adguard.AdGuardListSource
+import org.rafee_m.dnshub.domain.adguard.AdGuardListPreview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.domain.adguard.KEEP_ADGUARD_OPEN
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
@@ -161,6 +167,15 @@ class AdGuardBlocklistsViewModelTest {
     private fun JsonObject.sent(): String = sentEntries().joinToString(",") { "${it.id}=${it.enabled}" }
 
     private val calls = FakeCalls()
+
+    private val ownCalls = object : AdGuardCustomListCalls {
+        override suspend fun preview(account: AccountId, source: AdGuardListSource) = ApiResult.Success(AdGuardListPreview("||ads.example^"), 200)
+        override suspend fun add(account: AccountId, name: String, description: String, source: AdGuardListSource): ApiResult<Unit> = ApiResult.Success(Unit, 200)
+    }
+
+    private val usageCalls = object : AdGuardRulesUsageCalls {
+        override suspend fun usage(account: AccountId) = ApiResult.Success(AdGuardRulesUsage(AdGuardUsage(5, 100), 1), 200)
+    }
     private val writes = AdGuardServerWrites()
 
     private suspend fun accounts(server: String? = "s1"): AccountRepository = repository(ioDispatcher = dispatcher).apply {
@@ -175,7 +190,7 @@ class AdGuardBlocklistsViewModelTest {
     }
 
     private suspend fun opened(accounts: AccountRepository? = null): AdGuardBlocklistsViewModel =
-        AdGuardBlocklistsViewModel(accounts ?: accounts(), calls, writes).also {
+        AdGuardBlocklistsViewModel(accounts ?: accounts(), calls, ownCalls, usageCalls, writes).also {
             it.open()
             dispatcher.scheduler.advanceUntilIdle()
         }
@@ -390,7 +405,7 @@ class AdGuardBlocklistsViewModelTest {
     @Test
     fun `an answer for a server no longer shown is dropped`() = runTest(dispatcher) {
         val accounts = accounts()
-        val vm = AdGuardBlocklistsViewModel(accounts, calls, writes)
+        val vm = AdGuardBlocklistsViewModel(accounts, calls, ownCalls, usageCalls, writes)
         vm.open()
         accounts.setProfile(AccountId("id-1"), "s2", "Other")
         vm.open()
@@ -572,5 +587,39 @@ class AdGuardBlocklistsViewModelTest {
         vm.confirm(withException = true)
         advanceUntilIdle()
         assertEquals(emptyList<String>(), changes)
+    }
+
+    // --- a list just added ---
+
+    @Test
+    fun `a new list is followed until AdGuard has read it`() = runTest(dispatcher) {
+        val reading = mine.copy(customState = AdGuardCustomListState.Checking, rulesCount = null)
+        calls.catalogResult = ApiResult.Success(catalog + reading, 200)
+        val vm = opened()
+        assertTrue(vm.state.value.checking)
+        calls.calls.clear()
+
+        val following = launch { vm.followNewLists() }
+        advanceTimeBy(2_000)
+        assertEquals(listOf("catalog"), calls.calls)
+        calls.catalogResult = ApiResult.Success(catalog + mine, 200)
+        advanceUntilIdle()
+        assertEquals("one more, then it stops", listOf("catalog", "catalog"), calls.calls)
+        assertFalse(vm.state.value.checking)
+        assertTrue(following.isCompleted)
+    }
+
+    @Test
+    fun `it doesn't ask for ever`() = runTest(dispatcher) {
+        calls.catalogResult = ApiResult.Success(catalog + mine.copy(customState = AdGuardCustomListState.Checking), 200)
+        val vm = opened()
+        calls.calls.clear()
+        vm.followNewLists()
+        assertEquals(5, calls.calls.count { it == "catalog" })
+    }
+
+    @Test
+    fun `the rule limit is shown for the account on screen`() = runTest(dispatcher) {
+        assertEquals(AdGuardUsage(5, 100), opened().state.value.usage)
     }
 }

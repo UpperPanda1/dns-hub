@@ -36,6 +36,8 @@ fun BaseDialog(
     errorMessage: String? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
     properties: DialogProperties = DialogProperties(),
+    /** Another word for "Cancel", e.g. "Back" in the second step of a dialog; [onDismiss] then goes there, for a tap outside too. */
+    dismissLabel: String? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -95,7 +97,7 @@ fun BaseDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !submitting) {
-                Text(Locales.getString("global", "cancel"))
+                Text(dismissLabel ?: Locales.getString("global", "cancel"))
             }
         },
     )
@@ -193,6 +195,7 @@ fun FormDialog(
     confirmEnabled: Boolean = true,
     errorMessage: String? = null,
     properties: DialogProperties = DialogProperties(),
+    dismissLabel: String? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -206,6 +209,7 @@ fun FormDialog(
     errorMessage = errorMessage,
     modifier = modifier,
     properties = properties,
+    dismissLabel = dismissLabel,
     onConfirm = onConfirm,
     onDismiss = onDismiss,
     content = content,

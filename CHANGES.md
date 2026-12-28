@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-28 — AdGuard: add a blocklist of your own (Slice 8b.2, Task 4)
+
+**What.** Settings → Blocklists → **Add custom blocklist**: name, address, description and, if the list needs it, user name and password. **Next** shows what AdGuard found there, **Back** returns to the fields, **Add** adds it, switched off as on the website. The page then follows the list until AdGuard has checked it. Above the lists stands "Rules: 5 of 100", and which lists don't fit. With an API key the row opens the website.
+**Why.** The website's page, 1:1, with two things it lacks: how much room the plan still has is said **before** a list is added, and a list that can't be used names its reason at the place where it can be changed.
+**How (for a beginner).** (1) The list's password lives in one object, the open form, and nowhere else. The form is no `data class`, because Kotlin gives those a `toString()` that prints every field, into a log or a crash report too. Closing the form forgets everything. (2) No answer isn't "no": if the connection breaks after *Add*, the app looks whether the list is there before it says that it failed. (3) A typo in the path gets the same answer from AdGuard as a wrong password, so the message names both. (4) The follow-up asks at most five times, and only while the page is on screen: a `LaunchedEffect` is cancelled when its composable goes.
+**Verified.** 27 new tests with AdGuard's own answers (exact bodies, every refusal, no secret in any printed text); five mutations, all caught (login in the address let through; form or login kept; an unusable list added; the unclear answer taken for a no). **Not verified:** gate, live and emulator (last entry of the slice); on a phone.
+**Size.** measured after the slice.
+
+**What to test on your phone**
+Section AB of `docs/phone-test.md` (added with the last entry of the slice).
+
+---
+
 ## 2026-12-28 — AdGuard: a question before the rule goes that keeps AdGuard reachable (Slice 8b.2, Task 3; CB2)
 
 **What.** Deleting, switching off or changing the last user rule that keeps AdGuard's own address open now asks first; so do an import or the editor that would drop it, "Remove rule" and *Undo* in Logs, and User rules going off, on their page or in Settings.

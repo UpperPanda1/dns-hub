@@ -12,12 +12,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.NumberFormat
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistCategory
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
@@ -47,6 +51,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
@@ -60,6 +65,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistWork
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsNotice
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardBlocklistsViewModel
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardCustomListMessage
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSettingsNotice
 import org.rafee_m.dnshub.viewmodel.adguard.catalogSections
@@ -96,9 +102,23 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
+    val own by viewModel.own.state.collectAsState()
     LaunchedEffect(viewModel) { viewModel.open() }
+    LaunchedEffect(viewModel, state.checking) { if (state.checking) viewModel.followNewLists() }
     NoticeEffect(state, viewModel, snackbarHostState)
+    CustomListMessageEffect(own.message, viewModel.own::consumeMessage, snackbarHostState)
 
+    own.form?.let { form ->
+        val lists = viewModel.own
+        val actions = remember(lists) {
+            AdGuardListFormActions(
+                onName = lists::setName, onUrl = lists::setUrl, onDescription = lists::setDescription, onWithLogin = lists::setWithLogin,
+                onUser = lists::setUser, onPassword = lists::setPassword, onPreview = lists::preview, onBack = lists::back, onAdd = lists::add,
+                onClose = lists::closeForm,
+            )
+        }
+        AdGuardCustomListDialog(form, state.usage, actions)
+    }
     state.asking?.let { AdGuardOwnListDialog(it.offer, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss) }
 
     AdGuardBlocklistsContent(
@@ -109,6 +129,7 @@ fun AdGuardBlocklistsScreen(onBack: () -> Unit, onManage: () -> Unit, onSignInAg
         onMasterChange = viewModel::setMaster,
         onListChange = viewModel::setEnabled,
         onCustomChange = viewModel::setCustomEnabled,
+        onAddCustom = viewModel.own::openForm,
         onManage = onManage,
         onOpenWebsite = { state.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("blocklist", it)) } },
         snackbarHostState = snackbarHostState,
@@ -124,6 +145,7 @@ fun AdGuardBlocklistsContent(
     onMasterChange: (Boolean) -> Unit,
     onListChange: (String, Boolean) -> Unit,
     onCustomChange: (String, Boolean) -> Unit,
+    onAddCustom: () -> Unit,
     onManage: () -> Unit,
     onOpenWebsite: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
@@ -142,7 +164,7 @@ fun AdGuardBlocklistsContent(
         }
         if (state.loaded) {
             blocklistsItems(state, onMasterChange, onListChange, onManage)
-            customListsItems(state, onCustomChange, onOpenWebsite)
+            customListsItems(state, onCustomChange, onAddCustom, onOpenWebsite)
         }
     }
 }
@@ -199,19 +221,71 @@ private fun LazyListScope.blocklistsItems(
     blocklistRows(added, state, onListChange)
 }
 
-/** The account's own lists, below AdGuard's as on the website: **all** of them, for a server has one only once it was switched on there. */
-private fun LazyListScope.customListsItems(state: AdGuardBlocklistsUiState, onCustomChange: (String, Boolean) -> Unit, onOpenWebsite: () -> Unit) {
+/**
+ * The account's own lists, below AdGuard's as on the website: **all** of them, for a server has one only once it was switched on there. With
+ * an API key they can be seen and switched; adding needs the website's calls.
+ */
+private fun LazyListScope.customListsItems(
+    state: AdGuardBlocklistsUiState,
+    onCustomChange: (String, Boolean) -> Unit,
+    onAdd: () -> Unit,
+    onOpenWebsite: () -> Unit,
+) {
     val lists = state.custom
-    item(key = "custom") { Column(Modifier.padding(top = 12.dp)) { SectionLabel(stringResource(R.string.adguard_blocklists_custom)) } }
+    item(key = "custom") {
+        Column(Modifier.padding(top = 12.dp)) {
+            SectionLabel(stringResource(R.string.adguard_blocklists_custom))
+            CustomListsLimit(state)
+        }
+    }
     blocklistRows(lists, state, onCustomChange)
     item(key = "custom-add") {
+        val inApp = state.account?.hasAdGuardWebApi == true
         Column(Modifier.padding(top = if (lists.isEmpty()) 0.dp else 12.dp, bottom = 24.dp)) {
-            NavigationSettingRow(
+            ActionSettingRow(
                 title = stringResource(R.string.adguard_blocklists_custom_add),
-                description = stringResource(R.string.adguard_blocklists_custom_website),
-                trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
-                onClick = onOpenWebsite,
+                description = if (inApp) null else stringResource(R.string.adguard_blocklists_custom_website),
+                leading = { Icon(Icons.Filled.Add, contentDescription = null) },
+                trailing = {
+                    Icon(if (inApp) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+                },
+                onClick = if (inApp) onAdd else onOpenWebsite,
             )
+        }
+    }
+}
+
+/** "Rules: 5 of 100", and which lists don't fit into that. */
+@Composable
+private fun CustomListsLimit(state: AdGuardBlocklistsUiState) {
+    val format = remember { NumberFormat.getIntegerInstance() }
+    state.usage?.let { usage ->
+        Text(
+            text = stringResource(R.string.adguard_custom_list_limit, format.format(usage.used), format.format(usage.limit)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
+        )
+    }
+    val idle = state.custom.mapNotNull { it.list }.filter { it.customState == AdGuardCustomListState.OverLimit }
+    if (idle.isNotEmpty()) {
+        AdGuardNoticeCard(stringResource(R.string.adguard_custom_list_limit_reached, idle.joinToString { it.name }), Icons.Filled.Warning, bottomSpace = 12.dp)
+    }
+}
+
+/** What became of a list the user added. */
+@Composable
+private fun CustomListMessageEffect(message: AdGuardCustomListMessage?, onShown: () -> Unit, host: SnackbarHostState) {
+    val text = when (message) {
+        null -> null
+        is AdGuardCustomListMessage.Added -> stringResource(R.string.adguard_custom_list_added, message.name)
+    }
+    LaunchedEffect(message) {
+        if (text == null) return@LaunchedEffect
+        try {
+            host.showSnackbar(text, duration = SnackbarDuration.Long)
+        } finally {
+            onShown()
         }
     }
 }
@@ -476,6 +550,8 @@ private fun previewOwn(id: Int, name: String, state: AdGuardCustomListState, rul
     AdGuardBlocklist("custom_$id", name, "Kept by hand", rules, System.currentTimeMillis() - 86_400_000L, customState = state)
 
 private val previewCustom = previewState.copy(
+    account = previewState.account?.copy(hasAdGuardWebApi = true),
+    usage = AdGuardUsage(45, 100),
     entries = previewState.entries + AdGuardListEntry("custom_1", true) + AdGuardListEntry("custom_2", true),
     catalog = previewCatalog + listOf(
         previewOwn(1, "Family list", AdGuardCustomListState.Working),
@@ -487,7 +563,7 @@ private val previewCustom = previewState.copy(
 
 @Composable
 private fun PreviewPage(state: AdGuardBlocklistsUiState) = AdnsTheme {
-    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {})
+    AdGuardBlocklistsContent(state, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {})
 }
 
 @Composable

@@ -217,6 +217,13 @@ class AdGuardServerSettingsPage<R : Any>(
         load(key)
     }
 
+    /** Reads only the catalog again and shows it, without a sign of it: for entries that change by themselves. A failure changes nothing. */
+    suspend fun rereadCatalog() {
+        val key = loadedFor ?: return
+        val result = catalogRead?.invoke(key.account)
+        if (loadedFor == key && result is ApiResult.Success) _catalog.value = result.value
+    }
+
     /**
      * Sets [setting] to [value]; ignored for a row of another page, an unknown value, or while a write runs. [onDone] hears whether AdGuard
      * has it now, once that is shown; never for an answer dropped because another server or account is shown meanwhile.

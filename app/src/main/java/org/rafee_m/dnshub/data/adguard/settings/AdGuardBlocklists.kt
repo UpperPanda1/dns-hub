@@ -25,6 +25,7 @@ enum class AdGuardBlocklistCategory { General, Security, Regional, Other }
  * @param rulesCount how many rules the list has; `null` when AdGuard didn't say.
  * @param updatedAtMillis when AdGuard last updated the list (epoch milliseconds); `null` when unknown.
  * @param customState for a list the account added itself by its address (`type: CUSTOM`): whether it does anything; `null` for AdGuard's lists.
+ * @param homepage [source] where AdGuard found the list; for an own list only [source], a login in it shown as asterisks.
  * @param problematic AdGuard tags it `problematic`: the website warns before adding it (J2).
  */
 data class AdGuardBlocklist(
@@ -36,6 +37,8 @@ data class AdGuardBlocklist(
     val category: AdGuardBlocklistCategory = AdGuardBlocklistCategory.Other,
     val customState: AdGuardCustomListState? = null,
     val problematic: Boolean = false,
+    val homepage: String? = null,
+    val source: String? = null,
 ) {
     /** One of the account's own lists. */
     val custom: Boolean get() = customState != null
@@ -122,6 +125,8 @@ private fun AdGuardFilterListDto.toBlocklist(): AdGuardBlocklist? {
         },
         customState = if (type == "CUSTOM") custom.toState() else null,
         problematic = internal?.tags?.contains(PROBLEMATIC_TAG) == true,
+        homepage = internal?.homepageUrl?.takeIf { it.isNotBlank() },
+        source = (custom?.source?.sourceUrl ?: internal?.sourceUrl)?.takeIf { it.isNotBlank() },
     )
 }
 

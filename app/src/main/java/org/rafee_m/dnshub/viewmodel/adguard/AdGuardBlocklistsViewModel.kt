@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,9 +16,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.account.userRulesUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklistEdits
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEdit
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListEntry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardListSetting
@@ -25,8 +29,10 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerSettingsSnapshot
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardValueSetting
+import org.rafee_m.dnshub.data.adguard.settings.addList
 import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
 import org.rafee_m.dnshub.data.adguard.settings.editServerList
+import org.rafee_m.dnshub.data.adguard.settings.previewList
 import org.rafee_m.dnshub.data.adguard.settings.serverSettings
 import org.rafee_m.dnshub.data.adguard.settings.setServerSetting
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
@@ -35,6 +41,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardExceptionOffer
+import org.rafee_m.dnshub.domain.adguard.AdGuardListSource
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 import org.rafee_m.dnshub.domain.adguard.exceptionOffer
 
@@ -58,6 +65,8 @@ interface AdGuardBlocklistCalls {
     suspend fun gate(account: AccountId, serverId: String): ApiResult<AdGuardServerGate?>
 }
 
+private fun checking(catalog: List<AdGuardBlocklist>?) = catalog.orEmpty().any { it.customState == AdGuardCustomListState.Checking }
+
 /** The question before an own list, or the page with one on it, is switched on: nobody can see what is in it. */
 data class AdGuardOwnListQuestion(val work: AdGuardBlocklistWork, val offer: AdGuardExceptionOffer)
 
@@ -78,6 +87,7 @@ sealed interface AdGuardBlocklistsNotice {
 /**
  * @param masterEnabled the Blocklists switch (`filter_lists_settings.enabled`); `null` when AdGuard didn't send it.
  * @param entries the server's `filter_list` as last read (or as just tapped, until the re-read arrives).
+ * @param usage the account's rule limit, which own lists share with the user rules; `null` while it isn't known.
  * @param loaded set once the settings **and** the catalog were read for the server shown.
  */
 data class AdGuardBlocklistsUiState(
@@ -93,6 +103,7 @@ data class AdGuardBlocklistsUiState(
     val saving: AdGuardBlocklistWork? = null,
     val notice: AdGuardBlocklistsNotice? = null,
     val asking: AdGuardOwnListQuestion? = null,
+    val usage: AdGuardUsage? = null,
 ) {
     val serverName: String? get() = account?.takeIf { it.profileId != null }?.profileName
     val added: List<AddedBlocklist> get() = addedBlocklists(catalog, entries)
@@ -100,6 +111,9 @@ data class AdGuardBlocklistsUiState(
     /** The account's own lists, on or off on this server. */
     val custom: List<AddedBlocklist> get() = customBlocklists(catalog, entries)
     val summary: AdGuardBlocklistsSummary get() = blocklistsSummary(added + custom)
+
+    /** AdGuard is still reading a list that was just added. */
+    val checking: Boolean get() = checking(catalog)
 }
 
 /**
@@ -118,6 +132,8 @@ data class AdGuardBlocklistsUiState(
 class AdGuardBlocklistsViewModel(
     accounts: AccountRepository,
     private val calls: AdGuardBlocklistCalls,
+    ownCalls: AdGuardCustomListCalls,
+    usageCalls: AdGuardRulesUsageCalls,
     private val writes: AdGuardServerWrites,
     private val apiHost: String = ADGUARD_API_HOST,
 ) : ViewModel() {
@@ -132,6 +148,21 @@ class AdGuardBlocklistsViewModel(
         calls = calls.asSettingsCalls(),
         writes = writes,
         catalogRead = calls::catalog,
+    )
+
+    /** "Rules: 5 of 100": own lists and user rules share that limit. */
+    private val counter = AdGuardRulesCounter(viewModelScope, accounts, usageCalls)
+
+    /** Adding and changing the account's own lists. */
+    val own = AdGuardCustomLists(
+        scope = viewModelScope,
+        calls = ownCalls,
+        shown = { page.state.value.account?.takeIf { it.hasAdGuardWebApi }?.id },
+        lists = { page.catalog.value.orEmpty().filter { it.custom } },
+        reread = {
+            page.rereadCatalog()
+            counter.load()
+        },
     )
 
     /** The list entry being saved, for the row's progress; the page itself only knows "the blocklists list". */
@@ -151,7 +182,7 @@ class AdGuardBlocklistsViewModel(
     private var lookJob: Job? = null
     private var shownServer: Pair<AccountId?, String?>? = null
 
-    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry, talk) { page, catalog, entry, talk ->
+    val state: StateFlow<AdGuardBlocklistsUiState> = combine(page.state, page.catalog, savingEntry, talk, counter.last) { page, catalog, entry, talk, usage ->
         val stored = page.shownList(listRow)
         val entries = (talk.looking as? AdGuardBlocklistWork.Entry)?.let { stored?.let(AdGuardBlocklistEdits.setCustomEnabled(it.id, true)) } ?: stored
         AdGuardBlocklistsUiState(
@@ -171,6 +202,7 @@ class AdGuardBlocklistsViewModel(
                 else -> null
             },
             asking = talk.asking,
+            usage = usage?.of(page.account?.id)?.rules,
             notice = when (val notice = page.notice) {
                 null -> null
                 is AdGuardSettingsNotice.Failed ->
@@ -190,12 +222,30 @@ class AdGuardBlocklistsViewModel(
         if (shownServer != null && shownServer != server) {
             lookJob?.cancel()
             talk.value = Talk()
+            own.closeForm()
         }
         shownServer = server
+        counter.load()
     }
 
     /** Pull-to-refresh; ignored while something loads or saves. */
-    fun refresh() = page.refresh()
+    fun refresh() {
+        page.refresh()
+        counter.load()
+    }
+
+    /**
+     * Follows lists that AdGuard is still reading, until none is left or it takes too long; a pull on the page asks again. The screen runs it
+     * while it is shown, so it ends with it.
+     */
+    suspend fun followNewLists() {
+        for (wait in listOf(1_500L, 1_500L, 3_000L, 5_000L, 10_000L)) {
+            delay(wait)
+            page.rereadCatalog()
+            if (!checking(page.catalog.value)) break
+        }
+        counter.load()
+    }
 
     /** The Blocklists switch. */
     fun setMaster(value: Boolean) = if (value) lookFirst(AdGuardBlocklistWork.Master) else page.set(masterRow, false)
@@ -328,6 +378,16 @@ class AdGuardBlocklistsViewModel(
 
                         // Without the categories: a list is judged by what keeps AdGuard open, not by what else blocks it.
                         override suspend fun gate(account: AccountId, serverId: String) = productionGate(account, serverId, website = false)
+                    },
+                    ownCalls = object : AdGuardCustomListCalls {
+                        override suspend fun preview(account: AccountId, source: AdGuardListSource) =
+                            ApiClient.adGuardWebApiFor(account).previewList(source)
+
+                        override suspend fun add(account: AccountId, name: String, description: String, source: AdGuardListSource) =
+                            ApiClient.adGuardWebApiFor(account).addList(name, description, source)
+                    },
+                    usageCalls = object : AdGuardRulesUsageCalls {
+                        override suspend fun usage(account: AccountId) = ApiClient.adGuardApiFor(account).userRulesUsage()
                     },
                     writes = ApiClient.adGuardServerWrites,
                 )

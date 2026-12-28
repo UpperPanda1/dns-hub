@@ -5,6 +5,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -123,6 +124,14 @@ interface AdGuardWebApi {
      */
     @GET("api/v1/devices/{id}/filtering_info")
     suspend fun getFilteringInfo(@Path("id") deviceId: String, @Query("domain") domain: String): Response<AdGuardWebFilteringInfoDto>
+
+    /** Fetches a list from its address and shows its first 512 characters. Nothing is stored. */
+    @POST("api/v1/filters/custom/preview")
+    suspend fun previewCustomList(@Body body: AdGuardWebListSourceDto): Response<AdGuardWebListPreviewDto>
+
+    /** Adds a list to the **account**: 200 without a body. No server uses it until it is switched on there. */
+    @POST("api/v1/filters/custom")
+    suspend fun addCustomList(@Body body: AdGuardWebNewListDto): Response<Unit>
 
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
