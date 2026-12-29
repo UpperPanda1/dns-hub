@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 339 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 353 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -685,6 +685,25 @@ You need a sign-in with e-mail and password, and the address of a small list (at
 12. Logs → a request blocked by one of AdGuard's lists. *Expected:* **Report blocking issue** opens AdGuard's form in the browser, filled in. Don't send it. A request blocked by your own list doesn't have the row.
 13. Largest font, dark, sideways with the keyboard open in the "Add" dialog. *Expected:* everything can be reached by scrolling. TalkBack: row and switch are two stops, both with the list's name.
 14. An account signed in with an **API key**: the lists are there and can be switched; "Add custom blocklist" opens the website; no "Update all", no Edit, no Remove.
+
+## AC. AdGuard: Server actions (added 2026-12-29, Slice 8b.4a)
+
+You need a sign-in with e-mail and password. Create a server for this (Settings → Server → Create server, "Test"), choose it, and give it two user rules, one Access entry and Parental control with a blocked service. This phone doesn't use it, so nothing here can cut it off, except in 9.
+
+1. Settings → the last row of "AdGuard DNS server": **Server actions**. *Expected:* a page with Export, Import and Reset settings, "Server: Test"; Back leads to Settings.
+2. **Export settings**. *Expected:* Android's "Save as" with "Test settings.json"; then "Settings saved to the file".
+3. **Import settings**, choose that file. *Expected:* for a moment a small circle on the row, then "Import settings?" with the file's date and "The server Test has these settings already."; **Import** is grey. Cancel.
+4. User rules: delete one rule. Import the file again. *Expected:* "User rules: 2 instead of 1", nothing else. **Import**: "Settings imported…" with **Undo**; the rule is back on the User rules page.
+5. Back on Server actions. *Expected:* a fourth row **Undo import**. Tap it: "The change was undone", the row goes, the rule is gone again.
+6. **Reset settings**. *Expected:* "Reset settings?" with what goes (rules, blocked services, entries). **Reset**: "Settings reset…"; the pages are empty, Blocklists has AdGuard DNS filter, the server keeps its name. **Undo reset**: everything is back.
+7. Reset again, then add a user rule by hand, then **Undo reset**. *Expected:* "Nothing was undone: the server’s settings were changed since."; your new rule stays.
+8. Choose a photo and a text file with rules as "settings file". *Expected:* "This isn’t a file with AdGuard DNS settings, or it is damaged." No question.
+9. A text file `test.json` with `{"user_rules":["||adguard-dns.io^"]}`: import it into the test server. *Expected:* one line, "User rules: 1 instead of …", and Protection isn't mentioned (it stays on). **Import**: "Cut DNS Hub off from AdGuard?". Cancel, Cancel.
+10. Turn the phone while a question is open. *Expected:* it stays, with the same text. Flight mode on, **Reset settings**: a message about the connection, no question.
+11. Import a file that was exported on AdGuard's website, and on the website one that was exported here. *Expected:* both work.
+12. Largest font, dark, TalkBack: each row is one stop with its name and description; in the questions everything can be reached by scrolling.
+13. An account signed in with an **API key**: the row says that this is only possible on the website, and opens the server's page there.
+14. Delete the server "Test".
 
 ## Left out, and why
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: approved 2026-12-29 (SA1–SA4: yes to all four).** Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task. No emulator run unless the owner asks (2026-12-29).
+> **Status: built 2026-12-29** (SA1–SA4: yes to all four; see "Built: what came out differently"). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task. No emulator run unless the owner asks (2026-12-29).
 
 **Goal:** Settings → Server actions saves a server's settings as a file, puts such a file back, and resets the server, as the website does; but nothing goes off by accident, nothing locks the app out unasked, and import and reset can be undone.
 
@@ -13,6 +13,14 @@
 **Spec:** AdGuard plan §0.17 row C4a and the twenty-first review; screens design §7.5; inventory §3.7; facts `docs/API.md` §3.5 "Server actions, measured".
 
 **Not in this slice:** clear logs, clear statistics, remove all devices (C4b); linked IP and DDNS (C6c).
+
+## Built: what came out differently (2026-12-29)
+
+- **A row *Undo import* / *Undo reset*** besides the message: ten seconds are too short to notice that a server was reset by mistake. It stays until something else changes the server, or the app or the server is left.
+- **"User rules: 3 instead of 12"**, not "12 → 3": an arrow is read out badly and hard to translate. What goes off stands first.
+- **A file is judged by its fields, not by its version**; one with nothing but rules in it is fine.
+- **The independent review** found two real faults in *Undo*: the exception that was ticked got lost, and with the last read missing it would have replaced later changes. Both had tests for every part and none for their meeting, as in 8b.2.
+- **Left as it is:** an import that takes `@@||adguard-dns.io^` away asks only while an own blocklist or the category "Software" is on. Whatever switches one of those on later asks by itself.
 
 ## What the check against the code changed (2026-12-29, before Task 2)
 
@@ -112,9 +120,9 @@ Before Task 4: `ui-consistency:finding-patterns` once for this page.
 - `suspend fun AdGuardWebApi.importSettings(serverId: String, file: JsonObject): ApiResult<Unit>` (multipart, part `settings_file`, file name `settings.json`)
 - `suspend fun AdGuardWebApi.resetSettings(serverId: String): ApiResult<Unit>`
 
-- [ ] **Step 1: Failing tests** with `MockWebServer`, built by the app's client factory: the exact three requests and the multipart body; the download without `Authorization`; a link to another host, with `..`, with a query, empty or missing → `SerializationFailure` and **no second request**; 400 with and without fields, 404, 413 with HTML, 500, an empty body, network failure; `toString()` of the answer without the link.
-- [ ] **Step 2: Implement.** `AdGuardWebApiPathsTest`: the download isn't among the 128 (the website builds its address from the answer), so it is the one named exception.
-- [ ] **Step 3: Mutation:** the check of the link removed. **Commit** "Add AdGuard settings export, import and reset (calls)".
+- [x] **Step 1: Failing tests** with `MockWebServer`, built by the app's client factory: the exact three requests and the multipart body; the download without `Authorization`; a link to another host, with `..`, with a query, empty or missing → `SerializationFailure` and **no second request**; 400 with and without fields, 404, 413 with HTML, 500, an empty body, network failure; `toString()` of the answer without the link.
+- [x] **Step 2: Implement.** `AdGuardWebApiPathsTest`: the download isn't among the 128 (the website builds its address from the answer), so it is the one named exception.
+- [x] **Step 3: Mutation:** the check of the link removed. **Commit** "Add AdGuard settings export, import and reset (calls)".
 
 ### Task 2: What a file is, what it changes, what is dangerous
 
@@ -130,8 +138,8 @@ Before Task 4: `ui-consistency:finding-patterns` once for this page.
 - `fun importRisk(before, after, apiHost): AdGuardImportRisk?`, from `accessRisk`, `userRulesRisk`, `AdGuardServerGate.filtersOut`, `exceptionOffer`; what sleeps before because protection is off counts as new when it goes on
 - an entry of kind `StopsServer` → the import isn't possible, with the sentence the Access page has
 
-- [ ] **Step 1: Failing tests**, one per row of F3–F9 and each point of the review focus 4 and 5: `{}` refused; only `user_rules` in the file → only rules change and **protection stays on**; the untouched export → no change; `AS4200000000` stops it; `||adguard-dns.io^` → risk, with `@@||adguard-dns.io^` beside it → none; category "Software" in the file → risk; a custom list on → "nobody can see what is in it"; a field added by AdGuard later survives in both.
-- [ ] **Step 2: Implement.** **Mutations:** the laying-over (send the file as it is) and the category check must each fail a test. **Commit** "Add checking an AdGuard settings file (logic)".
+- [x] **Step 1: Failing tests**, one per row of F3–F9 and each point of the review focus 4 and 5: `{}` refused; only `user_rules` in the file → only rules change and **protection stays on**; the untouched export → no change; `AS4200000000` stops it; `||adguard-dns.io^` → risk, with `@@||adguard-dns.io^` beside it → none; category "Software" in the file → risk; a custom list on → "nobody can see what is in it"; a field added by AdGuard later survives in both.
+- [x] **Step 2: Implement.** **Mutations:** the laying-over (send the file as it is) and the category check must each fail a test. **Commit** "Add checking an AdGuard settings file (logic)".
 
 ### Task 3: The page's logic
 
@@ -143,22 +151,22 @@ Before Task 4: `ui-consistency:finding-patterns` once for this page.
 - **Reset:** the question says what goes, with numbers from a fresh export, and, when it is on, that unused links for automatic connection will go unfiltered (F10). Then the same steps.
 - **Undo:** import of the backup, only while the server's export is what it was after the change. `time_created` never counts in a comparison.
 
-- [ ] **Step 1: Failing tests** for each sentence above and review focus 1–3, with fakes that change the server between the steps; account switched during each of the steps → nothing is shown on the other account; a 200 whose re-read shows nothing changed → "not applied"; two taps → one action.
-- [ ] **Step 2: Implement.** **Mutations:** the second export before writing left out; *Undo* without its comparison. **Commit** "Add AdGuard server actions (logic of the page)".
+- [x] **Step 1: Failing tests** for each sentence above and review focus 1–3, with fakes that change the server between the steps; account switched during each of the steps → nothing is shown on the other account; a 200 whose re-read shows nothing changed → "not applied"; two taps → one action.
+- [x] **Step 2: Implement.** **Mutations:** the second export before writing left out; *Undo* without its comparison. **Commit** "Add AdGuard server actions (logic of the page)".
 
 ### Task 4: The page
 
 **Files:** new `ui/screens/adguard/AdGuardServerActionsScreen.kt`; `AdGuardServerGroup.kt` (row), `SettingsViewModel.Page`, `SettingsTabRouter.kt` (**also `onAdGuardPage`**, forgotten in 8b.1), `AdGuardRulesFileParts.kt`, `strings.xml`; previews
 
-- [ ] **Step 1:** `ui-consistency:finding-patterns`, then build: page, both questions, messages; with an API key the row opens the website (`OpenInNew`).
-- [ ] **Step 2: Previews** light, dark, 200 % font, import question with every part, reset question, offline. Rendered on the JVM (CLAUDE.md §12), looked at, reported as not seen on a phone.
-- [ ] **Step 3: Way there and back**, rotation with an open question, the file picker without an app for it. **Commit** "Add AdGuard server actions".
+- [x] **Step 1:** `ui-consistency:finding-patterns`, then build: page, both questions, messages; with an API key the row opens the website (`OpenInNew`).
+- [x] **Step 2: Previews** light, dark, 200 % font, import question with every part, reset question, offline. Rendered on the JVM (CLAUDE.md §12), looked at, reported as not seen on a phone.
+- [x] **Step 3: Way there and back**, rotation with an open question, the file picker without an app for it. **Commit** "Add AdGuard server actions".
 
 ### Task 5: Proof and docs
 
-- [ ] **Live**, the app's own code on a throwaway server: export, the file back, a file with one field, one that locks out (asked; *Cancel* sends nothing), reset, *Undo*; DNS answers after 20 s beside a control name. Put back in a `finally`; account compared equal; token refused (401) before its copy is deleted.
-- [ ] Read the whole diff adversarially (CLAUDE.md §4 step 4), §11 point by point. Then the gate from a clean build, once; APK size.
-- [ ] Docs: CHANGES, `docs/API.md` ("In the app"), inventory §7, design §7.5, PROJECT.md, AdGuard plan §0.17, `docs/phone-test.md` section AC; handoff when asked.
+- [x] **Live**, the app's own code on a throwaway server: export, the file back, a file with one field, one that locks out (asked; *Cancel* sends nothing), reset, *Undo*; DNS answers after 20 s beside a control name. Put back in a `finally`; account compared equal; token refused (401) before its copy is deleted.
+- [x] Read the whole diff adversarially (CLAUDE.md §4 step 4), §11 point by point. Then the gate from a clean build, once; APK size.
+- [x] Docs: CHANGES, `docs/API.md` ("In the app"), inventory §7, design §7.5, PROJECT.md, AdGuard plan §0.17, `docs/phone-test.md` section AC; handoff when asked.
 
 ## Self-review (2026-12-29)
 

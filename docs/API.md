@@ -717,6 +717,8 @@ nothing applied.
   - **Reset:** `PUT …/settings/reset` → 200 without a body: exactly the settings of a new server, protection on. Name, devices and their addresses stay. In force after 10–14 s.
   - **Export → reset → import** gives the same settings back, field by field, categories, schedule and custom lists included.
   - A server that doesn't exist: 404 for all three.
+  - **In the app (2026-12-29, Slice 8b.4a) [run, the app's own code, password]:** export; the same file back (no difference found); a file with rules, a blocklist of another account, an unknown category and an unknown field (the three left out, protection stayed on, DNS followed); `AS4200000000` stopped; `||adguard-dns.io^` asked; 101 rules refused with
+    nothing changed; *Undo* of import and reset, both with no difference to the start.
   - **Clear logs:** `DELETE dns_servers/{id}/clear_log_stats?mode=` and `DELETE devices/{id}/clear_log_stats?mode=`, `mode` = `QUERY_LOG`, `STATS`, `ALL` (left out: accepted; unknown: 400) → `{operation_id}`; `GET operations/{operation_id}` → `{done}`, after 1–4 s (unknown id: 500). The log was empty then, only for the server or device named; for some
     seconds a read can still bring the old rows.
   - **Clear statistics:** the numbers of the **hour that is still running stay**, although the operation says `done`: 16 requests of 00:30–00:40 were still there after three tries and 20 minutes, and gone from both APIs 2 s after a try at 01:01. Only the server or device named.

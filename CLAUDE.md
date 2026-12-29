@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-28, on Slice 8b.2]:** the gate passes: **1,835 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-29, on Slice 8b.4a]:** the gate passes: **1,902 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -341,6 +341,7 @@ it, in its own commit.
   and 503 for a name Access refuses: neither is "not blocked". That 503 comes only after 30 s, when the app has long given up: **a unit test with a prompt answer proves nothing about time**, so a live check also measures how long an answer takes (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
 - **Own blocklists** (Slice 8b.2): nobody can see all that is in one, so whatever switches one **on** asks (`exceptionOffer`), and whatever takes the rule `@@||adguard-dns.io^` away asks too (`userRulesRisk`). A new way to do either has to call them. `AdGuardServer.filtersNothing` has three answers: `null` promises nothing.
 - **Two right parts can meet wrongly** (review of 8b.2): "is the rule in force?" says no to one that is switched off, "add the rule" refuses it because it is there. For every "make sure that X" test three starts: missing, there, there but off.
+- **Undo is a second way through every question** (review of 8b.4a): what a question offers (an exception, a look first) has to hold there too, and a way back whose last read failed still has to notice later changes. For every *Undo* test: with each answer of its question, and with each read around the change missing.
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.

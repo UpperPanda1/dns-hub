@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-29, twenty-first review; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-29, after Slice 8b.4a; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -709,8 +709,8 @@ one branch make every later problem harder to find.
 | E | — | **A run on the emulator only when the owner asks** (owner, 2026-12-29; until then every slice ended with one). How: `docs/emulator.md`, about half an hour with CI's finished APK. Until then a slice's screens count as "not seen on Android", and its checks are in `docs/phone-test.md` |
 | ~~C3~~ | 8b.3 | **done 2026-12-28:** Check a domain: blocked or not, by what, and the way there and back; "protection is off" and "refused by Access" told apart; the rule counter names custom blocklists. Before C2 (GG1, CD1: yes). Plan `2026-12-27-adguard-check-domain.md` |
 | ~~C2~~ | 8b.2 | **done 2026-12-28:** custom blocklists (see and switch with every sign-in; add with preview and login, edit, remove, update all), a list's details, Report blocking issue (Q7); three corrections to built pages (HH2, GG3, the exception `@@\|\|adguard-dns.io^`). Plan `2026-12-27-adguard-custom-blocklists.md` |
-| **next, session: C4a** | 8b.4a | Server actions: export, import, reset, with Undo. A file with a missing switch would turn protection off (JJ1). **Being built, SA1–SA4: yes to all four** (owner, 2026-12-29): `2026-12-29-adguard-server-actions.md` |
-| C4b | 8b.4b | What clears: logs (the account's officially, so with an API key too; a server's and a device's privately), statistics, all devices of a server (their addresses go on unfiltered, BB6). Same page as C4a, and the device page. Plan after C4a; first JJ4 and JJ5 |
+| ~~C4a~~ | 8b.4a | **done 2026-12-29:** Server actions: export, import, reset, with Undo; a file is laid over the server's settings before it is sent, for a missing switch would turn protection off (JJ1). Plan `2026-12-29-adguard-server-actions.md` |
+| **next, session: C4b** | 8b.4b | What clears: logs (the account's officially, so with an API key too; a server's and a device's privately), statistics, all devices of a server (their addresses go on unfiltered, BB6). Same page as C4a, and the device page. Plan after C4a; first JJ4 and JJ5 |
 | C6 | 8b.5, 10b | Account: log requests or not, retention, time zone, e-mail reports, API keys; export logs. **The most useful of what is left** (JJ6): it decides what AdGuard keeps about you |
 | C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6). Proposed: after the release (JJ7; *owner*) |
 | C6c | 8b.4c | Linked IP and DDNS, for routers and other devices without encrypted DNS. *Was in C4;* it clears nothing, and AdGuard links only addresses of home connections, so it can't be tried from here (JJ7). Proposed: after the release (*owner*) |
@@ -936,6 +936,7 @@ that the app does the same job, often through another call; every page of the we
 
 | # | Finding | Resolution |
 |---|---|---|
+| *After 8b.4a (2026-12-29)* | 68 of 112, 68 of 92 without C7 | C4b 6 open |
 | JJ1 | **EE7 looked at the wrong danger.** It warned that an import can cut the app off (it can). Worse and more likely: **a switch the file doesn't mention goes off.** `{}` is answered with 200 and leaves the server without protection [live]. The website imports as soon as the file is chosen | The app lays the file over the server's current settings and sends a whole one (*owner:* SA2) |
 | JJ2 | **The export link needs no sign-in and shows the settings live**, not as they were [live]. No document had it | A secret (CLAUDE.md §11): opened at once, never shown or kept |
 | JJ3 | "Destructive, so late" was half true: **import and reset can be undone completely**, for an export brings everything back, field by field [live] | *Undo* for both (*owner:* SA3) |

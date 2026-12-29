@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-29 — Docs: Slice 8b.4a done
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the slice's plan (what came out differently), `docs/API.md`, PROJECT.md, inventory, screens design, one rule in CLAUDE.md about *Undo*, and section AC of `docs/phone-test.md` with 14 checks. The app covers 68 of the 92 website operations a free plan can use.
+**Verified.** Gate from a clean build, in two parts because one ran out of memory (handoff §1, Gate): **1,902 tests per flavor**, none failed (1,835 before); lint no new issues; both release APKs build; the instrumented tests compile. The session's token is refused (401), the test servers are deleted, the account compared equal.
+**Not verified:** the page on Android, neither emulator (owner: only when asked) nor phone; TalkBack; Android's file picker with this page; a file exported on the website and imported here by hand (the format is the same: the app's export is AdGuard's own file).
+**Size.** foss release APK 5,302,465 → 5,340,593 bytes (+38,128; clean build).
+
+**What to test on your phone**
+Section AC of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-29 — Fix the independent review's findings about server actions (Slice 8b.4a)
 
 **What.** (1) *Undo* that brings an own blocklist back adds the exception for AdGuard's address when that was ticked; before, the tick was ignored. (2) *Undo* never replaces a later change, also when the app couldn't read the server right after the import or reset; before, it then skipped the comparison. (3) *Undo* that can't look at the server first changes nothing,

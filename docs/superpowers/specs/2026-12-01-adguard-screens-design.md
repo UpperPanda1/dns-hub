@@ -261,7 +261,7 @@ must not stand beside one server's number. Built as 6.1 (reading) and 6.2 (switc
 - **Shows:** *Blocked requests:* Respond to blocked domains › (dialog: Zero IP address · REFUSED · NXDOMAIN · Custom IP → IPv4 and/or IPv6; a server has no "Default", and dangerous and adult sites always get AdGuard's
   page), TTL › (0–3600 s). *Ways around the server* (work while protection is off too): iCloud Private Relay, Firefox canary, Chrome preflight. *Privacy:* Log IP addresses (off doesn't erase). *Devices:* Connect devices
   automatically, Link generator › (only while that switch is on: otherwise a link works unfiltered). Setup ID comes with 8.9b.
-- **Changed 2026-12-29** (measured; proposed, plan `2026-12-29-adguard-server-actions.md`, SA1–SA4; where this list differs, the plan wins): one row "Server actions" leading to a page, not a group on the tab; the export is saved with "Save as"; import and reset have an *Undo*.
+- **Export, import and reset built 2026-12-29 (Slice 8b.4a);** the rest with C4b. Changed (plan `2026-12-29-adguard-server-actions.md`; where this list differs, the plan wins): one row "Server actions" leading to a page, not a group on the tab; the export is saved with "Save as"; import and reset have an *Undo*.
 - **Group "Actions" (password logins, P):** Export settings (share a file via the system share sheet), Import
   settings (system file picker → confirm), Clear statistics, Clear logs (O `DELETE /query_log` = **whole account**,
   says so), Reset settings, Remove all devices — the last four with `DestructiveConfirmationDialog`. API-key
