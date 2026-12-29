@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Add AdGuard server actions (logic of the page)
+
+**What.** What *Export settings*, *Import settings*, *Reset settings* and *Undo* do, step by step, in `AdGuardServerActionsViewModel.kt`. The screen comes with the next entry.
+**Why.** Slice 8b.4a, Task 3. Replacing all settings of a server at once is the biggest change the app can make, so it never trusts a single answer: it reads the server again right before writing (did the website change it since the question?), writes, and reads once more; only that last read says what happened. What was read first is the way back: *Undo* puts
+it in place, unless someone has changed the server since. The page shares one lock with all other pages, so none of them writes in between.
+**Verified.** 30 tests against a pretend AdGuard that remembers what it was sent: files that can't be used, refusals, lost answers, a server or account switched while something runs, two taps at once. Mutation checks: no comparison before writing failed three tests; believing AdGuard's 200, forgetting the exception for an own blocklist, and showing an
+answer on another server failed one each. For the last one the test was missing at first: a question about resetting one server could have opened over another.
+**Size.** Measured after the last task.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-29 — Add checking an AdGuard settings file (logic)
 
 **What.** Before a settings file may be sent, the app now can say whether it is one, what it would change, what AdGuard wouldn't take, and whether it could lock this phone or the app out (`AdGuardSettingsFiles.kt`, `AdGuardImportRisk.kt`). No screen uses it yet.
