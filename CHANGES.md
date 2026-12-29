@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Add checking an AdGuard settings file (logic)
+
+**What.** Before a settings file may be sent, the app now can say whether it is one, what it would change, what AdGuard wouldn't take, and whether it could lock this phone or the app out (`AdGuardSettingsFiles.kt`, `AdGuardImportRisk.kt`). No screen uses it yet.
+**Why.** Slice 8b.4a, Task 2. AdGuard's import reads a missing switch as "off": a file with nothing but rules in it would switch protection off, without an error. So the file is laid over the server's settings of that moment, and only the complete result is sent. A blocklist of another account would make AdGuard refuse the whole file, and an unknown
+category would switch all categories off: both are left out and counted. An AS number that would freeze the server (known from Access) is found.
+The file is read into the same `AdGuardServerSettingsSnapshot` as every other answer about a server, so the existing questions about a lockout work on it unchanged. The rule that keeps AdGuard's address open is now one function, `keepAdGuardOpenRule`, used here and by Blocklists.
+**Verified.** 23 tests, with AdGuard's own export of 2026-12-29 as the example. Mutation checks: sending the file as it came failed three tests, keeping unknown categories one, counting sleeping rules as known one.
+**Size.** Measured after the last task.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-29 — Add AdGuard settings export, import and reset (calls)
 
 **What.** The three calls behind the website's *Export settings*, *Import settings* and *Reset settings*, in `AdGuardSettingsFileCalls.kt`. No screen uses them yet.

@@ -151,6 +151,19 @@ fun addUserRule(rule: String): (List<String>) -> List<String>? = { list ->
     if (list.any { activeForm(it) == activeForm(rule) }) null else listOf(rule) + list
 }
 
+/**
+ * Makes sure that [KEEP_ADGUARD_OPEN] is there and on. Nothing changes when a rule keeps [apiHost] open already, this one or a wider one; one
+ * that is there but switched off is switched on, for adding it once more would be refused.
+ */
+fun keepAdGuardOpenRule(apiHost: String): (List<String>) -> List<String>? = { rules ->
+    val asleep = rules.firstOrNull { activeForm(it) == KEEP_ADGUARD_OPEN }
+    when {
+        keepsOpen(rulesOn = true, rules, apiHost) -> rules
+        asleep != null -> setUserRuleOn(asleep, on = true)(rules)
+        else -> addUserRule(KEEP_ADGUARD_OPEN)(rules)
+    }
+}
+
 /** Replaces [old] with [new] in place; refuses when [old] is gone or [new] is already another entry. */
 fun replaceUserRule(old: String, new: String): (List<String>) -> List<String>? = { list ->
     val index = list.indexOf(old)
