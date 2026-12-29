@@ -1,13 +1,16 @@
 package org.rafee_m.dnshub.data.adguard.web
 
 import com.google.gson.JsonObject
+import okhttp3.MultipartBody
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -145,6 +148,29 @@ interface AdGuardWebApi {
     /** Fetches all own lists again from their addresses; once an hour, then 429. */
     @POST("api/v1/filters/custom/sync")
     suspend fun updateCustomLists(): Response<Unit>
+
+    /** Prepares a file with all of a server's settings. The answer says where it is, not what is in it: [getSettingsExport]. */
+    @POST("api/v1/dns_servers/{id}/settings/export")
+    suspend fun exportSettings(@Path("id") serverId: String): Response<AdGuardWebExportLinkDto>
+
+    /**
+     * The file itself. AdGuard's answer names this address, so it isn't among the website's own calls; [token] is the last part of it and nothing
+     * else, so that no answer can send the app elsewhere. It needs no sign-in, and none is sent.
+     */
+    @GET("public_api/v1/settings/export/{token}")
+    suspend fun getSettingsExport(@Path("token") token: String): Response<JsonObject>
+
+    /**
+     * Puts such a file in force. Never send one as it came: a switch it lacks goes **off**, and a category AdGuard doesn't know switches all of them
+     * off (live 2026-12-29, docs/API.md §3.5 "Server actions, measured").
+     */
+    @Multipart
+    @POST("api/v1/dns_servers/{id}/settings/import")
+    suspend fun importSettings(@Path("id") serverId: String, @Part file: MultipartBody.Part): Response<Unit>
+
+    /** Gives a server the settings of a new one. Its name, its devices and their addresses stay. */
+    @PUT("api/v1/dns_servers/{id}/settings/reset")
+    suspend fun resetSettings(@Path("id") serverId: String): Response<Unit>
 
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")

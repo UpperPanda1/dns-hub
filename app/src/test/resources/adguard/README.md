@@ -24,5 +24,8 @@ network names replaced, company descriptions cut, the three separate time series
 `web/stats_dashboard_7d.json` (2026-12-24) is the website's `/api/v1/stats/dashboard?timespan=LAST_DAYS_7` of the throwaway account, only counts; the three separate
 time series left out.
 
+`web/settings_export.json` (2026-12-29) is the file the website's *Export settings* downloads, of a throwaway server set up for it; one address and one domain replaced, a schedule
+put in from a second export.
+
 Shapes, enum values, numbers and the order of keys are as AdGuard sent them. If AdGuard changes a shape, record a
 new answer the same way rather than editing these by hand.

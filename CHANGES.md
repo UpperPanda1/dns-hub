@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Add AdGuard settings export, import and reset (calls)
+
+**What.** The three calls behind the website's *Export settings*, *Import settings* and *Reset settings*, in `AdGuardSettingsFileCalls.kt`. No screen uses them yet.
+**Why.** Slice 8b.4a, Task 1 (plan `docs/superpowers/plans/2026-12-29-adguard-server-actions.md`). AdGuard's answer to an export is not the file but a link to it. That link needs no sign-in: whoever has it can read the server's rules. So the app opens it at once, forgets it, never prints it, and opens it only when it is exactly the
+address AdGuard uses: an odd answer can't send the app somewhere else.
+**Verified.** Against a local server, through the same client the app builds for an account: the exact requests, the file's form, no sign-in sent with the link, refusals with and without a reason, no connection. Mutation check: a link that only *contains* the right address was opened, and `a link that isn't exactly AdGuard's is never opened` failed. **Not verified:**
+the app's own code against AdGuard (Task 5).
+**Size.** Measured after the last task.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-29 — Docs: twenty-first plan review; plan for the server's actions
 
 **What.** No code changed. The owner asked how far AdGuard is from the website and whether the plan is right. New: a plan for the next slice, `docs/superpowers/plans/2026-12-29-adguard-server-actions.md` (save a server's settings as a file, put them back, reset); the facts behind it in `docs/API.md` §3.5 "Server actions, measured"; the review with its count in the AdGuard plan §0.17 (JJ1–JJ8); the order there is

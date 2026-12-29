@@ -1,0 +1,105 @@
+{
+  "version": "v1.1",
+  "time_created": "2026-12-29T00:36:15.13Z",
+  "protection_enabled": true,
+  "user_rules_enabled": true,
+  "user_rules": [
+    "||example.org^",
+    "!rule||example.net^",
+    "! a note",
+    "@@||adguard-dns.io^"
+  ],
+  "parental_enabled": true,
+  "safebrowsing_enabled": true,
+  "block_dangerous_domains": true,
+  "block_nrd": true,
+  "typosquatting_protection_enabled": false,
+  "homoglyph_protection_enabled": false,
+  "block_adult_websites_enabled": true,
+  "engines_safe_search_enabled": true,
+  "youtube_safe_search_enabled": true,
+  "blocked_services": [
+    {
+      "id": "tiktok",
+      "enabled": true
+    }
+  ],
+  "blocked_groups": [],
+  "blocked_filtering_categories": [
+    {
+      "id": "gambling",
+      "enabled": true
+    }
+  ],
+  "screen_time_schedule": {
+    "daily_schedule": [
+      {
+        "day_of_week": "MONDAY",
+        "from_time": {
+          "hours": 10,
+          "minutes": 0
+        },
+        "to_time": {
+          "hours": 12,
+          "minutes": 30
+        },
+        "enabled": true,
+        "periods": [
+          {
+            "start": {
+              "hours": 10,
+              "minutes": 0
+            },
+            "end": {
+              "hours": 12,
+              "minutes": 30
+            }
+          },
+          {
+            "start": {
+              "hours": 14,
+              "minutes": 0
+            },
+            "end": {
+              "hours": 15,
+              "minutes": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "filter_lists_enabled": true,
+  "filter_list": [
+    {
+      "filter_id": "adguard_dns_filter",
+      "enabled": true
+    }
+  ],
+  "block_ttl_seconds": 60,
+  "block_private_relay": false,
+  "block_firefox_canary": false,
+  "block_known_scanners": false,
+  "ip_log_enabled": true,
+  "block_chrome_prefetch": false,
+  "auto_connect_devices_enabled": true,
+  "blocking_mode": "REFUSED",
+  "ipv4_blocking_address": null,
+  "ipv6_blocking_address": null,
+  "access_settings_enabled": true,
+  "allowed_clients": [
+    "192.0.2.10"
+  ],
+  "blocked_clients": [
+    "AS64500"
+  ],
+  "blocked_domain_rules": [
+    "refused.example.com"
+  ],
+  "parental_blocking_mode": "NONE",
+  "parental_ipv4_blocking_address": null,
+  "parental_ipv6_blocking_address": null,
+  "safebrowsing_blocking_mode": "NONE",
+  "safebrowsing_ipv4_blocking_address": null,
+  "safebrowsing_ipv6_blocking_address": null
+}
