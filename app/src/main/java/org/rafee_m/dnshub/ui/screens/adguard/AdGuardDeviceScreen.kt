@@ -76,6 +76,8 @@ import org.rafee_m.dnshub.data.provider.PrivateDnsHostname
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearScope
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearWhat
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
@@ -86,6 +88,7 @@ import org.rafee_m.dnshub.domain.adguard.profileFileName
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
+import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
@@ -125,6 +128,8 @@ class AdGuardDeviceActions(
     val onEditServer: (String) -> Unit = {},
     val onConfirmEdit: () -> Unit = {},
     val onDismissEdit: () -> Unit = {},
+    val onClear: (AdGuardClearWhat) -> Unit = {},
+    val onOpenWebsite: () -> Unit = {},
     val onAskRemove: () -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     val onDismissRemove: () -> Unit = {},
@@ -166,6 +171,8 @@ fun AdGuardDeviceScreen(
     val logs: AdGuardLogsViewModel = viewModel(key = ADGUARD_LOGS_KEY, factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val clear = adGuardClearViewModel("device")
+    AdGuardClearHost(clear, snackbarHostState, onCleared = viewModel::refresh)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val copiedMessage = stringResource(R.string.copied_to_clipboard)
@@ -279,6 +286,12 @@ fun AdGuardDeviceScreen(
             onEditServer = viewModel::setEditServer,
             onConfirmEdit = viewModel::confirmEdit,
             onDismissEdit = viewModel::dismissEdit,
+            onClear = { what ->
+                viewModel.state.value.detail?.device?.let { clear.ask(what, AdGuardClearScope.Device(it.id, it.name)) }
+            },
+            onOpenWebsite = {
+                viewModel.state.value.detail?.device?.let { uriHandler.openUri(adGuardDeviceUrl(it.id, it.serverId.orEmpty())) }
+            },
             onAskRemove = viewModel::askRemove,
             onConfirmRemove = viewModel::confirmRemove,
             onDismissRemove = viewModel::dismissRemove,
@@ -454,15 +467,17 @@ private fun LazyListScope.deviceItems(
     }
     item(key = "actions") {
         AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
-            ResourceSettingRow(
+            if (state.account?.hasAdGuardWebApi == true) {
+                AdGuardClearRow(AdGuardClearWhat.Logs, SegmentPosition.First, idle, onClick = { actions.onClear(AdGuardClearWhat.Logs) })
+                AdGuardClearRow(AdGuardClearWhat.Statistics, SegmentPosition.Middle, idle, onClick = { actions.onClear(AdGuardClearWhat.Statistics) })
+            } else {
+                AdGuardClearOnWebsiteRow(stringResource(R.string.adguard_clear_both), SegmentPosition.First, onClick = actions.onOpenWebsite)
+            }
+            AdGuardIrreversibleRow(
                 title = stringResource(R.string.adguard_remove_device),
-                titleContent = {
-                    // The row's own title style (LocalTextStyle), only in the error colour: a destructive action.
-                    Text(stringResource(R.string.adguard_remove_device), color = MaterialTheme.colorScheme.error)
-                },
-                leading = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                icon = Icons.Filled.Delete,
+                position = SegmentPosition.Last,
                 enabled = idle,
-                alignment = Alignment.CenterVertically,
                 onClick = actions.onAskRemove,
             )
         }

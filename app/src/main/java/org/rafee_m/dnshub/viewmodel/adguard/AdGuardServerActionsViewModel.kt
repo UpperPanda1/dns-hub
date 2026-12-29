@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.settings.ADGUARD_SETTINGS_FILE_MAX
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsFile
@@ -27,6 +31,7 @@ import org.rafee_m.dnshub.data.adguard.settings.resetLosses
 import org.rafee_m.dnshub.data.adguard.settings.settingsChanges
 import org.rafee_m.dnshub.data.network.ADGUARD_API_HOST
 import org.rafee_m.dnshub.data.network.ApiClient
+import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
@@ -38,11 +43,13 @@ import org.rafee_m.dnshub.domain.adguard.keepAdGuardOpenRule
 
 /**
  * Settings → Server actions: save the settings of the AdGuard server being configured as a file, put such a file in force, reset the server, and
- * take the last two back (plan 2026-12-29-adguard-server-actions, Task 3; the website's *Server settings*, Actions).
+ * take the last two back (plan 2026-12-29-adguard-server-actions, Task 3; the website's *Server settings*, Actions); and remove all of its devices,
+ * which can't be taken back (plan 2026-12-29-adguard-clear-and-remove, Task 3).
  *
  * Opening the page asks AdGuard nothing. Every change goes the same way, under the lock all pages share for this server: **read → is it still what
  * the question was about? → write → read again**, and the second read says what happened, not AdGuard's 200. What was read first is the way back.
  *
+ * @param phoneSetting the phone's Private DNS setting, as it changes: removing the device it uses leaves the phone without any filtering.
  * @param cpu where a file is taken apart; a big one would hold up the screen on the main thread.
  */
 class AdGuardServerActionsViewModel(
@@ -51,6 +58,7 @@ class AdGuardServerActionsViewModel(
     private val files: AdGuardDocuments,
     private val writes: AdGuardServerWrites,
     private val apiHost: String,
+    phoneSetting: Flow<AdGuardPhoneSetting>,
     private val cpu: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
@@ -72,10 +80,16 @@ class AdGuardServerActionsViewModel(
     private var shown: Key? = null
     private var wayBack: WayBack? = null
 
+    /** The hostname of the AdGuard device this phone is set to; `null` with another provider. */
+    private var phoneHost: String? = null
+
     private val _state = MutableStateFlow(AdGuardServerActionsUiState())
     val state: StateFlow<AdGuardServerActionsUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            phoneSetting.collect { phone -> phoneHost = phone.savedHost.takeIf { phone.providerIsAdGuardAccount } }
+        }
         // Another server or account: nothing of the one before may stay, a question about it least of all.
         viewModelScope.launch {
             accounts.active.collect { active ->
@@ -224,6 +238,7 @@ class AdGuardServerActionsViewModel(
                 if (risk == null) import(dialog, dialog.target) else _state.update { it.copy(asking = risk) }
             }
             is AdGuardServerActionsDialog.Reset -> change(AdGuardServerAction.Reset, dialog.now, target = null) { calls.reset(it.account, it.serverId) }
+            is AdGuardServerActionsDialog.RemoveDevices -> removeDevices(dialog)
             null -> Unit
         }
     }
@@ -309,7 +324,7 @@ class AdGuardServerActionsViewModel(
             when (val outcome = run(key, { settingsChanges(expected, it).isEmpty() }, target, write)) {
                 is Outcome.Changed -> when (asked) {
                     is AdGuardServerActionsDialog.Import -> ask(key, asked.given, outcome.now, AdGuardServerActionError.ChangedElsewhere)
-                    is AdGuardServerActionsDialog.Reset, null ->
+                    is AdGuardServerActionsDialog.Reset, is AdGuardServerActionsDialog.RemoveDevices, null ->
                         update(key) { it.copy(dialog = resetQuestion(outcome.now, AdGuardServerActionError.ChangedElsewhere)) }
                 }
                 is Outcome.Failed -> update(key) { it.copy(dialog = it.dialog?.failed(outcome.error)) }
@@ -323,6 +338,71 @@ class AdGuardServerActionsViewModel(
         if (key != shown) return
         wayBack = back
         _state.update { it.copy(dialog = null, message = message, canUndo = action) }
+    }
+
+    // --- Remove all devices ---
+
+    /** Reads which devices would go, then asks. */
+    fun askRemoveDevices() {
+        start(AdGuardServerAction.RemoveDevices) { key ->
+            // The settings say whether devices with a link come back by themselves.
+            val (settings, devices) = coroutineScope {
+                val settings = async { read(key) }
+                val devices = async { calls.devices(key.account, key.serverId) }
+                settings.await() to devices.await()
+            }
+            val failed = listOf(settings, devices).firstOrNull { it !is ApiResult.Success }
+            if (failed != null || settings !is ApiResult.Success || devices !is ApiResult.Success) {
+                say(key, AdGuardServerActionsMessage.Failed(AdGuardServerAction.RemoveDevices, (failed ?: settings).actionError()))
+            } else if (devices.value.isEmpty()) {
+                say(key, AdGuardServerActionsMessage.NoDevices)
+            } else {
+                val linksOn = settings.value.settings.autoConnectDevicesEnabled != false
+                update(key) { it.copy(dialog = removeQuestion(devices.value, linksOn, error = null)) }
+            }
+        }
+    }
+
+    private fun removeQuestion(devices: List<AdGuardDevice>, linksOn: Boolean, error: AdGuardServerActionError?): AdGuardServerActionsDialog.RemoveDevices {
+        // One with a link is back, and filtered, with the phone's next request [live 2026-12-29].
+        val lost = devices.filterNot { linksOn && it.addedByLink }
+        val phone = lost.firstOrNull { phoneHost != null && it.privateDnsHost?.ascii.equals(phoneHost, ignoreCase = true) }
+        return AdGuardServerActionsDialog.RemoveDevices(
+            names = devices.map { it.name },
+            phone = phone?.name,
+            comeBack = linksOn && devices.any { it.addedByLink },
+            error = error,
+            ids = devices.map { it.id }.toSet(),
+        )
+    }
+
+    /**
+     * Read, compare, remove, read again. A device the question didn't name stops it: it would go online unfiltered without a word. Whether it
+     * worked is told by the ids that were there: a device with a link can be back at once, as a new one.
+     */
+    private fun removeDevices(asked: AdGuardServerActionsDialog.RemoveDevices) {
+        start(AdGuardServerAction.RemoveDevices) { key ->
+            writes.run(key.account, key.serverId) {
+                val before = calls.devices(key.account, key.serverId)
+                if (before !is ApiResult.Success) return@run update(key) { it.copy(dialog = asked.failed(before.actionError())) }
+                if (before.value.any { it.id !in asked.ids }) {
+                    // Whether links are on was read for the first question; that a device has one is new.
+                    val again = removeQuestion(before.value, linksOn = true, AdGuardServerActionError.ChangedElsewhere)
+                    return@run update(key) { it.copy(dialog = again) }
+                }
+                val removed = calls.removeDevices(key.account, key.serverId)
+                val after = (calls.devices(key.account, key.serverId) as? ApiResult.Success)?.value
+                val gone = after?.none { it.id in asked.ids } ?: (removed is ApiResult.Success)
+                update(key) {
+                    when {
+                        gone -> it.copy(dialog = null, message = AdGuardServerActionsMessage.Done(AdGuardServerAction.RemoveDevices))
+                        after == null && removed is ApiResult.NetworkFailure && !removed.wasNeverSent() ->
+                            it.copy(dialog = null, message = AdGuardServerActionsMessage.UnsureRemoved)
+                        else -> it.copy(dialog = asked.failed(removed.actionError()))
+                    }
+                }
+            }
+        }
     }
 
     // --- Undo ---
@@ -385,6 +465,7 @@ class AdGuardServerActionsViewModel(
                     files = AndroidAdGuardDocuments(application),
                     writes = ApiClient.adGuardServerWrites,
                     apiHost = ADGUARD_API_HOST,
+                    phoneSetting = adGuardPhoneSettings(ProviderSelectionRepositories.getInstance(application)),
                 )
             }
         }

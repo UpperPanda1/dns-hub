@@ -55,6 +55,7 @@ import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearWhat
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
@@ -101,6 +102,7 @@ fun AdGuardLogsScreen(
     val viewModel: AdGuardLogsViewModel = viewModel(key = ADGUARD_LOGS_KEY, factory = AdGuardLogsViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val rules: AdGuardLogRuleViewModel = viewModel(key = "adguard-log-rule", factory = AdGuardLogRuleViewModel.Factory)
+    val clear = adGuardClearViewModel("logs")
     val snackbarHostState = remember { SnackbarHostState() }
     // Saved over a rotation, forgotten when the tab is left: that tells the two apart, as the list's own place does.
     var shown by rememberSaveable { mutableStateOf(false) }
@@ -149,11 +151,18 @@ fun AdGuardLogsScreen(
                     onGrouped = viewModel::setGrouped,
                     onAutoRefresh = viewModel::setAutoRefresh,
                     onClose = viewModel::closeFilters,
+                    onClear = {
+                        // What the sheet shows is meant, so its choice is taken over and the question stands over the list it is about.
+                        viewModel.closeFilters()
+                        val shownNow = viewModel.state.value
+                        clear.ask(AdGuardClearWhat.Logs, shownNow.filter.clearScope(shownNow.account))
+                    },
                 )
             },
         )
     }
     AdGuardLogRuleHost(rules, state.names, state.account, snackbarHostState, onOpenCategory)
+    AdGuardClearHost(clear, snackbarHostState, onCleared = viewModel::refresh)
 }
 
 @Composable

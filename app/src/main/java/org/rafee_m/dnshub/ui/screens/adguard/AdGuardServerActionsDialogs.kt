@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsPart
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
@@ -101,6 +103,35 @@ internal fun AdGuardSettingsResetDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )
+}
+
+/**
+ * Which devices go, and what that means for them. AdGuard's own sentence says "from your account"; only this server's go [live 2026-12-29], and it
+ * doesn't say that they stay online without filtering.
+ */
+@Composable
+internal fun AdGuardRemoveDevicesDialog(
+    dialog: AdGuardServerActionsDialog.RemoveDevices,
+    server: String,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = BaseDialog(
+    title = stringResource(R.string.adguard_actions_remove_title),
+    confirmLabel = stringResource(R.string.adguard_actions_remove_confirm),
+    destructive = true,
+    submitting = busy,
+    errorMessage = dialog.error?.let { actionErrorText(it) },
+    onConfirm = onConfirm,
+    onDismiss = onDismiss,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val count = dialog.names.size
+        Text(pluralStringResource(R.plurals.adguard_actions_remove_body, count, count, server, namesText(dialog.names)))
+        dialog.phone?.let { Text(stringResource(R.string.adguard_actions_remove_phone, it), color = MaterialTheme.colorScheme.error) }
+        Text(stringResource(R.string.adguard_actions_remove_unfiltered))
+        if (dialog.comeBack) Text(stringResource(R.string.adguard_actions_remove_links))
+    }
 }
 
 /** What goes off stands first: that is where protection can get lost. */
@@ -217,8 +248,18 @@ internal val previewReset = AdGuardServerActionsDialog.Reset(
     now = previewFile,
 )
 
+internal val previewRemoveDevices = AdGuardServerActionsDialog.RemoveDevices(
+    names = listOf("Pixel 9", "Living room TV", "Tablet", "Laptop", "Printer"), phone = "Pixel 9", comeBack = true, ids = emptySet(),
+)
+
+@Preview(name = "Remove all devices · light", showBackground = true)
+@Preview(name = "Remove all devices · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Remove all devices · 200 % font", showBackground = true, fontScale = 2f)
 @Composable
-private fun PreviewPage(state: AdGuardServerActionsUiState) = AdnsTheme { AdGuardServerActionsContent(state, {}, {}, {}, {}, {}) }
+private fun AdGuardRemoveDevicesPreview() = AdnsTheme { AdGuardRemoveDevicesDialog(previewRemoveDevices, "Main", false, {}, {}) }
+
+@Composable
+private fun PreviewPage(state: AdGuardServerActionsUiState) = AdnsTheme { AdGuardServerActionsContent(state, {}, {}, {}, {}, {}, {}, {}) }
 
 @Preview(name = "Server actions · light", showBackground = true)
 @Preview(name = "Server actions · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -227,7 +268,7 @@ private fun AdGuardServerActionsPreview() = PreviewPage(previewState)
 
 @Preview(name = "Server actions · undo possible · light", showBackground = true)
 @Preview(name = "Server actions · undo possible · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "Server actions · undo possible · 200 % font", showBackground = true, widthDp = 360, heightDp = 1100, fontScale = 2f)
+@Preview(name = "Server actions · undo possible · 200 % font", showBackground = true, widthDp = 360, heightDp = 1700, fontScale = 2f)
 @Composable
 private fun AdGuardServerActionsUndoPreview() = PreviewPage(previewState.copy(canUndo = AdGuardServerAction.Reset))
 

@@ -169,7 +169,7 @@ private fun Fates(deletion: AdGuardServerDeletion, target: String, mayCutOff: Bo
 
 /** "Tablet, TV, Laptop and 4 more": a long list would push the buttons' meaning off the screen. */
 @Composable
-private fun namesText(names: List<String>): String {
+internal fun namesText(names: List<String>): String {
     val shown = names.take(SHOWN_NAMES).joinToString(", ")
     val more = names.size - SHOWN_NAMES
     return if (more > 0) pluralStringResource(R.plurals.adguard_servers_and_more, more, shown, more) else shown

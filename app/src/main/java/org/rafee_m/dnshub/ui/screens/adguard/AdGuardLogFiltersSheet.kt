@@ -37,8 +37,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
+import org.rafee_m.dnshub.domain.account.Account
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearScope
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearWhat
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
+import org.rafee_m.dnshub.domain.adguard.logsShownScope
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
@@ -56,6 +60,7 @@ internal class AdGuardLogSheetActions(
     val onGrouped: (Boolean) -> Unit,
     val onAutoRefresh: (AdGuardLogAutoRefresh?) -> Unit,
     val onClose: () -> Unit,
+    val onClear: () -> Unit = {},
 )
 
 /** The sheet's pages: its start, one per kind of filter, and the refresh interval. */
@@ -184,7 +189,7 @@ private fun StartPage(
                     title = stringResource(R.string.adguard_logs_group),
                     description = stringResource(R.string.adguard_logs_group_description),
                     checked = state.grouped,
-                    position = segmentPosition(0, 2),
+                    position = segmentPosition(0, 3),
                     toggle = { value, change -> Switch(checked = value, onCheckedChange = change) },
                     onCheckedChange = actions.onGrouped,
                 )
@@ -196,12 +201,23 @@ private fun StartPage(
                             fixedEnd -> stringResource(R.string.adguard_logs_auto_refresh_fixed)
                             else -> state.autoRefresh?.let { autoRefreshText(it) } ?: stringResource(R.string.adguard_logs_auto_refresh_off)
                         },
-                        position = segmentPosition(1, 2),
+                        position = segmentPosition(1, 3),
                         enabled = canRefresh,
                         trailing = { if (canRefresh) SheetChevron() },
                         onClick = { onPage(AdGuardLogSheetPage.AutoRefresh) },
                     )
                 }
+                // Not a filter: it says whose log, whatever else is filtered.
+                AdGuardClearRow(
+                    AdGuardClearWhat.Logs,
+                    position = segmentPosition(2, 3),
+                    enabled = true,
+                    description = when (val scope = draft.clearScope(state.account)) {
+                        is AdGuardClearScope.Server -> stringResource(R.string.adguard_logs_clear_server, scope.name)
+                        else -> stringResource(R.string.adguard_logs_clear_account)
+                    },
+                    onClick = actions.onClear,
+                )
             }
         }
         item(key = "show") {
@@ -217,6 +233,12 @@ private fun StartPage(
             }
         }
     }
+}
+
+/** What "Clear logs" here is about; see [logsShownScope]. */
+internal fun AdGuardLogFilter.clearScope(account: Account?): AdGuardClearScope {
+    val serverId = account?.profileId ?: return AdGuardClearScope.Account
+    return logsShownScope(servers, AdGuardClearScope.Server(serverId, account.profileName ?: serverId), website = account.hasAdGuardWebApi)
 }
 
 @Composable

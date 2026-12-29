@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,8 @@ import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearScope
+import org.rafee_m.dnshub.domain.adguard.AdGuardClearWhat
 import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
@@ -67,6 +70,8 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit)
     val viewModel: AdGuardAccountViewModel = viewModel(factory = AdGuardAccountViewModel.Factory)
     val state by viewModel.state.collectAsState()
     val uriHandler = LocalUriHandler.current
+    val clear = adGuardClearViewModel("account")
+    val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) { viewModel.open() }
     LaunchedEffect(state.signedOut) {
@@ -79,10 +84,15 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit)
         state = state,
         onRefresh = viewModel::refresh,
         onOpenWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL) },
+        onClear = { clear.ask(it, AdGuardClearScope.Account) },
+        onClearOnWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL + "account") },
         onSignOut = viewModel::signOut,
         onSignInAgain = { state.account?.id?.let(onSignInAgain) },
         onBack = onBack,
+        snackbarHostState = snackbar,
     )
+    // Nothing here changes with it: the plan's number of requests stays (measured 2026-12-29).
+    AdGuardClearHost(clear, snackbar)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -91,9 +101,12 @@ fun AdGuardAccountContent(
     state: AdGuardAccountUiState,
     onRefresh: () -> Unit,
     onOpenWebsite: () -> Unit,
+    onClear: (AdGuardClearWhat) -> Unit,
+    onClearOnWebsite: () -> Unit,
     onSignOut: () -> Unit,
     onSignInAgain: () -> Unit,
     onBack: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
     SettingsScreenScaffold(
@@ -101,6 +114,7 @@ fun AdGuardAccountContent(
         title = stringResource(R.string.adguard_account_title),
         refreshing = state.refreshing,
         onRefresh = onRefresh,
+        snackbarHostState = snackbarHostState,
     ) {
         loadStateItems(state, onRetry = onRefresh, onSignInAgain = onSignInAgain)
         val account = state.account ?: return@SettingsScreenScaffold
@@ -126,6 +140,16 @@ fun AdGuardAccountContent(
                     ExpressiveCard {
                         UsageRows(overview)
                     }
+                }
+            }
+        }
+        item {
+            AdGuardGroup(stringResource(R.string.adguard_clear_section), stringResource(R.string.adguard_clear_section_desc)) {
+                AdGuardClearRow(AdGuardClearWhat.Logs, SegmentPosition.First, enabled = true, onClick = { onClear(AdGuardClearWhat.Logs) })
+                if (account.hasAdGuardWebApi) {
+                    AdGuardClearRow(AdGuardClearWhat.Statistics, SegmentPosition.Last, enabled = true, onClick = { onClear(AdGuardClearWhat.Statistics) })
+                } else {
+                    AdGuardClearOnWebsiteRow(stringResource(R.string.adguard_clear_stats), SegmentPosition.Last, onClick = onClearOnWebsite)
                 }
             }
         }
@@ -299,7 +323,7 @@ private fun AdGuardAccountContentPreview() {
                 method = AdGuardSignInMode.Password,
                 overview = previewOverview,
             ),
-            onRefresh = {}, onOpenWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }
@@ -315,7 +339,7 @@ private fun AdGuardAccountOfflinePreview() {
                 method = AdGuardSignInMode.ApiKey,
                 error = AdGuardLoadError.Offline,
             ),
-            onRefresh = {}, onOpenWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }

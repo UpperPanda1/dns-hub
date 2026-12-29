@@ -8,6 +8,7 @@ import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -25,6 +26,9 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
+import org.rafee_m.dnshub.data.adguard.device.adGuardPrivateDnsHostname
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardKnownIds
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardLeftOut
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
@@ -108,9 +112,29 @@ class AdGuardServerActionsViewModelTest {
             return answer
         }
 
+        var devices = listOf(device("d1", "TV"), device("d2", "Tablet"))
+        val deviceReads = ArrayDeque<ApiResult<Nothing>?>()
+
+        override suspend fun devices(account: AccountId, serverId: String): ApiResult<List<AdGuardDevice>> {
+            calls += "devices $serverId"
+            return deviceReads.removeFirstOrNull() ?: ApiResult.Success(devices, 200)
+        }
+
+        override suspend fun removeDevices(account: AccountId, serverId: String): ApiResult<Unit> {
+            calls += "remove $serverId"
+            gate?.await()
+            if (applies) devices = emptyList()
+            return answer
+        }
+
         override suspend fun known(account: AccountId, serverId: String): ApiResult<AdGuardKnownIds> = known.also { calls += "known" }
     }
 
+    private fun device(id: String, name: String, host: String = "$id.d.adguard-dns.com") = AdGuardDevice(
+        id, name, AdGuardDeviceType.Android, serverId = "s1", protectionEnabled = true, privateDnsHost = adGuardPrivateDnsHostname("tls://$host"),
+    )
+
+    private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
     private val adGuard = FakeAdGuard()
     private val files = FakeDocuments()
     private val writes = AdGuardServerWrites()
@@ -125,7 +149,7 @@ class AdGuardServerActionsViewModelTest {
         }
 
     private fun model(accounts: AccountRepository) =
-        AdGuardServerActionsViewModel(accounts, adGuard, files, writes, "api.adguard-dns.io", cpu = dispatcher).also { dispatcher.scheduler.advanceUntilIdle() }
+        AdGuardServerActionsViewModel(accounts, adGuard, files, writes, "api.adguard-dns.io", phone, cpu = dispatcher).also { dispatcher.scheduler.advanceUntilIdle() }
 
     private suspend fun opened() = model(accounts())
     private val AdGuardServerActionsViewModel.now get() = state.value
@@ -597,6 +621,138 @@ class AdGuardServerActionsViewModelTest {
         vm.dismiss()
         vm.choose(oneRule)
         assertFalse(vm.importing.linksStop)
+    }
+
+    // --- remove all devices ---
+
+    private val AdGuardServerActionsViewModel.removing get() = now.dialog as AdGuardServerActionsDialog.RemoveDevices
+
+    private fun AdGuardServerActionsViewModel.askRemove() {
+        askRemoveDevices()
+        idle()
+    }
+
+    @Test
+    fun `the question names the devices, and removes them after the answer`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askRemove()
+        assertEquals(listOf("TV", "Tablet"), vm.removing.names)
+        assertNull(vm.removing.phone)
+        assertFalse(vm.removing.comeBack)
+        assertFalse("remove s1" in adGuard.calls)
+        vm.confirmed()
+        assertEquals(1, adGuard.calls.count { it == "remove s1" })
+        assertNull(vm.now.dialog)
+        assertEquals(Done(AdGuardServerAction.RemoveDevices), vm.now.message)
+        assertNull("nothing to undo here", vm.now.canUndo)
+        vm.askRemove()
+        assertEquals("none left", AdGuardServerActionsMessage.NoDevices, vm.now.message)
+        assertNull(vm.now.dialog)
+    }
+
+    @Test
+    fun `this phone's device is named, only while the phone uses the account`() = runTest(dispatcher) {
+        val vm = opened()
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "D2.d.adguard-dns.com")
+        idle()
+        vm.askRemove()
+        assertEquals("Tablet", vm.removing.phone)
+        vm.dismiss()
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = "d2.d.adguard-dns.com")
+        idle()
+        vm.askRemove()
+        assertNull(vm.removing.phone)
+    }
+
+    @Test
+    fun `devices with a link come back while automatic connection is on`() = runTest(dispatcher) {
+        adGuard.devices = listOf(device("d3", "Kitchen", host = "adr-s1-kitchen.d.adguard-dns.com"))
+        val vm = opened()
+        phone.value = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "adr-s1-kitchen.d.adguard-dns.com")
+        idle()
+        vm.askRemove()
+        assertTrue(vm.removing.comeBack)
+        assertNull("this phone comes back too, so it isn't left without filtering", vm.removing.phone)
+        vm.dismiss()
+        adGuard.stored["s1"] = with("""{"auto_connect_devices_enabled":false}""")
+        vm.askRemove()
+        assertFalse(vm.removing.comeBack)
+        assertEquals("now it is", "Kitchen", vm.removing.phone)
+    }
+
+    @Test
+    fun `a device added since the question isn't removed without a word`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askRemove()
+        adGuard.devices += device("d9", "Laptop")
+        vm.confirmed()
+        assertFalse("remove s1" in adGuard.calls)
+        assertEquals(listOf("TV", "Tablet", "Laptop"), vm.removing.names)
+        assertEquals(AdGuardServerActionError.ChangedElsewhere, vm.removing.error)
+        vm.confirmed()
+        assertEquals(Done(AdGuardServerAction.RemoveDevices), vm.now.message)
+    }
+
+    @Test
+    fun `one that went meanwhile doesn't matter`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askRemove()
+        adGuard.devices = adGuard.devices.drop(1)
+        vm.confirmed()
+        assertEquals(Done(AdGuardServerAction.RemoveDevices), vm.now.message)
+    }
+
+    @Test
+    fun `what the devices say counts, not AdGuard's answer`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.applies = false
+        vm.askRemove()
+        vm.confirmed()
+        assertEquals("a yes, and all still there", AdGuardServerActionError.Unknown, vm.removing.error)
+        adGuard.applies = true
+        adGuard.answer = lost
+        vm.confirmed()
+        assertEquals("no answer, and all gone", Done(AdGuardServerAction.RemoveDevices), vm.now.message)
+    }
+
+    @Test
+    fun `removing without an answer and without a look says so`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askRemove()
+        adGuard.answer = lost
+        adGuard.deviceReads += listOf(null, lost)
+        vm.confirmed()
+        assertEquals(AdGuardServerActionsMessage.UnsureRemoved, vm.now.message)
+        assertNull(vm.now.dialog)
+    }
+
+    @Test
+    fun `without a connection there is no question, and nothing is removed`() = runTest(dispatcher) {
+        val vm = opened()
+        adGuard.deviceReads += offline
+        vm.askRemove()
+        assertEquals(Failed(AdGuardServerAction.RemoveDevices, AdGuardServerActionError.Offline), vm.now.message)
+        adGuard.reads += offline
+        vm.askRemove()
+        assertEquals(Failed(AdGuardServerAction.RemoveDevices, AdGuardServerActionError.Offline), vm.now.message)
+        vm.askRemove()
+        adGuard.deviceReads += offline
+        vm.confirmed()
+        assertEquals(AdGuardServerActionError.Offline, vm.removing.error)
+        assertFalse("remove s1" in adGuard.calls)
+    }
+
+    @Test
+    fun `an import can still be undone after the devices are gone`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.choose(oneRule)
+        vm.confirmed()
+        vm.askRemove()
+        vm.confirmed()
+        assertEquals(Import, vm.now.canUndo)
+        vm.undo()
+        idle()
+        assertEquals(listOf("||a^", "||b^"), adGuard.stored.getValue("s1").rules())
     }
 
     // --- one at a time, one server ---

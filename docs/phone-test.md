@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 353 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 365 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -704,6 +704,23 @@ You need a sign-in with e-mail and password. Create a server for this (Settings 
 12. Largest font, dark, TalkBack: each row is one stop with its name and description; in the questions everything can be reached by scrolling.
 13. An account signed in with an **API key**: the row says that this is only possible on the website, and opens the server's page there.
 14. Delete the server "Test".
+
+## AD. AdGuard: clear and remove (added 2026-12-29, Slice 8b.4b)
+
+You need a sign-in with e-mail and password. **Nothing here can be undone**, so create a server "Test" with two devices, choose it (Settings → Server), and use one of the devices for a few minutes, or let a browser use its DNS-over-HTTPS address.
+
+1. Settings → Server actions. *Expected:* two groups, "Settings" and "Logs, statistics, and devices"; the three lower rows are red.
+2. **Clear logs**. *Expected:* "All logs for the server Test will be deleted…". Cancel: nothing happens. Again, **Clear**: a circle for about 2 seconds, "Logs were deleted"; the Logs tab is empty, Stats still has its numbers.
+3. **Clear statistics**. *Expected:* the question says that the current hour stays. Afterwards Stats shows only this hour's requests.
+4. A device's page, at the bottom. *Expected:* Clear logs and Clear statistics above Remove device; the question names the device; the other device's requests stay in Logs.
+5. Logs tab → the Filters button, last row. *Expected:* "Clear logs – Of the server Test, whatever is filtered". Choose "All servers" above: now it says "Of the whole account". Go back without clearing.
+6. Settings → AdGuard DNS account. *Expected:* "Logs and statistics, Of the whole account" with both rows.
+7. Server actions → **Remove all devices**. *Expected:* both names, "stay online, but without any filtering". If this phone uses one of them, a red sentence says so first. **Remove**: "All devices were removed"; the Devices page is empty; the devices of your other server are all there.
+8. Remove all devices once more. *Expected:* "No device uses it.", no question.
+9. Flight mode on, Clear logs → **Clear**. *Expected:* the message about the connection stands in the question, which stays; flight mode off, **Clear** again works.
+10. Turn the phone with a question open. *Expected:* it stays. Largest font, dark, TalkBack: each row is one stop.
+11. An account signed in with an **API key**: on the account page *Clear logs* works, *Clear statistics* opens the website; a device's page has one row that leads to the website; the Logs tab says "Of the whole account".
+12. Delete the server "Test".
 
 ## Left out, and why
 

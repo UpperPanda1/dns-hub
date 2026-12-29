@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-29 — Clear AdGuard logs and statistics, remove all devices (Slice 8b.4b)
+
+**What.** *Clear logs* and *Clear statistics* on three pages: for a server (Settings → Server actions), a device (its page, below *Actions*) and the whole account (AdGuard DNS account). The Logs tab has *Clear logs* at the end of its Filters sheet, for the server it shows. Server actions also has *Remove all devices*. Each asks first and names whose data goes. With an API key
+the account's log can be cleared here; the rest leads to the website.
+**Why.** The website has all of these, and nothing of it can be undone, so the questions say what the website leaves out or gets wrong. AdGuard keeps the statistics of the current hour, although it says "done". *Remove all devices* takes the devices of this server only, not "of your account". And removed devices stay online **without any filtering and without an error**: the
+question says so, and names this phone in red if it is one of them. A device added since the question isn't removed unnamed.
+One small ViewModel (`AdGuardClearViewModel`) with its question serves all four pages; a page only says what and whose.
+**Verified.** Gate from a clean build: **1,924 tests per flavor**, none failed (1,902 before); lint no new issues; both release APKs build; the instrumented tests compile. New tests for the calls, the questions, lost answers, two taps, another server chosen meanwhile, API keys; four mutation checks fail as they should (an unnamed device removed, AdGuard's answer believed, an API key allowed everything, a late answer shown elsewhere). **Live**, the app's own code on a server made for it with three
+devices: a device's log, a server's log and statistics, all devices removed, the other server's two devices still there and filtered. The pages and questions were rendered on the JVM (light, dark, 200 % font, API key) and looked at. Account compared equal afterwards, token refused (401). My own review of the diff found three faults, all fixed (plan, "Built").
+**Not verified:** on Android, neither emulator (owner: only when asked) nor phone; TalkBack; devices with a dedicated IPv4 address (paid plans).
+**Size.** foss release APK 5,340,593 → 5,372,113 bytes (+31,520; clean build).
+
+**What to test on your phone**
+Section AD of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-29 — Docs: Slice 8b.4a done
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the slice's plan (what came out differently), `docs/API.md`, PROJECT.md, inventory, screens design, one rule in CLAUDE.md about *Undo*, and section AC of `docs/phone-test.md` with 14 checks. The app covers 68 of the 92 website operations a free plan can use.

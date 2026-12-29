@@ -172,6 +172,30 @@ interface AdGuardWebApi {
     @PUT("api/v1/dns_servers/{id}/settings/reset")
     suspend fun resetSettings(@Path("id") serverId: String): Response<Unit>
 
+    /**
+     * Clears logs or statistics of one device, one server or the whole account; the other kind stays.
+     *
+     * @param mode `QUERY_LOG` or `STATS`. (`ALL` is what AdGuard takes when it is left out.)
+     */
+    @DELETE("api/v1/devices/{id}/clear_log_stats")
+    suspend fun clearDevice(@Path("id") deviceId: String, @Query("mode") mode: String): Response<AdGuardWebOperationDto>
+
+    /** See [clearDevice]. */
+    @DELETE("api/v1/dns_servers/{id}/clear_log_stats")
+    suspend fun clearServer(@Path("id") serverId: String, @Query("mode") mode: String): Response<AdGuardWebOperationDto>
+
+    /** See [clearDevice]. */
+    @DELETE("api/v1/account/clear_log_stats")
+    suspend fun clearAccount(@Query("mode") mode: String): Response<AdGuardWebOperationDto>
+
+    /** Whether a job that a clearing call started is done. */
+    @GET("api/v1/operations/{id}")
+    suspend fun getOperation(@Path("id") operationId: String): Response<AdGuardWebProgressDto>
+
+    /** Removes every device of this server, and none of another one (live 2026-12-29; the website says "from your account"). */
+    @DELETE("api/v1/dns_servers/{id}/devices_detailed")
+    suspend fun removeDevices(@Path("id") serverId: String): Response<Unit>
+
     /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>

@@ -311,6 +311,10 @@ internal fun adGuardServerSettingsUrl(page: String, serverId: String, category: 
     "https://adguard-dns.io/en/dashboard/settings/$page?server_id=${Uri.encode(serverId)}" +
         category?.let { "&parental_category=${Uri.encode(it)}" }.orEmpty()
 
+/** A device's settings page on the website. */
+internal fun adGuardDeviceUrl(deviceId: String, serverId: String) =
+    "https://adguard-dns.io/en/dashboard/settings/device?device_id=${Uri.encode(deviceId)}&server_id=${Uri.encode(serverId)}"
+
 /** "2 of 5 devices on your plan", under a list; [text] takes the two numbers. */
 @Composable
 internal fun AdGuardUsageLine(@StringRes text: Int, usage: AdGuardUsage) {

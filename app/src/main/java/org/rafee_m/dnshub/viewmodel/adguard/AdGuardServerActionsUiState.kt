@@ -5,6 +5,8 @@ import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
+import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
+import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardKnownIds
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardLeftOut
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
@@ -13,6 +15,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsFile
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsFileProblem
 import org.rafee_m.dnshub.data.adguard.settings.blocklistCatalog
 import org.rafee_m.dnshub.data.adguard.settings.putServerSettingsFile
+import org.rafee_m.dnshub.data.adguard.settings.removeAllDevices
 import org.rafee_m.dnshub.data.adguard.settings.resetServerSettings
 import org.rafee_m.dnshub.data.adguard.settings.serverSettingsFile
 import org.rafee_m.dnshub.data.adguard.settings.settingsWithCategories
@@ -34,6 +37,11 @@ interface AdGuardServerActionsCalls {
     suspend fun import(account: AccountId, serverId: String, file: AdGuardSettingsFile): ApiResult<Unit>
     suspend fun reset(account: AccountId, serverId: String): ApiResult<Unit>
 
+    suspend fun devices(account: AccountId, serverId: String): ApiResult<List<AdGuardDevice>>
+
+    /** Every device of the server, and none of another. */
+    suspend fun removeDevices(account: AccountId, serverId: String): ApiResult<Unit>
+
     /** What AdGuard knows for this account; only asked when a file names something the server doesn't have. */
     suspend fun known(account: AccountId, serverId: String): ApiResult<AdGuardKnownIds>
 }
@@ -43,6 +51,8 @@ internal fun productionServerActionsCalls() = object : AdGuardServerActionsCalls
     override suspend fun file(account: AccountId, serverId: String) = web(account).settingsFile(serverId)
     override suspend fun import(account: AccountId, serverId: String, file: AdGuardSettingsFile) = web(account).putServerSettingsFile(serverId, file.json)
     override suspend fun reset(account: AccountId, serverId: String) = web(account).resetServerSettings(serverId)
+    override suspend fun devices(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).devicesOf(serverId)
+    override suspend fun removeDevices(account: AccountId, serverId: String) = web(account).removeAllDevices(serverId)
     override suspend fun known(account: AccountId, serverId: String) = ApiClient.adGuardApiFor(account).knownIds(serverId, web(account))
 }
 
@@ -78,7 +88,7 @@ private fun ApiResult<*>.asFailure(): ApiResult<Nothing> = when (this) {
     is ApiResult.SerializationFailure -> this
 }
 
-enum class AdGuardServerAction { Export, Import, Reset, Undo }
+enum class AdGuardServerAction { Export, Import, Reset, Undo, RemoveDevices }
 
 /** Why an action didn't happen; each has its own sentence. [BadFile]: AdGuard didn't accept something in it. */
 enum class AdGuardServerActionError {
@@ -118,7 +128,23 @@ sealed interface AdGuardServerActionsDialog {
         internal val now: AdGuardSettingsFile,
     ) : AdGuardServerActionsDialog
 
+    /**
+     * @param phone the device this phone uses, when it is one of them and doesn't come back by itself.
+     * @param comeBack some were added by a link while automatic connection is on: they are back with their next request.
+     */
+    data class RemoveDevices(
+        val names: List<String>,
+        val phone: String?,
+        val comeBack: Boolean,
+        override val error: AdGuardServerActionError? = null,
+        internal val ids: Set<String>,
+    ) : AdGuardServerActionsDialog {
+        override val linksStop: Boolean get() = false
+        override fun toString(): String = "RemoveDevices(${names.size}, phone=${phone != null}, $comeBack, $error)"
+    }
+
     fun failed(error: AdGuardServerActionError): AdGuardServerActionsDialog = when (this) {
+        is RemoveDevices -> copy(error = error)
         is Import -> copy(error = error)
         is Reset -> copy(error = error)
     }
@@ -138,6 +164,12 @@ sealed interface AdGuardServerActionsMessage {
 
     /** This phone has no app to choose files with. */
     data object NoFileApp : AdGuardServerActionsMessage
+
+    /** There is nothing to remove. */
+    data object NoDevices : AdGuardServerActionsMessage
+
+    /** The devices may be gone, or not. */
+    data object UnsureRemoved : AdGuardServerActionsMessage
 }
 
 /**

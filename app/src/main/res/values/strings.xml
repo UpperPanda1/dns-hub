@@ -1416,8 +1416,8 @@
 
     <!-- AdGuard Server actions (plan 2026-12-29-adguard-server-actions). D15: the website's wording where a key is named, read on 2026-12-29. -->
     <string name="adguard_actions_title">Server actions</string> <!-- our wording; the website: “Actions” at the end of Server settings -->
-    <string name="adguard_actions_entry_description">Export, import, and reset settings</string> <!-- our wording -->
-    <string name="adguard_actions_entry_description_api_key">Export, import, and reset settings. With an API key this is only possible on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_actions_entry_description">Export, import, reset, clear logs and statistics</string> <!-- our wording -->
+    <string name="adguard_actions_entry_description_api_key">Export, import, reset, clear logs and statistics. With an API key this is only possible on the AdGuard DNS website.</string> <!-- our wording -->
     <string name="adguard_actions_export">Export settings</string> <!-- server_settings_export -->
     <string name="adguard_actions_export_desc">Save all settings of this server to a file</string> <!-- our wording -->
     <string name="adguard_actions_import">Import settings</string> <!-- server_settings_import -->
@@ -1478,4 +1478,42 @@
     <string name="adguard_actions_error_file">Failed to import server settings. Check settings file</string> <!-- failed_to_load_settings -->
     <string name="adguard_actions_error_changed">The server’s settings were changed meanwhile. Check again what would happen.</string> <!-- our wording -->
     <string name="adguard_actions_error_not_undone">Nothing was undone: the server’s settings were changed since.</string> <!-- our wording -->
+
+    <!-- AdGuard: clear logs and statistics, remove all devices (plan 2026-12-29-adguard-clear-and-remove). D15: the website's wording where a key is named, read on 2026-12-29. -->
+    <string name="adguard_clear_logs">Clear logs</string> <!-- clear_logs -->
+    <string name="adguard_clear_stats">Clear statistics</string> <!-- clear_statistics -->
+    <string name="adguard_clear_both">Clear logs and statistics</string> <!-- our wording -->
+    <string name="adguard_clear_confirm">Clear</string> <!-- clear -->
+    <string name="adguard_clear_api_key">With an API key this is only possible on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_clear_section">Logs and statistics</string> <!-- the website: “Logs and Statistics” -->
+    <string name="adguard_clear_section_desc">Of the whole account: all servers and all devices</string> <!-- our wording -->
+    <string name="adguard_clear_logs_title">Clear logs?</string> <!-- server_settings_clear_logs_title -->
+    <string name="adguard_clear_stats_title">Clear statistics?</string> <!-- server_settings_clear_statistics_title -->
+    <string name="adguard_clear_logs_device">All logs for the device %1$s will be deleted and cannot be recovered. Statistics will remain available.</string> <!-- as server_settings_clear_logs_text -->
+    <string name="adguard_clear_logs_server">All logs for the server %1$s will be deleted and cannot be recovered. Statistics will remain available.</string> <!-- server_settings_clear_logs_text -->
+    <string name="adguard_clear_logs_account">All logs of your account, for all servers and devices, will be deleted and cannot be recovered. Statistics will remain available.</string> <!-- as server_settings_clear_logs_text -->
+    <string name="adguard_clear_stats_device">All statistics for the device %1$s will be deleted and cannot be recovered. Logs will remain available.</string> <!-- as server_settings_clear_statistics_text -->
+    <string name="adguard_clear_stats_server">All statistics for the server %1$s will be deleted and cannot be recovered. Logs will remain available.</string> <!-- server_settings_clear_statistics_text -->
+    <string name="adguard_clear_stats_account">All statistics of your account, for all servers and devices, will be deleted and cannot be recovered. Logs will remain available. The requests counted for your plan stay.</string> <!-- as server_settings_clear_statistics_text -->
+    <string name="adguard_clear_stats_hour">AdGuard keeps the numbers of the current hour. To clear those too, do this again after the hour is over.</string> <!-- our wording; measured 2026-12-29 -->
+    <string name="adguard_clear_logs_done">Logs were deleted</string> <!-- account_queries_cleared -->
+    <string name="adguard_clear_stats_done">Statistics were deleted, except for the current hour</string> <!-- account_stats_cleared -->
+    <string name="adguard_clear_logs_started">AdGuard is still deleting the logs. Look again in a minute.</string> <!-- our wording -->
+    <string name="adguard_clear_stats_started">AdGuard is still deleting the statistics. Look again in a minute.</string> <!-- our wording -->
+    <string name="adguard_logs_clear_server">Of the server %1$s, whatever is filtered</string> <!-- our wording: under “Clear logs” -->
+    <string name="adguard_logs_clear_account">Of the whole account, whatever is filtered</string> <!-- our wording: under “Clear logs” -->
+    <string name="adguard_actions_clear_group">Logs, statistics, and devices</string> <!-- our wording -->
+    <string name="adguard_actions_clear_group_desc">What is cleared or removed here can’t be brought back.</string> <!-- our wording -->
+    <string name="adguard_actions_remove_devices">Remove all devices</string> <!-- server_settings_remove_devices -->
+    <string name="adguard_actions_remove_title">Remove all devices?</string> <!-- server_settings_remove_devices_title -->
+    <string name="adguard_actions_remove_confirm">Remove</string> <!-- remove -->
+    <plurals name="adguard_actions_remove_body"> <!-- server_settings_remove_devices_desc, but without “from your account”: only this server’s devices go -->
+        <item quantity="one">%1$d device will be removed from the server %2$s: %3$s. Its logs and statistics will be cleared.</item>
+        <item quantity="other">%1$d devices will be removed from the server %2$s: %3$s. Their logs and statistics will be cleared.</item>
+    </plurals>
+    <string name="adguard_actions_remove_phone">This phone uses %1$s. It stays online, but without any filtering, until you choose another device for it.</string> <!-- our wording; measured 2026-12-29 -->
+    <string name="adguard_actions_remove_unfiltered">Removed devices stay online, but without any filtering and without a warning. To protect one again, add it here and set it up with its new address.</string> <!-- our wording -->
+    <string name="adguard_actions_remove_links">Devices added by a link come back with their next request, because “Connect devices automatically” is on.</string> <!-- our wording; measured 2026-12-29 -->
+    <string name="adguard_actions_devices_removed">All devices were removed</string> <!-- our wording -->
+    <string name="adguard_actions_devices_unsure">AdGuard didn’t confirm that the devices were removed. Look at the Devices page.</string> <!-- our wording -->
 </resources>
