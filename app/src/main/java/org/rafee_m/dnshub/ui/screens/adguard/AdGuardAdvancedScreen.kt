@@ -286,7 +286,7 @@ private fun AdvancedSwitch(
 
 /** "Zero IP address", "Custom IP: 203.0.113.9"…; an answer AdGuard adds later has no name here. */
 @Composable
-private fun blockingAnswerText(mode: AdGuardBlockingMode): String = when (val answer = mode.answer) {
+internal fun blockingAnswerText(mode: AdGuardBlockingMode): String = when (val answer = mode.answer) {
     null -> stringResource(R.string.adguard_advanced_answer_other)
     AdGuardBlockingAnswer.CustomIp ->
         stringResource(R.string.adguard_advanced_answer_custom_value, listOfNotNull(mode.ipv4, mode.ipv6).joinToString(", "))

@@ -1413,4 +1413,69 @@
     <string name="adguard_servers_error_changed">The server wasn’t deleted, because a device was added by a link meanwhile. Check the list below again.</string> <!-- our wording -->
     <string name="adguard_servers_already_moved">Already moved to %1$s: %2$s.</string> <!-- our wording -->
     <string name="adguard_servers_already_moved_phone">This phone is one of them.</string> <!-- our wording -->
+
+    <!-- AdGuard Server actions (plan 2026-12-29-adguard-server-actions). D15: the website's wording where a key is named, read on 2026-12-29. -->
+    <string name="adguard_actions_title">Server actions</string> <!-- our wording; the website: “Actions” at the end of Server settings -->
+    <string name="adguard_actions_entry_description">Export, import, and reset settings</string> <!-- our wording -->
+    <string name="adguard_actions_entry_description_api_key">Export, import, and reset settings. With an API key this is only possible on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_actions_export">Export settings</string> <!-- server_settings_export -->
+    <string name="adguard_actions_export_desc">Save all settings of this server to a file</string> <!-- our wording -->
+    <string name="adguard_actions_import">Import settings</string> <!-- server_settings_import -->
+    <string name="adguard_actions_import_desc">Replace the settings of this server with those from a file</string> <!-- our wording -->
+    <string name="adguard_actions_reset">Reset settings</string> <!-- server_settings_danger_zone_reset_settings_btn -->
+    <string name="adguard_actions_reset_desc">Go back to the settings of a new server</string> <!-- our wording -->
+    <string name="adguard_actions_undo_import">Undo import</string> <!-- our wording -->
+    <string name="adguard_actions_undo_reset">Undo reset</string> <!-- our wording -->
+    <string name="adguard_actions_undo_desc">Put back the settings from before</string> <!-- our wording -->
+    <string name="adguard_actions_import_title">Import settings?</string> <!-- our wording; the website doesn’t ask -->
+    <string name="adguard_actions_file_from">The file is from %1$s.</string> <!-- our wording: date and time -->
+    <string name="adguard_actions_changes">This changes on the server %1$s:</string> <!-- our wording: a list follows -->
+    <string name="adguard_actions_same">The server %1$s has these settings already.</string> <!-- our wording -->
+    <string name="adguard_actions_switched_on">Switched on: %1$s</string> <!-- our wording: names of settings -->
+    <string name="adguard_actions_entries">%1$s: %2$s instead of %3$s</string> <!-- our wording: “User rules: 3 instead of 12” -->
+    <string name="adguard_actions_entries_other">%1$s: %2$s, but not the same as now</string> <!-- our wording: “Blocklists: 2, but not the same as now” -->
+    <string name="adguard_actions_line">%1$s: %2$s</string> <!-- “User rules: 12” -->
+    <string name="adguard_actions_other">Other settings</string> <!-- our wording: some that DNS Hub has no page for -->
+    <string name="adguard_actions_protection">Protection</string> <!-- our wording: the server’s own switch, on Home -->
+    <string name="adguard_actions_services">Blocked services</string> <!-- our wording -->
+    <string name="adguard_actions_categories">Blocked categories</string> <!-- our wording -->
+    <string name="adguard_actions_pauses">Pauses of Parental control</string> <!-- our wording -->
+    <string name="adguard_actions_access">Entries in Access settings</string> <!-- our wording -->
+    <string name="adguard_actions_left_out">Left out, because AdGuard doesn’t know them here or they belong to another account: %1$s</string> <!-- our wording -->
+    <plurals name="adguard_actions_n_blocklists"> <!-- our wording -->
+        <item quantity="one">%1$s blocklist</item>
+        <item quantity="other">%1$s blocklists</item>
+    </plurals>
+    <plurals name="adguard_actions_n_services"> <!-- our wording -->
+        <item quantity="one">%1$s service</item>
+        <item quantity="other">%1$s services</item>
+    </plurals>
+    <plurals name="adguard_actions_n_categories"> <!-- our wording -->
+        <item quantity="one">%1$s category</item>
+        <item quantity="other">%1$s categories</item>
+    </plurals>
+    <plurals name="adguard_actions_n_settings"> <!-- our wording -->
+        <item quantity="one">%1$s setting</item>
+        <item quantity="other">%1$s settings</item>
+    </plurals>
+    <string name="adguard_actions_stops">The file has %1$s in its Access settings. AdGuard can’t use AS numbers above 2147483647: after the import no change to this server would take effect any more. Take it out of the file first.</string> <!-- our wording -->
+    <string name="adguard_actions_reset_title">Reset settings?</string> <!-- modal_reset_server_settings_title -->
+    <string name="adguard_actions_reset_body">All settings for the server %1$s will be reset to their default values. User rules, blocklists, and Parental control settings will be removed. Its name and devices stay.</string> <!-- modal_reset_server_settings_text, but “permanently”: here it can be undone -->
+    <string name="adguard_actions_reset_losses">What goes:</string> <!-- our wording: a list follows, “User rules: 12” -->
+    <string name="adguard_actions_reset_links">“Connect devices automatically” goes off. A device that uses its link for the first time after that is online without any filtering.</string> <!-- our wording -->
+    <string name="adguard_actions_reset_back">You can undo this afterwards, as long as nothing else changes on the server. To keep a copy, export the settings first.</string> <!-- our wording -->
+    <string name="adguard_actions_reset_confirm">Reset</string> <!-- reset -->
+    <string name="adguard_actions_exported">Settings saved to the file</string> <!-- our wording -->
+    <string name="adguard_actions_imported">Settings imported. This can take half a minute.</string> <!-- our wording -->
+    <string name="adguard_actions_was_reset">Settings reset. This can take half a minute.</string> <!-- our wording -->
+    <string name="adguard_actions_unsure">AdGuard didn’t confirm the change, so it may have happened or not. “Undo” makes sure the server has its settings from before.</string> <!-- our wording -->
+    <string name="adguard_actions_not_settings">This isn’t a file with AdGuard DNS settings, or it is damaged.</string> <!-- our wording -->
+    <string name="adguard_actions_error_gone">This server no longer exists.</string> <!-- our wording -->
+    <string name="adguard_actions_error_rules">Nothing was changed: these are more user rules than your plan has room for.</string> <!-- our wording -->
+    <string name="adguard_actions_error_comments">Nothing was changed: these are more comments and switched-off rules than AdGuard allows on one server.</string> <!-- our wording -->
+    <string name="adguard_actions_error_access">Nothing was changed: these are more entries in Access settings than your plan has room for.</string> <!-- our wording -->
+    <string name="adguard_actions_error_plan">Nothing was changed: these settings aren’t part of your plan.</string> <!-- our wording -->
+    <string name="adguard_actions_error_file">Failed to import server settings. Check settings file</string> <!-- failed_to_load_settings -->
+    <string name="adguard_actions_error_changed">The server’s settings were changed meanwhile. Check again what would happen.</string> <!-- our wording -->
+    <string name="adguard_actions_error_not_undone">Nothing was undone: the server’s settings were changed since.</string> <!-- our wording -->
 </resources>

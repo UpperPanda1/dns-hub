@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.LockPerson
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.SnackbarDuration
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,8 @@ internal fun AdGuardServerGroup(
     onPage: (Page) -> Unit,
     onSwitch: (AdGuardBooleanSetting, Boolean) -> Unit,
 ) {
+    val uriHandler = LocalUriHandler.current
+
     @Composable
     fun entry(title: Int, description: String, icon: ImageVector, page: Page, setting: AdGuardBooleanSetting? = null): SettingsNavigationEntry {
         val name = stringResource(title)
@@ -130,6 +134,23 @@ internal fun AdGuardServerGroup(
             Icons.Filled.Tune,
             Page.ADGUARD_ADVANCED,
         ),
+        // The official API has none of these: with an API key they are on the website only.
+        if (account.hasAdGuardWebApi) {
+            entry(
+                R.string.adguard_actions_title,
+                stringResource(R.string.adguard_actions_entry_description),
+                Icons.Filled.SettingsBackupRestore,
+                Page.ADGUARD_SERVER_ACTIONS,
+            )
+        } else {
+            SettingsNavigationEntry(
+                title = stringResource(R.string.adguard_actions_title),
+                description = stringResource(R.string.adguard_actions_entry_description_api_key),
+                icon = Icons.Filled.SettingsBackupRestore,
+                onClick = { uriHandler.openUri(adGuardServerSettingsUrl("server", account.profileId)) },
+                website = true,
+            )
+        },
     )
     Column {
         SettingsNavigationGroup(title = stringResource(R.string.adguard_server_group), entries = listOf(server) + pages)

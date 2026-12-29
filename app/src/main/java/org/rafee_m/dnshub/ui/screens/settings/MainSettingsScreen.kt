@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.BroadcastOnPersonal
@@ -412,13 +413,17 @@ fun MainSettingsScreen(
     if (serverAccount != null) AdGuardServerGroupEffects(serverAccount, serverGroupState, serverGroup, snackbar)
 }
 
-/** @param switch the opened page's own switch beside the row, which goes on opening the page; `null` for none. */
+/**
+ * @param switch the opened page's own switch beside the row, which goes on opening the page; `null` for none.
+ * @param website the row opens the browser instead of a page.
+ */
 internal data class SettingsNavigationEntry(
     val title: String,
     val description: String,
     val icon: ImageVector,
     val onClick: () -> Unit,
     val switch: SettingsEntrySwitch? = null,
+    val website: Boolean = false,
 )
 
 /** @param name read aloud with the switch, which is a stop of its own beside the row. */
@@ -457,7 +462,7 @@ internal fun SettingsNavigationGroup(
                         }
                         // Beside a switch too: it says that the row opens a page.
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            imageVector = if (entry.website) Icons.AutoMirrored.Outlined.OpenInNew else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                         )
                     }

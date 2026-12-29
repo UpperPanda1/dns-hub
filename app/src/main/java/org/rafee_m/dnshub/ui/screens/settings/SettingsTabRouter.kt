@@ -49,6 +49,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardCategoriesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDomainCheckScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardRulesEditorScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerActionsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalServicesScreen
@@ -106,6 +107,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN ||
         page == SettingsViewModel.Page.ADGUARD_ACCESS ||
         page == SettingsViewModel.Page.ADGUARD_ADVANCED ||
+        page == SettingsViewModel.Page.ADGUARD_SERVER_ACTIONS ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SERVICES ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES ||
@@ -476,6 +478,11 @@ fun SettingsTabRouter(
                     onBack = { back() },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
+            }
+            SettingsViewModel.Page.ADGUARD_SERVER_ACTIONS -> {
+                val back = { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                BackHandler { back() }
+                AdGuardServerActionsScreen(onBack = { back() })
             }
             SettingsViewModel.Page.ADGUARD_PARENTAL -> {
                 val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ADGUARD_PARENTAL, usual = SettingsViewModel.Page.MAIN) }

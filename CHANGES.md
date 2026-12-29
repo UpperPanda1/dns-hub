@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Add AdGuard server actions
+
+**What.** Settings → **Server actions**, the last row of the server group: *Export settings* saves everything the server is set to as a file, *Import settings* puts such a file in force, *Reset settings* goes back to a new server's. Before an import a question says what would change ("Switched off: Parental control", "User rules: 3 instead of 12") and what is left out; before a
+reset it says what goes. Both can be undone: in the message, and with a row that stays as long as it is possible. With an API key the row opens the website.
+**Why.** Slice 8b.4a, Task 4 (owner, SA1–SA4: yes). The website has the same three, but imports as soon as a file is chosen, without a question, and can't undo. Files are AdGuard's own: one exported here works on the website, and the other way round. A page of its own, and not rows on the Settings tab: what clears and removes comes there next (C4b).
+**Verified.** The app's own code against AdGuard, on a server made for it: export, its own file back ("has these settings already"), a file with only rules, a list, a service and three things AdGuard doesn't know, a file that would freeze the server, one that locks the app out (asked, *Cancel*, nothing sent), 101 rules (refused, nothing changed), *Undo* of
+import and reset, each time back to exactly the same settings; DNS answers followed the import. Account compared equal afterwards. The page and its questions were rendered on the JVM: light, dark, 200 % font. **Not verified:** on Android, the emulator included (owner: only when asked); TalkBack; Android's file picker with this page.
+**Size.** See the entry above, "Docs: Slice 8b.4a done".
+
+**What to test on your phone**
+Section AC of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-29 — Add AdGuard server actions (logic of the page)
 
 **What.** What *Export settings*, *Import settings*, *Reset settings* and *Undo* do, step by step, in `AdGuardServerActionsViewModel.kt`. The screen comes with the next entry.

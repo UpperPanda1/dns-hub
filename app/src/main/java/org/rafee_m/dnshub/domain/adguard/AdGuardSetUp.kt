@@ -42,5 +42,8 @@ fun profileFileName(deviceName: String): String = plainFileName(deviceName).ifEm
 /** A file name for exported rules, "Default rules.txt": with several servers one can tell the files apart. */
 fun rulesFileName(serverName: String): String = "${plainFileName(serverName)} rules".trim() + ".txt"
 
+/** The same for a server's settings, "Default settings.json". */
+fun settingsFileName(serverName: String): String = "${plainFileName(serverName)} settings".trim() + ".json"
+
 private fun plainFileName(name: String): String =
     name.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }.trim().replace(Regex(" +"), " ")

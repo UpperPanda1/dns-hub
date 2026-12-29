@@ -19,7 +19,8 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardRuleLineProblem
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRulesDone
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardRulesMessage
 
-// What User rules and its editor share for files and messages (plan 2026-12-26-adguard-rules-import-export, Task 4).
+// What User rules and its editor share for files and messages (plan 2026-12-26-adguard-rules-import-export, Task 4); Server actions uses the
+// two for files.
 
 /** A hosts file has no ending, so Android calls it "octet-stream"; what isn't text after all is noticed when it is read. */
 private val RULE_FILE_TYPES = arrayOf("text/*", "application/octet-stream")
@@ -30,11 +31,15 @@ private val RULE_FILE_TYPES = arrayOf("text/*", "application/octet-stream")
  * https://developer.android.com/training/data-storage/shared/documents-files#open-file
  */
 @Composable
-internal fun rememberRulesFilePicker(onChosen: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit {
+internal fun rememberRulesFilePicker(onChosen: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit = rememberFilePicker(RULE_FILE_TYPES, onChosen, onNoApp)
+
+/** The same for files of any [types]. */
+@Composable
+internal fun rememberFilePicker(types: Array<String>, onChosen: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { onChosen(it?.toString()) }
     return {
         try {
-            picker.launch(RULE_FILE_TYPES)
+            picker.launch(types)
         } catch (_: ActivityNotFoundException) {
             onNoApp()
         }
@@ -43,8 +48,13 @@ internal fun rememberRulesFilePicker(onChosen: (String?) -> Unit, onNoApp: () ->
 
 /** Opens Android's "Save as" with [name] filled in; [onPlace] gets the address of the new, empty file. */
 @Composable
-internal fun rememberRulesFileSaver(name: String, onPlace: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit {
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { onPlace(it?.toString()) }
+internal fun rememberRulesFileSaver(name: String, onPlace: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit =
+    rememberFileSaver("text/plain", name, onPlace, onNoApp)
+
+/** The same for a file of any [type]. */
+@Composable
+internal fun rememberFileSaver(type: String, name: String, onPlace: (String?) -> Unit, onNoApp: () -> Unit): () -> Unit {
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { onPlace(it?.toString()) }
     return {
         try {
             saver.launch(name)
