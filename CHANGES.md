@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Fix the independent review's findings about server actions (Slice 8b.4a)
+
+**What.** (1) *Undo* that brings an own blocklist back adds the exception for AdGuard's address when that was ticked; before, the tick was ignored. (2) *Undo* never replaces a later change, also when the app couldn't read the server right after the import or reset; before, it then skipped the comparison. (3) *Undo* that can't look at the server first changes nothing,
+instead of skipping the question about a lockout. (4) The reset question no longer promises more than it can: *Undo* is for right afterwards, an export for later. (5) An import that switches "Connect devices automatically" off says what that means for links not used yet, as the reset does.
+**Why.** A separate reviewer read the finished slice (owner's request). (1) was the same kind of mistake as in 8b.2: two right parts, the question and *Undo*, met wrongly. Two of its seven findings were not taken over: AdGuard keeps blocklists that are switched off, so they do count as a difference (measured the same day); and an import that takes the exception away
+asks only while an own blocklist or the category "Software" makes it matter, for whatever switches one of those on later asks by itself.
+**Verified.** Five tests that failed first; mutation checks of the new comparison, both halves, fail.
+**Size.** See "Docs: Slice 8b.4a done".
+
+**What to test on your phone**
+Section AC of `docs/phone-test.md`, 5 to 7.
+
+---
+
 ## 2026-12-29 — Add AdGuard server actions
 
 **What.** Settings → **Server actions**, the last row of the server group: *Export settings* saves everything the server is set to as a file, *Import settings* puts such a file in force, *Reset settings* goes back to a new server's. Before an import a question says what would change ("Switched off: Parental control", "User rules: 3 instead of 12") and what is left out; before a

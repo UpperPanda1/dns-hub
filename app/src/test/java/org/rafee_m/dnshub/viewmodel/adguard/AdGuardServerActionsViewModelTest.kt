@@ -476,7 +476,7 @@ class AdGuardServerActionsViewModelTest {
         val vm = opened()
         vm.choose(oneRule)
         vm.confirmed()
-        adGuard.reads += listOf(offline, offline)
+        adGuard.reads += offline
         vm.undo()
         idle()
         assertEquals(Failed(Undo, AdGuardServerActionError.Offline), vm.now.message)
@@ -520,6 +520,83 @@ class AdGuardServerActionsViewModelTest {
         idle()
         assertEquals(listOf("||adguard-dns.io^"), adGuard.stored.getValue("s1").rules())
         assertEquals(Done(Undo), vm.now.message)
+    }
+
+    @Test
+    fun `undo that wakes an own blocklist adds the exception that was ticked`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = with("""{"user_rules":["||a^"],"filter_list":[{"filter_id":"custom_1","enabled":true}],"blocked_clients":[],"allowed_clients":[]}""")
+        val vm = opened()
+        vm.askReset()
+        idle()
+        vm.confirmed()
+        vm.undo()
+        idle()
+        assertEquals(AdGuardImportRisk.OwnList(AdGuardExceptionOffer.Offered), vm.now.asking)
+        vm.confirmRisk(withException = true)
+        idle()
+        assertEquals(listOf(KEEP_ADGUARD_OPEN, "||a^"), adGuard.stored.getValue("s1").rules())
+        assertEquals(Done(Undo), vm.now.message)
+    }
+
+    @Test
+    fun `undo never overwrites a later change, also when the last read had failed`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.choose(oneRule)
+        adGuard.reads += listOf(null, lost)
+        vm.confirmed()
+        assertEquals(Import, vm.now.canUndo)
+        val later = with("""{"user_rules":["||new^","||later^"],"blocked_clients":[],"allowed_clients":[]}""").also { adGuard.stored["s1"] = it }
+        vm.undo()
+        idle()
+        assertEquals(Failed(Undo, AdGuardServerActionError.ChangedElsewhere), vm.now.message)
+        assertEquals(later, adGuard.stored["s1"])
+
+        vm.askReset()
+        idle()
+        adGuard.reads += listOf(null, lost)
+        vm.confirmed()
+        assertEquals(Reset, vm.now.canUndo)
+        adGuard.stored["s1"] = fresh.deepCopy().apply { add("user_rules", obj("""{"r":["||mine^"]}""").get("r")) }
+        vm.undo()
+        idle()
+        assertEquals("what was added after the reset", listOf("||mine^"), adGuard.stored.getValue("s1").rules())
+        assertEquals(Failed(Undo, AdGuardServerActionError.ChangedElsewhere), vm.now.message)
+    }
+
+    @Test
+    fun `undo works after a reset whose last read failed`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.askReset()
+        idle()
+        adGuard.reads += listOf(null, lost)
+        vm.confirmed()
+        vm.undo()
+        idle()
+        assertEquals(listOf("||a^", "||b^"), adGuard.stored.getValue("s1").rules())
+    }
+
+    @Test
+    fun `undo that can't look first changes nothing`() = runTest(dispatcher) {
+        adGuard.stored["s1"] = with("""{"user_rules":["||adguard-dns.io^"],"blocked_clients":[],"allowed_clients":[]}""")
+        val vm = opened()
+        vm.choose(oneRule)
+        vm.confirmed()
+        adGuard.reads += offline
+        vm.undo()
+        idle()
+        assertEquals("not without the question", 1, adGuard.sent.size)
+        assertEquals(Failed(Undo, AdGuardServerActionError.Offline), vm.now.message)
+        assertEquals(Import, vm.now.canUndo)
+    }
+
+    @Test
+    fun `an import that ends automatic connection says what that means`() = runTest(dispatcher) {
+        val vm = opened()
+        vm.choose("""{"auto_connect_devices_enabled":false}""")
+        assertTrue(vm.importing.linksStop)
+        vm.dismiss()
+        vm.choose(oneRule)
+        assertFalse(vm.importing.linksStop)
     }
 
     // --- one at a time, one server ---

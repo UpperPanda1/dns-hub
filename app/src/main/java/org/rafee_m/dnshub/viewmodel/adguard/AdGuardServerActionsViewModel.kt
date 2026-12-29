@@ -56,8 +56,18 @@ class AdGuardServerActionsViewModel(
 
     private data class Key(val account: AccountId, val serverId: String)
 
-    /** @param after what AdGuard had after the change; `null` when it couldn't be read. */
-    private class WayBack(val before: AdGuardSettingsFile, val after: AdGuardSettingsFile?)
+    /**
+     * @param after what AdGuard had after the change; `null` when it couldn't be read.
+     * @param target what an import had sent; `null` for a reset.
+     */
+    private class WayBack(val before: AdGuardSettingsFile, private val after: AdGuardSettingsFile?, private val target: AdGuardSettingsFile?) {
+        /** Whether nobody has changed the server since: only then may it be taken back. */
+        fun isUntouched(now: AdGuardSettingsFile): Boolean {
+            val left = after ?: target
+            // Without a read after a reset: whatever a new server doesn't have was added since.
+            return if (left != null) settingsChanges(left, now).isEmpty() else resetLosses(now).isEmpty()
+        }
+    }
 
     private var shown: Key? = null
     private var wayBack: WayBack? = null
@@ -230,11 +240,12 @@ class AdGuardServerActionsViewModel(
         if (_state.value.asking == null || _state.value.busy != null) return
         val dialog = _state.value.dialog as? AdGuardServerActionsDialog.Import
         _state.update { it.copy(asking = null) }
-        if (dialog == null) return takeBack(approved = true)
-        val rules = dialog.target.settings.userRules?.rules
-        val kept = if (withException && rules != null) keepAdGuardOpenRule(apiHost)(rules) else null
-        import(dialog, kept?.let(dialog.target::withUserRules) ?: dialog.target)
+        if (dialog == null) takeBack(approved = true, withException) else import(dialog, if (withException) dialog.target.keptOpen() else dialog.target)
     }
+
+    /** With the user rule that keeps AdGuard's address open. */
+    private fun AdGuardSettingsFile.keptOpen(): AdGuardSettingsFile =
+        settings.userRules?.rules?.let(keepAdGuardOpenRule(apiHost))?.let(::withUserRules) ?: this
 
     fun dismissRisk() = _state.update { it.copy(asking = null) }
 
@@ -261,17 +272,18 @@ class AdGuardServerActionsViewModel(
     }
 
     /**
-     * Read, compare with [expected], write, read again.
+     * Read, compare, write, read again.
      *
+     * @param unchanged whether the server is still as it was when the user decided.
      * @param target what the server should have then; `null` for a reset.
      */
-    private suspend fun run(key: Key, expected: AdGuardSettingsFile?, target: AdGuardSettingsFile?, write: suspend (Key) -> ApiResult<Unit>): Outcome =
+    private suspend fun run(key: Key, unchanged: (AdGuardSettingsFile) -> Boolean, target: AdGuardSettingsFile?, write: suspend (Key) -> ApiResult<Unit>): Outcome =
         writes.run(key.account, key.serverId) {
             val now = when (val read = calls.file(key.account, key.serverId)) {
                 is ApiResult.Success -> read.value
                 is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> return@run Outcome.Failed(read.actionError())
             }
-            if (expected != null && settingsChanges(expected, now).isNotEmpty()) return@run Outcome.Changed(now)
+            if (!unchanged(now)) return@run Outcome.Changed(now)
             val written = write(key)
             if (written.wasNeverSent()) return@run Outcome.Failed(AdGuardServerActionError.Offline)
             val after = (calls.file(key.account, key.serverId) as? ApiResult.Success)?.value
@@ -294,15 +306,15 @@ class AdGuardServerActionsViewModel(
     private fun change(action: AdGuardServerAction, expected: AdGuardSettingsFile, target: AdGuardSettingsFile?, write: suspend (Key) -> ApiResult<Unit>) {
         val asked = _state.value.dialog
         start(action) { key ->
-            when (val outcome = run(key, expected, target, write)) {
+            when (val outcome = run(key, { settingsChanges(expected, it).isEmpty() }, target, write)) {
                 is Outcome.Changed -> when (asked) {
                     is AdGuardServerActionsDialog.Import -> ask(key, asked.given, outcome.now, AdGuardServerActionError.ChangedElsewhere)
                     is AdGuardServerActionsDialog.Reset, null ->
                         update(key) { it.copy(dialog = resetQuestion(outcome.now, AdGuardServerActionError.ChangedElsewhere)) }
                 }
                 is Outcome.Failed -> update(key) { it.copy(dialog = it.dialog?.failed(outcome.error)) }
-                is Outcome.Applied -> done(key, action, WayBack(expected, outcome.after), AdGuardServerActionsMessage.Done(action))
-                Outcome.Unsure -> done(key, action, WayBack(expected, after = null), AdGuardServerActionsMessage.Unsure)
+                is Outcome.Applied -> done(key, action, WayBack(expected, outcome.after, target), AdGuardServerActionsMessage.Done(action))
+                Outcome.Unsure -> done(key, action, WayBack(expected, after = null, target), AdGuardServerActionsMessage.Unsure)
             }
         }
     }
@@ -316,35 +328,36 @@ class AdGuardServerActionsViewModel(
     // --- Undo ---
 
     /** Puts the settings from before the last import or reset back, unless someone has changed the server since. */
-    fun undo() = takeBack(approved = false)
+    fun undo() = takeBack(approved = false, withException = false)
 
-    /** @param approved the user has answered the question about a lockout. */
-    private fun takeBack(approved: Boolean) {
+    /** @param approved the user has answered the question about a lockout, and wants the exception with it when [withException]. */
+    private fun takeBack(approved: Boolean, withException: Boolean) {
         val back = wayBack ?: return
         start(AdGuardServerAction.Undo) { key ->
             if (!approved) {
-                val now = (read(key) as? ApiResult.Success)?.value
+                val read = read(key)
+                // Without a look at the server nobody knows whether there is something to ask.
+                val now = (read as? ApiResult.Success)?.value
+                    ?: return@start say(key, AdGuardServerActionsMessage.Failed(AdGuardServerAction.Undo, read.actionError()))
                 // The change never got through, or somebody took it back already.
-                if (now != null && settingsChanges(now, back.before).isEmpty()) {
+                if (settingsChanges(now, back.before).isEmpty()) {
                     forget(key, AdGuardServerActionsMessage.Done(AdGuardServerAction.Undo))
                     return@start
                 }
-                val risk = now?.let { riskOf(it, back.before) }
-                if (risk != null) {
+                val risk = riskOf(now, back.before)
+                if (risk != null && back.isUntouched(now)) {
                     update(key) { it.copy(asking = risk) }
                     return@start
                 }
             }
-            val outcome = run(key, back.after, back.before) { calls.import(it.account, it.serverId, back.before) }
+            val target = if (withException) back.before.keptOpen() else back.before
+            val outcome = run(key, back::isUntouched, target) { calls.import(it.account, it.serverId, target) }
             when (outcome) {
                 is Outcome.Applied -> forget(key, AdGuardServerActionsMessage.Done(AdGuardServerAction.Undo))
                 is Outcome.Changed -> forget(key, AdGuardServerActionsMessage.Failed(AdGuardServerAction.Undo, AdGuardServerActionError.ChangedElsewhere))
-                // The way back stays open.
+                // The way back stays open, here and below.
                 is Outcome.Failed -> say(key, AdGuardServerActionsMessage.Failed(AdGuardServerAction.Undo, outcome.error))
-                Outcome.Unsure -> {
-                    if (key == shown) wayBack = WayBack(back.before, after = null)
-                    say(key, AdGuardServerActionsMessage.Unsure)
-                }
+                Outcome.Unsure -> say(key, AdGuardServerActionsMessage.Unsure)
             }
         }
     }

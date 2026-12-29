@@ -175,6 +175,7 @@ fun resetLosses(now: AdGuardSettingsFile): List<AdGuardSettingsChange.Entries> =
 private fun AdGuardSettingsPart.entries(settings: AdGuardServerSettingsSnapshot): Collection<Any> = when (this) {
     // Empty lines at the end are gone when AdGuard has stored the rules.
     AdGuardSettingsPart.UserRules -> settings.userRules?.rules.orEmpty().dropLastWhile(String::isEmpty)
+    // One that is there but off counts: AdGuard keeps it, unlike a service that is off [live 2026-12-29].
     AdGuardSettingsPart.Blocklists -> settings.filterLists?.lists.orEmpty().toSet()
     AdGuardSettingsPart.Services -> settings.parental?.blockedServices.on()
     AdGuardSettingsPart.Categories -> settings.parental?.blockedCategories.on()

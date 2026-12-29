@@ -1462,8 +1462,8 @@
     <string name="adguard_actions_reset_title">Reset settings?</string> <!-- modal_reset_server_settings_title -->
     <string name="adguard_actions_reset_body">All settings for the server %1$s will be reset to their default values. User rules, blocklists, and Parental control settings will be removed. Its name and devices stay.</string> <!-- modal_reset_server_settings_text, but “permanently”: here it can be undone -->
     <string name="adguard_actions_reset_losses">What goes:</string> <!-- our wording: a list follows, “User rules: 12” -->
-    <string name="adguard_actions_reset_links">“Connect devices automatically” goes off. A device that uses its link for the first time after that is online without any filtering.</string> <!-- our wording -->
-    <string name="adguard_actions_reset_back">You can undo this afterwards, as long as nothing else changes on the server. To keep a copy, export the settings first.</string> <!-- our wording -->
+    <string name="adguard_actions_links_stop">“Connect devices automatically” goes off. A device that uses its link for the first time after that is online without any filtering.</string> <!-- our wording -->
+    <string name="adguard_actions_reset_back">You can undo this right afterwards. To be able to go back later too, export the settings first.</string> <!-- our wording -->
     <string name="adguard_actions_reset_confirm">Reset</string> <!-- reset -->
     <string name="adguard_actions_exported">Settings saved to the file</string> <!-- our wording -->
     <string name="adguard_actions_imported">Settings imported. This can take half a minute.</string> <!-- our wording -->

@@ -68,6 +68,7 @@ internal fun AdGuardSettingsImportDialog(
                 for (line in changeLines(dialog.changes)) Text(line, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+        if (dialog.linksStop) Text(stringResource(R.string.adguard_actions_links_stop))
         if (dialog.leftOut.isNotEmpty()) {
             Text(stringResource(R.string.adguard_actions_left_out, dialog.leftOut.map { (kind, count) -> countText(kind.plural(), count) }.joinToString(", ")))
         }
@@ -91,7 +92,7 @@ internal fun AdGuardSettingsResetDialog(
         body = listOfNotNull(
             stringResource(R.string.adguard_actions_reset_body, server),
             losses.takeIf { it.isNotEmpty() }?.let { (listOf(stringResource(R.string.adguard_actions_reset_losses)) + it).joinToString("\n") },
-            if (dialog.linksStop) stringResource(R.string.adguard_actions_reset_links) else null,
+            if (dialog.linksStop) stringResource(R.string.adguard_actions_links_stop) else null,
             stringResource(R.string.adguard_actions_reset_back),
         ).joinToString("\n\n"),
         confirmLabel = stringResource(R.string.adguard_actions_reset_confirm),

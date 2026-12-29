@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardKnownIds
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardLeftOut
+import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingRegistry
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsChange
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsFile
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardSettingsFileProblem
@@ -88,6 +89,9 @@ enum class AdGuardServerActionError {
 sealed interface AdGuardServerActionsDialog {
     val error: AdGuardServerActionError?
 
+    /** Automatic connection goes off: a device that hasn't connected with its link yet will be answered without filters. */
+    val linksStop: Boolean
+
     /**
      * @param created when the file was written; `null` when it doesn't say.
      * @param stops an Access entry in the file that would freeze the server: then it can't be imported.
@@ -103,13 +107,13 @@ sealed interface AdGuardServerActionsDialog {
         internal val target: AdGuardSettingsFile,
     ) : AdGuardServerActionsDialog {
         val canConfirm: Boolean get() = changes.isNotEmpty() && stops == null
+        override val linksStop: Boolean get() = AdGuardSettingsChange.Switched(AdGuardSettingRegistry.autoConnectDevices, on = false) in changes
         override fun toString(): String = "Import(${changes.size} changes, $leftOut, $error)"
     }
 
-    /** @param linksStop devices that haven't connected with their link yet will be answered without filters. */
     data class Reset(
         val losses: List<AdGuardSettingsChange.Entries>,
-        val linksStop: Boolean,
+        override val linksStop: Boolean,
         override val error: AdGuardServerActionError? = null,
         internal val now: AdGuardSettingsFile,
     ) : AdGuardServerActionsDialog
