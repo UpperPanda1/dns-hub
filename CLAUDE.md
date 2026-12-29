@@ -35,8 +35,8 @@ This file is loaded automatically in every session. It holds the rules; the othe
    **`docs/API.md`** only at the sections the task needs.
 3. **The gate** (§6): the state before you start is the CI result of the branch's tip; compare it with handoff §1 and report a
    difference before changing anything. Run the gate yourself when the implementation is done, or at the start if the owner asks.
-4. Work on the branch the session instructions name. There is **no phone** here, but an **emulator without KVM works** (`docs/emulator.md`): run each
-   slice's CI build on it, and say "emulator" or "phone", never just "tested on Android".
+4. Work on the branch the session instructions name. There is **no phone** here. An **emulator without KVM works** (`docs/emulator.md`): use it **only when the owner asks** (owner,
+   2026-12-29), and say "emulator" or "phone", never just "tested on Android".
 
 ## 2. The project in one paragraph
 
@@ -344,6 +344,8 @@ it, in its own commit.
 - **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
+- **A settings file is never sent as it came** [live 2026-12-29]: AdGuard's import takes a missing switch for "off", so `{}` answers 200 and leaves the server without protection. Lay it over the server's fresh export; leave out unknown categories (200, all off); refuse `StopsServer` entries. Whatever a page refuses, a file can bring in past it.
+  The export link needs no sign-in and shows the settings live: a secret, opened at once, never kept (`docs/API.md` §3.5 "Server actions, measured").
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique

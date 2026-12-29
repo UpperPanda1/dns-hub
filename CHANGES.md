@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-29 — Docs: twenty-first plan review; plan for the server's actions
+
+**What.** No code changed. The owner asked how far AdGuard is from the website and whether the plan is right. New: a plan for the next slice, `docs/superpowers/plans/2026-12-29-adguard-server-actions.md` (save a server's settings as a file, put them back, reset); the facts behind it in `docs/API.md` §3.5 "Server actions, measured"; the review with its count in the AdGuard plan §0.17 (JJ1–JJ8); the order there is
+C4a, C4b, C6 now, with linked IP and DDNS in a row of their own. Handoff, inventory, screens design and one rule in CLAUDE.md follow. The emulator is used only when the owner asks.
+**Why.** The plan warned that an imported file could lock the app out. Measuring showed something worse: AdGuard switches **off** whatever switch the file doesn't mention. An almost empty file is accepted without an error and leaves the server without any protection. Built as the website does it, our import would have done that too.
+**Verified.** Live, on a server and two devices made for it, with real DNS answers beside AdGuard's own: some fifty imports of whole, partial and broken files, reset, the way back, the clear actions; the website's dialogs read signed in, every write aborted. Spec v1.17.4 and the website's 128 operations unchanged. CI is green on `99d7ca1`. The test server is deleted and the account compared equal.
+**Not verified:** the gate wasn't run (only documents changed; owner: not yet). *Remove all devices* wasn't tried: the website says it empties the whole account, and the owner's own device is in it.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-28 — Docs: Slice 8b.2 done; the server's actions are next
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the 8b.2 plan (what came out differently), PROJECT.md, inventory, screens design, two rules and two facts in CLAUDE.md, `docs/emulator.md`, and section AB of `docs/phone-test.md` with 14 checks. The template test `useAppContext` expects the right id now.

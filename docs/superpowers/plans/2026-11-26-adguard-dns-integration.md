@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-28, after Slice 8b.2; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-29, twenty-first review; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -706,12 +706,14 @@ one branch make every later problem harder to find.
 | ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
 | ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
 | ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
-| **every slice: E** | — | **A run on the emulator** with the slice's CI build, before the slice counts as done: `docs/emulator.md`, about half an hour, no KVM, no CI job. The instrumented tests ran on Android for the first time on 2026-12-28; a slice that touches a screen runs its own there |
+| E | — | **A run on the emulator only when the owner asks** (owner, 2026-12-29; until then every slice ended with one). How: `docs/emulator.md`, about half an hour with CI's finished APK. Until then a slice's screens count as "not seen on Android", and its checks are in `docs/phone-test.md` |
 | ~~C3~~ | 8b.3 | **done 2026-12-28:** Check a domain: blocked or not, by what, and the way there and back; "protection is off" and "refused by Access" told apart; the rule counter names custom blocklists. Before C2 (GG1, CD1: yes). Plan `2026-12-27-adguard-check-domain.md` |
 | ~~C2~~ | 8b.2 | **done 2026-12-28:** custom blocklists (see and switch with every sign-in; add with preview and login, edit, remove, update all), a list's details, Report blocking issue (Q7); three corrections to built pages (HH2, GG3, the exception `@@\|\|adguard-dns.io^`). Plan `2026-12-27-adguard-custom-blocklists.md` |
-| C4 | 8b.4 | Server export, import, reset, clear statistics, remove all devices (their addresses go on unfiltered, BB6); Clear log; device clear, linked IP, DDNS. Two plans: the server's export, import and reset; then everything that clears (DD5). An import can bring rules and Access entries that cut the app off (EE7) |
-| C6 | 8b.5, 10b | Account: retention, time zone, e-mail reports, API keys; export logs |
-| C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6) |
+| **next, session: C4a** | 8b.4a | Server actions: export, import, reset, with Undo. A file with a missing switch would turn protection off (JJ1). **Being built, SA1–SA4: yes to all four** (owner, 2026-12-29): `2026-12-29-adguard-server-actions.md` |
+| C4b | 8b.4b | What clears: logs (the account's officially, so with an API key too; a server's and a device's privately), statistics, all devices of a server (their addresses go on unfiltered, BB6). Same page as C4a, and the device page. Plan after C4a; first JJ4 and JJ5 |
+| C6 | 8b.5, 10b | Account: log requests or not, retention, time zone, e-mail reports, API keys; export logs. **The most useful of what is left** (JJ6): it decides what AdGuard keeps about you |
+| C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6). Proposed: after the release (JJ7; *owner*) |
+| C6c | 8b.4c | Linked IP and DDNS, for routers and other devices without encrypted DNS. *Was in C4;* it clears nothing, and AdGuard links only addresses of home connections, so it can't be tried from here (JJ7). Proposed: after the release (*owner*) |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
 | D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7); performance; ease of use and accessibility |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; full phone run, **release** |
@@ -719,7 +721,7 @@ one branch make every later problem harder to find.
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to twentieth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to twenty-first): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -925,6 +927,23 @@ device made for it, both website pages used signed in with every write aborted, 
 | HH2 | **A false sentence, found within twenty minutes of the first run:** the device page says "This phone uses this device" while Private DNS is off and nothing is filtered. Every JVM test passes, for there Android's setting is a fake | Task 0 of the C2 plan |
 | HH3 | **The C2 plan had five weak places**: a contradiction about lists in an unknown state, a question that would have made two pages wait for a read they don't need, three of four ways a list goes on left out, a wrong size, and an error text that would have blamed the password for a typo [src, live] | Plan, "What the revision changed" |
 | HH4 | Is the order still right? Custom blocklists are worth little on a free plan (GG1), but Tasks 0 to 3 correct built pages, so C2 stays next. If time is short, stop after Task 3 and take C4 | Order unchanged |
+
+**Twenty-first review, 2026-12-29 (after 8b.2, at `99d7ca1`; the owner asked).** GitHub: 221 commits ahead of `main`, 0 behind, no open pull request, CI green on the tip; spec still v1.17.4, 48 official operations, the website's build unchanged (`959f1d2b…`, 128 operations). The server actions measured on a server and two
+devices made for it, with real DNS requests; the website's dialogs read signed in, every write aborted. No gate, no build, no emulator (owner). The next step stays **C4**, its first half; its description was wrong or silent in five places. Plan: `2026-12-29-adguard-server-actions.md`.
+
+**How far parity is** (inventory §7, counted by operation): of the website's 128 operations 16 are left out on purpose (payment, adverts, the website's own theme). Of the other 112 the app covers **65**. Open: C4a and C4b 9, C6 10, C6b 4, C6c 4, C7 20. Without C7, which needs a paid plan: **65 of 92**. "Covers" means
+that the app does the same job, often through another call; every page of the website has its counterpart but the account's settings, Setup ID and the Team pages.
+
+| # | Finding | Resolution |
+|---|---|---|
+| JJ1 | **EE7 looked at the wrong danger.** It warned that an import can cut the app off (it can). Worse and more likely: **a switch the file doesn't mention goes off.** `{}` is answered with 200 and leaves the server without protection [live]. The website imports as soon as the file is chosen | The app lays the file over the server's current settings and sends a whole one (*owner:* SA2) |
+| JJ2 | **The export link needs no sign-in and shows the settings live**, not as they were [live]. No document had it | A secret (CLAUDE.md §11): opened at once, never shown or kept |
+| JJ3 | "Destructive, so late" was half true: **import and reset can be undone completely**, for an export brings everything back, field by field [live] | *Undo* for both (*owner:* SA3) |
+| JJ4 | **"Clear statistics" doesn't clear the current hour**, though AdGuard says it is done [live] | C4b says so under the button; otherwise it looks broken to everyone who tries it right after using the server |
+| JJ5 | The website says of *Remove all devices*: "All devices will be removed from your **account**"; the call names one server. Not tried: were the sentence true, the owner's own device would go, and its address can't be had back | *Owner,* before C4b: may the throwaway account's devices go for this test? Or it stays unmeasured, and the app removes the devices one by one with the official call |
+| JJ6 | Is the order right? C6 is worth more to people than C4: how long AdGuard keeps your requests, or whether at all, is what a privacy app is asked for. But C4a is measured and planned, and its *export* is the safety net for everything that follows | C4a, C4b, C6. If time gets short: C6 before C4b |
+| JJ7 | **Two items can't be proven here and hold up the release (D22):** linked IP and DDNS need a home connection, Setup ID only serves AdGuard's own app. None of them is needed on an Android phone that uses Private DNS | *Owner:* both after the first release? D22 says every page before it, so only a yes changes that |
+| JJ8 | **Five answers have been open for up to six reviews** (DD3, DD4, DD6, GG6, N9), and `main` is 221 commits old. Nothing technical waits for DD4 | *Owner:* DD4 first, it costs one word |
 
 ---
 
