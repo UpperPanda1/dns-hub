@@ -13,6 +13,12 @@ enum class AdGuardRetention(val apiValue: String, val millis: Long) {
     Days90("DAYS_90", 90 * 86_400_000L),
 }
 
+/**
+ * Whether keeping things for [new] deletes some that are there now: AdGuard does so at once, and making the time longer again brings nothing back
+ * (live 2026-12-30: 3,178 requests became 160 within two seconds). Without knowing how long they are kept now it may, so then it counts as yes.
+ */
+fun AdGuardRetention?.losesWith(new: AdGuardRetention): Boolean = this == null || new < this
+
 /** `null` for a value AdGuard didn't send or added later: unknown, which is never the same as "none". */
 fun adGuardRetention(apiValue: String?): AdGuardRetention? = AdGuardRetention.entries.firstOrNull { it.apiValue == apiValue }
 

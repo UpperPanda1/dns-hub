@@ -1525,4 +1525,25 @@
     <string name="adguard_keeping_change">Change</string> <!-- our wording -->
     <string name="adguard_retention_none">None</string> <!-- retention_none -->
     <string name="adguard_pause_clock">Times are in the time zone of your AdGuard account.</string> <!-- our wording: measured 2026-12-30; the website doesn’t say it -->
+    <string name="adguard_account_kept_website">Log retention, time zone and reports</string> <!-- our wording: the row to the website, for an API key -->
+    <string name="adguard_account_log">Log DNS requests</string> <!-- account_settings_checkbox_query_log_label -->
+    <string name="adguard_account_log_description">While this is off, statistics stop too. What is there stays.</string> <!-- our wording: measured 2026-12-30; the website doesn’t say it -->
+    <string name="adguard_account_log_retention">Log retention</string> <!-- account_settings_logs_select_description -->
+    <string name="adguard_account_statistics_retention">Statistics retention</string> <!-- account_settings_statistic_select_description -->
+    <string name="adguard_account_log_none_hint">Requests aren’t logged. Statistics go on.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_account_statistics_none_hint">Only the current hour is counted.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_account_timezone">Time zone</string> <!-- account_settings_time_zone_description -->
+    <string name="adguard_account_timezone_description">The days in Stats and the pause schedule of Parental control go by it.</string> <!-- our wording: measured 2026-12-30; the website doesn’t say it -->
+    <string name="adguard_account_timezone_phone">The time zone of this phone</string> <!-- our wording -->
+    <string name="adguard_account_timezone_lockout">With another time zone, a pause of Parental control may end now.</string> <!-- our wording: the reason in front of the question about a lockout -->
+    <string name="adguard_account_timezone_none">No time zone found</string> <!-- our wording -->
+    <string name="adguard_account_reports">Receive stats reports by email</string> <!-- account_settings_notifications -->
+    <string name="adguard_account_reports_description">Statistics reports for this account will be sent to your email</string> <!-- account_settings_notifications_desc -->
+    <string name="adguard_account_reduce_log_title">Reduce log retention period?</string> <!-- modal_confirm_reduce_retention -->
+    <string name="adguard_account_reduce_log">Requests from before %1$s are deleted at once, for all servers and devices. This can’t be undone. Statistics stay.</string> <!-- after modal_confirm_reduce_retention_text; “at once” measured 2026-12-30 -->
+    <string name="adguard_account_reduce_log_none">The whole log is deleted at once, for all servers and devices, and new requests aren’t logged. This can’t be undone. Statistics go on.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_account_reduce_statistics_title">Reduce statistics retention period?</string> <!-- our wording; the website asks about the log here too -->
+    <string name="adguard_account_reduce_statistics">Statistics from before %1$s are deleted, for all servers and devices. This can’t be undone. The log stays.</string> <!-- our wording -->
+    <string name="adguard_account_reduce_statistics_none">All statistics but those of the current hour are deleted at once, for all servers and devices, and only the current hour is counted from now on. This can’t be undone. The log stays.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_account_reduce">Reduce</string> <!-- our wording; the website: “Confirm” -->
 </resources>

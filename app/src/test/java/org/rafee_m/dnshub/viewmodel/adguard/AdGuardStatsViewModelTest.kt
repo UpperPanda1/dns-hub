@@ -366,10 +366,12 @@ class AdGuardStatsViewModelTest {
         advanceUntilIdle()
         calls.keepingGate = null
         calls.keeping = ok(keptFor())
-        accounts.add("other@example.com", password)
+        accounts.add("other@example.com", AdGuardCredential.OAuth("access-2", "refresh-2", Long.MAX_VALUE))
         advanceUntilIdle()
-        vm.open()
         slow.complete(Unit)
+        advanceUntilIdle()
+        assertNull("the answer comes after the switch, before the tab opens again", vm.now.counting)
+        vm.open()
         advanceUntilIdle()
         assertNull(vm.now.counting)
     }

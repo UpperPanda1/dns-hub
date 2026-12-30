@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -48,6 +49,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardTimeOfDay
 import org.rafee_m.dnshub.domain.adguard.AdGuardWeekday
 import org.rafee_m.dnshub.domain.adguard.adGuardWeek
 import org.rafee_m.dnshub.domain.adguard.canAddPause
+import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
@@ -76,9 +78,12 @@ private sealed interface PauseDialog {
 }
 
 @Composable
-fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
     val viewModel = parentalViewModel()
     val state by viewModel.state.collectAsState()
+    val accountSettings = adGuardAccountSettingsViewModel()
+    val account by accountSettings.state.collectAsState()
+    LaunchedEffect(accountSettings) { accountSettings.open() }
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(viewModel) { viewModel.open() }
@@ -101,6 +106,8 @@ fun AdGuardPauseScheduleScreen(onBack: () -> Unit, onSignInAgain: (AccountId) ->
         onOpenWebsite = {
             state.page.account?.profileId?.let { uriHandler.openUri(adGuardServerSettingsUrl("parental/schedule", it)) }
         },
+        timezone = account.timezone?.label,
+        onTimezone = onTimezone.takeIf { account.available },
         snackbarHostState = snackbarHostState,
     )
 
@@ -149,6 +156,8 @@ fun AdGuardPauseScheduleContent(
     onEdit: (AdGuardWeekday, AdGuardPause) -> Unit,
     onRemove: (AdGuardWeekday, AdGuardPause) -> Unit,
     onOpenWebsite: () -> Unit,
+    timezone: String? = null,
+    onTimezone: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     val page = state.page
@@ -174,6 +183,18 @@ fun AdGuardPauseScheduleContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
             )
+        }
+        if (onTimezone != null) {
+            item(key = "timezone") {
+                Column(Modifier.padding(bottom = 16.dp)) {
+                    NavigationSettingRow(
+                        title = stringResource(R.string.adguard_account_timezone),
+                        description = timezone,
+                        trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                        onClick = onTimezone,
+                    )
+                }
+            }
         }
         val week = state.week
         if (week == null) {

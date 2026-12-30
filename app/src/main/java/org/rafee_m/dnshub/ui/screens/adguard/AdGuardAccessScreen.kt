@@ -201,16 +201,25 @@ private fun softwareReason(byCategory: Boolean): String? = if (byCategory) strin
  *
  * @param server its name; `null` when it isn't known.
  * @param byCategory it is the blocked category "Software" and nothing else.
+ * @param cause what the change has to do with it, where that isn't plain; only said while it isn't [certain].
  * @param certain a rule or that category does block AdGuard's address; otherwise the server may refuse the phone, or its settings couldn't be read.
  */
 @Composable
-internal fun AdGuardPhoneLockoutDialog(server: String?, certain: Boolean, byCategory: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+internal fun AdGuardPhoneLockoutDialog(
+    server: String?,
+    certain: Boolean,
+    byCategory: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    cause: String? = null,
+) =
     if (certain) {
         AdGuardLockoutDialog(AdGuardAccessRisk.AdGuardItself, busy = false, onConfirm = onConfirm, onDismiss = onDismiss, byCategory = byCategory)
     } else {
         DestructiveConfirmationDialog(
             title = stringResource(R.string.adguard_lockout_phone_title),
             body = listOfNotNull(
+                cause,
                 softwareReason(byCategory),
                 stringResource(R.string.adguard_move_may_cut_off, server ?: stringResource(R.string.adguard_lockout_its_server)),
                 stringResource(R.string.adguard_lockout_way_back),

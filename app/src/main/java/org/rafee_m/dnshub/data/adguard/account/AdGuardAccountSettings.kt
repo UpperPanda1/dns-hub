@@ -19,6 +19,12 @@ import org.rafee_m.dnshub.domain.adguard.adGuardRetention
 /** @param label as AdGuard writes it, "(UTC+06:00) Asia/Dhaka"; the offset is today's. */
 data class AdGuardTimezone(val id: String, val label: String)
 
+/** Those with every word of [query] in their label, whichever way they are typed: "new york" finds America/New_York. */
+fun List<AdGuardTimezone>.matching(query: String): List<AdGuardTimezone> {
+    val words = query.replace('_', ' ').split(' ').filter(String::isNotEmpty)
+    return filter { zone -> zone.label.replace('_', ' ').let { label -> words.all { label.contains(it, ignoreCase = true) } } }
+}
+
 /**
  * Everything is `null` while AdGuard didn't say.
  *

@@ -99,6 +99,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         LANGUAGE,
         APPEARANCE,
         ADGUARD_ACCOUNT,
+        ADGUARD_TIMEZONE,
         ADGUARD_SERVERS,
         ADGUARD_DEVICES,
         ADGUARD_DEVICE,
@@ -407,6 +408,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setPage(page: Page): Boolean {
         if (!requestPageAccess(page)) return false
         if (page == Page.ADGUARD_ADVANCED) adGuardAdvancedParent = Page.MAIN
+        if (page == Page.ADGUARD_TIMEZONE) adGuardTimezoneParent = Page.ADGUARD_ACCOUNT
         adGuardCategory = null
         detour.arrived(page)
         _page.value = page
@@ -472,6 +474,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.APPEARANCE,
         // AdGuard pages need no NextDNS session; the router leaves them when no AdGuard account is active.
         Page.ADGUARD_ACCOUNT,
+        Page.ADGUARD_TIMEZONE,
         Page.ADGUARD_SERVERS,
         Page.ADGUARD_DEVICES,
         Page.ADGUARD_DEVICE,
@@ -629,6 +632,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun openAdGuardAdvanced(from: Page) {
         adGuardAdvancedParent = from
         _page.value = Page.ADGUARD_ADVANCED
+    }
+
+    /** Where Back leads from [Page.ADGUARD_TIMEZONE]: to the account page, or to the pause schedule, which goes by it. */
+    var adGuardTimezoneParent: Page = Page.ADGUARD_ACCOUNT
+        private set
+
+    fun openAdGuardTimezone(from: Page) {
+        adGuardTimezoneParent = from
+        _page.value = Page.ADGUARD_TIMEZONE
     }
 
     fun clearAdGuardDeviceAddedName() {

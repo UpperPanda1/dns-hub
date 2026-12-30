@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-30 — Add AdGuard's log and statistics settings (Slice C6.1)
+
+**What.** The AdGuard account page has the website's "Logs and Statistics": log DNS requests or not, how long the log and the statistics are kept, the time zone, and the reports by e-mail. The clearing buttons stand below under "Actions", as on the website. The time zones have a page of their own with a search and the phone's own on top; the pause schedule of Parental control leads there too, for it
+goes by that clock. With an API key one row opens the website.
+**Why.** It decides what AdGuard keeps about you, and until now only the website could change it. Better than there: the app says that switching the log off stops the statistics too, and that the log retention "None" doesn't; it judges by what AdGuard has at that moment whether a change deletes something, and only then asks. There is no *Undo*, because nothing brings the requests back.
+A time zone moves the pauses of Parental control. If one ends by it, the blocked category "Software" can cut the app off from AdGuard: then the app asks first, as everywhere else. The plan had missed that; reading the code against it before building found it.
+The page's logic is `AdGuardAccountSettingsViewModel.kt`. It never believes AdGuard's answer to a change, but reads the settings again; if that fails too, it shows neither the old nor the new value.
+**Verified.** 20 tests of the page's logic with a pretend AdGuard; seven mutation checks (judging by what is shown, believing the 200, an old read arriving late, the pauses not looked at, another account's answer, and others) failed eight tests. **Live**, the app's own code on the throwaway account: every setting changed and put back, a longer retention without and a shorter one with a question, an unknown time zone
+reported as failed; compared equal afterwards, token refused (401). Pages and dialogs drawn on the JVM and looked at: light, dark, 200 % font, API key, no connection. **Not verified:** on Android, neither emulator (owner: only when asked) nor phone; TalkBack; the question about the pause live (its parts are).
+**Size.** See "Docs: Slice C6.1 done".
+
+**What to test on your phone**
+Section AE of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-30 — Add changing AdGuard account settings (calls)
 
 **What.** The calls behind the website's account settings: log requests or not, both retentions, time zone, reports by e-mail, and the list of time zones. The protection switch on Home, which has used the same call since 2026-12-24, goes through them now. No screen uses the new ones yet.

@@ -714,13 +714,34 @@ You need a sign-in with e-mail and password. **Nothing here can be undone**, so 
 3. **Clear statistics**. *Expected:* the question says that the current hour stays. Afterwards Stats shows only this hour's requests.
 4. A device's page, at the bottom. *Expected:* Clear logs and Clear statistics above Remove device; the question names the device; the other device's requests stay in Logs.
 5. Logs tab → the Filters button, last row. *Expected:* "Clear logs – Of the server Test, whatever is filtered". Choose "All servers" above: now it says "Of the whole account". Go back without clearing.
-6. Settings → AdGuard DNS account. *Expected:* "Logs and statistics, Of the whole account" with both rows.
+6. Settings → AdGuard DNS account. *Expected:* both rows under "Actions" (until 2026-12-30: under "Logs and statistics"); their questions speak of all servers and devices.
 7. Server actions → **Remove all devices**. *Expected:* both names, "stay online, but without any filtering". If this phone uses one of them, a red sentence says so first. **Remove**: "All devices were removed"; the Devices page is empty; the devices of your other server are all there.
 8. Remove all devices once more. *Expected:* "No device uses it.", no question.
 9. Flight mode on, Clear logs → **Clear**. *Expected:* the message about the connection stands in the question, which stays; flight mode off, **Clear** again works.
 10. Turn the phone with a question open. *Expected:* it stays. Largest font, dark, TalkBack: each row is one stop.
 11. An account signed in with an **API key**: on the account page *Clear logs* works, *Clear statistics* opens the website; a device's page has one row that leads to the website; the Logs tab says "Of the whole account".
 12. Delete the server "Test".
+
+## AE. AdGuard: what the account keeps (added 2026-12-30, Slice C6.1)
+
+You need a sign-in with e-mail and password. **A shorter retention deletes for good**, for all servers and devices: use an account whose log you can lose.
+
+1. Settings → AdGuard DNS account. *Expected:* "Logs and statistics" with *Log DNS requests*, two retentions, *Time zone*, *Receive stats reports by email*, as on the website (Settings → Account there).
+2. Switch **Log DNS requests** off. *Expected:* no question; the switch stays off. Wait half a minute, open a few sites. Logs: "“Log DNS requests” is off, so new requests don’t appear here", above the old ones. Stats and Home: "… nothing new is counted. What you see is from before."
+3. Stats → **Change**. *Expected:* the account page. Back: Stats again, not Settings. The same from Logs and from Home. Switch it on there; back in Stats the line is gone.
+4. **Log retention** → Last 7 days → Save. *Expected:* "Reduce log retention period?" with date and time. Cancel: still "Last 90 days". Again, **Reduce**: "Last 7 days"; Logs → Filters → Period offers nothing longer than 7 days.
+5. Log retention → Last 90 days. *Expected:* no question.
+6. Stats → Last 90 days → tap the number of requests while the log retention is 7 days. *Expected:* Logs says that the log goes back less far than this period.
+7. Log retention → **None**. *Expected:* the question says that the whole log goes. Afterwards Logs says why it is empty; Stats goes on counting.
+8. Statistics retention → Last 24 hours, with Stats on "Last 30 days". *Expected:* a question; then Stats and Home show "Last 24 hours" and offer nothing longer.
+9. Change the retention on the website to 90 days while the app's page still says "Last hour"; in the app choose "Last 24 hours". *Expected:* the app asks: it would delete 89 days.
+10. **Time zone**. *Expected:* your phone's own on top; "new york" finds America/New_York; a tap saves at once; Back leads to the account page.
+11. Parental control → Pause schedule → **Time zone**. *Expected:* the same page; Back leads to the pause schedule. A pause that covers "now" only in one of two time zones: blocked and open follow the choice after some seconds.
+12. "Software" blocked, a pause running now, this phone on that server: choose a time zone in which the pause isn’t now. *Expected:* a question that names the pause and the category. Cancel.
+13. Flight mode on, tap a switch. *Expected:* it goes back, with a message about the connection. Turn the phone with the list of retentions and with a question open: both stay.
+14. Largest font, dark, TalkBack: each row is one stop; the switches say on or off.
+15. An account signed in with an **API key**: one row that opens the website; Stats, Home and Logs offer all periods.
+16. Put back what you want to keep: log on, both retentions, your time zone.
 
 ## Left out, and why
 

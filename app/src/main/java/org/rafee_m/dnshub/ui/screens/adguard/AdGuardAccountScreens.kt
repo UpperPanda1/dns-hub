@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,14 +37,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.NumberFormat
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountChange
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
+import org.rafee_m.dnshub.data.adguard.account.AdGuardTimezone
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardClearScope
 import org.rafee_m.dnshub.domain.adguard.AdGuardClearWhat
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.ui.components.ActionSettingRow
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
@@ -53,6 +59,7 @@ import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.screens.settings.SettingsScreenScaffold
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountSettingsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
@@ -63,17 +70,23 @@ internal const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/
 
 /**
  * Settings → AdGuard DNS settings (screens design §7.14): who is signed in, the plan, how much of each limit is used,
- * a link to the website, and Logout. Shown again, the page reads quietly what may have changed.
+ * what AdGuard keeps of the requests, a link to the website, and Logout. Shown again, the page reads quietly what may have changed.
  */
 @Composable
-fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
+fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
     val viewModel: AdGuardAccountViewModel = viewModel(factory = AdGuardAccountViewModel.Factory)
     val state by viewModel.state.collectAsState()
+    val settingsViewModel = adGuardAccountSettingsViewModel()
+    val settings by settingsViewModel.state.collectAsState()
+    var retention by rememberSaveable { mutableStateOf<AdGuardKept?>(null) }
     val uriHandler = LocalUriHandler.current
     val clear = adGuardClearViewModel("account")
     val snackbar = remember { SnackbarHostState() }
 
-    LaunchedEffect(viewModel) { viewModel.open() }
+    LaunchedEffect(viewModel, settingsViewModel) {
+        viewModel.open()
+        settingsViewModel.open()
+    }
     LaunchedEffect(state.signedOut) {
         if (state.signedOut) {
             viewModel.consumeSignedOut()
@@ -82,7 +95,18 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit)
     }
     AdGuardAccountContent(
         state = state,
-        onRefresh = viewModel::refresh,
+        settings = settings,
+        settingsActions = AdGuardAccountSettingsActions(
+            onChange = settingsViewModel::set,
+            onRetention = { retention = it },
+            onTimezone = onTimezone,
+            onRetry = settingsViewModel::refresh,
+            onOpenWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL + "account") },
+        ),
+        onRefresh = {
+            viewModel.refresh()
+            settingsViewModel.refresh()
+        },
         onOpenWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL) },
         onClear = { clear.ask(it, AdGuardClearScope.Account) },
         onClearOnWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL + "account") },
@@ -91,14 +115,32 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onSignInAgain: (AccountId) -> Unit)
         onBack = onBack,
         snackbarHostState = snackbar,
     )
+    // Another account, or nobody knows what is kept: the list was about something else.
+    LaunchedEffect(settings.settings == null) { if (settings.settings == null) retention = null }
+    retention?.takeIf { settings.settings != null }?.let { kept ->
+        val log = kept == AdGuardKept.Log
+        AdGuardRetentionDialog(
+            kept = kept,
+            stored = if (log) settings.logRetention else settings.statisticsRetention,
+            busy = settings.saving != null,
+            onSave = {
+                retention = null
+                settingsViewModel.set(if (log) AdGuardAccountChange.LogRetention(it) else AdGuardAccountChange.StatisticsRetention(it))
+            },
+            onDismiss = { retention = null },
+        )
+    }
+    AdGuardAccountSettingsHost(settings, settingsViewModel, snackbar)
     // Nothing here changes with it: the plan's number of requests stays (measured 2026-12-29).
     AdGuardClearHost(clear, snackbar)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AdGuardAccountContent(
+internal fun AdGuardAccountContent(
     state: AdGuardAccountUiState,
+    settings: AdGuardAccountSettingsUiState,
+    settingsActions: AdGuardAccountSettingsActions,
     onRefresh: () -> Unit,
     onOpenWebsite: () -> Unit,
     onClear: (AdGuardClearWhat) -> Unit,
@@ -112,7 +154,7 @@ fun AdGuardAccountContent(
     SettingsScreenScaffold(
         onBack = onBack,
         title = stringResource(R.string.adguard_account_title),
-        refreshing = state.refreshing,
+        refreshing = state.refreshing || settings.refreshing,
         onRefresh = onRefresh,
         snackbarHostState = snackbarHostState,
     ) {
@@ -143,8 +185,9 @@ fun AdGuardAccountContent(
                 }
             }
         }
+        adGuardAccountSettingsItem(settings, settingsActions)
         item {
-            AdGuardGroup(stringResource(R.string.adguard_clear_section), stringResource(R.string.adguard_clear_section_desc)) {
+            AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
                 AdGuardClearRow(AdGuardClearWhat.Logs, SegmentPosition.First, enabled = true, onClick = { onClear(AdGuardClearWhat.Logs) })
                 if (account.hasAdGuardWebApi) {
                     AdGuardClearRow(AdGuardClearWhat.Statistics, SegmentPosition.Last, enabled = true, onClick = { onClear(AdGuardClearWhat.Statistics) })
@@ -312,6 +355,17 @@ private val previewOverview = AdGuardAccountOverview(
     accessRules = AdGuardUsage(0, 100),
     dedicatedIpv4 = AdGuardUsage(0, 0),
 )
+private val previewSettings = AdGuardAccountSettingsUiState(
+    account = previewAccount.copy(hasAdGuardWebApi = true),
+    settings = AdGuardAccountSettings(
+        protected = true,
+        keeping = AdGuardKeeping(logging = true, log = AdGuardRetention.Days90, statistics = AdGuardRetention.Days30),
+        timezone = AdGuardTimezone("Europe/Berlin", "(UTC+01:00) Europe/Berlin"),
+        reports = false,
+    ),
+)
+private val noSettingsActions = AdGuardAccountSettingsActions({}, {}, {}, {}, {})
+
 @Preview(name = "AdGuard account · light", showBackground = true)
 @Preview(name = "AdGuard account · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -323,6 +377,8 @@ private fun AdGuardAccountContentPreview() {
                 method = AdGuardSignInMode.Password,
                 overview = previewOverview,
             ),
+            settings = previewSettings,
+            settingsActions = noSettingsActions,
             onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
@@ -339,6 +395,8 @@ private fun AdGuardAccountOfflinePreview() {
                 method = AdGuardSignInMode.ApiKey,
                 error = AdGuardLoadError.Offline,
             ),
+            settings = AdGuardAccountSettingsUiState(account = previewAccount),
+            settingsActions = noSettingsActions,
             onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }

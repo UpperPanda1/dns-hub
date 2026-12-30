@@ -74,4 +74,13 @@ class AdGuardKeepingTest {
         assertFalse("any time means whatever there is", asks(null, AdGuardRetention.Hour1))
         assertFalse(asks(AdGuardLogPeriod.Between(1, null), AdGuardRetention.Hour1))
     }
+
+    @Test
+    fun `only keeping for a shorter time deletes something`() {
+        assertTrue(AdGuardRetention.Days90.losesWith(AdGuardRetention.Days7))
+        assertTrue(AdGuardRetention.Hour1.losesWith(AdGuardRetention.None))
+        assertFalse(AdGuardRetention.Days7.losesWith(AdGuardRetention.Days90))
+        assertFalse(AdGuardRetention.Days7.losesWith(AdGuardRetention.Days7))
+        assertTrue("nobody knows what there is", (null as AdGuardRetention?).losesWith(AdGuardRetention.Days90))
+    }
 }

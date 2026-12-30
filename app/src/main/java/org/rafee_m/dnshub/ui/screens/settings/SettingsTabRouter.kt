@@ -53,6 +53,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerActionsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalServicesScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardTimezoneScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardUserRulesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServersScreen
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
@@ -97,6 +98,7 @@ fun SettingsTabRouter(
     val activeAdGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD }
     val adGuardAccount = activeAdGuardAccount?.takeIf { it.signedIn }
     val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT ||
+        page == SettingsViewModel.Page.ADGUARD_TIMEZONE ||
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
         page == SettingsViewModel.Page.ADGUARD_DEVICE ||
@@ -376,8 +378,14 @@ fun SettingsTabRouter(
                 BackHandler { back() }
                 AdGuardAccountScreen(
                     onBack = { back() },
+                    onTimezone = { viewModel.openAdGuardTimezone(from = SettingsViewModel.Page.ADGUARD_ACCOUNT) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
+            }
+            SettingsViewModel.Page.ADGUARD_TIMEZONE -> {
+                val back = { viewModel.setPage(viewModel.adGuardTimezoneParent) }
+                BackHandler { back() }
+                AdGuardTimezoneScreen(onBack = { back() })
             }
             SettingsViewModel.Page.ADGUARD_SERVERS -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
@@ -521,6 +529,7 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) }
                 AdGuardPauseScheduleScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PARENTAL) },
+                    onTimezone = { viewModel.openAdGuardTimezone(from = SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE) },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }
@@ -530,10 +539,12 @@ fun SettingsTabRouter(
 
 /**
  * Whether going from one page to the other looks like opening something or like going back. The pages stand in the order in which they lie
- * behind each other; only *Check a domain* leads to pages that stand before it.
+ * behind each other; only *Check a domain* and the pause schedule lead to pages that stand before them.
  */
 private fun opensForward(from: SettingsViewModel.Page, to: SettingsViewModel.Page): Boolean = when {
     from == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN -> to != SettingsViewModel.Page.ADGUARD_USER_RULES
+    from == SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE && to == SettingsViewModel.Page.ADGUARD_TIMEZONE -> true
+    from == SettingsViewModel.Page.ADGUARD_TIMEZONE -> false
     to == SettingsViewModel.Page.ADGUARD_CHECK_DOMAIN -> from == SettingsViewModel.Page.ADGUARD_USER_RULES
     else -> to.ordinal > from.ordinal
 }

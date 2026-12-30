@@ -87,6 +87,22 @@ sealed interface AdGuardPhoneBehind {
     data object Unknown : AdGuardPhoneBehind
 }
 
+private fun adGuardPhoneDevice(phone: AdGuardPhoneSetting?, devices: List<AdGuardDevice>?): AdGuardDevice? =
+    phone?.takeIf { it.providerIsAdGuardAccount }?.savedHost?.let { host ->
+        devices?.firstOrNull { it.privateDnsHost?.ascii.equals(host, ignoreCase = true) }
+    }
+
+/** The server this phone is behind. [devices] are the account's, `null` when they couldn't be read. */
+internal fun adGuardPhoneBehind(phone: AdGuardPhoneSetting?, devices: List<AdGuardDevice>?): AdGuardPhoneBehind = when {
+    phone?.providerIsAdGuardAccount != true -> AdGuardPhoneBehind.NoServer
+    devices == null -> AdGuardPhoneBehind.Unknown
+    else -> when (val device = adGuardPhoneDevice(phone, devices)) {
+        null -> AdGuardPhoneBehind.NoServer
+        // The device itself says which server it is on: the list of servers may be missing.
+        else -> device.serverId?.let(AdGuardPhoneBehind::Server) ?: AdGuardPhoneBehind.Unknown
+    }
+}
+
 /** What became of a change of protection, or of the server being configured, for one message. */
 sealed interface AdGuardProtectionNotice {
     /** The server being configured was deleted elsewhere; the app configures the default one now (`checkChosenServer`). */
@@ -164,16 +180,12 @@ data class AdGuardHomeUiState(
 
     /** The device this phone is set to, if the account has it. */
     val phoneDevice: AdGuardDevice?
-        get() = phone?.takeIf { it.providerIsAdGuardAccount }?.savedHost?.let { host ->
-            devices?.firstOrNull { it.privateDnsHost?.ascii.equals(host, ignoreCase = true) }
-        }
+        get() = adGuardPhoneDevice(phone, devices)
 
     /** Whose user rules would count for this phone again if [target] went on. */
     fun phoneBehind(target: AdGuardProtectionTarget): AdGuardPhoneBehind {
-        if (phone?.providerIsAdGuardAccount != true) return AdGuardPhoneBehind.NoServer
-        // The device itself says which server it is on: the list of servers may be missing.
-        val own = phoneDevice?.let { device -> device.serverId?.let(AdGuardPhoneBehind::Server) ?: AdGuardPhoneBehind.Unknown }
-            ?: if (devices == null) AdGuardPhoneBehind.Unknown else AdGuardPhoneBehind.NoServer
+        val own = adGuardPhoneBehind(phone, devices)
+        if (own == AdGuardPhoneBehind.NoServer) return own
         return when (target) {
             AdGuardProtectionTarget.Account -> own
             is AdGuardProtectionTarget.Server ->

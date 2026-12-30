@@ -155,4 +155,16 @@ class AdGuardAccountSettingsTest {
         answer("", 401)
         assertEquals(401, (web.timezones() as ApiResult.ServerFailure).status)
     }
+
+    @Test
+    fun `a time zone is found by any part of its name, or its offset`() {
+        val zones = listOf("(UTC-05:00) America/New_York", "(UTC+01:00) Europe/Berlin", "(UTC+06:00) Asia/Dhaka").map { AdGuardTimezone(it.substringAfter(' '), it) }
+        fun found(query: String) = zones.matching(query).map { it.id }
+        assertEquals("typed as people write it", listOf("America/New_York"), found("new york"))
+        assertEquals(listOf("America/New_York"), found(" New_York "))
+        assertEquals(listOf("Asia/Dhaka"), found("+06"))
+        assertEquals(listOf("Europe/Berlin"), found("berlin europe"))
+        assertEquals(3, found("  ").size)
+        assertEquals(emptyList<String>(), found("atlantis"))
+    }
 }
