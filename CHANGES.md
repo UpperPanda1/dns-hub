@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-30 — Add changing AdGuard account settings (calls)
+
+**What.** The calls behind the website's account settings: log requests or not, both retentions, time zone, reports by e-mail, and the list of time zones. The protection switch on Home, which has used the same call since 2026-12-24, goes through them now. No screen uses the new ones yet.
+**Why.** Slice C6.1, Task 2 (plan `docs/superpowers/plans/2026-12-30-adguard-account-settings.md`). AdGuard says 200 to a change it doesn't understand and does nothing: the time zone sent in the form it is read in, for example. So each change sends exactly one field with a value, and `AdGuardAccountChange.isIn` tells from a fresh read whether it happened.
+**Verified.** Against a local server: the exact request of each change, refusals with and without a reason, no connection. Mutation checks: the time zone in its read form, and a change believed without looking, failed two tests.
+**Size.** See "Docs: Slice C6.1 done".
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2026-12-30 — Say what AdGuard keeps on Logs, Stats and Home (Slice C6.1)
 
 **What.** When the account logs nothing, or keeps its log or statistics only briefly, the pages say so above what they show, with a button *Change* that leads to the account page; Back leads to the page again. The period menus of Stats, Home and Logs offer only periods AdGuard keeps, as on the website, and a period that is too long becomes the longest one kept. The pause schedule of Parental control says whose clock it goes by.

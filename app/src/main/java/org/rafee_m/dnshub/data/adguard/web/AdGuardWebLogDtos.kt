@@ -115,14 +115,6 @@ data class AdGuardWebAccountSettingsDto(
     @SerializedName("statistics_notifications_enabled") val reports: Boolean? = null,
 )
 
-/**
- * `PUT /api/v1/account/settings`. The field isn't nullable on purpose: Gson leaves `null` out, and AdGuard answers 200 to a change
- * without fields as if it had worked (live 2026-12-24).
- */
-data class AdGuardWebAccountSettingsUpdateDto(
-    @SerializedName("protection_enabled") val protectionEnabled: Boolean,
-)
-
 /** @property retention `NONE`, `HOUR_1`, `HOURS_24`, `DAYS_7`, `DAYS_30` or `DAYS_90`. */
 data class AdGuardWebStatisticsSettingsDto(
     @SerializedName("retention") val retention: String? = null,

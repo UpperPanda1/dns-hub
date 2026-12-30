@@ -84,4 +84,75 @@ class AdGuardAccountSettingsTest {
         server.shutdown()
         assertTrue(web.accountSettings() is ApiResult.NetworkFailure)
     }
+
+    // --- changing them ---
+
+    /** Every change AdGuard's settings know here, and exactly what is sent for it: nothing else, or another setting would go along. */
+    private val bodies = mapOf(
+        AdGuardAccountChange.Protection(false) to """{"protection_enabled":false}""",
+        AdGuardAccountChange.Logging(false) to """{"query_log_settings":{"query_log_enabled":false}}""",
+        AdGuardAccountChange.LogRetention(AdGuardRetention.Hours24) to """{"query_log_settings":{"retention":"HOURS_24"}}""",
+        AdGuardAccountChange.StatisticsRetention(AdGuardRetention.None) to """{"statistics_settings":{"retention":"NONE"}}""",
+        // Not {"timezone":{"id":…}}, the form it is read in: AdGuard answers 200 to that and changes nothing.
+        AdGuardAccountChange.Timezone(AdGuardTimezone("Europe/Berlin", "(UTC+01:00) Europe/Berlin")) to """{"timezone_id":"Europe/Berlin"}""",
+        AdGuardAccountChange.Reports(true) to """{"statistics_notifications_enabled":true}""",
+    )
+
+    @Test
+    fun `a change sends its own field and nothing else`() = runTest {
+        for ((change, body) in bodies) {
+            answer("")
+            assertEquals(Unit, web.changeAccount(change).value())
+            val sent = request()
+            assertEquals("PUT /api/v1/account/settings", "${sent.method} ${sent.path}")
+            assertEquals(body, sent.body.readUtf8())
+        }
+    }
+
+    @Test
+    fun `a refused change says why, where AdGuard does`() = runTest {
+        val change = bodies.keys.last()
+        answer("""{"error_code":"BAD_REQUEST","message":null,"fields":[{"field":"timezone_id","error_code":"FIELD_WRONG_VALUE","message":"Timezone is invalid"}]}""", 400)
+        assertEquals(listOf(null, "timezone_id"), (web.changeAccount(change) as ApiResult.ServerFailure).problems.map { it.field })
+        for (code in listOf(400, 401, 500)) {
+            answer("", code)
+            assertEquals(code, (web.changeAccount(change) as ApiResult.ServerFailure).status)
+        }
+        server.shutdown()
+        assertTrue(web.changeAccount(change) is ApiResult.NetworkFailure)
+    }
+
+    @Test
+    fun `whether a change took is read from the settings, never from the answer to it`() {
+        val before = AdGuardAccountSettings(
+            protected = true,
+            keeping = AdGuardKeeping(logging = true, log = AdGuardRetention.Days90, statistics = AdGuardRetention.Days90),
+            timezone = AdGuardTimezone("Asia/Dhaka", "(UTC+06:00) Asia/Dhaka"),
+            reports = false,
+        )
+        val after = AdGuardAccountSettings(
+            protected = false,
+            keeping = AdGuardKeeping(logging = false, log = AdGuardRetention.Hours24, statistics = AdGuardRetention.None),
+            // The offset can have changed since the list was read, with daylight saving time.
+            timezone = AdGuardTimezone("Europe/Berlin", "(UTC+02:00) Europe/Berlin"),
+            reports = true,
+        )
+        val unknown = AdGuardAccountSettings(null, AdGuardKeeping(null, null, null), null, null)
+        for (change in bodies.keys) {
+            assertEquals("$change", listOf(false, true, false), listOf(before, after, unknown).map(change::isIn))
+        }
+    }
+
+    // --- time zones ---
+
+    @Test
+    fun `the time zones in AdGuard's order, without what has no id`() = runTest {
+        answer("""[{"label":"(UTC-11:00) Pacific/Midway","offset":"-11:00","id":"Pacific/Midway"},null,{"label":"x"},{"id":"UTC"}]""")
+        assertEquals(listOf(AdGuardTimezone("Pacific/Midway", "(UTC-11:00) Pacific/Midway"), AdGuardTimezone("UTC", "UTC")), web.timezones().value())
+        assertEquals("GET /api/v1/account/timezones", request().let { "${it.method} ${it.path}" })
+        answer("{}")
+        assertTrue(web.timezones() is ApiResult.SerializationFailure)
+        answer("", 401)
+        assertEquals(401, (web.timezones() as ApiResult.ServerFailure).status)
+    }
 }

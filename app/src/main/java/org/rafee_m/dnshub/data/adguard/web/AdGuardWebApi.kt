@@ -196,11 +196,15 @@ interface AdGuardWebApi {
     @DELETE("api/v1/dns_servers/{id}/devices_detailed")
     suspend fun removeDevices(@Path("id") serverId: String): Response<Unit>
 
-    /** The account's settings; the app reads only its protection switch, whether requests are logged and statistics are kept. */
+    /** The account's settings: its protection switch, what is kept and for how long, its time zone, the reports by e-mail. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
 
     /** Changes only the fields that are sent. AdGuard answers 200 without a body, also to a change that does nothing. */
     @PUT("api/v1/account/settings")
-    suspend fun updateAccountSettings(@Body body: AdGuardWebAccountSettingsUpdateDto): Response<Unit>
+    suspend fun updateAccountSettings(@Body body: JsonObject): Response<Unit>
+
+    /** The 518 time zones an account can have, by offset. */
+    @GET("api/v1/account/timezones")
+    suspend fun getTimezones(): Response<List<AdGuardWebTimezoneDto?>>
 }

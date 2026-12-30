@@ -1,12 +1,17 @@
 package org.rafee_m.dnshub.data.adguard.account
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
+import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebAccountSettingsDto
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebTimezoneDto
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.domain.adguard.adGuardRetention
 
 // The settings of the whole account, which only the website's own calls have (plan 2026-12-30-adguard-account-settings): password sign-ins only.
@@ -39,6 +44,57 @@ suspend fun AdGuardWebApi.accountSettings(): ApiResult<AdGuardAccountSettings> =
 /** Only what Logs and Stats have to know about them. */
 suspend fun AdGuardWebApi.keeping(): ApiResult<AdGuardKeeping> = when (val result = accountSettings()) {
     is ApiResult.Success -> ApiResult.Success(result.value.keeping, result.status)
+    is ApiResult.ServerFailure -> result
+    is ApiResult.NetworkFailure -> result
+    is ApiResult.SerializationFailure -> result
+}
+
+/**
+ * One change of these settings. One at a time, each with a value: AdGuard answers 200 to a change it doesn't understand, or without a value, and does
+ * nothing (live 2026-12-30). So a field is never left out by accident, and [isIn] a fresh read says whether it happened.
+ */
+sealed interface AdGuardAccountChange {
+    data class Protection(val on: Boolean) : AdGuardAccountChange
+
+    /** Off stops the statistics as well; what is there stays. */
+    data class Logging(val on: Boolean) : AdGuardAccountChange
+
+    /** A shorter one deletes what is older, at once and for good. */
+    data class LogRetention(val value: AdGuardRetention) : AdGuardAccountChange
+
+    /** See [LogRetention]. */
+    data class StatisticsRetention(val value: AdGuardRetention) : AdGuardAccountChange
+    data class Timezone(val value: AdGuardTimezone) : AdGuardAccountChange
+    data class Reports(val on: Boolean) : AdGuardAccountChange
+
+    fun isIn(settings: AdGuardAccountSettings): Boolean = when (this) {
+        is Protection -> settings.protected == on
+        is Logging -> settings.keeping.logging == on
+        is LogRetention -> settings.keeping.log == value
+        is StatisticsRetention -> settings.keeping.statistics == value
+        is Timezone -> settings.timezone?.id == value.id
+        is Reports -> settings.reports == on
+    }
+}
+
+private fun AdGuardAccountChange.toBody(): JsonObject = when (this) {
+    is AdGuardAccountChange.Protection -> json("protection_enabled", JsonPrimitive(on))
+    is AdGuardAccountChange.Logging -> json("query_log_settings", json("query_log_enabled", JsonPrimitive(on)))
+    is AdGuardAccountChange.LogRetention -> json("query_log_settings", json("retention", JsonPrimitive(value.apiValue)))
+    is AdGuardAccountChange.StatisticsRetention -> json("statistics_settings", json("retention", JsonPrimitive(value.apiValue)))
+    is AdGuardAccountChange.Timezone -> json("timezone_id", JsonPrimitive(value.id))
+    is AdGuardAccountChange.Reports -> json("statistics_notifications_enabled", JsonPrimitive(on))
+}
+
+private fun json(name: String, value: JsonElement) = JsonObject().apply { add(name, value) }
+
+/** Success only means that AdGuard answered 200: read [accountSettings] afterwards. */
+suspend fun AdGuardWebApi.changeAccount(change: AdGuardAccountChange): ApiResult<Unit> =
+    adGuardApiCall { updateAccountSettings(change.toBody()).toAdGuardEmptyResult() }
+
+/** The time zones to choose from, in AdGuard's order: by offset, then by name. */
+suspend fun AdGuardWebApi.timezones(): ApiResult<List<AdGuardTimezone>> = when (val result = adGuardApiCall { getTimezones().toAdGuardResult() }) {
+    is ApiResult.Success -> ApiResult.Success(result.value.mapNotNull { it?.toTimezone() }, result.status)
     is ApiResult.ServerFailure -> result
     is ApiResult.NetworkFailure -> result
     is ApiResult.SerializationFailure -> result
