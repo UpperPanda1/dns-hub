@@ -96,6 +96,7 @@ private const val PREFETCH_ROWS = 10
 fun AdGuardLogsScreen(
     onSignInAgain: (AccountId) -> Unit,
     onOpenCategory: (String) -> Unit,
+    onOpenAccount: () -> Unit,
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 ) {
@@ -137,6 +138,7 @@ fun AdGuardLogsScreen(
         onLoadMore = viewModel::loadMore,
         onSeen = viewModel::consumeUnseen,
         onOpen = rules::open,
+        onOpenAccount = onOpenAccount,
         snackbarHostState = snackbarHostState,
         innerPadding = innerPadding,
         onScrollVisibilityChange = onScrollVisibilityChange,
@@ -174,6 +176,7 @@ internal fun AdGuardLogsContent(
     onLoadMore: () -> Unit,
     onSeen: () -> Unit,
     onOpen: (AdGuardLogRow) -> Unit,
+    onOpenAccount: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
@@ -199,6 +202,7 @@ internal fun AdGuardLogsContent(
             scrollState = listState,
         ) {
             item(key = "filter") { AdGuardLogFilterBar(state, barActions) }
+            state.gap?.let { gap -> item(key = "gap") { AdGuardLogGapNotice(gap, state.keeping, onOpenAccount) } }
             adGuardLoadStateItems(
                 loading = state.loading && state.rows.isEmpty(),
                 error = state.error,
@@ -285,10 +289,11 @@ private fun LazyListScope.endOfListItems(state: AdGuardLogsUiState, onLoadMore: 
             AdGuardNoticeCard(
                 text = stringResource(
                     when (why) {
-                        AdGuardLogEmpty.NothingYet -> R.string.adguard_logs_empty
+                        // An API key can't see whether logging is on, so the page says that it may not be.
+                        AdGuardLogEmpty.NothingYet ->
+                            if (state.keeping?.logging == true) R.string.adguard_logs_empty else R.string.adguard_logs_empty_unknown
                         AdGuardLogEmpty.NothingBlocked -> R.string.adguard_logs_none_blocked
                         AdGuardLogEmpty.NothingFound -> R.string.adguard_logs_nothing_found
-                        AdGuardLogEmpty.LoggingOff -> R.string.adguard_logs_logging_off
                     },
                 ),
                 icon = Icons.Filled.Info,

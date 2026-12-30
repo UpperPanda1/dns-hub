@@ -42,6 +42,7 @@ internal class AdGuardHomePart(
  * @param takeChanged whether the user was in Settings since the last call; asking resets it.
  * @param onOpenStats [onOpenLogs] show that tab; what it shows is set already.
  * @param onOpenDevices shows Settings → Devices, or with an id that device's page.
+ * @param onOpenAccount shows Settings → the account page; Back leads here again.
  * @param onOpenServer shows Settings for the server that has just become the configured one.
  */
 @Composable
@@ -52,6 +53,7 @@ internal fun rememberAdGuardHomePart(
     onOpenStats: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenServer: () -> Unit,
+    onOpenAccount: () -> Unit,
     onOpenDevices: (hasServer: Boolean, deviceId: String?) -> Unit,
 ): AdGuardHomePart? {
     val viewModel: AdGuardHomeViewModel = viewModel(key = "adguard-home", factory = AdGuardHomeViewModel.Factory)
@@ -71,7 +73,7 @@ internal fun rememberAdGuardHomePart(
     }
 
     if (state.account == null) return null
-    val actions = remember(viewModel, stats, logs, onSignInAgain, onOpenStats, onOpenLogs, onOpenServer, onOpenDevices) {
+    val actions = remember(viewModel, stats, logs, onSignInAgain, onOpenStats, onOpenLogs, onOpenServer, onOpenAccount, onOpenDevices) {
         AdGuardHomeActions(
             onSpan = viewModel::setSpan,
             onRefresh = viewModel::refresh,
@@ -92,6 +94,7 @@ internal fun rememberAdGuardHomePart(
             },
             onOpenDevices = { deviceId -> onOpenDevices(viewModel.state.value.hasTabs, deviceId) },
             onProtection = viewModel::setProtection,
+            onOpenAccount = onOpenAccount,
         )
     }
     return AdGuardHomePart(

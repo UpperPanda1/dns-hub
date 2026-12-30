@@ -106,13 +106,14 @@ internal fun AdGuardStatsPageScreen(
                 )
             }
         }
+        countingItem(state, actions)
         adGuardLoadStateItems(
             loading = state.list.loading && rows.isEmpty(),
             error = state.list.error,
             onRetry = actions.onRefresh,
             onSignInAgain = actions.onSignInAgain,
         )
-        state.listEmpty?.let { why -> item(key = "empty") { EmptyNotice(why, actions) } }
+        state.listEmpty?.let { why -> item(key = "empty") { EmptyNotice(why, state.spans.last(), actions) } }
         if (rows.isNotEmpty()) pageItems(state, rows, total, pageActions.onSort) { openKey = it }
     }
     rows.firstOrNull { it.key == openKey }?.let { row ->
@@ -134,7 +135,7 @@ internal fun AdGuardStatsPageScreen(
 }
 
 private fun AdGuardStatsActions.keepingCountries(countries: Set<String>) = AdGuardStatsActions(
-    onSpan, onOpenFilters, { onFilter(it.copy(countries = countries)) }, onRefresh, onSignInAgain, onPick, onPage,
+    onSpan, onOpenFilters, { onFilter(it.copy(countries = countries)) }, onRefresh, onSignInAgain, onPick, onPage, onOpenAccount,
 )
 
 private fun LazyListScope.pageItems(

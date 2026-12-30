@@ -179,15 +179,6 @@ internal fun <T> ApiResult<T>.orNull(): T? = (this as? ApiResult.Success)?.value
 /** An answer without the requests over time is broken, not a server without requests. */
 internal fun missingPoints() = ApiResult.SerializationFailure(IllegalStateException("statistics without requests over time"))
 
-/** Whether AdGuard keeps statistics for this account; password sign-ins only. `null` when it didn't say. */
-suspend fun AdGuardWebApi.areStatisticsKept(): ApiResult<Boolean?> =
-    when (val result = adGuardApiCall { getAccountSettings().toAdGuardResult() }) {
-        is ApiResult.Success -> ApiResult.Success(result.value.statistics?.retention?.let { it != "NONE" }, result.status)
-        is ApiResult.ServerFailure -> result
-        is ApiResult.NetworkFailure -> result
-        is ApiResult.SerializationFailure -> result
-    }
-
 // --- one card each ---
 // Gson can put null inside a list whatever the Kotlin type says (CLAUDE.md §9), hence the casts.
 

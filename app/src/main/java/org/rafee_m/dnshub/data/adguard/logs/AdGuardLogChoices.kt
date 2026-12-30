@@ -77,15 +77,6 @@ suspend fun AdGuardWebApi.logCompanies(serverIds: List<String>): ApiResult<List<
     }
 }
 
-/** Whether AdGuard logs this account's requests at all; password sign-ins only. `null` when it didn't say. */
-suspend fun AdGuardWebApi.isLoggingOn(): ApiResult<Boolean?> =
-    when (val result = adGuardApiCall { getAccountSettings().toAdGuardResult() }) {
-        is ApiResult.Success -> ApiResult.Success(result.value.queryLog?.enabled, result.status)
-        is ApiResult.ServerFailure -> result
-        is ApiResult.NetworkFailure -> result
-        is ApiResult.SerializationFailure -> result
-    }
-
 /** Each id once, most requests first; an answer without a list is broken, not "no choices". */
 private fun <T> ApiResult<T>.choices(read: (T) -> List<AdGuardLogChoice>?): ApiResult<List<AdGuardLogChoice>> = when (this) {
     is ApiResult.Success -> read(value)

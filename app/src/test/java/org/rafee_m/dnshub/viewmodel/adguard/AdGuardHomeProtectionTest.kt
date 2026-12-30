@@ -24,6 +24,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
@@ -112,7 +113,8 @@ class AdGuardHomeProtectionTest {
             AdGuardHomeTotals(AdGuardStats(span, listOf(AdGuardStatsPoint(1, 7, 1))))
         }
         override suspend fun official(account: AccountId, span: AdGuardStatsSpan) = website(account, span)
-        override suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?> = read("switch") { stored[Account] }
+        override suspend fun accountSettings(account: AccountId): ApiResult<AdGuardAccountSettings> =
+            read("switch") { AdGuardAccountSettings(stored[Account], keptFor(), timezone = null, reports = null) }
         override suspend fun overview(account: AccountId) =
             read("overview") { AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), null, null, null, null, null, null) }
 

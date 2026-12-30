@@ -67,6 +67,7 @@ fun SettingsTabRouter(
     onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
     onOpenAdGuardLogs: () -> Unit,
     onOpenHome: () -> Unit,
+    onLeaveAdGuardAccount: (() -> Unit)? = null,
     privateDnsOn: Boolean?,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
@@ -370,9 +371,11 @@ fun SettingsTabRouter(
                 AppearanceScreen(onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) })
             }
             SettingsViewModel.Page.ADGUARD_ACCOUNT -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                // To the tab whose notice led here, else to the list.
+                val back = onLeaveAdGuardAccount ?: { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                BackHandler { back() }
                 AdGuardAccountScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = { back() },
                     onSignInAgain = onOpenAdGuardSignIn,
                 )
             }

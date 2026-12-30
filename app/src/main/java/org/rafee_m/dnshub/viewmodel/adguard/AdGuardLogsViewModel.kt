@@ -89,6 +89,7 @@ class AdGuardLogsViewModel(
     private var list: OpenList? = null
     private var pageJob: Job? = null
     private var searchJob: Job? = null
+    private var keepingJob: Job? = null
     private var websiteLogBroken = false
     private val askedNames = mutableSetOf<NameKind>()
 
@@ -338,6 +339,8 @@ class AdGuardLogsViewModel(
         pageJob?.cancel()
         searchJob?.cancel()
         _state.update { it.copy(loading = !refreshing, refreshing = refreshing, more = AdGuardLogMore.End, error = null) }
+        // With a refresh, and as long as nothing is logged: the user may just have changed it.
+        if (refreshing || _state.value.keeping?.logsNothing != false) askKeeping(key)
         pageJob = viewModelScope.launch {
             val filter = _state.value.filter
             val query = filter.query(key.serverId, clock())
@@ -367,7 +370,6 @@ class AdGuardLogsViewModel(
                 else -> AdGuardLogMore.Idle
             }
             _state.update { it.copy(loading = false, refreshing = false, loaded = true, more = more) }
-            if (_state.value.empty == AdGuardLogEmpty.NothingYet && _state.value.websiteLog) checkLogging(key)
         }
     }
 
@@ -416,11 +418,13 @@ class AdGuardLogsViewModel(
         rows.size > before.size
     }
 
-    /** An empty, unfiltered log may only mean that logging is off: then the page says so. */
-    private fun checkLogging(key: Key) {
-        sideJobs += viewModelScope.launch {
-            val result = calls.isLoggingOn(key.account)
-            if (result is ApiResult.Success) _state.update { it.copy(loggingOff = result.value == false) }
+    /** What AdGuard keeps of this account, beside the log: the rows don't wait for it, and without an answer nothing is said. */
+    private fun askKeeping(key: Key) {
+        if (accounts.active.value?.hasAdGuardWebApi != true) return
+        keepingJob?.cancel()
+        keepingJob = viewModelScope.launch {
+            val result = calls.keeping(key.account)
+            if (result is ApiResult.Success) _state.update { it.copy(keeping = result.value) }
         }
     }
 
@@ -475,6 +479,7 @@ class AdGuardLogsViewModel(
     private fun reset() {
         pageJob?.cancel()
         searchJob?.cancel()
+        keepingJob?.cancel()
         sideJobs.forEach(Job::cancel)
         sideJobs.clear()
         askedNames.clear()

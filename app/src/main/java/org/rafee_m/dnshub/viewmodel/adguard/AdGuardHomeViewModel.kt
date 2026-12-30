@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
@@ -31,6 +32,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosen
 import org.rafee_m.dnshub.domain.adguard.AdGuardChosenServer
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
@@ -40,6 +42,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.forStatsPick
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 import org.rafee_m.dnshub.domain.adguard.protectionCutsOff
+import org.rafee_m.dnshub.domain.adguard.within
 
 /** How long Home's answers count as current. */
 private const val FRESH_MILLIS = 5 * 60_000L
@@ -292,18 +295,22 @@ class AdGuardHomeViewModel(
     }
 
     /** All switches of one moment; what couldn't be read is `null`. */
-    private class Switches(val servers: List<AdGuardServer>?, val devices: List<AdGuardDevice>?, val accountOn: Boolean?)
+    private class Switches(val servers: List<AdGuardServer>?, val devices: List<AdGuardDevice>?, settings: AdGuardAccountSettings?) {
+        val accountOn: Boolean? = settings?.protected
+        val keeping: AdGuardKeeping? = settings?.keeping
+    }
 
     private suspend fun readSwitches(key: AccountId): Switches = coroutineScope {
         val servers = async { calls.servers(key) }
         val devices = async { calls.devices(key) }
-        val account = async { if (website()) calls.isAccountProtected(key) else null }
+        val account = async { if (website()) calls.accountSettings(key) else null }
         Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), account.await().valueOrNull())
     }
 
     private fun AdGuardHomeUiState.withSwitches(read: Switches) = copy(
         servers = read.servers ?: servers,
         devices = read.devices ?: devices,
+        keeping = read.keeping ?: keeping,
         accountOn = when {
             // "Protected" needs three switches read together: one kept from before proves nothing.
             read.accountOn == true && (read.servers == null || read.devices == null) -> null
@@ -341,12 +348,12 @@ class AdGuardHomeViewModel(
                 val servers = async { if (all) calls.servers(key) else null }
                 val devices = async { if (all) calls.devices(key) else null }
                 val overview = async { if (all) calls.overview(key) else null }
-                val switch = async { if (all && website()) calls.isAccountProtected(key) else null }
+                val settings = async { if (all && website()) calls.accountSettings(key) else null }
 
                 servers.await().valueOrNull()?.let { followChosen(key, chosen, it) }
                 val required = listOfNotNull(servers.await(), devices.await(), totals.await(), counts.await(), overview.await())
                 val error = required.firstOrNull { it !is ApiResult.Success }?.let { it.settingsLoadError() ?: AdGuardLoadError.Unknown }
-                val switches = Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), switch.await().valueOrNull())
+                val switches = Switches(servers.await().valueOrNull(), devices.await().valueOrNull(), settings.await().valueOrNull())
                 if (all && error == null) readAt = clock()
                 _state.update { state ->
                     val now = if (all) state.withSwitches(switches) else state
@@ -362,6 +369,9 @@ class AdGuardHomeViewModel(
                     )
                 }
             }
+            // A period that isn't kept shows the same numbers as the longest that is, under a name that promises more. Only its numbers are missing.
+            readingAll = false
+            setSpan(_state.value.run { this.span.within(keeping?.statistics) })
         }
     }
 

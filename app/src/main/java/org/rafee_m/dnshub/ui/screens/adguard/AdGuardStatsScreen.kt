@@ -79,6 +79,8 @@ internal class AdGuardStatsActions(
     val onSignInAgain: () -> Unit,
     val onPick: (AdGuardStatsPick) -> Unit,
     val onPage: (AdGuardStatsPage) -> Unit = {},
+    /** The account page, where what AdGuard keeps is set. */
+    val onOpenAccount: () -> Unit = {},
 )
 
 /**
@@ -86,12 +88,14 @@ internal class AdGuardStatsActions(
  * Logs tab with exactly those requests. The Companies and Traffic destination pages open on top of it ([AdGuardStatsPageScreen]).
  *
  * @param onOpenLogs shows the Logs tab, whose filter is set already.
+ * @param onOpenAccount shows the account page in Settings; Back leads here again.
  * @param onExpandedChange a page is open: it needs the whole screen, without the tab bar.
  */
 @Composable
 fun AdGuardStatsScreen(
     onSignInAgain: (AccountId) -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenAccount: () -> Unit,
     innerPadding: PaddingValues = PaddingValues(0.dp),
     scroll: AdGuardStatsScroll = rememberAdGuardStatsScroll(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
@@ -112,7 +116,7 @@ fun AdGuardStatsScreen(
     LaunchedEffect(state.page != null) { onExpandedChange(state.page != null) }
     BackHandler(enabled = state.page != null, onBack = viewModel::closePage)
 
-    val actions = remember(viewModel, logs, scroll, onOpenLogs, onSignInAgain) {
+    val actions = remember(viewModel, logs, scroll, onOpenLogs, onOpenAccount, onSignInAgain) {
         fun openLogs(pick: AdGuardStatsPick, onlyBlocked: Boolean) {
             viewModel.logFilter(pick, onlyBlocked)?.let { filter ->
                 logs.show(filter)
@@ -131,6 +135,7 @@ fun AdGuardStatsScreen(
                 scroll.of(page).requestScrollToItem(0)
                 viewModel.openPage(page)
             },
+            onOpenAccount = onOpenAccount,
         ) to AdGuardStatsPageActions(onBack = viewModel::closePage, onSort = viewModel::setCompanySort, onPick = ::openLogs)
     }
     AdGuardStatsPager(state.page) { page ->
@@ -167,6 +172,7 @@ internal fun AdGuardStatsContent(
     scrollState = scrollState,
 ) {
     item(key = "filter") { StatsFilterBar(state, actions) }
+    countingItem(state, actions)
     // Zeros of the question before are no reason to show an empty page's cards while the next one is read.
     val stats = state.stats?.takeIf { it.requests > 0 }
     adGuardLoadStateItems(
@@ -175,9 +181,14 @@ internal fun AdGuardStatsContent(
         onRetry = actions.onRefresh,
         onSignInAgain = actions.onSignInAgain,
     )
-    state.empty?.let { why -> item(key = "empty") { EmptyNotice(why, actions) } }
+    state.empty?.let { why -> item(key = "empty") { EmptyNotice(why, state.spans.last(), actions) } }
     // The numbers of the question before lead nowhere, and then they aren't buttons either.
     if (stats != null) statsCards(state, stats, actions.onPick.takeUnless { state.outdated }, actions.onPage)
+}
+
+/** Said whether there are numbers or not: they are from before, or of one hour only. */
+internal fun LazyListScope.countingItem(state: AdGuardStatsUiState, actions: AdGuardStatsActions) {
+    state.counting?.let { why -> item(key = "counting") { AdGuardCountingNotice(why, actions.onOpenAccount) } }
 }
 
 /** Whose requests are counted: with a server filter not (only) the server being configured. */
@@ -251,7 +262,7 @@ internal fun StatsFilterBar(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AdGuardSpanMenu(state.span, actions.onSpan, Modifier.weight(1f))
+            AdGuardSpanMenu(state.span, actions.onSpan, Modifier.weight(1f), state.spans)
             if (filterButton) FilterButton(state.filter.count, actions.onOpenFilters)
         }
         if (state.filter.count > 0) SetFilters(state.filter, actions.onFilter)
@@ -262,10 +273,19 @@ internal fun StatsFilterBar(
     }
 }
 
-/** The period of the Stats tab and of Home's numbers. */
+/**
+ * The period of the Stats tab and of Home's numbers.
+ *
+ * @param spans the periods AdGuard keeps numbers for, where the page knows them.
+ */
 @Composable
-internal fun AdGuardSpanMenu(span: AdGuardStatsSpan, onSpan: (AdGuardStatsSpan) -> Unit, modifier: Modifier = Modifier) =
-    StatsMenu(AdGuardStatsSpan.entries, span, { it.label() }, onSpan, modifier)
+internal fun AdGuardSpanMenu(
+    span: AdGuardStatsSpan,
+    onSpan: (AdGuardStatsSpan) -> Unit,
+    modifier: Modifier = Modifier,
+    spans: List<AdGuardStatsSpan> = AdGuardStatsSpan.entries,
+) =
+    StatsMenu(spans, span, { it.label() }, onSpan, modifier)
 
 /** A button that shows what is chosen and opens the list of choices: the period, and the order of the companies. */
 @Composable
@@ -311,21 +331,20 @@ internal fun AdGuardStatsSpan.label(): Int = when (this) {
 }
 
 @Composable
-internal fun EmptyNotice(why: AdGuardStatsEmpty, actions: AdGuardStatsActions) {
+internal fun EmptyNotice(why: AdGuardStatsEmpty, longest: AdGuardStatsSpan, actions: AdGuardStatsActions) {
     val (text, action) = when (why) {
-        AdGuardStatsEmpty.NothingInPeriod -> R.string.adguard_stats_empty to R.string.adguard_stats_last_90_days
+        AdGuardStatsEmpty.NothingInPeriod -> R.string.adguard_stats_empty to longest.label()
         AdGuardStatsEmpty.NothingYet -> R.string.adguard_stats_empty to null
         AdGuardStatsEmpty.NothingFound -> R.string.adguard_logs_nothing_found to R.string.adguard_logs_reset
-        AdGuardStatsEmpty.StatisticsOff -> R.string.adguard_stats_off to null
     }
     AdGuardNoticeCard(
         text = stringResource(text),
         icon = Icons.Filled.Info,
         actionLabel = action?.let { stringResource(it) },
         onAction = when (why) {
-            AdGuardStatsEmpty.NothingInPeriod -> { { actions.onSpan(AdGuardStatsSpan.Days90) } }
+            AdGuardStatsEmpty.NothingInPeriod -> { { actions.onSpan(longest) } }
             AdGuardStatsEmpty.NothingFound -> { { actions.onFilter(AdGuardLogFilter()) } }
-            AdGuardStatsEmpty.NothingYet, AdGuardStatsEmpty.StatisticsOff -> null
+            AdGuardStatsEmpty.NothingYet -> null
         },
     )
 }

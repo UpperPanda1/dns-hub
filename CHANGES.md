@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-30 — Say what AdGuard keeps on Logs, Stats and Home (Slice C6.1)
+
+**What.** When the account logs nothing, or keeps its log or statistics only briefly, the pages say so above what they show, with a button *Change* that leads to the account page; Back leads to the page again. The period menus of Stats, Home and Logs offer only periods AdGuard keeps, as on the website, and a period that is too long becomes the longest one kept. The pause schedule of Parental control says whose clock it goes by.
+**Why.** A fix. These settings belong to the account and could only be changed on the website, and the app had been tried only with an account that keeps everything. With the log retention "None", Logs promised requests "a few seconds after a device uses this server"; they never came. With the statistics retention "None", Stats showed one hour under "Last 90 days". With logging off, nothing said
+that the numbers were old: that switch stops the statistics too, which the website doesn't mention.
+All of it is decided in `domain/adguard/AdGuardKeeping.kt`, plain functions without Android. The three pages ask AdGuard beside their first read and with every refresh; no page waits for the answer, and without one everything is as before (an API key can't see these settings).
+**Verified.** Tests first; three mutation checks (retention "None" not counted as "logs nothing", the notice only without numbers, no shorter period on Home) failed six tests. **Not verified:** on Android, neither emulator (owner: only when asked) nor phone; TalkBack.
+**Size.** See "Docs: Slice C6.1 done".
+
+**What to test on your phone**
+Section AE of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-30 — Docs: twenty-second plan review; plan for the account's settings
 
 **What.** No code changed. The owner asked how far AdGuard is from the website, what is missing and whether the plan is right. New: a plan for the next slice, `docs/superpowers/plans/2026-12-30-adguard-account-settings.md` (what AdGuard keeps and for how long, time zone, e-mail reports; the log as a file; API keys), in three parts; the facts behind it in

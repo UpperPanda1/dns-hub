@@ -44,10 +44,17 @@ import org.rafee_m.dnshub.ui.components.segmentPosition
  * The Filters sheet's Period page: the website's twelve shortcuts, or a start and an end of your own, each with date and time
  * (plan 2026-12-23-adguard-log-filters, Task 4). A shortcut and own dates replace each other. Start after end needs no
  * message: the two are swapped when the log is asked, as on the website.
+ *
+ * @param ranges the periods the log goes back to.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AdGuardLogPeriodPage(period: AdGuardLogPeriod?, onChange: (AdGuardLogPeriod?) -> Unit, onBack: () -> Unit) {
+internal fun AdGuardLogPeriodPage(
+    period: AdGuardLogPeriod?,
+    ranges: List<AdGuardLogRange>,
+    onChange: (AdGuardLogPeriod?) -> Unit,
+    onBack: () -> Unit,
+) {
     val between = period as? AdGuardLogPeriod.Between
     val locale = LocalConfiguration.current.locales[0]
     var editing by remember { mutableStateOf<PeriodSide?>(null) }
@@ -62,7 +69,8 @@ internal fun AdGuardLogPeriodPage(period: AdGuardLogPeriod?, onChange: (AdGuardL
                 AdGuardChoiceChip(stringResource(R.string.adguard_logs_period_any), period == null) { onChange(null) }
                 AdGuardLogRange.entries.forEach { range ->
                     val choice = AdGuardLogPeriod.Last(range)
-                    AdGuardChoiceChip(rangeText(range), period == choice) { onChange(choice) }
+                    // The one that is set stays in sight, or nothing would seem to be.
+                    if (range in ranges || period == choice) AdGuardChoiceChip(rangeText(range), period == choice) { onChange(choice) }
                 }
             }
         }

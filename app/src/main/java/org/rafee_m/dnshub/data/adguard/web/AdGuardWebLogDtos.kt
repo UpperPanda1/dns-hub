@@ -106,11 +106,13 @@ data class AdGuardWebCompanyStatsDto(
     @SerializedName("blocked") val blocked: Long? = null,
 )
 
-/** `GET /api/v1/account/settings` (live 2026-12-23), only what Home and the empty Logs and Stats tabs need. */
+/** `GET /api/v1/account/settings` (live 2026-12-30), without the website's own theme and the rate limit. */
 data class AdGuardWebAccountSettingsDto(
     @SerializedName("protection_enabled") val protectionEnabled: Boolean? = null,
     @SerializedName("query_log_settings") val queryLog: AdGuardWebQueryLogSettingsDto? = null,
     @SerializedName("statistics_settings") val statistics: AdGuardWebStatisticsSettingsDto? = null,
+    @SerializedName("timezone") val timezone: AdGuardWebTimezoneDto? = null,
+    @SerializedName("statistics_notifications_enabled") val reports: Boolean? = null,
 )
 
 /**
@@ -126,6 +128,14 @@ data class AdGuardWebStatisticsSettingsDto(
     @SerializedName("retention") val retention: String? = null,
 )
 
+/** @property retention the same six values. `NONE` keeps no log although [enabled] stays `true`. */
 data class AdGuardWebQueryLogSettingsDto(
     @SerializedName("query_log_enabled") val enabled: Boolean? = null,
+    @SerializedName("retention") val retention: String? = null,
+)
+
+/** Also an entry of `GET /api/v1/account/timezones`. */
+data class AdGuardWebTimezoneDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("label") val label: String? = null,
 )

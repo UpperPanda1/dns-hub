@@ -38,6 +38,8 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogEntry
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogQuery
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
@@ -89,7 +91,8 @@ class AdGuardLogsViewModelTest {
         var blocklists: ApiResult<List<AdGuardBlocklist>> = ApiResult.Success(emptyList(), 200)
         var services: ApiResult<List<AdGuardWebService>> = ApiResult.Success(emptyList(), 200)
         var countries: ApiResult<List<AdGuardLogChoice>> = ApiResult.Success(listOf(AdGuardLogChoice("US", requests = 9)), 200)
-        var loggingOn: ApiResult<Boolean?> = ApiResult.Success(true, 200)
+        var keeping: ApiResult<AdGuardKeeping> = ok(keptFor())
+        var keepingAsked = 0
         val calls = mutableListOf<String>()
         val queries = mutableListOf<AdGuardLogQuery>()
 
@@ -127,7 +130,7 @@ class AdGuardLogsViewModelTest {
             ApiResult.Success(emptyList<AdGuardLogChoice>(), 200).also { calls += "contents" }
         override suspend fun companies(account: AccountId, serverIds: List<String>) =
             ApiResult.Success(emptyList<AdGuardLogChoice>(), 200).also { calls += "companies" }
-        override suspend fun isLoggingOn(account: AccountId) = loggingOn.also { calls += "logging" }
+        override suspend fun keeping(account: AccountId) = keeping.also { keepingAsked++ }
     }
 
     private val calls = FakeCalls()
@@ -838,24 +841,57 @@ class AdGuardLogsViewModelTest {
         vm.open()
         advanceUntilIdle()
         assertEquals(AdGuardLogEmpty.NothingYet, vm.state.value.empty)
-        assertEquals(1, calls.calls.count { it == "logging" })
 
         vm.setFilter(AdGuardLogFilter(countries = setOf("US")))
         advanceUntilIdle()
         assertEquals(AdGuardLogEmpty.NothingFound, vm.state.value.empty)
-        assertEquals("a filter explains it", 1, calls.calls.count { it == "logging" })
+        assertEquals("not with every filter", 1, calls.keepingAsked)
+    }
 
-        calls.loggingOn = ApiResult.Success(false, 200)
+    @Test
+    fun `logging off, or a log kept for no time, is said whatever is in the list`() = runTest(dispatcher) {
+        calls.keeping = ok(keptFor(logging = false))
+        calls.pages = { _, _, _, _ -> page(entry("a.com")) }
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(listOf("a.com") to AdGuardLogGap.LoggingOff, vm.domains() to vm.state.value.gap)
+
+        // Measured 2026-12-30: the switch goes on saying "on", and the log is empty.
+        calls.keeping = ok(keptFor(log = AdGuardRetention.None))
+        calls.pages = { _, _, _, _ -> page() }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardLogGap.KeptForNoTime, vm.state.value.gap)
+        assertNull("never: they appear here a few seconds after …", vm.state.value.empty)
+
+        calls.keeping = ok(keptFor())
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(null to AdGuardLogEmpty.NothingYet, vm.state.value.gap to vm.state.value.empty)
+    }
+
+    @Test
+    fun `a period longer than the log says so`() = runTest(dispatcher) {
+        calls.keeping = ok(keptFor(log = AdGuardRetention.Days7))
+        val vm = viewModel(accounts())
+        vm.show(AdGuardLogFilter(period = AdGuardLogPeriod.Last(AdGuardLogRange.Days90)))
+        vm.open()
+        advanceUntilIdle()
+        assertEquals("a number of 90 days in Stats led here", AdGuardLogGap.ShorterThanPeriod, vm.state.value.gap)
+        assertEquals(AdGuardLogRange.Days7, vm.state.value.ranges.last())
         vm.setFilter(AdGuardLogFilter())
         advanceUntilIdle()
-        assertEquals(AdGuardLogEmpty.LoggingOff, vm.state.value.empty)
+        assertNull(vm.state.value.gap)
     }
 
     @Test
     fun `an API key never asks the website's settings`() = runTest(dispatcher) {
-        viewModel(accounts(apiKey)).open()
+        val vm = viewModel(accounts(apiKey))
+        vm.open()
         advanceUntilIdle()
-        assertFalse("logging" in calls.calls)
+        assertEquals(0 to null, calls.keepingAsked to vm.state.value.gap)
+        assertEquals(AdGuardLogRange.entries, vm.state.value.ranges)
     }
 
     // --- grouping ---

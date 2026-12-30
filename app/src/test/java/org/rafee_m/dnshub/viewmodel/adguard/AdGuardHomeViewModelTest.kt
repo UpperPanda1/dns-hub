@@ -21,6 +21,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
@@ -32,6 +33,7 @@ import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounting
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
@@ -42,6 +44,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
@@ -99,7 +102,15 @@ class AdGuardHomeViewModelTest {
 
         override suspend fun website(account: AccountId, span: AdGuardStatsSpan) = answer("web ${account.value} $span") { website(span) }
         override suspend fun official(account: AccountId, span: AdGuardStatsSpan) = answer("official ${account.value} $span") { official(span) }
-        override suspend fun isAccountProtected(account: AccountId) = answer("switch ${account.value}") { accountOn }
+        var keeping = keptFor()
+        override suspend fun accountSettings(account: AccountId): ApiResult<AdGuardAccountSettings> = answer("switch ${account.value}") {
+            when (val on = accountOn) {
+                is ApiResult.Success -> ok(AdGuardAccountSettings(on.value, keeping, timezone = null, reports = null))
+                is ApiResult.ServerFailure -> on
+                is ApiResult.NetworkFailure -> on
+                is ApiResult.SerializationFailure -> on
+            }
+        }
         override suspend fun overview(account: AccountId) = answer("overview ${account.value}") { overview }
         override suspend fun servers(account: AccountId) = answer("servers ${account.value}") { servers }
         override suspend fun devices(account: AccountId) = answer("devices ${account.value}") { devices }
@@ -162,6 +173,26 @@ class AdGuardHomeViewModelTest {
         advanceUntilIdle()
         assertEquals(everything - "web id-1 Hours24" - "switch id-1" + "official id-1 Hours24", calls.calls.toSet())
         assertEquals("the account's switch can't be seen", AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+    }
+
+    @Test
+    fun `Home says when nothing is counted, and offers the periods that are kept`() = runTest(dispatcher) {
+        calls.keeping = keptFor(AdGuardRetention.Days7, logging = false)
+        val vm = viewModel(accounts())
+        vm.setSpan(AdGuardStatsSpan.Days90)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardCounting.Stopped, vm.now.counting)
+        assertEquals(AdGuardStatsSpan.Days7 to AdGuardStatsSpan.Days7, vm.now.span to vm.now.spans.last())
+        assertEquals("the numbers belong to the period that is named", AdGuardStatsSpan.Days7, vm.now.totals?.stats?.span)
+        assertFalse(vm.now.outdated || vm.now.loading)
+        assertEquals("only the numbers were read again", 1, calls.calls.count { it.startsWith("servers") })
+
+        // The next read fails: what is known about the account stays, as the numbers do.
+        calls.accountOn = offline
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardCounting.Stopped, vm.now.counting)
     }
 
     @Test

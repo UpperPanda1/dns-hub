@@ -168,7 +168,8 @@ fun AdGuardPauseScheduleContent(
         parentalOffNotice(state, onEnable)
         item(key = "description") {
             Text(
-                text = stringResource(R.string.adguard_parental_schedule_description),
+                // AdGuard's servers go by the account's time zone, not by the phone's (DNS answers, 2026-12-30).
+                text = stringResource(R.string.adguard_parental_schedule_description) + ". " + stringResource(R.string.adguard_pause_clock),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),

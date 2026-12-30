@@ -11,6 +11,8 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompanies
 import org.rafee_m.dnshub.domain.adguard.AdGuardCompany
 import org.rafee_m.dnshub.domain.adguard.AdGuardDestinations
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.domain.adguard.AdGuardStats
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsBlocked
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPoint
@@ -24,6 +26,10 @@ internal fun stats(requests: Long, blocklist: String? = null) = AdGuardStats(
     blocklists = listOfNotNull(blocklist?.let { AdGuardStatsBlocked(it, 1) }),
 )
 
+/** An account that keeps everything, unless a test says otherwise. */
+internal fun keptFor(statistics: AdGuardRetention? = AdGuardRetention.Days90, logging: Boolean? = true, log: AdGuardRetention? = AdGuardRetention.Days90) =
+    AdGuardKeeping(logging, log, statistics)
+
 internal fun <T> ok(value: T): ApiResult<T> = ApiResult.Success(value, 200)
 internal fun failure(status: Int): ApiResult<Nothing> = ApiResult.ServerFailure(status, emptyList())
 internal val offline: ApiResult<Nothing> = ApiResult.NetworkFailure(IOException("offline"))
@@ -34,7 +40,11 @@ internal class FakeStatsCalls : AdGuardStatsCalls {
     var website: (AdGuardStatsQuery) -> ApiResult<AdGuardStats> = { ok(stats(7)) }
     var official: (AdGuardStatsQuery) -> ApiResult<AdGuardStats> = { ok(stats(3)) }
     var gate: CompletableDeferred<Unit>? = null
-    var kept: ApiResult<Boolean?> = ok(true)
+
+    /** What the account keeps; asked beside the numbers, so it is counted apart from [calls]. */
+    var keeping: ApiResult<AdGuardKeeping> = ok(keptFor())
+    var keepingAsked = 0
+    var keepingGate: CompletableDeferred<Unit>? = null
     var blocklists: ApiResult<List<AdGuardBlocklist>> = ok(listOf(AdGuardBlocklist("f1", "AdGuard DNS filter")))
     var countries: ApiResult<List<AdGuardLogChoice>> = ok(listOf(AdGuardLogChoice("US", requests = 9)))
 
@@ -55,7 +65,13 @@ internal class FakeStatsCalls : AdGuardStatsCalls {
     }
 
     override suspend fun blocklists(account: AccountId) = blocklists.also { calls += "blocklists" }
-    override suspend fun areStatisticsKept(account: AccountId) = kept.also { calls += "kept" }
+    override suspend fun keeping(account: AccountId): ApiResult<AdGuardKeeping> {
+        keepingAsked++
+        val answer = keeping
+        keepingGate?.await()
+        return answer
+    }
+
     override suspend fun servers(account: AccountId) = ok(emptyList<AdGuardServer>()).also { calls += "servers" }
     override suspend fun devices(account: AccountId, serverIds: List<String>) =
         ok(emptyList<AdGuardDevice>()).also { calls += "devices of $serverIds" }

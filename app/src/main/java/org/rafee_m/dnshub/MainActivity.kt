@@ -352,6 +352,13 @@ fun Greeting(
     var logsFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
     // "Check a domain" in Settings led to the switches on Home. Home is where Back leaves the app, so without this the check would be lost.
     var homeFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
+    // A notice in another tab led to the account page: whoever has changed the setting there wants to see what became of the page.
+    var accountFrom by rememberSaveable { mutableStateOf<MainTab?>(null) }
+    val openAdGuardAccount = { from: MainTab ->
+        settingsViewModel.setPage(SettingsViewModel.Page.ADGUARD_ACCOUNT)
+        accountFrom = from
+        selectedItem = MainTab.Settings
+    }
     BackHandler(enabled = selectedItem != capabilities.defaultTab || homeFrom != null) {
         selectedItem = backTab(if (selectedItem == MainTab.Home) homeFrom else logsFrom, capabilities)
     }
@@ -369,6 +376,11 @@ fun Greeting(
         }
         if (selectedItem != MainTab.Home) {
             homeFrom = null
+        }
+        // Anywhere else than on the way there and back, the account page is a page of Settings like the others.
+        // Asked of the ViewModel itself: `settingsPage` still has the page before when this runs right after `openAdGuardAccount`.
+        if (selectedItem != MainTab.Settings || settingsViewModel.page.value == SettingsViewModel.Page.MAIN) {
+            accountFrom = null
         }
     }
 
@@ -457,6 +469,7 @@ fun Greeting(
                             onOpenStats = { selectedItem = MainTab.Stats },
                             onOpenLogs = { selectedItem = MainTab.Logs },
                             onOpenServer = { openSettings(SettingsViewModel.Page.MAIN) },
+                            onOpenAccount = { openAdGuardAccount(MainTab.Home) },
                             onOpenDevices = { hasServer, deviceId ->
                                 // The Devices page lists one server's devices, so without a server that is chosen first.
                                 openSettings(
@@ -501,6 +514,7 @@ fun Greeting(
                                 logsFrom = MainTab.Stats
                                 selectedItem = MainTab.Logs
                             },
+                            onOpenAccount = { openAdGuardAccount(MainTab.Stats) },
                             innerPadding = innerPadding,
                             scroll = adGuardStatsScroll,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
@@ -523,6 +537,7 @@ fun Greeting(
                                 settingsViewModel.openAdGuardCategory(category)
                                 selectedItem = MainTab.Settings
                             },
+                            onOpenAccount = { openAdGuardAccount(MainTab.Logs) },
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
                         )
@@ -548,6 +563,12 @@ fun Greeting(
                             onOpenHome = {
                                 homeFrom = MainTab.Settings
                                 selectedItem = MainTab.Home
+                            },
+                            onLeaveAdGuardAccount = accountFrom?.let { from ->
+                                {
+                                    settingsViewModel.setPage(SettingsViewModel.Page.MAIN)
+                                    selectedItem = backTab(from, capabilities)
+                                }
                             },
                             privateDnsOn = isEnabled.takeIf { capabilities.homeShowsPhone },
                             innerPadding = innerPadding,

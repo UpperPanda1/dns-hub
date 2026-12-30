@@ -2,13 +2,13 @@ package org.rafee_m.dnshub.viewmodel.adguard
 
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.allServers
+import org.rafee_m.dnshub.data.adguard.account.keeping
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogOrigin
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogPage
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogUpdate
-import org.rafee_m.dnshub.data.adguard.logs.isLoggingOn
 import org.rafee_m.dnshub.data.adguard.logs.logCompanies
 import org.rafee_m.dnshub.data.adguard.logs.logContents
 import org.rafee_m.dnshub.data.adguard.logs.logCountries
@@ -22,10 +22,13 @@ import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogQuery
+import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogResult
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRow
+import org.rafee_m.dnshub.domain.adguard.ranges
 
 // What the Logs tab knows and asks (AdGuardLogsViewModel); plans 2026-12-23-adguard-logs and -log-filters.
 
@@ -51,7 +54,7 @@ interface AdGuardLogCalls {
 
     /** The website's calls only. */
     suspend fun companies(account: AccountId, serverIds: List<String>): ApiResult<List<AdGuardLogChoice>>
-    suspend fun isLoggingOn(account: AccountId): ApiResult<Boolean?>
+    suspend fun keeping(account: AccountId): ApiResult<AdGuardKeeping>
 }
 
 /** Names for the ids in the log. A missing one is no error: the row then shows less. */
@@ -79,7 +82,19 @@ enum class AdGuardLogMore {
 }
 
 /** Why there is no row, once that is certain. */
-enum class AdGuardLogEmpty { NothingYet, NothingBlocked, NothingFound, LoggingOff }
+enum class AdGuardLogEmpty { NothingYet, NothingBlocked, NothingFound }
+
+/** Why the log lacks requests, whether it shows some or not. */
+enum class AdGuardLogGap {
+    /** "Log DNS requests" is off. */
+    LoggingOff,
+
+    /** Its retention is "None": the log is empty, though the switch says on. */
+    KeptForNoTime,
+
+    /** The chosen period goes back further than the log. */
+    ShorterThanPeriod,
+}
 
 /** The lists the Filters sheet reads when one of its pages is opened. */
 enum class AdGuardLogChoiceKind { Servers, Devices, Countries, Contents, Companies }
@@ -119,7 +134,7 @@ enum class AdGuardLogAutoRefresh(val millis: Long) {
  * @param canGrow new requests can appear in this list (its period has no fixed end).
  * @param readAtMillis when AdGuard was last asked with success ("Last refreshed").
  * @param unseen new requests were added on top while the user was reading further down.
- * @param loggingOff AdGuard doesn't log this account's requests.
+ * @param keeping what AdGuard keeps of this account; `null` while that isn't known, as always with an API key.
  */
 data class AdGuardLogsUiState(
     val account: Account? = null,
@@ -140,15 +155,28 @@ data class AdGuardLogsUiState(
     val canGrow: Boolean = false,
     val readAtMillis: Long? = null,
     val unseen: Boolean = false,
-    val loggingOff: Boolean = false,
+    val keeping: AdGuardKeeping? = null,
 ) {
+    val gap: AdGuardLogGap?
+        get() = when {
+            keeping == null -> null
+            keeping.logging == false -> AdGuardLogGap.LoggingOff
+            keeping.logsNothing -> AdGuardLogGap.KeptForNoTime
+            keeping.logIsShorterThan(filter.period) -> AdGuardLogGap.ShorterThanPeriod
+            else -> null
+        }
+
+    /** The periods worth offering. */
+    val ranges: List<AdGuardLogRange> get() = keeping?.log.ranges
+
     /** Why the list is empty, once that is certain: read to the end, nothing running. Else `null`. */
     val empty: AdGuardLogEmpty?
         get() = when {
             !loaded || loading || refreshing || rows.isNotEmpty() || more != AdGuardLogMore.End -> null
             filter == AdGuardLogFilter(status = AdGuardLogResult.Blocked) -> AdGuardLogEmpty.NothingBlocked
             filter.isSet -> AdGuardLogEmpty.NothingFound
-            loggingOff -> AdGuardLogEmpty.LoggingOff
+            // The reason is on the page already.
+            keeping?.logsNothing == true -> null
             else -> AdGuardLogEmpty.NothingYet
         }
 
@@ -204,5 +232,5 @@ internal fun productionLogCalls(): AdGuardLogCalls = object : AdGuardLogCalls {
     override suspend fun companies(account: AccountId, serverIds: List<String>) =
         ApiClient.adGuardWebApiFor(account).logCompanies(serverIds)
 
-    override suspend fun isLoggingOn(account: AccountId) = ApiClient.adGuardWebApiFor(account).isLoggingOn()
+    override suspend fun keeping(account: AccountId) = ApiClient.adGuardWebApiFor(account).keeping()
 }

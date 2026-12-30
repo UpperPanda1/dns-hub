@@ -22,10 +22,12 @@ import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.logs.AdGuardLogChoice
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBlocklist
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.adguard.AdGuardCounting
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 
@@ -75,7 +77,8 @@ class AdGuardStatsViewModelTest {
         calls.official = { ok(stats(0)) }
         viewModel(accounts(apiKey)).open()
         advanceUntilIdle()
-        assertEquals("not even whether statistics are kept", listOf("official id-1 s1 Hours24"), calls.calls)
+        assertEquals(listOf("official id-1 s1 Hours24"), calls.calls)
+        assertEquals("not even what the account keeps", 0, calls.keepingAsked)
     }
 
     @Test
@@ -283,21 +286,92 @@ class AdGuardStatsViewModelTest {
         vm.setFilter(AdGuardLogFilter(countries = setOf("US")))
         advanceUntilIdle()
         assertEquals(AdGuardStatsEmpty.NothingFound, vm.now.empty)
-        assertEquals("asked once", 1, calls.calls.count { it == "kept" })
+        assertEquals("what the account keeps is asked once", 1, calls.keepingAsked)
     }
 
     @Test
-    fun `statistics switched off are said to be off, until a refresh finds them on`() = runTest(dispatcher) {
-        calls.website = { ok(stats(0)) }
-        calls.kept = ok(false)
+    fun `statistics kept for no time are said to be the current hour's, though there are numbers`() = runTest(dispatcher) {
+        // Measured 2026-12-30: 3,216 requests became the 18 of the running hour, and those went on counting.
+        calls.website = { ok(stats(18)) }
+        calls.keeping = ok(keptFor(AdGuardRetention.None))
         val vm = viewModel(accounts())
         vm.open()
         advanceUntilIdle()
-        assertEquals(AdGuardStatsEmpty.StatisticsOff, vm.now.empty)
-        calls.kept = ok(true)
+        assertEquals(AdGuardCounting.CurrentHour, vm.now.counting)
+        assertEquals("the only period there is", AdGuardStatsSpan.Hour1, vm.now.span)
+        assertEquals(listOf(AdGuardStatsSpan.Hour1), vm.now.spans)
+
+        calls.keeping = ok(keptFor())
         vm.refresh()
         advanceUntilIdle()
-        assertEquals(AdGuardStatsEmpty.NothingInPeriod, vm.now.empty)
+        assertNull("switched on again on the website", vm.now.counting)
+        assertEquals(AdGuardStatsSpan.entries, vm.now.spans)
+    }
+
+    @Test
+    fun `logging off is said beside the numbers from before, and once when there are none`() = runTest(dispatcher) {
+        calls.keeping = ok(keptFor(logging = false))
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(7L to AdGuardCounting.Stopped, vm.now.stats?.requests to vm.now.counting)
+
+        calls.website = { ok(stats(0)) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertNull("the reason is there already", vm.now.empty)
+        vm.setFilter(AdGuardLogFilter(countries = setOf("US")))
+        advanceUntilIdle()
+        assertEquals("a filter can still be taken away", AdGuardStatsEmpty.NothingFound, vm.now.empty)
+    }
+
+    @Test
+    fun `a period longer than kept becomes the longest that is, and isn't offered`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.setSpan(AdGuardStatsSpan.Days90)
+        calls.keeping = ok(keptFor(AdGuardRetention.Days7))
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardStatsSpan.Days7, vm.now.span)
+        assertEquals(AdGuardStatsSpan.Days7, vm.now.spans.last())
+        assertEquals("web id-1 s1 Days7", calls.calls.last())
+        calls.website = { ok(stats(0)) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("a longer period would show nothing more", AdGuardStatsEmpty.NothingYet, vm.now.empty)
+    }
+
+    @Test
+    fun `the numbers don't wait for what is kept, and without an answer nothing changes`() = runTest(dispatcher) {
+        val slow = CompletableDeferred<Unit>()
+        calls.keepingGate = slow
+        calls.keeping = offline
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(7L, vm.now.stats?.requests)
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(null, AdGuardStatsSpan.entries, null), listOf(vm.now.counting, vm.now.spans, vm.now.error))
+    }
+
+    @Test
+    fun `what one account keeps is never said about the next`() = runTest(dispatcher) {
+        val slow = CompletableDeferred<Unit>()
+        calls.keepingGate = slow
+        calls.keeping = ok(keptFor(logging = false))
+        val accounts = accounts()
+        val vm = viewModel(accounts)
+        vm.open()
+        advanceUntilIdle()
+        calls.keepingGate = null
+        calls.keeping = ok(keptFor())
+        accounts.add("other@example.com", password)
+        advanceUntilIdle()
+        vm.open()
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.now.counting)
     }
 
     // --- names and choices ---
@@ -358,16 +432,18 @@ class AdGuardStatsViewModelTest {
     }
 
     @Test
-    fun `switched on again shows with any new answer, not only after a refresh`() = runTest(dispatcher) {
-        calls.website = { ok(stats(0)) }
-        calls.kept = ok(false)
+    fun `counting again shows with any new answer, not only after a refresh`() = runTest(dispatcher) {
+        calls.keeping = ok(keptFor(logging = false))
         val vm = viewModel(accounts())
         vm.open()
         advanceUntilIdle()
-        calls.kept = ok(true)
+        calls.keeping = ok(keptFor())
         vm.setSpan(AdGuardStatsSpan.Days7)
         advanceUntilIdle()
-        assertEquals(AdGuardStatsEmpty.NothingInPeriod, vm.now.empty)
+        assertNull(vm.now.counting)
+        vm.setSpan(AdGuardStatsSpan.Days30)
+        advanceUntilIdle()
+        assertEquals("known to be fine: no need to ask with every period", 2, calls.keepingAsked)
     }
 
     // --- what a tap opens ---

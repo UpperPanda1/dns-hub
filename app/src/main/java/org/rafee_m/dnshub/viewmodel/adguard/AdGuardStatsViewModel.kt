@@ -28,6 +28,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsQuery
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.forStatsPick
 import org.rafee_m.dnshub.domain.adguard.statsQuery
+import org.rafee_m.dnshub.domain.adguard.within
 
 /**
  * The Stats tab of the active AdGuard account (plan 2026-12-23-adguard-stats, Task 4). It reads one question at a time (period,
@@ -54,6 +55,7 @@ class AdGuardStatsViewModel(
     private var loadedFor: Key? = null
     private var readJob: Job? = null
     private val sideJobs = mutableListOf<Job>()
+    private var keepingJob: Job? = null
     private val answers = mutableMapOf<AdGuardStatsQuery, AdGuardStats>()
     private var websiteBroken = false
     private var websiteCompaniesBroken = false
@@ -66,7 +68,6 @@ class AdGuardStatsViewModel(
 
     private val pages = AdGuardStatsPages(_state, viewModelScope, ::pageQuestion, ::pageAnswer)
     private var askedBlocklists = false
-    private var askedIfKept = false
 
     init {
         viewModelScope.launch {
@@ -124,6 +125,7 @@ class AdGuardStatsViewModel(
         if (_state.value.page != null) {
             olderThanPage = true
             pages.refresh()
+            loadedFor?.let(::askKeeping)
             return
         }
         pages.forget()
@@ -294,6 +296,8 @@ class AdGuardStatsViewModel(
             val again = it.stats != null && !it.outdated
             it.copy(loading = !again, refreshing = again, error = null)
         }
+        // With a refresh, and as long as something is wrong with it: the user may just have changed it.
+        if (_state.value.let { it.refreshing || it.keeping == null || it.counting != null }) askKeeping(key)
         readJob = viewModelScope.launch {
             when (val result = answer(key, query)) {
                 is ApiResult.Success -> {
@@ -327,7 +331,22 @@ class AdGuardStatsViewModel(
         return calls.official(key.account, query)
     }
 
-    /** What only some answers need: names of blocklists, and whether zero means "switched off". */
+    /**
+     * What AdGuard keeps of this account, beside the numbers: they don't wait for it, and without an answer nothing is said. A period that
+     * isn't kept shows the same numbers as the longest that is, under a name that promises more: so that one is shown instead.
+     */
+    private fun askKeeping(key: Key) {
+        if (!_state.value.website) return
+        keepingJob?.cancel()
+        keepingJob = viewModelScope.launch {
+            val result = calls.keeping(key.account)
+            if (result !is ApiResult.Success) return@launch
+            _state.update { it.copy(keeping = result.value) }
+            setSpan(_state.value.span.within(result.value.statistics))
+        }
+    }
+
+    /** What only some answers need: names of blocklists. */
     private fun askMore(key: Key, stats: AdGuardStats) {
         if (!askedBlocklists && !stats.blocklists.isNullOrEmpty()) {
             askedBlocklists = true
@@ -338,24 +357,12 @@ class AdGuardStatsViewModel(
                 }
             }
         }
-        if (stats.requests > 0) {
-            askedIfKept = false
-            _state.update { it.copy(statisticsOff = false) }
-        } else if (_state.value.website && (!askedIfKept || _state.value.statisticsOff)) {
-            // Also again while it says "off": the user may just have switched them on on the website.
-            askedIfKept = true
-            sideJobs += viewModelScope.launch {
-                when (val result = calls.areStatisticsKept(key.account)) {
-                    is ApiResult.Success -> _state.update { it.copy(statisticsOff = result.value == false) }
-                    is ApiResult.ServerFailure, is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> askedIfKept = false
-                }
-            }
-        }
     }
 
     /** Forget everything of the previous account or server. The period and the order stay, they are the user's way of reading; ids can't (F5 of the log). */
     private fun reset() {
         readJob?.cancel()
+        keepingJob?.cancel()
         sideJobs.forEach(Job::cancel)
         sideJobs.clear()
         answers.clear()
@@ -366,7 +373,6 @@ class AdGuardStatsViewModel(
         olderThanPage = false
         pages.reset()
         askedBlocklists = false
-        askedIfKept = false
         _state.update { AdGuardStatsUiState(span = it.span, companySort = it.companySort) }
     }
 

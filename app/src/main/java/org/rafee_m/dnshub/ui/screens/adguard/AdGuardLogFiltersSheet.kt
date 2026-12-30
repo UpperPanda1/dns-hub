@@ -128,7 +128,7 @@ internal fun AdGuardLogSheetContent(
         AdGuardLogSheetPage.Start -> StartPage(state, draft, actions, onShow, onPage)
         AdGuardLogSheetPage.AutoRefresh -> AutoRefreshPage(state.autoRefresh, actions.onAutoRefresh, onBack)
         is AdGuardLogSheetPage.Filter -> when (page.kind) {
-            AdGuardLogFilterKind.Period -> AdGuardLogPeriodPage(draft.period, { actions.onDraft(draft.copy(period = it)) }, onBack)
+            AdGuardLogFilterKind.Period -> AdGuardLogPeriodPage(draft.period, state.ranges, { actions.onDraft(draft.copy(period = it)) }, onBack)
             else -> AdGuardFilterChoicePage(
                 kind = page.kind,
                 draft = draft,

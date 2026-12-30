@@ -310,20 +310,6 @@ class AdGuardStatsReadsTest {
         assertTrue(official.stats(siteOf = ::site, query = query()) is ApiResult.SerializationFailure)
     }
 
-    // --- are they kept at all ---
-
-    @Test
-    fun `retention none means the statistics are switched off`() = runTest {
-        suspend fun kept(settings: String): Boolean? {
-            enqueue("""{"query_log_settings":{"query_log_enabled":true},"statistics_settings":$settings}""")
-            return web.areStatisticsKept().value().also { assertEquals("GET /api/v1/account/settings", taken()) }
-        }
-        assertEquals(false, kept("""{"retention":"NONE"}"""))
-        assertEquals(true, kept("""{"retention":"DAYS_90"}"""))
-        assertNull(kept("null"))
-        assertNull(kept("{}"))
-    }
-
     private val AdGuardStats.sizes get() = listOf(contents, companies, countries, domains).map { it?.size }
 
     @Test

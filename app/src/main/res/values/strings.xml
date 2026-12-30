@@ -1132,7 +1132,8 @@
     <string name="adguard_logs_source_schedule">Parental schedule</string> <!-- filtering_action_source_parental_schedule -->
     <string name="adguard_logs_source_new_domain">Newly registered domains</string> <!-- filtering_action_source_newly_registered_domains -->
     <string name="adguard_logs_source_homoglyph">Protection against IDN homograph attacks</string> <!-- filtering_action_source_idn_homograph -->
-    <string name="adguard_logs_empty">No requests yet. They appear here a few seconds after a device uses this server. Logging can be turned off on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_logs_empty">No requests yet. They appear here a few seconds after a device uses this server.</string> <!-- our wording -->
+    <string name="adguard_logs_empty_unknown">No requests yet. They appear here a few seconds after a device uses this server, unless logging is turned off on the AdGuard DNS website.</string> <!-- our wording: with an API key the app can’t see it -->
     <string name="adguard_logs_none_blocked">Nothing was blocked on this server yet.</string> <!-- our wording -->
     <string name="adguard_logs_none_in_newest">Nothing to show among the newest requests. Load more to look further back.</string> <!-- our wording -->
     <string name="adguard_logs_more">Load more</string> <!-- our wording -->
@@ -1178,7 +1179,6 @@
     <string name="adguard_logs_and_more">%1$s +%2$d</string> <!-- our wording: "Pixel +2" -->
     <string name="adguard_logs_back">Back to filters</string> <!-- our wording -->
     <string name="adguard_logs_nothing_found">Nothing found with these filter settings</string> <!-- query_log_nothing_found -->
-    <string name="adguard_logs_logging_off">Nothing available. To collect logs, turn on “Log DNS requests” in the account settings on the AdGuard DNS website.</string> <!-- query_log_without_retention, shortened: the setting isn’t in the app yet -->
     <string name="adguard_logs_website_only">Only after signing in with e-mail and password, not with an API key</string> <!-- our wording -->
     <string name="adguard_logs_counts_note">Requests in the last 90 days</string> <!-- our wording -->
     <string name="adguard_logs_choices_none">Nothing to choose from yet.</string> <!-- our wording -->
@@ -1295,7 +1295,6 @@
     <string name="adguard_stats_encrypted_of">%1$s of %2$s requests (%3$d%%)</string> <!-- our wording: encrypted, all_requests -->
     <string name="adguard_stats_unknown_company">Unknown company</string> <!-- unknown_company -->
     <string name="adguard_stats_empty">Not enough data. Keep using your device to see statistics here</string> <!-- empty_data_keep_using_title -->
-    <string name="adguard_stats_off">AdGuard keeps no statistics for this account. To see some here, choose a time period under Statistics in the account settings on the AdGuard DNS website.</string> <!-- our wording: the setting isn’t in the app yet -->
     <string name="adguard_stats_card_failed">Couldn’t be loaded. Pull down to try again.</string> <!-- our wording -->
     <string name="adguard_stats_website_only">Top clients and encrypted requests are only there after signing in with e-mail and password, not with an API key.</string> <!-- our wording -->
     <string name="adguard_stats_companies_page">Companies</string> <!-- companies_statistic_title -->
@@ -1516,4 +1515,14 @@
     <string name="adguard_actions_remove_links">Devices added by a link come back with their next request, because “Connect devices automatically” is on.</string> <!-- our wording; measured 2026-12-29 -->
     <string name="adguard_actions_devices_removed">All devices were removed</string> <!-- our wording -->
     <string name="adguard_actions_devices_unsure">AdGuard didn’t confirm that the devices were removed. Look at the Devices page.</string> <!-- our wording -->
+
+    <!-- What AdGuard keeps of the account's requests (Slice C6.1). -->
+    <string name="adguard_keeping_logging_off">“Log DNS requests” is off, so new requests don’t appear here.</string> <!-- our wording; the website: query_log_without_retention -->
+    <string name="adguard_keeping_log_none">The log retention is “None”, so requests don’t appear here.</string> <!-- our wording -->
+    <string name="adguard_keeping_log_shorter">The log goes back less far than this period. Log retention: %1$s</string> <!-- our wording; the parameter is e.g. “Last 7 days” -->
+    <string name="adguard_keeping_stats_stopped">“Log DNS requests” is off, so nothing new is counted. What you see is from before.</string> <!-- our wording: measured 2026-12-30; the website doesn’t say it -->
+    <string name="adguard_keeping_stats_hour">The statistics retention is “None”, so only the current hour is counted.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_keeping_change">Change</string> <!-- our wording -->
+    <string name="adguard_retention_none">None</string> <!-- retention_none -->
+    <string name="adguard_pause_clock">Times are in the time zone of your AdGuard account.</string> <!-- our wording: measured 2026-12-30; the website doesn’t say it -->
 </resources>

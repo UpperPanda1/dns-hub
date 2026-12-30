@@ -79,15 +79,6 @@ class AdGuardLogChoicesTest {
     }
 
     @Test
-    fun `whether logging is on, or nobody said`() = runTest {
-        enqueue("""{"protection_enabled":true,"query_log_settings":{"query_log_enabled":false,"retention":"NONE"}}""")
-        assertEquals(false, web.isLoggingOn().value())
-        assertEquals("GET /api/v1/account/settings", taken())
-        enqueue("{}")
-        assertEquals(null, web.isLoggingOn().value())
-    }
-
-    @Test
     fun `failures and answers without a list are failures`() = runTest {
         val reads: List<suspend () -> ApiResult<*>> = listOf(
             { official.logCountries(emptyList()) }, { official.logContents(emptyList()) }, { web.logCompanies(emptyList()) },

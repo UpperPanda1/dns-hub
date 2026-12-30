@@ -79,6 +79,8 @@ internal class AdGuardHomeActions(
     /** The Devices page, or with an id that device's own. */
     val onOpenDevices: (deviceId: String?) -> Unit,
     val onProtection: (AdGuardProtectionTarget, on: Boolean) -> Unit,
+    /** The account page, where what AdGuard keeps is set. */
+    val onOpenAccount: () -> Unit,
 )
 
 /**
@@ -106,6 +108,7 @@ internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDn
     state.overview?.let { overview -> item(key = "usage") { UsageCard(overview) } }
     // Also when only the numbers failed: another period may work. With nothing at all there is only the error.
     if (state.totals != null || state.servers != null) item(key = "period") { PeriodBar(state, actions) }
+    state.counting?.let { why -> item(key = "counting") { AdGuardCountingNotice(why, actions.onOpenAccount) } }
     state.totals?.let { totals -> item(key = "totals") { Totals(totals, state, actions) } }
     val servers = state.serverRows
     if (servers.isNotEmpty()) {
@@ -213,7 +216,7 @@ private fun UsageCard(overview: AdGuardAccountOverview) {
 @Composable
 private fun PeriodBar(state: AdGuardHomeUiState, actions: AdGuardHomeActions) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-        AdGuardSpanMenu(state.span, actions.onSpan)
+        AdGuardSpanMenu(state.span, actions.onSpan, spans = state.spans)
         // Its place is always there, so the cards don't jump.
         Box(Modifier.fillMaxWidth().height(4.dp)) {
             if (state.outdated) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -225,8 +228,8 @@ private fun PeriodBar(state: AdGuardHomeUiState, actions: AdGuardHomeActions) {
 private fun Totals(totals: AdGuardHomeTotals, state: AdGuardHomeUiState, actions: AdGuardHomeActions) {
     if (totals.stats.requests == 0L) {
         // Zeros of the period before say nothing about the one being read.
-        if (!state.outdated) {
-            val longest = AdGuardStatsSpan.Days90
+        if (!state.outdated && state.counting == null) {
+            val longest = state.spans.last()
             AdGuardNoticeCard(
                 text = stringResource(R.string.adguard_stats_empty),
                 icon = Icons.Filled.Info,
@@ -359,7 +362,7 @@ internal fun PreviewHome(state: AdGuardHomeUiState, privateDnsOn: Boolean? = tru
             innerPadding = PaddingValues(0.dp),
             showPhone = privateDnsOn != null,
             blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
-            belowSwitch = { adGuardHomeBlock(state, privateDnsOn, AdGuardHomeActions({}, {}, {}, {}, {}, {}, {}, { _, _ -> })) },
+            belowSwitch = { adGuardHomeBlock(state, privateDnsOn, AdGuardHomeActions({}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})) },
         )
     }
 }
