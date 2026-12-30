@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-30 — Docs: Slice C6.1 done
+
+**What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the slice's plan (what came out differently), `docs/API.md`, PROJECT.md, inventory, screens design, and three rules in CLAUDE.md. The app covers 79 of the 94 website operations a free plan can use (74 before). Next: the log as a file, and API keys.
+**Verified.** Gate from a clean build, in two parts: **1,968 tests per flavor**, none failed (1,924 before); lint no new issues; both release APKs build; the instrumented tests compile. The session's tokens are refused (401), the account compared equal.
+**Not verified:** the pages on Android, neither emulator (owner: only when asked) nor phone; TalkBack.
+**Size.** foss release APK 5,372,113 → 5,401,257 bytes (+29,144; clean build).
+
+**What to test on your phone**
+Section AE of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-30 — Fix the independent review's findings about account settings (Slice C6.1)
 
 **What.** (1) Going back while the app still looks whether a change deletes something ends that look, and an open question goes with its page. Before, the question would have opened on the next visit, perhaps days later, and its button deletes. A change that was sent already goes on. (2) A number tapped on Home or in Stats asks again what AdGuard keeps; before, Logs and Stats went on with the

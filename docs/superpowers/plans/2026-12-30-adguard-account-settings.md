@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: measured and written 2026-12-30, nothing built.** Waits for the owner's yes (AS1, AS2). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
+> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). Parts C6.2 and C6.3 wait for the owner's yes (AS1, AS2). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
 
 **Goal:** On the AdGuard account page the user decides what AdGuard keeps about them (log, statistics, for how long, time zone, reports), saves the log as a file and manages API keys; and the pages that are built already say the truth when less is kept.
 
@@ -13,6 +13,16 @@
 **Spec:** AdGuard plan §0.17 rows C6.1–C6.3 and the twenty-second review; screens design §7.14; inventory §3.16; facts `docs/API.md` §3.9 "Account settings, measured".
 
 **Not in this slice:** Setup ID (C6b), linked IP and DDNS (C6c), members, custom domains, rate limit (C7), "Account type" (a survey).
+
+## Built: what came out differently (C6.1, 2026-12-30)
+
+- **The plan had missed a danger:** another time zone can end a pause that runs now, and the blocked category "Software" then cuts the app off from AdGuard. So the time zone is looked at first, on the server this phone is behind (`adGuardPhoneBehind`, taken out of Home's state), and only when that server has pauses.
+- **The notices lead to the setting and back:** *Change* on Logs, Stats and Home opens the account page; Back returns to the tab (`accountFrom` in `MainActivity`), also when a number in Stats had led to Logs.
+- **Logs keeps a period that is too long** and says so, for a number in Stats may ask for it; Stats and Home take the longest one kept.
+- **The pause schedule has a row "Time zone"**, not only a sentence.
+- **No call for `account/member_settings`** (F9), and the retentions stay usable while logging is off, unlike on the website.
+- **The independent review** (a separate reviewer, owner's request) found four real faults: a question that would have opened on a later visit, whose button deletes; Logs and Stats going on with the old retention when a number led to them; the lost way back to Stats; "statistics go on" said while logging is off. All fixed. It found no way to delete anything unasked.
+- **Two tests proved nothing at first:** a second account with the same token is the same account to the app. A test about switching accounts needs another token.
 
 ## What was measured [live 2026-12-30: a server and a device made for it, DoH; website read signed in, every write aborted; bundle `aa636a6d…`]
 
@@ -75,10 +85,10 @@ My own calls, said here so they can be corrected: everything stands on the accou
 
 What the pages do: **Logs:** empty and `logsNothing` → `LoggingOff`; **Stats and Home:** a line above the numbers for `counting()`, whatever the numbers are; period menus take `spans()`; a chosen period that doesn't fit becomes the longest that does. **Pause schedule:** a line "Times are in the time zone of your AdGuard account"; with a password sign-in its name behind it. Stats and Logs read the settings once beside their first read and with every refresh, as a side job: no page waits for it, and without an answer everything is as today. Servers and Devices keep all five periods (left as it is: they would need a call for a menu).
 
-- [ ] **Step 1: Failing tests.** `AdGuardKeepingTest`: the six values; `"DAYS_365"` → `null` → all spans; `logging=true, log=None` → `logsNothing`, `counting()==null`; `logging=false` → `Stopped` also with `statistics=None`; `Days7.spans() == [Hour1, Hours24, Days7]`; `Hours24.ranges()` ends with `Hours24`. ViewModels: `an empty log with retention None says that nothing is logged`; `statistics None with 18 requests in the running hour says so`; `logging off is said although there are numbers`; `a period longer than kept becomes the longest`; `without an answer nothing changes`; `an API key never asks`.
-- [ ] **Step 2:** run `--tests '*AdGuardKeepingTest' --tests '*AdGuardLogsViewModelTest' --tests '*AdGuardStatsViewModelTest' --tests '*AdGuardHomeViewModelTest'`; the new ones fail. **Implement**, run again: pass.
-- [ ] **Step 3: Mutations:** `logsNothing` without `log == None`; `counting()` only at zero requests. Each fails a test.
-- [ ] **Step 4: Commit** "Say what AdGuard keeps on Logs, Stats and Home".
+- [x] **Step 1: Failing tests.** `AdGuardKeepingTest`: the six values; `"DAYS_365"` → `null` → all spans; `logging=true, log=None` → `logsNothing`, `counting()==null`; `logging=false` → `Stopped` also with `statistics=None`; `Days7.spans() == [Hour1, Hours24, Days7]`; `Hours24.ranges()` ends with `Hours24`. ViewModels: `an empty log with retention None says that nothing is logged`; `statistics None with 18 requests in the running hour says so`; `logging off is said although there are numbers`; `a period longer than kept becomes the longest`; `without an answer nothing changes`; `an API key never asks`.
+- [x] **Step 2:** run `--tests '*AdGuardKeepingTest' --tests '*AdGuardLogsViewModelTest' --tests '*AdGuardStatsViewModelTest' --tests '*AdGuardHomeViewModelTest'`; the new ones fail. **Implement**, run again: pass.
+- [x] **Step 3: Mutations:** `logsNothing` without `log == None`; `counting()` only at zero requests. Each fails a test.
+- [x] **Step 4: Commit** "Say what AdGuard keeps on Logs, Stats and Home".
 
 ### Task 2: The writes
 
@@ -89,9 +99,9 @@ What the pages do: **Logs:** empty and `logsNothing` → `LoggingOff`; **Stats a
 - `suspend fun AdGuardWebApi.changeAccount(change: AdGuardAccountChange): ApiResult<Unit>`
 - `suspend fun AdGuardWebApi.timezones(): ApiResult<List<AdGuardTimezone>>`
 
-- [ ] **Step 1: Failing tests** with `MockWebServer`: the exact body of each of the six, e.g. `{"query_log_settings":{"retention":"HOURS_24"}}`, `{"timezone_id":"Europe/Berlin"}`; 400 with and without fields, 401, empty body, malformed list, network failure; a time zone without an id is left out.
-- [ ] **Step 2: Implement; pass.** The existing tests of the protection switch stay unchanged and green.
-- [ ] **Step 3: Commit** "Add changing AdGuard account settings (calls)".
+- [x] **Step 1: Failing tests** with `MockWebServer`: the exact body of each of the six, e.g. `{"query_log_settings":{"retention":"HOURS_24"}}`, `{"timezone_id":"Europe/Berlin"}`; 400 with and without fields, 401, empty body, malformed list, network failure; a time zone without an id is left out.
+- [x] **Step 2: Implement; pass.** The existing tests of the protection switch stay unchanged and green.
+- [x] **Step 3: Commit** "Add changing AdGuard account settings (calls)".
 
 ### Task 3: The group on the account page
 
@@ -130,11 +140,11 @@ What the pages do: **Logs:** empty and `logsNothing` → `LoggingOff`; **Stats a
 | Time zone page | `AdGuardSearchField` + `RadioSettingRow`, lazy with keys |
 | API key account | `AdGuardClearOnWebsiteRow`'s pattern |
 
-- [ ] **Step 1:** `ui-consistency:finding-patterns` once for this page.
-- [ ] **Step 2: Failing tests:** `deletes`: `Days90→Days7` yes, `Days7→Days90` no, `Hour1→None` yes, `null→Days90` yes. ViewModel: `the fresh read decides whether to ask` (page `Hour1`, fresh `Days90`, picked `Hours24` → question, no write); `longer asks nothing`; `a failed fresh read asks`; `a lost answer is read again`; `200 without a change is a failure`; `another account closes the question`; `two taps write once`.
-- [ ] **Step 3: Implement; pass. Mutation:** the fresh read replaced by the shown value fails.
-- [ ] **Step 4:** previews (light, dark, API key, 200 % font); rendered on the JVM (CLAUDE.md §12). `ui-consistency:verifying` done inline. **Live**, the app's own code: each setting and back, in a `finally`.
-- [ ] **Step 5: Commit** "Add AdGuard's log and statistics settings". **C6.1 can stop here.**
+- [x] **Step 1:** `ui-consistency:finding-patterns` once for this page.
+- [x] **Step 2: Failing tests:** `deletes`: `Days90→Days7` yes, `Days7→Days90` no, `Hour1→None` yes, `null→Days90` yes. ViewModel: `the fresh read decides whether to ask` (page `Hour1`, fresh `Days90`, picked `Hours24` → question, no write); `longer asks nothing`; `a failed fresh read asks`; `a lost answer is read again`; `200 without a change is a failure`; `another account closes the question`; `two taps write once`.
+- [x] **Step 3: Implement; pass. Mutation:** the fresh read replaced by the shown value fails.
+- [x] **Step 4:** previews (light, dark, API key, 200 % font); rendered on the JVM (CLAUDE.md §12). `ui-consistency:verifying` done inline. **Live**, the app's own code: each setting and back, in a `finally`.
+- [x] **Step 5: Commit** "Add AdGuard's log and statistics settings". **C6.1 can stop here.**
 
 ## Part C6.2: the log as a file
 

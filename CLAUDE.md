@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-29, on Slice 8b.4b]:** the gate passes: **1,924 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-30, on Slice C6.1]:** the gate passes: **1,968 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -349,6 +349,7 @@ it, in its own commit.
   The export link needs no sign-in and shows the settings live: a secret, opened at once, never kept (`docs/API.md` §3.5 "Server actions, measured"). The same holds for the link to the log's file.
 - **The account decides what every page can show** [live 2026-12-30, `docs/API.md` §3.9 "Account settings, measured"]: with "Log DNS requests" off the statistics stop too; with log retention "None" only the log stops, though the switch says on; the parental pause schedule runs on the account's time zone. A shorter retention deletes at once and for good: ask after a
   **fresh** read, and never offer *Undo*. Check a page with these states, not only with a default account: three built pages said something false.
+- **A question goes with its page** (review of C6.1): one that comes after a look at AdGuard can arrive when the user has gone back, and then opens on the next visit, with a button that deletes. `pageLeft` (not on rotation) ends the look and the question, never a change that was sent.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
@@ -396,6 +397,7 @@ it, in its own commit.
   don't try.
 - **Fixtures:** JSON in `app/src/test/resources/<service>/`, copied from real responses with personal data replaced;
   note the source and date in the test.
+- **A second account in a test needs another token:** the same token is the same account to the app, and the test then switches nothing (happened twice, 2026-12-30).
 - **Deterministic:** no real network, no real clock, no `Thread.sleep`, no dependence on test order, no Android
   framework classes in JVM tests (use the adapters' interfaces).
 - **Mutation check** for every important rule you add or touch: break it on purpose, see a test fail, restore. Write

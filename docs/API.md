@@ -815,7 +815,8 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 | Account | `GET accessible_accounts` | same as official `accounts` | `accounts` |
 | Not used | billing, checkout, trial, survey, coupons, EULA, invitations, mobile config e-mails, setup IDs, auto-connect address, custom-domain certificates | website-only | — |
 
-**Account settings, measured** [live-private 2026-12-30, a server and a device made for it, DoH; website read signed in, writes aborted; bundle `aa636a6d…`]. All private: an API key gets 401. Not built yet: plan `docs/superpowers/plans/2026-12-30-adguard-account-settings.md`.
+**Account settings, measured** [live-private 2026-12-30, a server and a device made for it, DoH; website read signed in, writes aborted; bundle `aa636a6d…`]. All private: an API key gets 401. Settings and time zones: used since Slice C6.1; exports and API keys: not built yet (plan `docs/superpowers/plans/2026-12-30-adguard-account-settings.md`).
+- **In the app (2026-12-30, Slice C6.1) [run, the app's own code, password]:** both retentions 90 → 30 (asked) → 90 days (not asked), logging, reports and time zone off or changed and back, an unknown time zone (refused, the old one stays); equal to the start afterwards.
 
 - **`GET account/settings`** → `{protection_enabled, statistics_notifications_enabled, query_log_settings {query_log_enabled, retention}, statistics_settings {retention}, timezone {id, label, offset}, theme, rate_limit_settings}`. Retention: `NONE`, `HOUR_1`, `HOURS_24`, `DAYS_7`, `DAYS_30`, `DAYS_90`.
 - **`PUT account/settings`** is partial, down to the nested field → 200 without a body. The time zone is written as **`timezone_id`**; `{"timezone": {"id": …}}` → 200 and nothing changes, as with `null` and `{}`. Unknown retention: 400 without a reason; unknown time zone: 400 `FIELD_WRONG_VALUE` on `timezone_id`.
