@@ -453,6 +453,7 @@ domain** for this site only, **Create rule** with the domain level, Undo.
   local delete; API key: local delete + "The key stays valid until you delete it on the website").
 - **Actions:** Export logs (P `query_log/download` = e-mailed ZIP; text says it goes to the e-mail address) — password
   logins.
+- **Corrected 2026-12-30** (measured; plan `2026-12-30-adguard-account-settings.md`): six retention values, from None over the last hour to 90 days. A shorter one deletes at once: a question, no *Undo*. The website doesn't say how often the reports come, so neither does the app. The log is saved as a file (P `query_log/download_link`), if the owner agrees (AS1).
 
 ## 8. What is deliberately not in the app
 

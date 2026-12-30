@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2026-12-30 — Docs: twenty-second plan review; plan for the account's settings
+
+**What.** No code changed. The owner asked how far AdGuard is from the website, what is missing and whether the plan is right. New: a plan for the next slice, `docs/superpowers/plans/2026-12-30-adguard-account-settings.md` (what AdGuard keeps and for how long, time zone, e-mail reports; the log as a file; API keys), in three parts; the facts behind it in
+`docs/API.md` §3.9 "Account settings, measured"; the review in the AdGuard plan §0.17 (KK1–KK9). The count is corrected: 74 of the 94 website operations a free plan can use, not of 92. Handoff, inventory, screens design and one rule in CLAUDE.md follow.
+**Why.** Measuring first paid off again. Keeping the log for a shorter time deletes the rest at once, and nothing brings it back, so an *Undo* would have been a false promise. And three pages that are built say something wrong when these settings were changed on the website: the Logs tab promises requests that are never logged, for example. They had only been
+tried with an account that keeps everything. Correcting them is the plan's first task.
+**Verified.** Live, on a server and a device made for it, with real DNS answers: each setting changed, its effect read in both APIs, and put back. The website's account pages read signed in, no write sent. Spec v1.17.4 and the website's 128 operations unchanged. CI is green on `4e61d09`. The test server is deleted; settings, servers, devices and keys compared equal; the token is refused (401).
+The retention test deleted the throwaway account's log and statistics up to that night. **Not verified:** the gate wasn't run (only documents changed; owner: not yet); how long a very big log takes to download, and how long its link lives.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing new.
+
+---
+
 ## 2026-12-29 — Clear AdGuard logs and statistics, remove all devices (Slice 8b.4b)
 
 **What.** *Clear logs* and *Clear statistics* on three pages: for a server (Settings → Server actions), a device (its page, below *Actions*) and the whole account (AdGuard DNS account). The Logs tab has *Clear logs* at the end of its Filters sheet, for the server it shows. Server actions also has *Remove all devices*. Each asks first and names whose data goes. With an API key

@@ -304,7 +304,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   The app therefore sends a code no country has along: `countries=UNKNOWN_COUNTRY&countries=ZZ` → 435 [run 2026-12-23].
 - **The website's fifth country can be too low:** 222 for `IN` where the official call and a filter by `IN` say 293. The app shows what the website shows.
 - **Percent:** `queries_percent` is rounded to two decimals already (23.498 → 23.5), the website rounds again (24 %). The app rounds once (23 %).
-- **Statistics switched off:** `account/settings.statistics_settings.retention` = `NONE` (from the website's code; not tried live, it deletes the statistics).
+- **Statistics switched off:** `account/settings.statistics_settings.retention` = `NONE` deletes all but the running hour, which goes on counting; `query_log_enabled: false` stops the counting (§3.9 "Account settings, measured").
 - **From a number to the log:** the same filters and period give the same count for types, companies (by id), countries, clients (`search=AS<number>`) and blocked, in
   both logs. A domain (`search`) can give more: the log also finds longer names that contain it.
 - **Home, measured** [live 2026-12-24, both servers and the account, five periods]:
@@ -808,13 +808,30 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 | Settings | `GET devices/{id}/filtering_info?domain` | "Check a domain" (is it blocked, by what; §3.5 "Check a domain, measured"). **Used since Slice 8b.3** | — |
 | Devices | `GET dns_servers/{id}/devices_detailed?timespan&limit&cursor`, `…/devices_detailed/{device}` | devices with requests, blocked, last activity, protocol | `v2/devices` + `stats/devices` |
 | Devices | `DELETE/POST devices/{id}/doh_password`, `PUT …/doh_password/reset`; `DELETE devices/{id}/linked_ip`; `GET devices/ddns`, `POST/DELETE devices/{id}/ddns` | DoH password, linked IP, DDNS | DoH password endpoints exist officially since v1.17.1 |
-| Account | `GET/PUT account/settings` | account protection switch (**nowhere in the official API**), stats e-mails, **query log on/off + retention**, statistics retention, time zone | — |
+| Account | `GET/PUT account/settings` | account protection switch (**nowhere in the official API**), stats e-mails, **query log on/off + retention**, statistics retention, time zone ("Account settings, measured" below) | — |
 | Account | `GET account/timezones`, `GET account` (profile + flat limits + `daily_average_requests_count`) | time-zone picker; usage | `account/limits` |
 | Account | `GET/POST api_tokens`, `PUT/DELETE api_tokens/{id}` | API keys. `POST {"name"}` → `{id, token, name, time_added, status}`; after `DELETE` the key gets 401 at once [live 2026-12-24] | — |
 | Account | `GET custom_domains`, `GET dedicated_addresses/ipv4`, `GET account/members` | read-only lists (Team plans) | `dedicated_addresses/ipv4` |
 | Account | `GET accessible_accounts` | same as official `accounts` | `accounts` |
-| Not used | billing, checkout, trial, survey, coupons, EULA, invitations, member settings, mobile config e-mails, setup IDs, auto-connect address, custom-domain certificates | website-only | — |
+| Not used | billing, checkout, trial, survey, coupons, EULA, invitations, mobile config e-mails, setup IDs, auto-connect address, custom-domain certificates | website-only | — |
 
+**Account settings, measured** [live-private 2026-12-30, a server and a device made for it, DoH; website read signed in, writes aborted; bundle `aa636a6d…`]. All private: an API key gets 401. Not built yet: plan `docs/superpowers/plans/2026-12-30-adguard-account-settings.md`.
+
+- **`GET account/settings`** → `{protection_enabled, statistics_notifications_enabled, query_log_settings {query_log_enabled, retention}, statistics_settings {retention}, timezone {id, label, offset}, theme, rate_limit_settings}`. Retention: `NONE`, `HOUR_1`, `HOURS_24`, `DAYS_7`, `DAYS_30`, `DAYS_90`.
+- **`PUT account/settings`** is partial, down to the nested field → 200 without a body. The time zone is written as **`timezone_id`**; `{"timezone": {"id": …}}` → 200 and nothing changes, as with `null` and `{}`. Unknown retention: 400 without a reason; unknown time zone: 400 `FIELD_WRONG_VALUE` on `timezone_id`.
+- **`query_log_enabled: false`** stops the log **and the statistics**, in force after up to 15 s. What was asked meanwhile is in neither, for good. What is there stays readable. (`limits.requests` goes on counting with either retention `NONE`; with logging off it wasn't read.)
+- **A shorter log retention deletes at once, for good:** `HOUR_1` took 3,178 rows to 160 within 2 s, and `DAYS_90` 2 s later brought none back. Statistics stay. **Log `NONE`:** empty at once, nothing is logged, `query_log_enabled` stays `true`, statistics go on.
+- **A shorter statistics retention** deletes too: `NONE` took 3,216 requests to the 18 of the running hour, which went on counting. Whether a value in between also deletes at once wasn't seen: there was nothing older than a day. A longer `timespan` than kept isn't refused: it shows what there is.
+- **The time zone** cuts the days of the statistics, those before the change as well, and is the clock of **`screen_time_schedule`**: a pause for "now" in Asia/Dhaka ended after the change to America/New_York and came back with it, each within about 15 s [DNS answers].
+- **`GET account/timezones`** → 518 `{id, label "(UTC+06:00) Asia/Dhaka", offset}`, by offset, `UTC` but not `CET`.
+- **`GET/PUT account/member_settings`** `{statistics_notifications_enabled}`: what the website writes for the reports by e-mail. The same switch as in `account/settings`: either write shows in both.
+- **Export by e-mail:** `POST query_log/download` → 200; `GET query_log/download` → `{status: NONE | PROCESSING | READY, ready_link_info {ready_at, ttl_hours: 48, request_again_after_seconds}}`, ready after 22 s; again within the hour: 429 `TOO_MANY_REQUESTS`.
+- **Export as a file:** `POST query_log/download_link?format=JSON|CSV` (without: JSON; unknown: 400) → `{"download_link": "/public_api/v1/query_log/download/<uuid>?format=…"}`. `GET` of it → `application/zip` with `dns_query_logs.json` (one object per line) or `.csv`, newest first: `time_iso, device, domain, company, status, dnssec, proto, rrtype, rcode, client_country,
+  response_country`; no server, no reason. 3,168 requests: 24 KB, 0.8 s. **No sign-in needed, and live**: after the log was cleared the same link gave an almost empty file. After about three downloads in a row 429, `text/plain`. **`time_iso` is the account's local time with a `Z`**, so wrong by its offset. How long the link lives and how long a big log takes: not measured.
+- **API keys:** `POST api_tokens {name}` → `{id, token (43 characters), name, time_added, status: ACTIVE}`, the only time the key is shown; the list has stars and its last four. Name 1–64, not blank (400 on `name`); the same name twice is accepted. No limit up to 22 keys. Usable at once, and still after `PUT api_tokens/{id} {name}`. `DELETE` → 200, then the key gets 401 at once;
+  unknown id: 404.
+
+---
 
 ## 4. Concept mapping
 

@@ -346,7 +346,9 @@ it, in its own commit.
   AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
 - **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
 - **A settings file is never sent as it came** [live 2026-12-29]: AdGuard's import takes a missing switch for "off", so `{}` answers 200 and leaves the server without protection. Lay it over the server's fresh export; leave out unknown categories (200, all off); refuse `StopsServer` entries. Whatever a page refuses, a file can bring in past it.
-  The export link needs no sign-in and shows the settings live: a secret, opened at once, never kept (`docs/API.md` §3.5 "Server actions, measured").
+  The export link needs no sign-in and shows the settings live: a secret, opened at once, never kept (`docs/API.md` §3.5 "Server actions, measured"). The same holds for the link to the log's file.
+- **The account decides what every page can show** [live 2026-12-30, `docs/API.md` §3.9 "Account settings, measured"]: with "Log DNS requests" off the statistics stop too; with log retention "None" only the log stops, though the switch says on; the parental pause schedule runs on the account's time zone. A shorter retention deletes at once and for good: ask after a
+  **fresh** read, and never offer *Undo*. Check a page with these states, not only with a default account: three built pages said something false.
 - **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
   `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
 - **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique

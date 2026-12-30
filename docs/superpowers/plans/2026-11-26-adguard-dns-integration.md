@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-29, after Slice 8b.4b; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-30, after Slice 8b.4b; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -711,17 +711,19 @@ one branch make every later problem harder to find.
 | ~~C2~~ | 8b.2 | **done 2026-12-28:** custom blocklists (see and switch with every sign-in; add with preview and login, edit, remove, update all), a list's details, Report blocking issue (Q7); three corrections to built pages (HH2, GG3, the exception `@@\|\|adguard-dns.io^`). Plan `2026-12-27-adguard-custom-blocklists.md` |
 | ~~C4a~~ | 8b.4a | **done 2026-12-29:** Server actions: export, import, reset, with Undo; a file is laid over the server's settings before it is sent, for a missing switch would turn protection off (JJ1). Plan `2026-12-29-adguard-server-actions.md` |
 | ~~C4b~~ | 8b.4b | **done 2026-12-29:** clear logs and statistics (device, server, account, Logs tab), remove all devices of a server, with what becomes of them. Plan `2026-12-29-adguard-clear-and-remove.md` |
-| **next, session: C6** | 8b.5, 10b | Account: log requests or not, retention, time zone, e-mail reports, API keys; export logs. **The most useful of what is left** (JJ6): it decides what AdGuard keeps about you |
+| **next, session: C6.1** | 8b.5 | **First a fix:** Logs, Stats, Home and the pause schedule say what is kept and whose clock counts (KK1, KK4). Then the account's settings: log requests or not, both retentions, time zone, e-mail reports. **The most useful of what is left** (JJ6): it decides what AdGuard keeps about you. Plan `2026-12-30-adguard-account-settings.md`, measured, waits for the owner's yes |
+| C6.2 | 10b | The log as a file, CSV or JSON (KK5; *owner:* AS1). Same plan, Task 4 |
+| C6.3 | 8b.5 | API keys: create, rename, delete (*owner:* AS2). Same plan, Tasks 5–6 |
 | C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6). Proposed: after the release (JJ7; *owner*) |
 | C6c | 8b.4c | Linked IP and DDNS, for routers and other devices without encrypted DNS. *Was in C4;* it clears nothing, and AdGuard links only addresses of home connections, so it can't be tried from here (JJ7). Proposed: after the release (*owner*) |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
-| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7); performance; ease of use and accessibility |
+| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7) and every built page with each state of the account (KK1); performance; ease of use and accessibility |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; full phone run, **release** |
 | after the release | — | App lock (roadmap Phase 5, D9). Proposed (GG6; *owner*): not before the first release |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to twenty-first): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to twenty-second): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -945,6 +947,21 @@ that the app does the same job, often through another call; every page of the we
 | JJ6 | Is the order right? C6 is worth more to people than C4: how long AdGuard keeps your requests, or whether at all, is what a privacy app is asked for. But C4a is measured and planned, and its *export* is the safety net for everything that follows | C4a, C4b, C6. If time gets short: C6 before C4b |
 | JJ7 | **Two items can't be proven here and hold up the release (D22):** linked IP and DDNS need a home connection, Setup ID only serves AdGuard's own app. None of them is needed on an Android phone that uses Private DNS | *Owner:* both after the first release? D22 says every page before it, so only a yes changes that |
 | JJ8 | **Five answers have been open for up to six reviews** (DD3, DD4, DD6, GG6, N9), and `main` is 221 commits old. Nothing technical waits for DD4 | *Owner:* DD4 first, it costs one word |
+
+**Twenty-second review, 2026-12-30 (after 8b.4b, at `4e61d09`; the owner asked).** GitHub: CI green on the tip, no code change since; spec still v1.17.4, 48 official operations. The website has a new build (`aa636a6d…`) with the same 128 operations. The account's settings, the export of the log, API keys and the time zone measured with a server and a device made for it
+and real DNS answers; the account pages used signed in, every write aborted. No gate, no build, no emulator (owner). The next step stays **C6**, in three parts. Plan: `2026-12-30-adguard-account-settings.md`.
+
+| # | Finding | Resolution |
+|---|---|---|
+| KK1 | **Built pages were only ever measured with a default account.** With log retention "None" the Logs tab promises requests "a few seconds after a device uses this server"; with statistics "None" the Stats tab shows one hour under "Last 90 days"; with logging off it doesn't say that the counting has stopped too [live, src] | Task 1 of C6.1, a fix before anything new. And D2 (12a) walks every built page with each **state of the account**, not only every page: logging off, both retentions "None" and "Last hour", protection off, API key |
+| KK2 | **A shorter retention deletes at once, for good**; set back two seconds later nothing returned [live] | Asked, after a fresh read; no *Undo* is offered, for there is none |
+| KK3 | **"Log DNS requests" off stops the statistics as well, log retention "None" doesn't** [live]. Neither is explained on the website, and the second is what someone wants who wants numbers without a log | The app says both |
+| KK4 | **The pause schedule of Parental control runs on the account's time zone** [DNS]. The page built on 2026-12-19 names no clock, and nobody had asked which | Said there (Task 1) and where the time zone is chosen |
+| KK5 | **The log can be downloaded directly**, by a call no button of the website uses; the website sends an e-mail, once an hour [live] | A file instead of the e-mail (*owner:* AS1) |
+| KK6 | The count was off by two: the e-mail reports are written through `account/member_settings`, filed under "Team plans", but every plan has them | 12 operations open in C6, 18 in C7: **74 of 94** without a paid plan (of 112 in all). After C6 86; the last eight are C6b and C6c |
+| KK7 | "C6" was one line for three things that don't need each other | C6.1 settings, C6.2 export, C6.3 API keys; each part can be the last one built |
+| KK8 | Checked, and right: members need a Team or Enterprise plan (the website says so on the page), so C7 can't be tried here | — |
+| KK9 | Is the rest of the order right? **After C6 a session can't add parity it could also prove:** what remains needs a home connection, AdGuard's own app or a paid plan. What makes the release good is then D, not C | With JJ7 "yes" the step after C6 is D1. Without an answer D22 holds and C6b comes first |
 
 ---
 
