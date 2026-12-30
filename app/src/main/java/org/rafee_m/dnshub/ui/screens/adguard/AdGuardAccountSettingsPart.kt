@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
+import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,16 +81,23 @@ internal fun LazyListScope.adGuardAccountSettingsItem(state: AdGuardAccountSetti
                     trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                     onClick = actions.onOpenWebsite,
                 )
-                state.settings != null -> SettingRows(state, actions)
-                error != null -> LoadingError(
-                    message = stringResource(if (error == AdGuardLoadError.Offline) R.string.network_error_please_try_again else R.string.unknown_error),
-                    onAction = actions.onRetry,
-                )
+                state.settings != null -> {
+                    // What stands below may be old. Without a connection the page says so at its top already.
+                    if (error != null && error != AdGuardLoadError.Offline) SettingsError(error, actions.onRetry)
+                    SettingRows(state, actions)
+                }
+                error != null -> SettingsError(error, actions.onRetry)
                 // The rest of the page is there already, so a small one.
                 else -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) }
             }
         }
     }
+
+@Composable
+private fun SettingsError(error: AdGuardLoadError, onRetry: () -> Unit) = LoadingError(
+    message = stringResource(if (error == AdGuardLoadError.Offline) R.string.network_error_please_try_again else R.string.unknown_error),
+    onAction = onRetry,
+)
 
 @Composable
 private fun SettingRows(state: AdGuardAccountSettingsUiState, actions: AdGuardAccountSettingsActions) {
@@ -200,9 +210,14 @@ internal fun AdGuardRetentionDialog(kept: AdGuardKept, stored: AdGuardRetention?
     }
 }
 
-/** What stands over the account page and the time zones: the question before a change, and the message when one failed. */
+/** What stands over the account page and the time zones: the question before a change, and the message when one failed. Both go with the page. */
 @Composable
 internal fun AdGuardAccountSettingsHost(state: AdGuardAccountSettingsUiState, viewModel: AdGuardAccountSettingsViewModel, snackbar: SnackbarHostState) {
+    val context = LocalContext.current
+    DisposableEffect(viewModel, context) {
+        // Not when Android only builds the page again, as after turning the phone.
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true) viewModel.pageLeft() }
+    }
     state.question?.let { AdGuardAccountQuestionDialog(it, onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss) }
     val text = state.notice?.let { accountNoticeText(it) }
     LaunchedEffect(text) {

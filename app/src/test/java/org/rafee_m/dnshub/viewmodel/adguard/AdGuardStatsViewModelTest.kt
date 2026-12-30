@@ -376,6 +376,23 @@ class AdGuardStatsViewModelTest {
         assertNull(vm.now.counting)
     }
 
+    @Test
+    fun `a tap on Home asks again what is kept`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        calls.keeping = ok(keptFor(logging = false))
+        vm.show(AdGuardStatsSpan.Days7, AdGuardLogServers.All)
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardCounting.Stopped, vm.now.counting)
+        // The same question again comes from the kept answers, without a read.
+        calls.keeping = ok(keptFor())
+        vm.show(AdGuardStatsSpan.Days7, AdGuardLogServers.All)
+        advanceUntilIdle()
+        assertNull(vm.now.counting)
+    }
+
     // --- names and choices ---
 
     @Test

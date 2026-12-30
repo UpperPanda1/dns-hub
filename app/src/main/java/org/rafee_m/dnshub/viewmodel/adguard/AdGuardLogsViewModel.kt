@@ -157,6 +157,8 @@ class AdGuardLogsViewModel(
             )
         }
         startOver()
+        // What is kept may have been changed in Settings since, and [open] asks nothing while this loads.
+        loadedFor?.let(::askKeeping)
     }
 
     /** Pull-to-refresh, and "Retry" after a failed first page: the newest page again; the rows stay until it is there. */

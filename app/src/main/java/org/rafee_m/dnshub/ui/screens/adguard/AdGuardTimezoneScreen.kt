@@ -3,10 +3,12 @@ package org.rafee_m.dnshub.ui.screens.adguard
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
@@ -140,7 +142,14 @@ private fun ZoneRow(
     selected = zone.id == state.timezone?.id,
     position = position,
     enabled = state.saving == null,
-    radio = { selected, onClick -> RadioButton(selected = selected, onClick = onClick) },
+    radio = { selected, onClick ->
+        // Before a time zone is taken the app looks what its pauses keep asleep: some seconds, in which it isn't chosen yet.
+        if (selected && state.saving is AdGuardAccountChange.Timezone) {
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        } else {
+            RadioButton(selected = selected, onClick = onClick)
+        }
+    },
     onClick = { onChoose(zone) },
 )
 

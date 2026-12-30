@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-30 — Fix the independent review's findings about account settings (Slice C6.1)
+
+**What.** (1) Going back while the app still looks whether a change deletes something ends that look, and an open question goes with its page. Before, the question would have opened on the next visit, perhaps days later, and its button deletes. A change that was sent already goes on. (2) A number tapped on Home or in Stats asks again what AdGuard keeps; before, Logs and Stats went on with the
+retention from before a change. (3) From a number in Stats to Logs, from there to the account page and back: Back leads to Stats again. (4) Three texts said "statistics go on", which isn't true while logging is off. (5) A time zone shows a circle while the app looks first, and a refresh that failed says so.
+**Why.** A separate reviewer read the finished slice (owner's request). (1) and (3) were found by walking the way back, (2) also by my own second reading. The reviewer found no way to delete anything without a question.
+**Verified.** Three tests that failed first, one that keeps (1) from going too far, and a mutation check of it. (3) and the texts have no test: read again by hand.
+**Size.** See "Docs: Slice C6.1 done".
+
+**What to test on your phone**
+Section AE of `docs/phone-test.md`, 6 and 13.
+
+---
+
 ## 2026-12-30 — Add AdGuard's log and statistics settings (Slice C6.1)
 
 **What.** The AdGuard account page has the website's "Logs and Statistics": log DNS requests or not, how long the log and the statistics are kept, the time zone, and the reports by e-mail. The clearing buttons stand below under "Actions", as on the website. The time zones have a page of their own with a search and the phone's own on top; the pause schedule of Parental control leads there too, for it
@@ -26,7 +39,7 @@ goes by that clock. With an API key one row opens the website.
 **Why.** It decides what AdGuard keeps about you, and until now only the website could change it. Better than there: the app says that switching the log off stops the statistics too, and that the log retention "None" doesn't; it judges by what AdGuard has at that moment whether a change deletes something, and only then asks. There is no *Undo*, because nothing brings the requests back.
 A time zone moves the pauses of Parental control. If one ends by it, the blocked category "Software" can cut the app off from AdGuard: then the app asks first, as everywhere else. The plan had missed that; reading the code against it before building found it.
 The page's logic is `AdGuardAccountSettingsViewModel.kt`. It never believes AdGuard's answer to a change, but reads the settings again; if that fails too, it shows neither the old nor the new value.
-**Verified.** 20 tests of the page's logic with a pretend AdGuard; seven mutation checks (judging by what is shown, believing the 200, an old read arriving late, the pauses not looked at, another account's answer, and others) failed eight tests. **Live**, the app's own code on the throwaway account: every setting changed and put back, a longer retention without and a shorter one with a question, an unknown time zone
+**Verified.** 18 tests of the page's logic with a pretend AdGuard; seven mutation checks (judging by what is shown, believing the 200, an old read arriving late, the pauses not looked at, another account's answer, and others) failed eight tests. **Live**, the app's own code on the throwaway account: every setting changed and put back, a longer retention without and a shorter one with a question, an unknown time zone
 reported as failed; compared equal afterwards, token refused (401). Pages and dialogs drawn on the JVM and looked at: light, dark, 200 % font, API key, no connection. **Not verified:** on Android, neither emulator (owner: only when asked) nor phone; TalkBack; the question about the pause live (its parts are).
 **Size.** See "Docs: Slice C6.1 done".
 
@@ -49,7 +62,7 @@ Nothing yet.
 
 ## 2026-12-30 — Say what AdGuard keeps on Logs, Stats and Home (Slice C6.1)
 
-**What.** When the account logs nothing, or keeps its log or statistics only briefly, the pages say so above what they show, with a button *Change* that leads to the account page; Back leads to the page again. The period menus of Stats, Home and Logs offer only periods AdGuard keeps, as on the website, and a period that is too long becomes the longest one kept. The pause schedule of Parental control says whose clock it goes by.
+**What.** When the account logs nothing, or keeps its log or statistics only briefly, the pages say so above what they show, with a button *Change* that leads to the account page; Back leads to the page again. The period menus of Stats, Home and Logs offer only periods AdGuard keeps, as on the website. On Stats and Home a period that is too long becomes the longest one kept; Logs says that it goes back less far. The pause schedule of Parental control says whose clock it goes by.
 **Why.** A fix. These settings belong to the account and could only be changed on the website, and the app had been tried only with an account that keeps everything. With the log retention "None", Logs promised requests "a few seconds after a device uses this server"; they never came. With the statistics retention "None", Stats showed one hour under "Last 90 days". With logging off, nothing said
 that the numbers were old: that switch stops the statistics too, which the website doesn't mention.
 All of it is decided in `domain/adguard/AdGuardKeeping.kt`, plain functions without Android. The three pages ask AdGuard beside their first read and with every refresh; no page waits for the answer, and without one everything is as before (an API key can't see these settings).

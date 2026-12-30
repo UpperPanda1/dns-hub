@@ -115,6 +115,8 @@ class AdGuardStatsViewModel(
         pages.show(null)
         _state.update { it.copy(account = account, span = span, filter = AdGuardLogFilter(servers = servers), draft = null) }
         ask()
+        // What is kept may have been changed in Settings since, and [open] asks nothing while this is being read.
+        askKeeping(key)
     }
 
     /** Pull-to-refresh, and "Retry": the question on screen again. The numbers of the other periods are forgotten, they are as old. */

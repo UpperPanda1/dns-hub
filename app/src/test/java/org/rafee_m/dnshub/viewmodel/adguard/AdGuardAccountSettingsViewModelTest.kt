@@ -397,6 +397,55 @@ class AdGuardAccountSettingsViewModelTest {
         assertEquals(2, adGuard.calls.count { it == "zones" })
     }
 
+    // --- leaving ---
+
+    @Test
+    fun `a question nobody waited for never comes later`() = runTest(dispatcher) {
+        val vm = page()
+        adGuard.readGate = CompletableDeferred()
+        vm.set(week(AdGuardRetention.Days7))
+        advanceUntilIdle()
+        vm.pageLeft()
+        adGuard.readGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("its button deletes, and it would open on the next visit", null to null, vm.now.question to vm.now.saving)
+
+        adGuard.readGate = null
+        vm.set(AdGuardAccountChange.Timezone(berlin))
+        advanceUntilIdle()
+        assertTrue(vm.now.question is AdGuardAccountQuestion.Lockout)
+        vm.pageLeft()
+        assertNull("one that is open goes with its page", vm.now.question)
+        assertEquals(emptyList<String>(), adGuard.changes)
+    }
+
+    @Test
+    fun `leaving doesn't stop a change that is on its way`() = runTest(dispatcher) {
+        val vm = page()
+        val slow = CompletableDeferred<Unit>()
+        adGuard.changeGate = slow
+        vm.set(AdGuardAccountChange.Logging(false))
+        advanceUntilIdle()
+        vm.pageLeft()
+        assertEquals(AdGuardAccountChange.Logging(false), vm.now.saving)
+        slow.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false to null, vm.now.logging to vm.now.saving)
+
+        // Longer: looked at first, then sent without a question. After that it is on its way too.
+        adGuard.stored = adGuard.stored.copy(keeping = keptFor(AdGuardRetention.Days7))
+        vm.refresh()
+        advanceUntilIdle()
+        val slower = CompletableDeferred<Unit>()
+        adGuard.changeGate = slower
+        vm.set(AdGuardAccountChange.StatisticsRetention(AdGuardRetention.Days30))
+        advanceUntilIdle()
+        vm.pageLeft()
+        slower.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AdGuardRetention.Days30 to null, vm.now.statisticsRetention to vm.now.saving)
+    }
+
     // --- several accounts ---
 
     @Test

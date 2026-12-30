@@ -59,6 +59,9 @@ class AdGuardAccountSettingsViewModel(
     private var loadedFor: AccountId? = null
     private var readJob: Job? = null
     private var changeJob: Job? = null
+
+    /** [AdGuardAccountSettingsUiState.saving] has gone to AdGuard; before that the app only looks. */
+    private var sent = false
     private var zonesJob: Job? = null
 
     init {
@@ -130,11 +133,23 @@ class AdGuardAccountSettingsViewModel(
 
     fun dismiss() = _state.update { it.copy(question = null) }
 
+    /**
+     * The user went back while the app was still looking, or without answering: nothing was sent, and nothing will be. Else the question would open on
+     * the next visit, perhaps days later, over a page that has nothing to do with it, and its button deletes. A change that is on its way goes on.
+     */
+    fun pageLeft() {
+        dismiss()
+        if (_state.value.saving == null || sent) return
+        changeJob?.cancel()
+        _state.update { it.copy(saving = null) }
+    }
+
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
     private fun begin(change: AdGuardAccountChange, block: suspend () -> Unit) {
         // Its answer may be from before the change.
         readJob?.cancel()
+        sent = false
         _state.update { it.copy(saving = change, question = null, notice = null, loading = false, refreshing = false) }
         changeJob = viewModelScope.launch { block() }
     }
@@ -186,6 +201,7 @@ class AdGuardAccountSettingsViewModel(
     }
 
     private suspend fun send(key: AccountId, change: AdGuardAccountChange) {
+        sent = true
         val result = calls.change(key, change)
         val reread = calls.read(key)
         val now = (reread as? ApiResult.Success)?.value

@@ -371,9 +371,6 @@ fun Greeting(
         if (selectedItem != MainTab.Stats) {
             isStatsCardExpanded = false
         }
-        if (selectedItem != MainTab.Logs) {
-            logsFrom = null
-        }
         if (selectedItem != MainTab.Home) {
             homeFrom = null
         }
@@ -381,6 +378,10 @@ fun Greeting(
         // Asked of the ViewModel itself: `settingsPage` still has the page before when this runs right after `openAdGuardAccount`.
         if (selectedItem != MainTab.Settings || settingsViewModel.page.value == SettingsViewModel.Page.MAIN) {
             accountFrom = null
+        }
+        // From Logs to the account page and back is still the same visit to Logs.
+        if (selectedItem != MainTab.Logs && accountFrom != MainTab.Logs) {
+            logsFrom = null
         }
     }
 

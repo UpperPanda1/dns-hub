@@ -731,14 +731,14 @@ You need a sign-in with e-mail and password. **A shorter retention deletes for g
 3. Stats → **Change**. *Expected:* the account page. Back: Stats again, not Settings. The same from Logs and from Home. Switch it on there; back in Stats the line is gone.
 4. **Log retention** → Last 7 days → Save. *Expected:* "Reduce log retention period?" with date and time. Cancel: still "Last 90 days". Again, **Reduce**: "Last 7 days"; Logs → Filters → Period offers nothing longer than 7 days.
 5. Log retention → Last 90 days. *Expected:* no question.
-6. Stats → Last 90 days → tap the number of requests while the log retention is 7 days. *Expected:* Logs says that the log goes back less far than this period.
+6. Set the log retention to 7 days again, then Stats → Last 90 days → tap the number of requests. *Expected:* Logs says that the log goes back less far than this period. **Change**, Back, Back: you are in Stats again.
 7. Log retention → **None**. *Expected:* the question says that the whole log goes. Afterwards Logs says why it is empty; Stats goes on counting.
 8. Statistics retention → Last 24 hours, with Stats on "Last 30 days". *Expected:* a question; then Stats and Home show "Last 24 hours" and offer nothing longer.
 9. Change the retention on the website to 90 days while the app's page still says "Last hour"; in the app choose "Last 24 hours". *Expected:* the app asks: it would delete 89 days.
 10. **Time zone**. *Expected:* your phone's own on top; "new york" finds America/New_York; a tap saves at once; Back leads to the account page.
 11. Parental control → Pause schedule → **Time zone**. *Expected:* the same page; Back leads to the pause schedule. A pause that covers "now" only in one of two time zones: blocked and open follow the choice after some seconds.
 12. "Software" blocked, a pause running now, this phone on that server: choose a time zone in which the pause isn’t now. *Expected:* a question that names the pause and the category. Cancel.
-13. Flight mode on, tap a switch. *Expected:* it goes back, with a message about the connection. Turn the phone with the list of retentions and with a question open: both stay.
+13. Choose a time zone or a shorter retention and go back at once, before anything else appears; open the account page again. *Expected:* no question, nothing changed. Flight mode on, tap a switch. *Expected:* it goes back, with a message about the connection. Turn the phone with the list of retentions and with a question open: both stay.
 14. Largest font, dark, TalkBack: each row is one stop; the switches say on or off.
 15. An account signed in with an **API key**: one row that opens the website; Stats, Home and Logs offer all periods.
 16. Put back what you want to keep: log on, both retentions, your time zone.

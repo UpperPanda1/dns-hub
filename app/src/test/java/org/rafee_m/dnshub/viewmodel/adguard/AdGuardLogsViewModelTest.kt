@@ -886,6 +886,20 @@ class AdGuardLogsViewModelTest {
     }
 
     @Test
+    fun `a number that leads here asks again what is kept`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardLogRange.Days90, vm.state.value.ranges.last())
+        // Shortened on the account page since; the tab's own `open` finds the list loading and asks nothing.
+        calls.keeping = ok(keptFor(log = AdGuardRetention.Days7))
+        vm.show(AdGuardLogFilter(period = AdGuardLogPeriod.Last(AdGuardLogRange.Days90)))
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardLogGap.ShorterThanPeriod to AdGuardLogRange.Days7, vm.state.value.gap to vm.state.value.ranges.last())
+    }
+
+    @Test
     fun `an API key never asks the website's settings`() = runTest(dispatcher) {
         val vm = viewModel(accounts(apiKey))
         vm.open()
