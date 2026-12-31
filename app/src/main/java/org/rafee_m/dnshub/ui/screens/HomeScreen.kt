@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -49,11 +50,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.ui.components.DnsSwitch
 import org.rafee_m.dnshub.ui.components.TabSnackbarHost
 import org.rafee_m.dnshub.ui.components.dialogs.InformationDialog
 import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
+import org.rafee_m.dnshub.ui.screens.settings.AccountChoices
+import org.rafee_m.dnshub.ui.screens.settings.AccountSwitcher
+import org.rafee_m.dnshub.ui.screens.settings.accountName
 import org.rafee_m.dnshub.ui.screens.settings.rememberScrollVisibilityConnection
+import org.rafee_m.dnshub.ui.screens.settings.serviceName
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +78,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @param onRefresh pull to refresh; `null` where there is nothing to read again.
  * @param belowSwitch the account's part, as items of this list.
  * @param snackbarHostState its messages; `null` where there are none.
+ * @param accounts for an account without a part of its own below the switch: a row with its name and the list of the others.
  */
 @Composable
 fun HomeScreen(
@@ -91,6 +98,7 @@ fun HomeScreen(
     onRefresh: (() -> Unit)? = null,
     belowSwitch: (LazyListScope.() -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
+    accounts: AccountChoices = AccountChoices.None,
 ) {
     val scrollConnection = rememberScrollVisibilityConnection(scrollState, onScrollVisibilityChange)
     val list: @Composable () -> Unit = {
@@ -129,6 +137,7 @@ fun HomeScreen(
                         server = server,
                         onEditClick = onEditClick,
                         onSettingsClick = onSettingsClick,
+                        accounts = accounts.takeIf { belowSwitch == null } ?: AccountChoices.None,
                         modifier = if (belowSwitch == null) {
                             // The space below makes up for the clock above: the middle stays the middle of the screen.
                             Modifier.heightIn(min = screenHeight).padding(bottom = statusBar)
@@ -171,6 +180,7 @@ private fun PhonePart(
     server: String,
     onEditClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    accounts: AccountChoices,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -234,6 +244,8 @@ private fun PhonePart(
                 }
             }
 
+            accounts.active?.takeIf { accounts.offered }?.let { AccountRow(it, accounts) }
+
             Column(
                 modifier = Modifier.alpha(if (isEnabled) 1f else 0f)
             ) {
@@ -251,6 +263,24 @@ private fun PhonePart(
             onToggle = onToggle,
             enabled = controlsEnabled,
         )
+    }
+}
+
+/** Which account the app shows, built like the rows above it: what it is, its value, and a button that changes it. */
+@Composable
+private fun AccountRow(account: Account, accounts: AccountChoices) = AccountSwitcher(accounts) { open ->
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = stringResource(serviceName(account.service)))
+            Text(text = accountName(account))
+        }
+        IconButton(onClick = { open?.invoke() }) {
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.change_account))
+        }
     }
 }
 

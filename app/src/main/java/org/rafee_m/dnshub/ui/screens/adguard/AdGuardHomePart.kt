@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.ui.screens.settings.AccountChoices
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardHomeViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardStatsViewModel
@@ -44,6 +45,7 @@ internal class AdGuardHomePart(
  * @param onOpenDevices shows Settings → Devices, or with an id that device's page.
  * @param onOpenAccount shows Settings → the account page; Back leads here again.
  * @param onOpenServer shows Settings for the server that has just become the configured one.
+ * @param accounts what the arrow beside "AdGuard DNS" offers.
  */
 @Composable
 internal fun rememberAdGuardHomePart(
@@ -55,6 +57,7 @@ internal fun rememberAdGuardHomePart(
     onOpenServer: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenDevices: (hasServer: Boolean, deviceId: String?) -> Unit,
+    accounts: AccountChoices = AccountChoices.None,
 ): AdGuardHomePart? {
     val viewModel: AdGuardHomeViewModel = viewModel(key = "adguard-home", factory = AdGuardHomeViewModel.Factory)
     // The other tabs' own ViewModels: same keys, same owner (the activity).
@@ -101,7 +104,7 @@ internal fun rememberAdGuardHomePart(
         blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
         refreshing = state.refreshing,
         onRefresh = viewModel::refresh,
-        items = { adGuardHomeBlock(state, privateDnsOn, actions) },
+        items = { adGuardHomeBlock(state, privateDnsOn, actions, accounts) },
         snackbar = snackbar,
         overlay = {
             AdGuardHomeOverlay(

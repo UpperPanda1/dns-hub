@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +45,6 @@ import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
-import org.rafee_m.dnshub.viewmodel.AccountsEvent
 import org.rafee_m.dnshub.viewmodel.AccountsUiState
 import org.rafee_m.dnshub.viewmodel.AccountsViewModel
 
@@ -57,13 +55,12 @@ import org.rafee_m.dnshub.viewmodel.AccountsViewModel
  * [AccountsContent] ("state hoisting": values in, events out), which is what the previews render.
  *
  * @param onAddAccount opens the sign-in of the chosen service to add an account.
- * @param onSignInAgain opens the sign-in of the account's service for the account just chosen, which is signed out.
+ *   Choosing a signed-out account opens its sign-in too; `MainActivity` does that for every place where accounts are chosen.
  */
 @Composable
 fun AccountsScreen(
     onBack: () -> Unit,
     onAddAccount: (DnsService) -> Unit,
-    onSignInAgain: (DnsService, AccountId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
@@ -73,15 +70,6 @@ fun AccountsScreen(
     var choosingService by remember { mutableStateOf(false) }
     // The signed-out account whose removal is being confirmed; also UI state only.
     var removing by remember { mutableStateOf<Account?>(null) }
-
-    // A one-off event, collected once per ViewModel (keyed on it), not on every recomposition.
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is AccountsEvent.SignInAgain -> onSignInAgain(event.service, event.id)
-            }
-        }
-    }
 
     AccountsContent(
         state = state,
@@ -241,16 +229,16 @@ private fun RemoveAccountButton(account: Account, onClick: () -> Unit) {
 }
 
 @Composable
-private fun accountName(account: Account): String = account.email ?: stringResource(R.string.api_key_account)
+internal fun accountName(account: Account): String = account.email ?: stringResource(R.string.api_key_account)
 
-private fun serviceName(service: DnsService): Int = when (service) {
+internal fun serviceName(service: DnsService): Int = when (service) {
     DnsService.NEXTDNS -> R.string.nextdns_name
     DnsService.ADGUARD -> R.string.adguard_dns_service_name
 }
 
 /** "NextDNS · Home", "NextDNS · No profile chosen", or "Signed out · tap to sign in". */
 @Composable
-private fun accountDescription(account: Account): String {
+internal fun accountDescription(account: Account): String {
     if (!account.signedIn) return stringResource(R.string.account_signed_out)
     val service = stringResource(serviceName(account.service))
     val profile = account.profileName ?: account.profileId ?: stringResource(R.string.account_no_profile)

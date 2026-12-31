@@ -62,6 +62,7 @@ fun AccountSettingsScreen(
     /** Android uses the phone's Private DNS choice right now; `null` where the app doesn't manage it. */
     privateDnsOn: Boolean? = true,
     onOpenHome: () -> Unit = {},
+    accounts: AccountChoices = AccountChoices.None,
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val connectionViewModel: NextDnsConnectionStatusViewModel = viewModel()
@@ -173,15 +174,16 @@ fun AccountSettingsScreen(
             state = scrollState,
         ) {
             item {
-                Text(
-                    text = stringResource(
-                        R.string.settings_1,
-                        stringResource(R.string.nextdns_name),
-                    ),
-                    style = MaterialTheme.typography.pageTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 40.dp),
-                )
+                AccountSwitcher(accounts, Modifier.padding(top = 40.dp)) { open ->
+                    AccountSwitcherTitle(
+                        text = stringResource(
+                            R.string.settings_1,
+                            stringResource(R.string.nextdns_name),
+                        ),
+                        style = MaterialTheme.typography.pageTitle,
+                        open = open,
+                    )
+                }
             }
 
             if (profileSession.loading && selectedProfile == null) {

@@ -79,11 +79,14 @@ import org.rafee_m.dnshub.ui.screens.adguard.rememberAdGuardStatsScroll
 import org.rafee_m.dnshub.ui.screens.adguard.rememberAdGuardHomePart
 import org.rafee_m.dnshub.ui.screens.UpdateDialog
 import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
+import org.rafee_m.dnshub.ui.screens.settings.AccountChoices
 import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
 import org.rafee_m.dnshub.ui.screens.settings.SettingsTabRouter
 import org.rafee_m.dnshub.ui.screens.updatedForcedActivationVisibility
 import org.rafee_m.dnshub.ui.motion.setAppContent
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
+import org.rafee_m.dnshub.viewmodel.AccountsEvent
+import org.rafee_m.dnshub.viewmodel.AccountsViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
 import org.rafee_m.dnshub.viewmodel.MainViewModel
 import org.rafee_m.dnshub.viewmodel.OnboardingViewModel
@@ -315,6 +318,21 @@ fun Greeting(
             onDismiss = nextDnsSessionManager::dismissReauthenticationRequest,
         )
     }
+    // The accounts for the arrows on Home and on the NextDNS page. What choosing a signed-out one asks for is answered here and nowhere
+    // deeper: the arrow it was chosen from can be gone by then, because Home shows another account's part.
+    val accountsViewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
+    val accountsState by accountsViewModel.state.collectAsState()
+    val accounts = AccountChoices(accountsState.accounts, accountsState.activeId, accountsViewModel::select)
+    LaunchedEffect(accountsViewModel) {
+        accountsViewModel.events.collect { event ->
+            when (event) {
+                is AccountsEvent.SignInAgain -> when (event.service) {
+                    DnsService.NEXTDNS -> openSignIn(ProviderLoginPurpose.SignInAgain)
+                    DnsService.ADGUARD -> context.startActivity(AdGuardSignInActivity.intent(context, event.id))
+                }
+            }
+        }
+    }
     val adGuardSession: AdGuardSessionViewModel = viewModel(factory = AdGuardSessionViewModel.Factory)
     val expiredAdGuardAccount by adGuardSession.expired.collectAsState()
     expiredAdGuardAccount?.let { account ->
@@ -480,6 +498,7 @@ fun Greeting(
                                 )
                                 if (hasServer && deviceId != null) settingsViewModel.openAdGuardDevice(deviceId)
                             },
+                            accounts = accounts,
                         )
                         HomeScreen(
                             isEnabled = isEnabled,
@@ -503,6 +522,7 @@ fun Greeting(
                             onRefresh = adGuard?.onRefresh,
                             belowSwitch = adGuard?.items,
                             snackbarHostState = adGuard?.snackbar,
+                            accounts = accounts,
                         )
                         adGuard?.overlay?.invoke()
 
@@ -574,6 +594,7 @@ fun Greeting(
                                 }
                             },
                             privateDnsOn = isEnabled.takeIf { capabilities.homeShowsPhone },
+                            accounts = accounts,
                             innerPadding = innerPadding,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible }
                         )

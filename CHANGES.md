@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-31 — Change accounts with an arrow on Home and on the NextDNS page (Slice F1)
+
+**What.** An arrow opens the list of your accounts: beside "AdGuard DNS" on Home, in a new row "NextDNS" with your e-mail on Home when a NextDNS account is in use, and beside the title of NextDNS Settings. The account in use has a tick. With a single account there is no arrow.
+**Why.** Owner's request; until now it took three taps through Settings. Choosing does exactly what Change Account does: the app shows the other account, the phone's Private DNS stays as it is, a signed-out account opens its sign-in.
+Two things would have gone wrong unnoticed. Choosing an account can make the very header with the arrow go away, and what was listening there for "open the sign-in" with it; so one place, `MainActivity`, listens now for all of them. And the NextDNS page would have stayed open for an AdGuard account; it goes back to the list, as AdGuard's pages do.
+**Verified.** On the JVM: opened, chosen and closed with real taps, the tick, no arrow with one account; drawn and looked at in light, dark and with 200 % font. **Not verified:** Android; the way through the sign-in of a signed-out account (needs a real Keystore).
+**Size.** See "Docs: Slice F1 done".
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`, 7 to 10.
+
+---
+
 ## 2026-12-31 — Add "Reduce animations" (Slice F1)
 
 **What.** Settings → Appearance → *Reduce animations*: tabs, pages, dialogs, the tab bar and the stretch at the end of lists change at once, loading signs and the shield on Home stand still. Scrolling itself and the short touch feedback stay, for they answer your finger.

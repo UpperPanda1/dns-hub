@@ -70,6 +70,7 @@ fun SettingsTabRouter(
     onOpenHome: () -> Unit,
     onLeaveAdGuardAccount: (() -> Unit)? = null,
     privateDnsOn: Boolean?,
+    accounts: AccountChoices = AccountChoices.None,
     innerPadding: PaddingValues,
     onScrollVisibilityChange: (Boolean) -> Unit = {},
 
@@ -118,6 +119,13 @@ fun SettingsTabRouter(
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
         if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
+    }
+
+    // The same the other way round: the arrow on the NextDNS page can choose an AdGuard account, whose page this isn't.
+    LaunchedEffect(capabilities.showNextDnsSettings, page) {
+        if (!capabilities.showNextDnsSettings && page == SettingsViewModel.Page.ACCOUNT_SETTINGS) {
+            viewModel.setPage(SettingsViewModel.Page.MAIN)
+        }
     }
 
     // Load the profile list when the active account is a NextDNS one, whatever the phone uses (Slice 5).
@@ -203,12 +211,6 @@ fun SettingsTabRouter(
                             DnsService.ADGUARD -> onOpenAdGuardSignIn(null)
                         }
                     },
-                    onSignInAgain = { service, id ->
-                        when (service) {
-                            DnsService.NEXTDNS -> onOpenSignIn(ProviderLoginPurpose.SignInAgain)
-                            DnsService.ADGUARD -> onOpenAdGuardSignIn(id)
-                        }
-                    },
                 )
             }
             SettingsViewModel.Page.ACTIVATION -> {
@@ -257,6 +259,7 @@ fun SettingsTabRouter(
                     canControlPrivateDns = capabilities.canControlPrivateDns,
                     privateDnsOn = privateDnsOn,
                     onOpenHome = onOpenHome,
+                    accounts = accounts,
                 )
             }
             SettingsViewModel.Page.SETUP -> {

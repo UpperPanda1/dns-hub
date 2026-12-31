@@ -59,6 +59,9 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.changePercent
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.screens.HomeScreen
+import org.rafee_m.dnshub.ui.screens.settings.AccountChoices
+import org.rafee_m.dnshub.ui.screens.settings.AccountSwitcher
+import org.rafee_m.dnshub.ui.screens.settings.AccountSwitcherTitle
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardHomeServer
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardHomeUiState
@@ -88,12 +91,18 @@ internal class AdGuardHomeActions(
  *
  * @param privateDnsOn Android uses the phone's Private DNS setting right now; `null` where the app doesn't manage it (dashboard-only
  *   mode): then nothing is said about the phone itself.
+ * @param accounts what the arrow beside "AdGuard DNS" offers.
  */
-internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDnsOn: Boolean?, actions: AdGuardHomeActions) {
+internal fun LazyListScope.adGuardHomeBlock(
+    state: AdGuardHomeUiState,
+    privateDnsOn: Boolean?,
+    actions: AdGuardHomeActions,
+    accounts: AccountChoices = AccountChoices.None,
+) {
     val account = state.account ?: return
     // About the phone, so right under its switch: there it is seen without scrolling, above the tab bar.
     if (!state.loading) state.phoneStatus(privateDnsOn)?.let { status -> item(key = "status") { StatusCard(status, state, actions) } }
-    item(key = "account") { AccountHeader(account) }
+    item(key = "account") { AccountHeader(account, accounts) }
     adGuardLoadStateItems(state.loading, state.error, onRetry = actions.onRefresh, onSignInAgain = actions.onSignInAgain)
     if (state.loading) return
 
@@ -121,14 +130,20 @@ internal fun LazyListScope.adGuardHomeBlock(state: AdGuardHomeUiState, privateDn
 
 /** Whose numbers these are: above it Home speaks about the phone, below about the account, and the phone may use another one. */
 @Composable
-private fun AccountHeader(account: Account) {
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
-        Text(stringResource(R.string.adguard_dns_service_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(
-            text = account.email ?: stringResource(R.string.api_key_account),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun AccountHeader(account: Account, accounts: AccountChoices) {
+    AccountSwitcher(accounts, Modifier.padding(bottom = 16.dp)) { open ->
+        AccountSwitcherTitle(
+            text = stringResource(R.string.adguard_dns_service_name),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            open = open,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        ) {
+            Text(
+                text = account.email ?: stringResource(R.string.api_key_account),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
