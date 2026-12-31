@@ -63,6 +63,7 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountSettingsUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAccountViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogExportViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInMode
 
 /** AdGuard's dashboard: plan, billing and API keys stay there (screens design §7.14, §8). Opened in the browser. */
@@ -70,7 +71,7 @@ internal const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/
 
 /**
  * Settings → AdGuard DNS settings (screens design §7.14): who is signed in, the plan, how much of each limit is used,
- * what AdGuard keeps of the requests, a link to the website, and Logout. Shown again, the page reads quietly what may have changed.
+ * what AdGuard keeps of the requests, the log as a file, a link to the website, and Logout. Shown again, the page reads quietly what may have changed.
  */
 @Composable
 fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAgain: (AccountId) -> Unit) {
@@ -81,6 +82,10 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAga
     var retention by rememberSaveable { mutableStateOf<AdGuardKept?>(null) }
     val uriHandler = LocalUriHandler.current
     val clear = adGuardClearViewModel("account")
+    val export: AdGuardLogExportViewModel = viewModel(factory = AdGuardLogExportViewModel.factory)
+    val exports by export.state.collectAsState()
+    // Another account: the open dialog was about the log of the one before.
+    var askExport by rememberSaveable(state.account?.id?.value) { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel, settingsViewModel) {
@@ -108,8 +113,10 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAga
             settingsViewModel.refresh()
         },
         onOpenWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL) },
+        exporting = state.account?.let { exports.isRunning(it.id) } == true,
+        onExport = { askExport = true },
         onClear = { clear.ask(it, AdGuardClearScope.Account) },
-        onClearOnWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL + "account") },
+        onActionOnWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL + "account") },
         onSignOut = viewModel::signOut,
         onSignInAgain = { state.account?.id?.let(onSignInAgain) },
         onBack = onBack,
@@ -131,6 +138,7 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAga
         )
     }
     AdGuardAccountSettingsHost(settings, settingsViewModel, snackbar)
+    state.account?.let { AdGuardLogExportHost(it.id, askExport, onAsked = { askExport = false }, settings, exports, export, snackbar) }
     // Nothing here changes with it: the plan's number of requests stays (measured 2026-12-29).
     AdGuardClearHost(clear, snackbar)
 }
@@ -143,8 +151,10 @@ internal fun AdGuardAccountContent(
     settingsActions: AdGuardAccountSettingsActions,
     onRefresh: () -> Unit,
     onOpenWebsite: () -> Unit,
+    exporting: Boolean,
+    onExport: () -> Unit,
     onClear: (AdGuardClearWhat) -> Unit,
-    onClearOnWebsite: () -> Unit,
+    onActionOnWebsite: () -> Unit,
     onSignOut: () -> Unit,
     onSignInAgain: () -> Unit,
     onBack: () -> Unit,
@@ -188,11 +198,17 @@ internal fun AdGuardAccountContent(
         adGuardAccountSettingsItem(settings, settingsActions)
         item {
             AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
-                AdGuardClearRow(AdGuardClearWhat.Logs, SegmentPosition.First, enabled = true, onClick = { onClear(AdGuardClearWhat.Logs) })
+                // Before what deletes it.
+                if (account.hasAdGuardWebApi) {
+                    AdGuardLogExportRow(exporting, SegmentPosition.First, onClick = onExport)
+                } else {
+                    AdGuardLogExportOnWebsiteRow(SegmentPosition.First, onClick = onActionOnWebsite)
+                }
+                AdGuardClearRow(AdGuardClearWhat.Logs, SegmentPosition.Middle, enabled = true, onClick = { onClear(AdGuardClearWhat.Logs) })
                 if (account.hasAdGuardWebApi) {
                     AdGuardClearRow(AdGuardClearWhat.Statistics, SegmentPosition.Last, enabled = true, onClick = { onClear(AdGuardClearWhat.Statistics) })
                 } else {
-                    AdGuardClearOnWebsiteRow(stringResource(R.string.adguard_clear_stats), SegmentPosition.Last, onClick = onClearOnWebsite)
+                    AdGuardClearOnWebsiteRow(stringResource(R.string.adguard_clear_stats), SegmentPosition.Last, onClick = onActionOnWebsite)
                 }
             }
         }
@@ -379,7 +395,7 @@ private fun AdGuardAccountContentPreview() {
             ),
             settings = previewSettings,
             settingsActions = noSettingsActions,
-            onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }
@@ -397,7 +413,7 @@ private fun AdGuardAccountOfflinePreview() {
             ),
             settings = AdGuardAccountSettingsUiState(account = previewAccount),
             settingsActions = noSettingsActions,
-            onRefresh = {}, onOpenWebsite = {}, onClear = {}, onClearOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }

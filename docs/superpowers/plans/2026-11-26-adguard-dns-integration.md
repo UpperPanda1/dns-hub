@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-31, twenty-fourth review, after Slice F1; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-31, after Slice C6.2; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -713,15 +713,15 @@ one branch make every later problem harder to find.
 | ~~C4b~~ | 8b.4b | **done 2026-12-29:** clear logs and statistics (device, server, account, Logs tab), remove all devices of a server, with what becomes of them. Plan `2026-12-29-adguard-clear-and-remove.md` |
 | ~~C6.1~~ | 8b.5 | **done 2026-12-30:** Logs, Stats, Home and the pause schedule say what is kept and whose clock counts (KK1, KK4), with the way to the setting and back; the account page has log requests or not, both retentions, time zone, e-mail reports. Plan `2026-12-30-adguard-account-settings.md` |
 | ~~F1~~ | — | **done 2026-12-31 (owner's request):** lists come to rest gently and don't jump, *Reduce animations*, the arrow with the accounts, their order (LL1). Plan `2026-12-31-feel-and-account-switcher.md` |
-| **next, session: C6.2** | 10b | The log as a file, CSV or JSON (KK5; AS1: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Task 4, corrected by its "Checked again" (MM1, MM2) |
-| C6c | 8b.4c | **Moved before C6.3** (MM4). Linked IP and DDNS, for routers, consoles and TVs without encrypted DNS (owner, 2026-12-31: "NextDNS has it"). Measured; plan `2026-12-31-adguard-linked-ip.md`. The new host `linkip.adguard-dns.com` (MM3) is allowed (LI1: yes, 2026-12-31) |
+| ~~C6.2~~ | 10b | **done 2026-12-31:** the log as a file, CSV or JSON, instead of the website's e-mail (KK5, MM1). Plan `2026-12-30-adguard-account-settings.md`, Task 4 |
+| **next, session: C6c** | 8b.4c | **Moved before C6.3** (MM4). Linked IP and DDNS, for routers, consoles and TVs without encrypted DNS (owner, 2026-12-31: "NextDNS has it"). Measured; plan `2026-12-31-adguard-linked-ip.md`. The new host `linkip.adguard-dns.com` (MM3) is allowed (LI1: yes, 2026-12-31) |
 | C6.3 | 8b.5 | API keys: create, rename, delete (AS2: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Tasks 5–6. The part fewest people need |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
 | L | Phase 5 | **App lock, before the first release** (GG6, owner 2026-12-31; until then proposed for after it). Needs a brainstorm and a plan first; D9 (Android 8.1 and 9) is decided there. Before D1, for it adds words and pages the checks have to see |
 | D1 | 11 | Wording of the Quick Settings tile and the notification |
 | D2 | 12a | Parity check (Q7): every page, link and menu of the website; every promise the app makes against real DNS (EE7); every built page with each state of the account (KK1): logging off, both retentions "None" and "Last hour", protection off, API key |
 | D3 | 12b | Performance (targets: §0.15). First the shield on Home, which asks for a new frame for as long as Home is open: it comes to rest for everybody (LL2: yes) |
-| D4 | 12c | Ease of use and accessibility: the floating "Add" buttons have no name for TalkBack (User rules, Devices, ADNS's lists; found 2026-12-25), nor have a few NextDNS icon buttons (`2026-12-26-screen-walkthrough.md`). Rows with a switch and with the chosen colour are done (8.9) |
+| D4 | 12c | Ease of use and accessibility: the floating "Add" buttons have no name for TalkBack (User rules, Devices, ADNS's lists; found 2026-12-25), nor have a few NextDNS icon buttons (`2026-12-26-screen-walkthrough.md`). Rows with a switch and with the chosen colour are done (8.9). Android closing the app while its file picker is open: Settings then opens on its first page, and the file chosen waits (C6.2) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; full phone run, **release** |
 | after the release | 8.9b | C6b, Setup ID, for a device and for the server, only on a tap (CC4; JJ7: yes, 2026-12-31). Only AdGuard's own app uses it |
 

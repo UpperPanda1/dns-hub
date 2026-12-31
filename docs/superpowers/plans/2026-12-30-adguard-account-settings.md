@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). **C6.2 is next** (its Task 4 was checked against the code and measured again on 2026-12-31, see "Checked again"), C6.3 after the linked IP address (C6c): the owner said yes to AS1 and AS2 (2026-12-31). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
+> **Status: Parts C6.1 (Tasks 1–3) and C6.2 (Task 4) built 2026-12-30 and 2026-12-31** (see "Built: what came out differently"). C6.3 comes after the linked IP address (C6c): the owner said yes to AS1 and AS2 (2026-12-31). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
 
 **Goal:** On the AdGuard account page the user decides what AdGuard keeps about them (log, statistics, for how long, time zone, reports), saves the log as a file and manages API keys; and the pages that are built already say the truth when less is kept.
 
@@ -23,6 +23,18 @@
 - **No call for `account/member_settings`** (F9), and the retentions stay usable while logging is off, unlike on the website.
 - **The independent review** (a separate reviewer, owner's request) found four real faults: a question that would have opened on a later visit, whose button deletes; Logs and Stats going on with the old retention when a number led to them; the lost way back to Stats; "statistics go on" said while logging is off. All fixed. It found no way to delete anything unasked.
 - **Two tests proved nothing at first:** a second account with the same token is the same account to the app. A test about switching accounts needs another token.
+
+## Built: what came out differently (C6.2, 2026-12-31)
+
+- **G6 was half wrong:** only the retention "None" gives an empty file. With logging switched off, what was logged before is still there. The dialog says "empty" for "None" only.
+- **A bare 429 had the wrong words.** Elsewhere it means a limit of the plan, and the shared rule says so; here it is "Too many requests". A test found it before it was on a screen.
+- **Who is to blame is decided where the stream is read.** The writer catches every error of a file, so a connection that broke would have been "The file couldn't be saved. Try another place." `exportLog` watches the stream and calls it a network failure.
+- **The first two bytes have to be those of a ZIP file** before the place is opened: a 200 with something else in it doesn't replace an older log either.
+- **Cancelling needed care twice:** Kotlin's `CancellationException` is a `RuntimeException`, which the file code catches; and tidying up needs `NonCancellable`.
+- **Changing the account doesn't stop the file** (the plan had only the switch *before* it begins). Its message waits on the page of its account.
+- **Not in the Logs tab:** AdGuard's file is the whole account's, whatever that tab shows.
+- **The independent review** (a separate reviewer, owner's request) found nothing critical and confirmed that every failure before the first byte leaves an older file alone. Fixed after it: a refused export said nothing; turning the phone dropped the message; the test of the tidying up would have passed without it; the rule "the file will be empty" stood untested in the screen (now `AdGuardKeeping.logIsEmpty`); an answer could stay open when cancelled at the wrong moment.
+- **Known, left as it is:** (1) a connection that breaks **after** the file has begun to arrive costs the older file; the alternative would be a second copy of the log on the phone. (2) When Android closes the whole app during "Save as", Settings opens on its first page, and the export begins only when the account page is opened again; the same for every "Save as" of the app (→ D4). (3) When the app is killed in the middle, a part of the file stays; programs for ZIP files refuse it.
 
 ## What was measured [live 2026-12-30: a server and a device made for it, DoH; website read signed in, every write aborted; bundle `aa636a6d…`]
 
@@ -171,9 +183,9 @@ What the pages do: **Logs:** empty and `logsNothing` → `LoggingOff`; **Stats a
 
 Flow: *Export logs* → dialog: CSV or JSON, "All servers and devices, as a ZIP. The file's times are in your AdGuard time zone, Asia/Dhaka, though it calls them UTC." → "Save as" (`dns_query_logs.zip`) → message. 429 → "Try again in a few minutes".
 
-- [ ] **Step 1: Failing tests:** both requests and no `Authorization` on the second; a link to another host, with `..`, another format, empty → no second request; 429 as plain text; **a 429, no connection or an unknown link → the chosen file was never opened** (G1); a body cut off half-way → failure and an emptied, discarded file; `toString()` without the link; account switched while "Save as" is open → nothing written; `logsNothing` → the dialog says that the file will be empty (G6).
-- [ ] **Step 2: Implement; pass. Mutations:** the link check; opening the file before the answer. **Live:** a file of the throwaway account opened and counted.
-- [ ] **Step 3: Commit** "Export AdGuard's log as a file".
+- [x] **Step 1: Failing tests:** both requests and no `Authorization` on the second; a link to another host, with `..`, another format, empty → no second request; 429 as plain text; **a 429, no connection or an unknown link → the chosen file was never opened** (G1); a body cut off half-way → failure and an emptied, discarded file; `toString()` without the link; account switched while "Save as" is open → nothing written; `logsNothing` → the dialog says that the file will be empty (G6).
+- [x] **Step 2: Implement; pass. Mutations:** the link check; opening the file before the answer. **Live:** a file of the throwaway account opened and counted.
+- [x] **Step 3: Commit** "Export AdGuard's log as a file".
 
 ## Part C6.3: API keys
 

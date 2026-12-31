@@ -35,8 +35,8 @@ class AdGuardWebApiPathsTest {
         assertEquals(128, snapshot.size)
     }
 
-    /** The website takes this address from AdGuard's answer to the export, so its code doesn't hold it (live 2026-12-29). */
-    private val fromAnAnswer = setOf("GET /public_api/v1/settings/export/{id}")
+    /** These addresses come from AdGuard's answers to the two exports, so the website's code doesn't hold them (live 2026-12-29 and 2026-12-30). */
+    private val fromAnAnswer = setOf("GET /public_api/v1/settings/export/{id}", "GET /public_api/v1/query_log/download/{id}")
 
     @Test
     fun `every private call is one the website makes`() {

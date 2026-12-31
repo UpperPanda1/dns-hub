@@ -1559,4 +1559,16 @@
     <string name="adguard_account_reduce_statistics">Statistics from before %1$s are deleted, for all servers and devices. This can’t be undone. The log stays.</string> <!-- our wording -->
     <string name="adguard_account_reduce_statistics_none">All statistics but those of the current hour are deleted at once, for all servers and devices, and only the current hour is kept from now on. This can’t be undone. The log stays.</string> <!-- our wording: measured 2026-12-30 -->
     <string name="adguard_account_reduce">Reduce</string> <!-- our wording; the website: “Confirm” -->
+    <string name="adguard_log_export">Export logs</string> <!-- the website’s words -->
+    <string name="adguard_log_export_desc">Save the log of all servers and devices to a file</string> <!-- our wording; the website: “Send a ZIP file to …” -->
+    <string name="adguard_log_export_csv">For spreadsheets</string> <!-- our wording: below “CSV” -->
+    <string name="adguard_log_export_json">For other programs</string> <!-- our wording: below “JSON” -->
+    <string name="adguard_log_export_body">You get a ZIP file with every request AdGuard has kept, for all servers and devices.</string> <!-- our wording -->
+    <string name="adguard_log_export_times">The times in the file are those of your AdGuard time zone, %1$s, although the file marks them as UTC.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_log_export_times_unknown">The times in the file are those of your AdGuard time zone, although the file marks them as UTC.</string> <!-- our wording: measured 2026-12-30 -->
+    <string name="adguard_log_export_none">Your log retention is “None”, so the file will be empty.</string> <!-- our wording -->
+    <string name="adguard_log_export_running">Saving the log…</string> <!-- our wording -->
+    <string name="adguard_log_export_saved">Log saved to the file</string> <!-- our wording, as for the rules -->
+    <string name="adguard_log_format_csv" translatable="false">CSV</string>
+    <string name="adguard_log_format_json" translatable="false">JSON</string>
 </resources>

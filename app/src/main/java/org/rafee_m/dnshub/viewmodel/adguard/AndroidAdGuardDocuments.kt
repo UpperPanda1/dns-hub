@@ -5,6 +5,8 @@ import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,6 +46,19 @@ internal class AndroidAdGuardDocuments(
             val stream = context.contentResolver.openOutputStream(destination.toUri(), "wt")
             stream?.use { it.write(content) }
             stream != null
+        } catch (_: IOException) {
+            false
+        } catch (_: RuntimeException) {
+            false
+        }
+    }
+
+    override suspend fun write(destination: String, content: InputStream): Boolean = withContext(ioDispatcher) {
+        try {
+            copyWholeOrEmpty(content) { context.contentResolver.openOutputStream(destination.toUri(), "wt") }
+        } catch (cancelled: CancellationException) {
+            // It is a RuntimeException too, but not a failure.
+            throw cancelled
         } catch (_: IOException) {
             false
         } catch (_: RuntimeException) {

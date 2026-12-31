@@ -762,6 +762,23 @@ You need two accounts, better three, one of them with NextDNS. Checks 1 to 5 are
 13. Add an account. *Expected:* at the bottom of the custom order.
 14. TalkBack on the custom order: each row says "1 of 3" and offers "Move up" / "Move down" (actions menu). On Home the arrow is "Change Account". Largest font and dark: nothing is cut off.
 
+## AG. AdGuard: the log as a file (added 2026-12-31, Slice C6.2)
+
+You need a sign-in with e-mail and password, and an app that opens ZIP files (Android's *Files* does).
+
+1. Settings → AdGuard DNS account → **Export logs**. *Expected:* the choice between CSV and JSON, and a line about the time zone with the name of yours. **Save**: Android's "Save as" with `dns_query_logs.zip`.
+2. Save it in Downloads. *Expected:* the row says "Saving the log…", then "Log saved to the file". Open the ZIP: one file, the newest request first; its times are those of the time zone named before.
+3. The same with JSON, and choose the file from check 2 to replace it. *Expected:* the ZIP now holds a `.json` file.
+4. "Save as", then Back without saving. *Expected:* nothing, no message, no file.
+5. Flight mode on, export and choose the file from check 3 to replace it. *Expected:* a message about the connection; **the older file still opens**. With a new name instead: no empty file stays behind.
+6. Export four or five times in a row. *Expected:* at some point "Too many requests"; the file chosen then is as it was, or gone if it was new.
+7. Save to Google Drive or another place that isn't on the phone, if you have one. *Expected:* the same as in check 2.
+8. With "Save as" open, turn the phone, then save. *Expected:* it saves, in the format you chose.
+9. Developer options → "Don’t keep activities" on, then checks 1 and 2 again; switch it off afterwards. *Expected:* Settings opens on its first page (known); once you open the account page again, it saves. Tell me if it doesn’t: this can’t be seen here.
+10. Start an export and go to another tab or account at once. *Expected:* the file is complete; the message stands on the page of the account it belongs to.
+11. Log retention "None" (only with a log you can lose): the dialog says that the file will be empty.
+12. An account with an **API key**: the row opens the website. Largest font, dark, TalkBack: the choice says which one is selected.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

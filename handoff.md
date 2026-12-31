@@ -3,22 +3,22 @@
 Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks. It holds the state, the open questions and the next tasks; facts are in
 `docs/API.md`, what was done in `CHANGES.md` (shortened 2026-12-31: older versions are in git).
 
-## 1. State right now (2026-12-31, after Slice F1 and the twenty-fourth plan review)
+## 1. State right now (2026-12-31, after Slice C6.2, the log as a file)
 
-**Next for a session: C6.2, the log as a file.** Its plan is ready and checked. **Next for the owner:** the questions in §3, then section AF of `docs/phone-test.md` on a phone.
+**Next for a session: C6c, linked IP and DDNS.** Its plan is ready. **Next for the owner:** the questions in §3, then section AF of `docs/phone-test.md` on a phone.
 
 | | |
 |---|---|
 | App | **DNS Hub** (working name) 0.1.0, `org.rafee_m.dnshub`, Kotlin/Compose, GPL-3.0: native manager for NextDNS and AdGuard DNS plus Private DNS switch (from ADNS `v2.1.9`, `76b100a`, MIT). Up to 20 accounts of both services; the screens follow the active one |
-| AdGuard | Every page of the website has its counterpart but Setup ID and the Team pages. **Not built:** the log as a file (C6.2), linked IP and DDNS (C6c), API keys (C6.3), Setup ID (C6b), what needs a paid plan (C7). Page by page: `docs/adguard-dashboard-inventory.md` §7 |
-| Parity | **79 of the 94** website operations a free plan can use [counted 2026-12-30]; C6.2 makes it 82, C6c 86, C6.3 90, Setup ID 94. With paid plans 112, with payment and adverts 128 |
-| Branch | `claude/magical-noether-4po977`, tip `e266b5c`: **241 commits ahead of `main`** (`76217a2`), 0 behind, no open pull request [GitHub, 2026-12-31]. The docs of the twenty-fourth review come on top. A new session's checkout can be many commits old, with an old CLAUDE.md: fetch, merge, read again (CLAUDE.md §1). A cloud clone is shallow: `git fetch --unshallow origin` before counting commits |
-| Gate | last run **green, 2,003 tests per flavor**, lint no new issues, both release APKs, instrumented tests compile [clean build 2026-12-31, Slice F1]; CI green on the tip `e266b5c` (run 52976225306). The review after it changed only docs: no gate run |
+| AdGuard | Every page of the website has its counterpart but Setup ID and the Team pages. **Not built:** linked IP and DDNS (C6c), API keys (C6.3), Setup ID (C6b), what needs a paid plan (C7). Page by page: `docs/adguard-dashboard-inventory.md` §7 |
+| Parity | **82 of the 94** website operations a free plan can use [counted 2026-12-30, three more with C6.2]; C6c makes it 86, C6.3 90, Setup ID 94. With paid plans 112, with payment and adverts 128 |
+| Branch | `claude/magical-noether-4po977`: **243 commits ahead of `main`** (`76217a2`) before Slice C6.2 [241 counted by GitHub on 2026-12-31 and two since], 0 behind, no open pull request. A new session's checkout can be many commits old, with an old CLAUDE.md: fetch, merge, read again (CLAUDE.md §1). A cloud clone is shallow: `git fetch --unshallow origin` before counting commits |
+| Gate | last run **green, 2,022 tests per flavor** (2,003 before Slice C6.2), lint no new issues, both release APKs, instrumented tests compile [clean build 2026-12-31, on Slice C6.2]. CI green on `e266b5c` (run 52976225306); CI checks only each push's tip |
 | Gate, tips | Single classes with the daemon take seconds. If the full gate runs out of memory (2 GB heap, second daemon around), run it in two parts (tests and `assemble…`, then lint and the instrumented tests' compilation) with `-Dorg.gradle.jvmargs=-Xmx5g`: 6 minutes. **Don't edit sources while lint runs**, it crashes ("fir is null") |
-| Release APK | foss **5,439,637** bytes (clean build 2026-12-31). Older sizes: CHANGES |
+| Release APK | foss **5,461,321** bytes (clean build 2026-12-31, Slice C6.2, +21,684). Older sizes: CHANGES |
 | CI APKs | signed copies as `apks-<commit>` on each run, kept 90 days. Until the owner sets the four `CI_*` secrets (RELEASE.md §3b) the key is a throw-away one: uninstall before installing the next build |
 | Release workflow | `release.yml` has **never run** (0 runs, GitHub 2026-12-31) |
-| Android | Ran on an **Android 11 emulator** on 2026-12-28 (`docs/emulator.md`): start, AdGuard sign-in, four tabs, Private DNS on and off, logout; 48 of 49 instrumented tests, the 49th corrected since. Slices 8b.2, 8b.4a, 8b.4b, C6.1 and F1 weren't tried there. **Emulator only when the owner asks. On a real phone:** the owner's own findings led to F1 (LL1), but no check of the script has been reported |
+| Android | Ran on an **Android 11 emulator** on 2026-12-28 (`docs/emulator.md`): start, AdGuard sign-in, four tabs, Private DNS on and off, logout; 48 of 49 instrumented tests, the 49th corrected since. Slices 8b.2, 8b.4a, 8b.4b, C6.1, F1 and C6.2 weren't tried there. **Emulator only when the owner asks. On a real phone:** the owner's own findings led to F1 (LL1), but no check of the script has been reported |
 | Fresh installs only | nothing is carried over from ADNS or earlier test builds (owner, 2026-12-01) |
 | Known, left as it is | An own blocklist switched on **on the website** without the exception: protection going on, or this phone moving to that server, doesn't ask. User rules and Access judge their own switch by the list they show, not by a fresh read. The account's switch together with rules and Access was never tried |
 | Sandbox | All hosts answered on 2026-12-31; it depends on the session's network settings. **Port 53 is answered by the sandbox itself**, port 853 is closed: DNS checks go over DoH |
@@ -34,10 +34,10 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 | `docs/API.md` | every endpoint of both services (AdGuard official §3.1–3.8, private §3.9), everything measured, open API questions (§5) | an endpoint is added or a fact re-read |
 | `docs/adguard-dashboard-inventory.md` | every page of AdGuard's web dashboard; **§7: all 128 operations and their slice** | the website changes, a slice is built |
 | `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` | **only the two tables at the top of its §0.17:** the complete order, and what the release waits for. Rules for every slice and performance targets: §0.15. The rest is history | a step is done, a review changes the order |
-| `docs/superpowers/plans/` | one plan per slice; the order table names each. **Next: `2026-12-30-adguard-account-settings.md`** (C6.2: Task 4, C6.3: Tasks 5–6) and `2026-12-31-adguard-linked-ip.md` (C6c). Release and what comes after: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
+| `docs/superpowers/plans/` | one plan per slice; the order table names each. **Next: `2026-12-31-adguard-linked-ip.md`** (C6c), then `2026-12-30-adguard-account-settings.md` (C6.3: Tasks 5–6). Release and what comes after: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
 | `docs/superpowers/specs/2026-12-01-adguard-screens-design.md` | the approved AdGuard screens design | a screen is built or the design changes |
 | `CHANGES.md` | each change, how verified, phone checklist | every commit that changes something |
-| `docs/phone-test.md` | the one phone script: short run first, then sections A–AF | every slice adds its checks |
+| `docs/phone-test.md` | the one phone script: short run first, then sections A–AG | every slice adds its checks |
 | `docs/emulator.md` | how to run the app on Android in a cloud session | the recipe changes |
 | `BUILDING.md` / `RELEASE.md` | build from source / sign, publish, F-Droid | build or release facts change |
 
@@ -47,7 +47,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 | # | Question | Recommended | Holds up |
 |---|---|---|---|
-| **DD4** | Merge the 241 commits to `main` now? | yes; the app has started on Android 11, and nothing technical waits | nothing, but the risk grows |
+| **DD4** | Merge the branch (some 245 commits) to `main` now? | yes; the app has started on Android 11, and nothing technical waits | nothing, but the risk grows |
 | **N9** | Ask AdGuard and NextDNS now whether the app may ship their texts (D15, D6)? | yes, first of all: strangers take time | F-Droid |
 | **DD3** | No answer by the time D1 begins: our own words? And Team features (C7) don't hold up the release? | yes to both | D1, release |
 | — | Can a Team account be used for testing (members, custom domains)? | — | C7 |
@@ -59,18 +59,17 @@ Also open, decided with their step: D5 (keep ADNS's Private DNS client), D9 (app
 
 ### Only the owner can do
 
-1. **Phone:** section AF of `docs/phone-test.md` first (F1 changed how every page scrolls), then the **short run** at its top (13 checks, about 20 minutes), later AB to AE. Findings go before the next slice.
+1. **Phone:** section AF of `docs/phone-test.md` first (F1 changed how every page scrolls), then the **short run** at its top (13 checks, about 20 minutes), later AG and AB to AE. Findings go before the next slice.
 2. **Release dry run:** GitHub → Actions → Release → Run workflow → this branch, key `test`. Publishes nothing.
 3. **Before the release:** the signing key and the `CI_*` secrets (RELEASE.md §3), the final name.
 4. **When the live checks are over:** change the throwaway account's password (it was sent in chat several times, last on 2026-12-31), and that of the account whose password and API key were sent on 2026-12-01.
 
 ### Next tasks for sessions, in order (AdGuard plan §0.17)
 
-1. **C6.2** the log as a file: plan `2026-12-30-adguard-account-settings.md`, "Checked again" and Task 4.
-2. **C6c** linked IP and DDNS: plan `2026-12-31-adguard-linked-ip.md`.
-3. **C6.3** API keys: the first plan again, Tasks 5–6.
-4. **App lock** (roadmap Phase 5): brainstorm, then a plan.
-5. **D1** wording → **D2** parity check → **D3** performance → **D4** ease of use → **D5** release.
+1. **C6c** linked IP and DDNS: plan `2026-12-31-adguard-linked-ip.md`.
+2. **C6.3** API keys: plan `2026-12-30-adguard-account-settings.md`, Tasks 5–6 (the list is inside an object, "Checked again" G7).
+3. **App lock** (roadmap Phase 5): brainstorm, then a plan.
+4. **D1** wording → **D2** parity check → **D3** performance → **D4** ease of use → **D5** release.
 
 ## 4. Prompt for a new session
 
@@ -116,8 +115,8 @@ Notes: <links, screenshots, decisions already made>
 
 ```text
 TASK
-Goal: Slice C6.2: the account page saves the log as a file (CSV or JSON).
-Acceptance: plan docs/superpowers/plans/2026-12-30-adguard-account-settings.md, "Checked again" and Task 4, with its tests and its commit; an older file is untouched when AdGuard doesn't answer; then the gate; tried live with the app's own code; the diff reviewed adversarially.
-Out of scope: linked IP and DDNS (C6c), API keys (C6.3), Setup ID (C6b), Team features (C7).
-Notes: DD3, DD4, N9: <yes/no each>. Findings of my phone check, sections AF and AB to AE, come first: <check number, what I did, what I saw>. No emulator run unless I ask. Credentials only from me in that session. Commit and push when I ask.
+Goal: Slice C6c: a device without encrypted DNS is recognized by the home connection's address: link, show, unlink, DDNS.
+Acceptance: plan docs/superpowers/plans/2026-12-31-adguard-linked-ip.md, Tasks 1 to 3, each with its tests and its commit; then the gate; tried live on devices made for it and removed; an independent review of the diff.
+Out of scope: API keys (C6.3), app lock, Setup ID (C6b), Team features (C7).
+Notes: DD3, DD4, N9: <yes/no each>. Findings of my phone check, sections AF, AG and AB to AE, come first: <check number, what I did, what I saw>. No emulator run unless I ask. Credentials only from me in that session. Commit and push when I ask.
 ```

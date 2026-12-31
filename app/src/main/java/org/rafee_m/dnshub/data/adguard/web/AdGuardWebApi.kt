@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.data.adguard.web
 
 import com.google.gson.JsonObject
 import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import retrofit2.Response
 import retrofit2.http.Body
@@ -13,6 +14,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /**
  * The calls AdGuard's own web dashboard makes (`/api/v1/…`), on the same host as the official [AdGuardApi]
@@ -191,6 +193,23 @@ interface AdGuardWebApi {
     /** Whether a job that a clearing call started is done. */
     @GET("api/v1/operations/{id}")
     suspend fun getOperation(@Path("id") operationId: String): Response<AdGuardWebProgressDto>
+
+    /**
+     * Prepares the whole account's log as a ZIP file. The answer says where it is: [getLogExport]. The website sends an e-mail instead, once an hour.
+     *
+     * @param format `CSV` or `JSON`.
+     */
+    @POST("api/v1/query_log/download_link")
+    suspend fun getLogExportLink(@Query("format") format: String): Response<AdGuardWebLogLinkDto>
+
+    /**
+     * The file itself, as it comes: a full log is too big to be kept in memory, so `@Streaming` hands the body over unread, and whoever gets it has to
+     * close it. Like [getSettingsExport] it needs no sign-in, and none is sent; [token] is all that is taken from AdGuard's answer.
+     * https://square.github.io/retrofit/2.x/retrofit/retrofit2/http/Streaming.html
+     */
+    @Streaming
+    @GET("public_api/v1/query_log/download/{token}")
+    suspend fun getLogExport(@Path("token") token: String, @Query("format") format: String): Response<ResponseBody>
 
     /** Removes every device of this server, and none of another one (live 2026-12-29; the website says "from your account"). */
     @DELETE("api/v1/dns_servers/{id}/devices_detailed")

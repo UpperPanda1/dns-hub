@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-31 — Export AdGuard's log as a file (Slice C6.2)
+
+**What.** AdGuard DNS account → Actions → *Export logs* saves the log of all servers and devices as a ZIP file, with a table (CSV) or JSON in it, where you choose. The dialog says beforehand what the file doesn't: its times are those of your AdGuard time zone although it calls them UTC, and with the log retention "None" it will be empty. It goes on when you leave the page or change the
+account. With an API key the row opens the website.
+**Why.** Parity (three of the website's operations). The website sends an e-mail, at most once an hour; a file needs no mailbox with all your requests in it (your answer AS1).
+Opening a file for writing empties it. So if you choose to replace an older log, the app opens it only when AdGuard's file has begun to arrive and looks like a ZIP file: "too many requests" or no connection can't cost you the old one. (A connection that breaks after that can.) A big log isn't kept in memory: it goes from the network into the file in small parts.
+Two mistakes were caught by tests before they were on a screen: AdGuard's "too many requests" would have been shown as "limit of your plan", and a broken connection as "the file couldn't be saved".
+**Verified.** Gate in two parts, from a clean build: **2,022 tests per flavor**, none failed (2,003 before); lint no new issues; both release APKs build; the instrumented tests compile. Mutation checks: thirteen rules broken on purpose (the link not checked, the file opened too early, half a file left, a cancelled export not tidied up, another account's page, and others): each failed a test. **Live**, the app's own code writing through Android's file code (Robolectric): both formats whole, 3,275 requests each, over a larger older file; the
+fourth in a row was refused by AdGuard (429), and the older file was untouched; the token refused afterwards (401). The whole way with taps on the JVM, the page rebuilt in between; page and dialog drawn and looked at in light, dark, 200 % font, with an API key and while saving. A separate reviewer read the slice (owner's request): nothing critical, five smaller things fixed.
+**Not verified:** Android's real file picker, on neither emulator (owner: only when asked) nor phone; Google Drive and the like as the place; TalkBack; a log of several 100,000 requests.
+**Size.** foss release APK 5,439,637 → 5,461,321 bytes (+21,684; clean build).
+
+**What to test on your phone**
+Section AG of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-31 — Docs: twenty-fourth plan review, a shorter handoff
 
 **What.** A critical look at the plan before the next step (AdGuard plan §0.17, MM1–MM9). The next step stays C6.2, the log as a file. Its plan now says when the file may be opened: only once AdGuard has answered, or a failed try could cost you the older log you wanted to replace. Linking a home address (C6c) comes before API keys and has a plan of its own,

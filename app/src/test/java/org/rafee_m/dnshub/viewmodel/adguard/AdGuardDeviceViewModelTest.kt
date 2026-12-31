@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
+import java.io.InputStream
 import java.io.IOException
 import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
@@ -274,6 +275,8 @@ class AdGuardDeviceViewModelTest {
             if (works) written += destination to content.toList()
             return works
         }
+
+        override suspend fun write(destination: String, content: InputStream) = error("not used here")
     }
 
     private val files = FakeFiles()

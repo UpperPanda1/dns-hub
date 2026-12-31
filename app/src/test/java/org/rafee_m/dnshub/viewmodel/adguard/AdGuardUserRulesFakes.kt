@@ -1,7 +1,9 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.yield
 import org.rafee_m.dnshub.data.adguard.account.AdGuardRulesUsage
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardBooleanSetting
@@ -89,7 +91,11 @@ internal class FakeDocuments : AdGuardDocuments {
         return works
     }
 
+    override suspend fun write(destination: String, content: InputStream): Boolean = write(destination, content.readBytes())
+
     override suspend fun discard(destination: String) {
+        // The real one changes threads, and a cancelled coroutine doesn't get past that.
+        yield()
         discarded += destination
     }
 }

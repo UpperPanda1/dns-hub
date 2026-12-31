@@ -43,6 +43,9 @@ data class AdGuardKeeping(val logging: Boolean?, val log: AdGuardRetention?, val
     /** New requests don't get into the log. With the retention "None" they don't either, though the switch still says on. */
     val logsNothing: Boolean get() = logging == false || log == AdGuardRetention.None
 
+    /** AdGuard has no requests at all. Not so with logging switched off: what was logged before stays (live 2026-12-30). */
+    val logIsEmpty: Boolean get() = log == AdGuardRetention.None
+
     /** `null` when the statistics go on as usual, also with a log that keeps nothing, or when nobody knows. */
     val counting: AdGuardCounting?
         get() = when {

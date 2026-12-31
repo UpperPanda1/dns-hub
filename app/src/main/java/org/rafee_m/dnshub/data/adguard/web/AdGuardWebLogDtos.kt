@@ -131,3 +131,11 @@ data class AdGuardWebTimezoneDto(
     @SerializedName("id") val id: String? = null,
     @SerializedName("label") val label: String? = null,
 )
+
+/**
+ * `POST /api/v1/query_log/download_link` (live 2026-12-30). The link is a **secret**: it works without signing in and shows the log as it is at that
+ * moment. So it isn't a `data class`, which would print it, and nothing keeps it.
+ */
+class AdGuardWebLogLinkDto(@SerializedName("download_link") val link: String? = null) {
+    override fun toString(): String = "AdGuardWebLogLinkDto(****)"
+}

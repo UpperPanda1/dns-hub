@@ -32,6 +32,14 @@ class AdGuardKeepingTest {
     }
 
     @Test
+    fun `only the retention None empties the log, switching it off keeps what is there`() {
+        assertTrue(keeping(log = AdGuardRetention.None).logIsEmpty)
+        assertFalse(keeping(logging = false).logIsEmpty)
+        assertFalse(keeping(log = AdGuardRetention.Hour1).logIsEmpty)
+        assertFalse("not known isn't empty", keeping(logging = null, log = null).logIsEmpty)
+    }
+
+    @Test
     fun `logging off stops the statistics, a log kept for no time doesn't`() {
         assertNull(keeping().counting)
         assertNull(keeping(log = AdGuardRetention.None).counting)
