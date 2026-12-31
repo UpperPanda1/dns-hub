@@ -91,7 +91,6 @@ fun StatsCardDetailScreen(
     card: ListCard,
     scope: AnalyticsScope,
     onBack: () -> Unit,
-    innerPadding: PaddingValues = PaddingValues(0.dp),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
     statsDetailViewModel: StatsCardDetailViewModel = viewModel(
         key = "stats-card-${card.key}-$profileId"
@@ -226,7 +225,7 @@ fun StatsCardDetailScreen(
                     .padding(horizontal = 16.dp)
                     .nestedScroll(nestedScrollConnection),
                 contentPadding = PaddingValues(
-                    bottom = layoutPadding.calculateBottomPadding() + innerPadding.calculateBottomPadding() + 24.dp
+                    bottom = layoutPadding.calculateBottomPadding() + 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {

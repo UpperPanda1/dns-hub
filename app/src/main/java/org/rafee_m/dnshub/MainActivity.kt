@@ -70,6 +70,7 @@ import org.rafee_m.dnshub.domain.resolveAvailableMainTab
 import org.rafee_m.dnshub.ui.components.ExpressiveFloatingMenu
 import org.rafee_m.dnshub.ui.components.FloatingMenuItem
 import org.rafee_m.dnshub.ui.components.dialogs.ConfirmationDialog
+import org.rafee_m.dnshub.ui.components.steadyTabPadding
 import org.rafee_m.dnshub.ui.screens.ActivationScreen
 import org.rafee_m.dnshub.ui.screens.HomeScreen
 import org.rafee_m.dnshub.ui.screens.StatsScreen
@@ -432,7 +433,8 @@ fun Greeting(
             }
         },
         contentWindowInsets = WindowInsets(0)
-    ) { innerPadding ->
+    ) { scaffoldPadding ->
+        val innerPadding = steadyTabPadding(scaffoldPadding)
         Box(
             modifier = Modifier
                 .fillMaxSize()

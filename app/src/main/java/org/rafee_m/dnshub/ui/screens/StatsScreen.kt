@@ -135,7 +135,6 @@ fun StatsScreen(
                 card = expandedCard,
                 scope = uiState.scope,
                 onBack = { selectedExpandedCard = null },
-                innerPadding = innerPadding,
                 onScrollVisibilityChange = onScrollVisibilityChange,
             )
         } else {

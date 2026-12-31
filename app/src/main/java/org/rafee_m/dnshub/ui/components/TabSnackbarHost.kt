@@ -13,8 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Where a main tab shows its messages: above the tab bar, whose height includes the system's navigation bar; while it is hidden,
- * above that one. Not the scaffold's own place for it: that is behind the tab bar, which the tabs draw under.
+ * Where a main tab shows its messages: above the tab bar, whose height includes the system's navigation bar. They stay there while the
+ * bar is hidden, so a message doesn't jump when it goes or comes ([steadyTabPadding]). Not the scaffold's own place for it: that is
+ * behind the tab bar, which the tabs draw under.
  *
  * @param innerPadding the room the main scaffold keeps for the tab bar.
  */

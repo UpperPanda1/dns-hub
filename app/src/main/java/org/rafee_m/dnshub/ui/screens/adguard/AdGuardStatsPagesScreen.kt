@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,7 +75,6 @@ internal fun AdGuardStatsPageScreen(
     state: AdGuardStatsUiState,
     actions: AdGuardStatsActions,
     pageActions: AdGuardStatsPageActions,
-    innerPadding: PaddingValues = PaddingValues(0.dp),
     scrollState: LazyListState = rememberLazyListState(),
 ) {
     val rows = remember(state.list.list) { state.list.list?.let(::pageRows).orEmpty() }
@@ -90,7 +88,6 @@ internal fun AdGuardStatsPageScreen(
         description = listOfNotNull(country?.let { stringResource(R.string.adguard_stats_destination, logCountry(it)) }, statsServer(state)).joinToString("\n"),
         refreshing = state.list.refreshing,
         onRefresh = actions.onRefresh,
-        innerPadding = innerPadding,
         scrollState = scrollState,
     ) {
         item(key = "filter") {

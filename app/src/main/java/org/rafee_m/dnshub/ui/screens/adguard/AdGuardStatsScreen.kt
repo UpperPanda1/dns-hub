@@ -145,7 +145,7 @@ fun AdGuardStatsScreen(
         if (page == null) {
             AdGuardStatsContent(last[0], actions.first, innerPadding, scroll.tab, onScrollVisibilityChange)
         } else {
-            AdGuardStatsPageScreen(page, last[0], actions.first, actions.second, innerPadding, scroll.of(page))
+            AdGuardStatsPageScreen(page, last[0], actions.first, actions.second, scroll.of(page))
         }
     }
     if (state.draft != null) {

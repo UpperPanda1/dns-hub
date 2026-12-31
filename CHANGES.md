@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-31 — Fix lists jumping when the tab bar goes (Slice F1)
+
+**What.** A fast swipe to the end of a tab no longer ends with the whole list falling down a little a moment later.
+**Why.** A fault of ours in every tab, part of what the owner saw. The tab bar slides away while you scroll down, and the list keeps room for it below its last row. The bar's **picture** left smoothly, but its **room** vanished in a single step when the slide was over. A slow swipe arrives after that, a fast one before it. Now the room simply stays: it is needed again as soon as the bar comes back.
+Messages at the bottom of a tab therefore stay where they are, too.
+**Verified.** Reproduced first, frame by frame: at rest for 350 ms, then 100 dp in one frame. With the fix: not a pixel in 120 frames. Two tests, one mutation check. **Not verified:** Android.
+**Size.** See "Docs: Slice F1 done".
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`, 1 and 3.
+
+---
+
 ## 2026-12-30 — Docs: Slice C6.1 done
 
 **What.** Handoff with the prompt for the next session, AdGuard plan §0.17, the slice's plan (what came out differently), `docs/API.md`, PROJECT.md, inventory, screens design, and three rules in CLAUDE.md. The app covers 79 of the 94 website operations a free plan can use (74 before). Next: the log as a file, and API keys.
