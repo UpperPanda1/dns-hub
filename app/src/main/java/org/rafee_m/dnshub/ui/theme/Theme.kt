@@ -1,11 +1,13 @@
 package org.rafee_m.dnshub.ui.theme
 
 import android.os.Build
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +17,7 @@ import org.rafee_m.dnshub.data.appearance.AppearanceRepository
 import org.rafee_m.dnshub.data.appearance.ColorSchemePreference
 import org.rafee_m.dnshub.data.appearance.DarkModePreference
 import org.rafee_m.dnshub.data.appearance.resolveDarkTheme
+import org.rafee_m.dnshub.ui.motion.GentleOverscrollFactory
 
 @Composable
 fun AdnsTheme(content: @Composable () -> Unit) {
@@ -53,9 +56,11 @@ fun AdnsTheme(content: @Composable () -> Unit) {
         baseColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalOverscrollFactory provides GentleOverscrollFactory) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content,
+        )
+    }
 }

@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-31 — Return gently from the end of a list (Slice F1)
+
+**What.** After a fast swipe into the end, a list stretches as much as before but takes about half a second to ease back instead of a quarter. It is the same on every Android version (before Android 12 there was only a glow).
+**Why.** Owner: it "comes back instantly". Android's own stretch hangs on a very stiff spring that no app can adjust; Compose lets an app bring its own effect, which is what `GentleOverscroll.kt` does, with Android's formula for the size.
+**Verified.** Nine tests first: it returns to exactly 0, never swings to the other side, stays small however fast the swipe, a finger can catch it, the list underneath gets its swipe exactly once. Mutation checks: Android's spring, and a return that ignores the finger, failed a test each. **Not verified:** how it feels; that is a matter of taste and one number (`STIFFNESS`).
+**Size.** See "Docs: Slice F1 done".
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`, 1 and 2.
+
+---
+
 ## 2026-12-31 — Fix lists jumping when the tab bar goes (Slice F1)
 
 **What.** A fast swipe to the end of a tab no longer ends with the whole list falling down a little a moment later.
