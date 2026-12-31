@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-31 — Docs: twenty-fourth plan review, a shorter handoff
+
+**What.** A critical look at the plan before the next step (AdGuard plan §0.17, MM1–MM9). The next step stays C6.2, the log as a file. Its plan now says when the file may be opened: only once AdGuard has answered, or a failed try could cost you the older log you wanted to replace. Linking a home address (C6c) comes before API keys and has a plan of its own,
+`docs/superpowers/plans/2026-12-31-adguard-linked-ip.md`. What the release waits for outside the code has a table of its own. Your answers are written in: the new host is allowed, linking over mobile data asks instead of refusing, Setup ID comes after the release, the **app lock before it**. `handoff.md` is cut from 31 to 13 KB.
+**Why.** Owner's request. The plan said that linking an address "can't be tried from here"; nobody had tried. It can, and trying showed two things no document had: it needs a host the app has never contacted (so it needed your yes), and a second device takes the address from the first without a word. The handoff had grown into an archive that every session read first.
+**Verified.** Live on the throwaway account, with temporary devices: export with 3,200, 12,200 and 52,000 requests, linking, status, unlinking, DDNS. Afterwards the devices were removed, their log cleared, the token refused (401). AdGuard's spec v1.17.4 and changelog unchanged; the website's new build calls the same 128 operations. CI green on `e266b5c`.
+**Not verified:** no code changed, so no gate and no build (owner). What a linked device's DNS answers are (the sandbox answers port 53 itself); an export with several 100,000 requests.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing new. Section AF of `docs/phone-test.md` is still the next one.
+
+---
+
 ## 2026-12-31 — Docs: Slice F1 done; twenty-third plan review
 
 **What.** The plan of this slice (`docs/superpowers/plans/2026-12-31-feel-and-account-switcher.md`), the review of the whole order (AdGuard plan §0.17, LL1–LL6), decision D24, new rules and facts in CLAUDE.md, PROJECT.md, handoff, section AF of the phone test. The owner's answers are written down: the log as a file and API keys in the app (AS1, AS2), linked IP and DDNS before the release, the shield on Home comes to rest (LL2). The next step stays C6.2, the log as a file.

@@ -28,6 +28,7 @@ Retrofit interfaces **[src, v2.1.9]**. Re-read the live docs before relying on a
 | `<12 random>-<profileId>.test.nextdns.io` | "am I using NextDNS?" probe (`nextDnsProbeUrl`) | none (profile id in the name) |
 | `favicons.nextdns.io` | domain icons on NextDNS screens (`NextDnsFavicon.kt:32`, `ListIconView.kt`) | none, but **every shown domain is sent**; NextDNS screens only |
 | `api.adguard-dns.io` | AdGuard DNS API: official `/oapi/…` (§3.1–3.8) and the web dashboard's private `/api/v1/…` (§3.9, same token, same host) | `Authorization: ApiKey …` or `Bearer …` |
+| `linkip.adguard-dns.com` | **not contacted yet.** Linking a home address to an AdGuard device and its DDNS name (Slice C6c, §3.9 "Linked IP and DDNS, measured"). A new host, so only with the owner's yes (LI1) | none; the token is in the URL path (treat the URL as secret) |
 | `icons.adguard.org` | **never contacted.** Private-API responses carry icon URLs on this host (`…/icon?domain=<domain>`); loading them would send every shown domain to AdGuard's icon service. The app ignores these fields | — |
 | `api.github.com` | update check, **`normal` flavor only**, our repository | none |
 
@@ -828,8 +829,19 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
 - **`GET/PUT account/member_settings`** `{statistics_notifications_enabled}`: what the website writes for the reports by e-mail. The same switch as in `account/settings`: either write shows in both.
 - **Export by e-mail:** `POST query_log/download` → 200; `GET query_log/download` → `{status: NONE | PROCESSING | READY, ready_link_info {ready_at, ttl_hours: 48, request_again_after_seconds}}`, ready after 22 s; again within the hour: 429 `TOO_MANY_REQUESTS`.
 - **Export as a file:** `POST query_log/download_link?format=JSON|CSV` (without: JSON; unknown: 400) → `{"download_link": "/public_api/v1/query_log/download/<uuid>?format=…"}`. `GET` of it → `application/zip` with `dns_query_logs.json` (one object per line) or `.csv`, newest first: `time_iso, device, domain, company, status, dnssec, proto, rrtype, rcode, client_country,
-  response_country`; no server, no reason. 3,168 requests: 24 KB, 0.8 s. **No sign-in needed, and live**: after the log was cleared the same link gave an almost empty file. After about three downloads in a row 429, `text/plain`. **`time_iso` is the account's local time with a `Z`**, so wrong by its offset. How long the link lives and how long a big log takes: not measured.
-- **API keys:** `POST api_tokens {name}` → `{id, token (43 characters), name, time_added, status: ACTIVE}`, the only time the key is shown; the list has stars and its last four. Name 1–64, not blank (400 on `name`); the same name twice is accepted. No limit up to 22 keys. Usable at once, and still after `PUT api_tokens/{id} {name}`. `DELETE` → 200, then the key gets 401 at once;
+  response_country`; no server, no reason. 3,168 requests: 24 KB, 0.8 s. **No sign-in needed, and live**: after the log was cleared the same link gave an almost empty file. After about three downloads in a row 429, `text/plain`. **`time_iso` is the account's local time with a `Z`**, so wrong by its offset. **Size and time** [live-private 2026-12-31]: the first byte of the file came after 0.3–0.4 s
+  for 3,200 requests, 0.7 s for 12,200 and 1.0–1.2 s for 52,000 (92 KB, 3 s in all); the body is sent in pieces without a length (`Transfer-Encoding: chunked`). So a wait of 15 s for each piece is enough. The same link still worked after two minutes; how long it lives isn't known. Six downloads within about ten minutes brought no 429, so the limit is about downloads in quick
+  succession.
+- **Linked IP and DDNS, measured** [live-private 2026-12-31, two devices made for it and removed; bundle `8793a4e9…`, the same 128 operations]. For routers, consoles and TVs that only take a plain DNS address: AdGuard recognizes them by the address of the home connection.
+  - A device (`GET dns_servers/{id}/devices_detailed`) carries `linked_ip` (or `null`), `linked_ip_bind_url` `/linkip/<device>/<token>`, `linked_ip_status_url` (the same with `/status`), `ddns_domain_id`, `ddns_domain_bind_url` `/ddns/<device>/<token>/`. They are paths on **another host, `https://linkip.adguard-dns.com`** (IPv4 only), which takes no sign-in: whoever has the
+    link can link *their* address. Unlinking doesn't change it. The website offers it for scripts and routers.
+  - `GET …/status` → `{client_ip, busy_device_id, busy_device_name, status}`: `FREE`, `BUSY_SAME_DEVICE`, `BUSY_SAME_USER` [live]; `BUSY_ANOTHER_USER`, `NON_RESIDENT_ADDRESS` [bundle]. AdGuard's help says that only residential addresses can be linked; a cloud address was `FREE` and could be linked all the same.
+  - `POST` of the bind link → 200 `{message}`; **a `GET` links too**, so it is never opened to look. A wrong token: 400. AdGuard links the address the request **comes from**: over mobile data or a VPN that isn't the home.
+  - **An address belongs to one device.** Linked to a second device of the account, it left the first without a word (200).
+  - `DELETE devices/{id}/linked_ip` → 200, also twice; it clears the device's DDNS name as well.
+  - DDNS: `POST <ddns link><name>` → 200 `{status: SUCCESS, message}`, and the address is linked at once; else 400 with `IP_ADDRESS_NOT_RESOLVABLE` (also for `example.com`, which does resolve) or `IP_ADDRESS_MISMATCH` [bundle]. `GET devices/ddns` → `[{ddns_domain_id, ddns_domain_name, last_update_time, update_status}]`; `POST devices/{id}/ddns` fetches the address now; `DELETE` removes the name.
+  - Not measured: what a linked device's DNS answers are (port 53 is answered by the sandbox itself), and what happens to it after unlinking.
+- **API keys:** `GET api_tokens` → `{"tokens": [{id, token (stars and the last four), name, time_added, status}]}`, a list **inside an object** [live 2026-12-31]. `POST api_tokens {name}` → `{id, token (43 characters), name, time_added, status: ACTIVE}`, the only time the key is shown; the list has stars and its last four. Name 1–64, not blank (400 on `name`); the same name twice is accepted. No limit up to 22 keys. Usable at once, and still after `PUT api_tokens/{id} {name}`. `DELETE` → 200, then the key gets 401 at once;
   unknown id: 404.
 
 ---
@@ -874,7 +886,7 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    are replaced; private per-item writes work (one answers 500 yet applies); `revoke_token` (query form) works;
    foreign `X-Account-Id` → 403. **Answered 2026-12-01** [live]: an API key gets 401 on the private API.
    **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client); account switching via
-   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period (looks like the calendar month, §3.3 "Home, measured").
+   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period (looks like the calendar month, §3.3 "Home, measured"; 76,798 used on the throwaway account on 2026-12-31, 14:20 UTC: a small number in January answers it).
 2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
    (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).

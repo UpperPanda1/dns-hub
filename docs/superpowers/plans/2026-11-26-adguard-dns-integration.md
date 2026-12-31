@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2026-12-31, after Slice F1; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2026-12-31, twenty-fourth review, after Slice F1; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -713,18 +713,29 @@ one branch make every later problem harder to find.
 | ~~C4b~~ | 8b.4b | **done 2026-12-29:** clear logs and statistics (device, server, account, Logs tab), remove all devices of a server, with what becomes of them. Plan `2026-12-29-adguard-clear-and-remove.md` |
 | ~~C6.1~~ | 8b.5 | **done 2026-12-30:** Logs, Stats, Home and the pause schedule say what is kept and whose clock counts (KK1, KK4), with the way to the setting and back; the account page has log requests or not, both retentions, time zone, e-mail reports. Plan `2026-12-30-adguard-account-settings.md` |
 | ~~F1~~ | — | **done 2026-12-31 (owner's request):** lists come to rest gently and don't jump, *Reduce animations*, the arrow with the accounts, their order (LL1). Plan `2026-12-31-feel-and-account-switcher.md` |
-| **next, session: C6.2** | 10b | The log as a file, CSV or JSON (KK5; AS1: yes, 2026-12-31). Same plan, Task 4 |
-| C6.3 | 8b.5 | API keys: create, rename, delete (AS2: yes, 2026-12-31). Same plan, Tasks 5–6 |
-| C6b | 8.9b | Setup ID, for a device and for the server, only on a tap (CC4). *Was C1b;* moved behind C6 (FF6). Proposed: after the release (JJ7; *owner:* still open, the answer of 2026-12-31 named only C6c) |
-| C6c | 8b.4c | Linked IP and DDNS, for routers and other devices without encrypted DNS. *Was in C4;* it clears nothing, and AdGuard links only addresses of home connections, so linking can't be tried from here (JJ7). **Before the release, after C6.3 (owner, 2026-12-31: "NextDNS has it").** Needs a plan and a measurement first; the last check is the owner's, on a home connection |
+| **next, session: C6.2** | 10b | The log as a file, CSV or JSON (KK5; AS1: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Task 4, corrected by its "Checked again" (MM1, MM2) |
+| C6c | 8b.4c | **Moved before C6.3** (MM4). Linked IP and DDNS, for routers, consoles and TVs without encrypted DNS (owner, 2026-12-31: "NextDNS has it"). Measured; plan `2026-12-31-adguard-linked-ip.md`. The new host `linkip.adguard-dns.com` (MM3) is allowed (LI1: yes, 2026-12-31) |
+| C6.3 | 8b.5 | API keys: create, rename, delete (AS2: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Tasks 5–6. The part fewest people need |
 | C7 | 8c | Members and custom domains, assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
-| D1–D4 | 11, 12a–12c | (12c also: the three floating "Add" buttons have no name for TalkBack: Material hides their text, our icon has none; User rules, Devices, ADNS's lists, found 2026-12-25; 12b: the shield on Home asks for a new frame for as long as Home is open, LL2; also: a few NextDNS icon buttons have no name, plan `2026-12-26-screen-walkthrough.md`; rows with a switch and rows with the chosen colour are done, 8.9) Wording of tile and notification; parity check (Q7), with every promise the app makes checked against real DNS (EE7) and every built page with each state of the account (KK1); performance; ease of use and accessibility |
+| L | Phase 5 | **App lock, before the first release** (GG6, owner 2026-12-31; until then proposed for after it). Needs a brainstorm and a plan first; D9 (Android 8.1 and 9) is decided there. Before D1, for it adds words and pages the checks have to see |
+| D1 | 11 | Wording of the Quick Settings tile and the notification |
+| D2 | 12a | Parity check (Q7): every page, link and menu of the website; every promise the app makes against real DNS (EE7); every built page with each state of the account (KK1): logging off, both retentions "None" and "Last hour", protection off, API key |
+| D3 | 12b | Performance (targets: §0.15). First the shield on Home, which asks for a new frame for as long as Home is open: it comes to rest for everybody (LL2: yes) |
+| D4 | 12c | Ease of use and accessibility: the floating "Add" buttons have no name for TalkBack (User rules, Devices, ADNS's lists; found 2026-12-25), nor have a few NextDNS icon buttons (`2026-12-26-screen-walkthrough.md`). Rows with a switch and with the chosen colour are done (8.9) |
 | D5 | 12 | Release readiness (D6 and D15 answers, asked for **now**: N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; full phone run, **release** |
-| after the release | — | App lock (roadmap Phase 5, D9). Proposed (GG6; *owner*): not before the first release |
+| after the release | 8.9b | C6b, Setup ID, for a device and for the server, only on a tap (CC4; JJ7: yes, 2026-12-31). Only AdGuard's own app uses it |
 
 The rules for every slice, the limits of parity and the performance targets stay in §0.15.
 
-*What follows are the reviews that led to this order (seventh to twenty-third): history, opened when a row names a finding.*
+**What the release waits for** (MM5; none of it needs a session, and some of it takes other people's time, so it starts now, beside the slices)
+
+| Who | What | Holds up |
+|---|---|---|
+| Owner → AdGuard, NextDNS | N9: ask whether the app may ship their texts (D15, D6). Without an answer when D1 begins: our own words (DD3) | F-Droid. The fallback isn't small: NextDNS's catalog is used in 164 places and brings 42 languages (roadmap 1.4) |
+| Owner, with a phone | The short run, and section AF | everything built since 2026-11-28 is unproven on a phone |
+| Owner | Merge to `main` (DD4), the dry run (R2), the release key and `CI_*` secrets (1.3), the final name (1.5) | D5 |
+
+*What follows are the reviews that led to this order (seventh to twenty-fourth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -974,6 +985,21 @@ and real DNS answers; the account pages used signed in, every write aborted. No 
 | LL4 | **Is C6.2 still the right next step?** Yes: 3 operations, measured and planned, and it waited for one word (AS1). C6.3 is the part fewest people need | *Owner*, 2026-12-31: AS1 yes, AS2 yes; linked IP and DDNS come into the app (C6c after C6.3), Setup ID is open |
 | LL5 | **What limits the release is no longer code.** After C6 no page is left that can be built and proven here (KK9). Open are answers (DD3, DD4, DD6, GG6, N9, Setup ID), the phone run and the merge of a branch with some 240 commits | *Owner:* DD4 first. Findings like LL1 show that a phone run finds more now than another slice adds |
 | LL6 | F1 changes something every page has: how it scrolls and how it appears. If it went wrong it would go wrong everywhere | Section AF first on the phone; *Reduce animations* is also the way out |
+
+**Twenty-fourth review, 2026-12-31 (after F1, at `e266b5c`; the owner asked).** GitHub: CI green on the tip, 241 commits ahead of `main`, 0 behind, no open pull request, `release.yml` still with 0 runs. AdGuard's spec still v1.17.4, its changelog unchanged since 2026-10-30; the website has a new build (`8793a4e9…`) with the same 128 operations. Export, linked IP and DDNS measured on devices made for it; they, their
+requests and the token are gone again. No gate, no build, no emulator (owner). The next step stays **C6.2**; its plan left one thing open that could cost a user a file, and the reason why the linked IP address came last was wrong.
+
+| # | Finding | Resolution |
+|---|---|---|
+| MM1 | **C6.2 could have cost a user an older saved log.** The plan said that the chosen file is emptied "on a failure", but not when it is opened; opening it empties it already [src `AndroidAdGuardDocuments`]. A 429 or no connection would have been enough | The file is opened only when the first bytes are there. A test and a mutation check of it (C6 plan, G1) |
+| MM2 | The open question of C6.2, how long a big log takes, is answered: 1.0–1.2 s to the first byte at 52,000 requests, then it streams [live]. Several 100,000 weren't tried | No change to the 15 s the app waits |
+| MM3 | **Linking an address goes to a host nobody had written down**, `linkip.adguard-dns.com` [live, bundle]. The rule is: no new host without the owner's yes | *Owner:* LI1, asked now so that C6c doesn't stand still later |
+| MM4 | **"AdGuard links only addresses of home connections, so it can't be tried from here" (JJ7, KK9) was wrong.** It came from a help page and carried no evidence label; tried, linking, unlinking and DDNS all work from a session [live]. It had put C6c last. Only the DNS answers of a linked device need a home | C6c before C6.3: more people have a TV than an API key, and the owner asked for it. Rule in CLAUDE.md §12: "can't be tried here" is a claim too, and needs the attempt |
+| MM5 | **The critical path isn't in the table's order.** Of what is left, C6.2, C6c, C6.3 and D1–D4 are sessions' work; the answers of AdGuard and NextDNS, the phone run and the key have waiting times nobody here can shorten, and stood under D5 as if they came last | A table of its own above. N9 first, it waits for strangers |
+| MM6 | Four steps shared one row (D1–D4), with findings of three weeks in brackets | One row each |
+| MM7 | **The handoff had become a second archive:** 31 KB, table cells of up to 4 KB, facts copied from `docs/API.md`, the green CI runs of a week, and the answered questions, struck through but still there. Each session reads it first | Cut down to state, open questions, next tasks and prompt. What was removed stands in `docs/API.md`, CHANGES and the plans; git keeps the rest |
+| MM8 | CLAUDE.md is 66 KB and loaded in every session; a quarter of it is the block "AdGuard code" in §9, mostly measured facts that stand in `docs/API.md` too | *Owner:* DD6, open for five reviews; not done without a yes, for these are the rules sessions work by |
+| MM9 | Parity after each step, of the 94 operations a free plan can use | now 79; C6.2: 82, C6c: 86, C6.3: 90; the last four are Setup ID |
 
 
 ---

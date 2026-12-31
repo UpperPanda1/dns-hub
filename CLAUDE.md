@@ -233,7 +233,7 @@ it, in its own commit.
 - **Flows:** screens collect with `collectAsState()` as ADNS does. ViewModel flows that do work while observed use
   `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`. Activities collect inside
   `repeatOnLifecycle`, not a bare `lifecycleScope.launch`. (`collectAsStateWithLifecycle` needs
-  `lifecycle-runtime-compose` declared: ask the owner first.)
+  `lifecycle-runtime-compose` declared: allowed by the owner 2026-12-31, comes with the performance step D3.)
 - **Process death and rotation:** form input worth keeping survives via `rememberSaveable` or `SavedStateHandle`
   (ADNS: `OnboardingViewModel` + `OnboardingStateCodec`). Never secrets (§11).
 - **Time and randomness** are injected (`clock: () -> Long = System::currentTimeMillis`), so tests control them.
@@ -543,6 +543,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **Material's list item decides what TalkBack says** [src material3 1.5.0-alpha16]: with `selected` it is a radio button, with `checked` a checkbox, with neither a plain row. They look the same, so only a semantics test shows a wrong one: test every kind of row that uses a shared component, not one.
 - **NextDNS's lists are public** [live 2026-12-26]: blocklists, native trackers, services, categories, TLDs and tracker information answer without a key; compare them with the bundled texts (D6) when either changes.
 - **An emulator without KVM** [run 2026-12-28]: Android 11 starts in 5 to 6 minutes in software mode (`docs/emulator.md`). The first run found in minutes what 1,748 JVM tests can't show, for there Android's own setting is a fake: a lasting sentence ("This phone uses this device") drawn from the saved choice, not from Private DNS.
+- **"Can't be tried here" is a claim too** [2026-12-31]: it needs the attempt and a label. "AdGuard links only home addresses" came from a help page, stood in the plan for two days and put a wanted slice last; tried, it worked.
+- **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what

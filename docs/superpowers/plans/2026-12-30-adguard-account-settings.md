@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). Parts C6.2 and C6.3 are next: the owner said yes to AS1 and AS2 (2026-12-31). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
+> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). **C6.2 is next** (its Task 4 was checked against the code and measured again on 2026-12-31, see "Checked again"), C6.3 after the linked IP address (C6c): the owner said yes to AS1 and AS2 (2026-12-31). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
 
 **Goal:** On the AdGuard account page the user decides what AdGuard keeps about them (log, statistics, for how long, time zone, reports), saves the log as a file and manages API keys; and the pages that are built already say the truth when less is kept.
 
@@ -42,6 +42,18 @@
 | F12 | The website's own export: `POST query_log/download` → `GET …/download` says `PROCESSING`, after 22 s `READY` with `ttl_hours: 48`; the next one after an hour (429) | See AS1 |
 | F13 | API keys: `POST api_tokens {name}` → the key (43 characters) once; the list shows stars and its last four. Name 1–64, not blank; **AdGuard takes the same name twice** (the website's page doesn't). No limit up to 22. Works at once, also after renaming; refused at once after `DELETE` (unknown id: 404) | The app checks the name. The website's warning that renaming "may break connections" isn't taken over |
 | F14 | All of it refuses API keys (401) | One row to the website, as for *Clear statistics* |
+
+## Checked again before building C6.2 (2026-12-31)
+
+| # | Finding | Evidence | Change |
+|---|---|---|---|
+| G1 | **The plan didn't say when the chosen file is opened**, but that it is emptied "on a failure". Built that way, a 429 or no connection could cost the user an older log they had chosen to replace | [src] `AndroidAdGuardDocuments.write` opens with `"wt"`, which empties the file | The file is opened only when AdGuard has answered 200 and its first bytes are there. Broken off after that: emptied and discarded, as planned |
+| G2 | **How long a big log takes was open**, and the app gives up after 15 s without an answer | [live] first byte: 0.4 s for 3,200 requests, 0.7 s for 12,200, 1.0–1.2 s for 52,000; the file comes in pieces | No longer wait needed; no change to the client. Several 100,000 requests weren't tried |
+| G3 | No length is sent, so there is no "42 %" | [live] `Transfer-Encoding: chunked` | A turning sign, no percentage. A file cut short is noticed by OkHttp, and a test pins it |
+| G4 | The second request needs nothing for "no sign-in": the interceptor adds the credential to `/oapi/` and `/api/` only | [src] `AdGuardCredentialInterceptor` | A test only |
+| G5 | `POST …/download_link` is in the snapshot of the website's calls; only the `GET` needs the named exception | [src] `AdGuardWebApiPathsTest` | — |
+| G6 | An empty log gives a file with nothing in it | [live 2026-12-30] | With `logsNothing` (Task 1) the dialog says so before |
+| G7 | **C6.3: the list of keys is inside an object**, `{"tokens": […]}` | [live] | Task 5 reads it so |
 
 ## Decisions (owner)
 
@@ -155,12 +167,12 @@ What the pages do: **Logs:** empty and `logsNothing` → `LoggingOff`; **Stats a
 **Produces:**
 - `enum class AdGuardLogFormat { Csv, Json }`
 - `suspend fun AdGuardWebApi.exportLog(format, write: suspend (InputStream) -> Boolean): ApiResult<Boolean>`; the link must be exactly `/public_api/v1/query_log/download/<letters, digits, hyphens>?format=<format>`, or `SerializationFailure` and no second request
-- `AdGuardDocuments.write(destination: String, content: InputStream): Boolean`: streamed, for a full log can be many megabytes; on a failure the file is emptied, so that `discard` (which only removes empty files) takes it away
+- `AdGuardDocuments.write(destination: String, content: InputStream): Boolean`: streamed, for a full log can be many megabytes. It is called only after a 200, and reads the first bytes **before** it opens the file (G1); on a later failure the file is emptied, so that `discard` (which only removes empty files) takes it away
 
 Flow: *Export logs* → dialog: CSV or JSON, "All servers and devices, as a ZIP. The file's times are in your AdGuard time zone, Asia/Dhaka, though it calls them UTC." → "Save as" (`dns_query_logs.zip`) → message. 429 → "Try again in a few minutes".
 
-- [ ] **Step 1: Failing tests:** both requests and no `Authorization` on the second; a link to another host, with `..`, another format, empty → no second request; 429 as plain text; a body cut off half-way → failure and an emptied, discarded file; `toString()` without the link; account switched while "Save as" is open → nothing written.
-- [ ] **Step 2: Implement; pass. Mutation:** the link check. **Live:** a file of the throwaway account opened and counted.
+- [ ] **Step 1: Failing tests:** both requests and no `Authorization` on the second; a link to another host, with `..`, another format, empty → no second request; 429 as plain text; **a 429, no connection or an unknown link → the chosen file was never opened** (G1); a body cut off half-way → failure and an emptied, discarded file; `toString()` without the link; account switched while "Save as" is open → nothing written; `logsNothing` → the dialog says that the file will be empty (G6).
+- [ ] **Step 2: Implement; pass. Mutations:** the link check; opening the file before the answer. **Live:** a file of the throwaway account opened and counted.
 - [ ] **Step 3: Commit** "Export AdGuard's log as a file".
 
 ## Part C6.3: API keys
@@ -171,7 +183,7 @@ Flow: *Export logs* → dialog: CSV or JSON, "All servers and devices, as a ZIP.
 
 **Produces:** `data class AdGuardApiKey(val id: String, val name: String, val ending: String?, val addedMillis: Long?, val active: Boolean)`; `class AdGuardNewKey(val name: String, …)` with `reveal()`, hidden in `toString()`; `apiKeys()`, `createApiKey(name)`, `renameApiKey(id, name)`, `deleteApiKey(id)` on `AdGuardWebApi`; `fun checkKeyName(name, others): AdGuardKeyNameProblem?` (`Blank`, `TooLong` over 64, `Taken` whatever the case)
 
-- [ ] **Step 1: Failing tests** (requests, 400 with `FIELD_REQUIRED` / `FIELD_WRONG_VALUE`, 404, an entry without an id left out, no stars in `ending`). **Implement; pass. Commit** "Add AdGuard API keys (calls)".
+- [ ] **Step 1: Failing tests** (requests, the list inside `{"tokens": […]}` (G7), 400 with `FIELD_REQUIRED` / `FIELD_WRONG_VALUE`, 404, an entry without an id left out, no stars in `ending`). **Implement; pass. Commit** "Add AdGuard API keys (calls)".
 
 ### Task 6: The page
 
