@@ -409,6 +409,8 @@
     <string name="theme_oled">OLED</string>
     <string name="color_scheme_adns">DNS Hub colors</string>
     <string name="color_scheme_system">System colors</string>
+    <string name="reduce_animations">Reduce animations</string>
+    <string name="reduce_animations_description">Pages, lists and symbols no longer move by themselves. Saves battery.</string>
     <string name="save">Save</string>
     <string name="nextdns_checking_connection">Checking connection…</string>
     <string name="nextdns_checking_connection_description">Testing this device against the selected profile.</string>

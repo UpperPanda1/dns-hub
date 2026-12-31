@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.rafee_m.dnshub.ui.components.LoadingSign
 import org.rafee_m.dnshub.ui.components.OnboardingTemplate
 import org.rafee_m.dnshub.ui.theme.pageTitle
 
@@ -65,7 +65,7 @@ fun AdbActivationScreen(
                     .padding(end = 16.dp),
                 lineHeight = 20.sp
             )
-            ContainedLoadingIndicator(modifier = Modifier.size(100.dp))
+            LoadingSign(modifier = Modifier.size(100.dp))
         }
     ) { paddingValues ->
         Column(

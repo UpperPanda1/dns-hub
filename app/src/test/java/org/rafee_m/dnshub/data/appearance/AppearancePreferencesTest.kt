@@ -31,4 +31,11 @@ class AppearancePreferencesTest {
         assertFalse(supportsDynamicColor(sdkInt = 30))
         assertTrue(supportsDynamicColor(sdkInt = 31))
     }
+
+    @Test
+    fun `everything moves until the user says otherwise`() {
+        val fresh = AppearancePreferences()
+
+        assertFalse(fresh.reduceAnimations)
+    }
 }

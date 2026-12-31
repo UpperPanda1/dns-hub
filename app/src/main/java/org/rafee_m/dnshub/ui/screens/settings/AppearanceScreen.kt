@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import org.rafee_m.dnshub.data.appearance.DarkModePreference
 import org.rafee_m.dnshub.data.appearance.supportsDynamicColor
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 
 @Composable
 fun AppearanceScreen(onBack: () -> Unit) {
@@ -108,6 +110,17 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     },
                 )
             }
+        }
+
+        item { Spacer(Modifier.height(20.dp)) }
+        item {
+            ToggleSettingRow(
+                title = stringResource(R.string.reduce_animations),
+                description = stringResource(R.string.reduce_animations_description),
+                checked = preferences.reduceAnimations,
+                toggle = { checked, change -> Switch(checked = checked, onCheckedChange = change) },
+                onCheckedChange = repository::setReduceAnimations,
+            )
         }
     }
 }

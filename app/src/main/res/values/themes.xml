@@ -9,4 +9,10 @@
         <item name="postSplashScreenTheme">@style/Theme.Adns</item>
     </style>
 
+    <!-- "Reduce animations": a dialog's window without Android's own appearing and going. -->
+    <style name="NoWindowAnimation">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+    </style>
+
 </resources>

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
@@ -24,6 +23,7 @@ import org.rafee_m.dnshub.data.localization.AppLocaleRepository
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardCredentialsPage
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerPage
+import org.rafee_m.dnshub.ui.motion.setAppContent
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInEvent
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInStep
@@ -45,7 +45,7 @@ class AdGuardSignInActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val target = intent.getStringExtra(EXTRA_TARGET_ACCOUNT)?.let(::AccountId)
 
-        setContent {
+        setAppContent {
             val viewModel: AdGuardSignInViewModel = viewModel(factory = AdGuardSignInViewModel.factory(target))
             val state by viewModel.state.collectAsState()
             val uriHandler = LocalUriHandler.current

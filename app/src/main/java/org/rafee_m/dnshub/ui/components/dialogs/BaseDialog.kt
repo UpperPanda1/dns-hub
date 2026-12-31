@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import org.rafee_m.dnshub.data.Locales
+import org.rafee_m.dnshub.ui.motion.StillDialogWindow
 
 @Composable
 fun BaseDialog(
@@ -51,7 +52,10 @@ fun BaseDialog(
         modifier = modifier.sameWidthInEveryPass(),
         properties = properties,
         containerColor = backgroundColor,
-        title = { Text(title) },
+        title = {
+            StillDialogWindow()
+            Text(title)
+        },
         text = if (body != null || content != null) {
             {
                 // AlertDialog cuts off what doesn't fit; with a large font that is the end of a long text. A dialog with

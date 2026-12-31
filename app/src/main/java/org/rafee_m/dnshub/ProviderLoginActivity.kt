@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
@@ -30,6 +29,7 @@ import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
 import org.rafee_m.dnshub.ui.screens.providerLogin.ProfileOptionPage
 import org.rafee_m.dnshub.ui.screens.providerLogin.SuccessLoginScreen
+import org.rafee_m.dnshub.ui.motion.setAppContent
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.ProviderLoginViewModel
 import org.rafee_m.dnshub.viewmodel.ProviderLoginResult
@@ -45,7 +45,7 @@ class ProviderLoginActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
 
-        setContent {
+        setAppContent {
 
             val viewModel: ProviderLoginViewModel = viewModel()
 

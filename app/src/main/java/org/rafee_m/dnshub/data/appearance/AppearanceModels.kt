@@ -25,6 +25,8 @@ enum class ColorSchemePreference {
 data class AppearancePreferences(
     val darkMode: DarkModePreference = DarkModePreference.System,
     val colorScheme: ColorSchemePreference = ColorSchemePreference.Adns,
+    /** Nothing moves by itself: no transitions, no endless turning, no stretch at the end of a list (`ui/motion/AppMotion.kt`). */
+    val reduceAnimations: Boolean = false,
 )
 
 fun resolveDarkTheme(

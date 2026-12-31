@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.ui.motion.allowsMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -107,6 +108,12 @@ fun DnsSwitch(
     }
 
     LaunchedEffect(isEnabled) {
+        // The turning below asks for a new frame for ever, and no animation speed reaches it: with "Reduce animations" (or Android's
+        // "Remove animations") it must not even start.
+        if (!coroutineContext.allowsMotion) {
+            rotation.snapTo(0f)
+            return@LaunchedEffect
+        }
         rotation.snapTo(rotation.value % 360f)
 
         if (isEnabled) {

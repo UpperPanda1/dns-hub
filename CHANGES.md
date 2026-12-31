@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2026-12-31 — Add "Reduce animations" (Slice F1)
+
+**What.** Settings → Appearance → *Reduce animations*: tabs, pages, dialogs, the tab bar and the stretch at the end of lists change at once, loading signs and the shield on Home stand still. Scrolling itself and the short touch feedback stay, for they answer your finger.
+**Why.** Owner's request, for the battery. It isn't a condition at each of the hundred animations: Compose asks one place for the speed of all of them, and the app now answers there (0 when reduced, else Android's own setting). Three things don't ask and were done by hand: Android's window animations, the loading sign that changes its shape, and above all the shield on Home. That one asked the
+phone for a new picture for as long as Home was open and DNS was on, even with Android's "Remove animations". It is the only movement in the app without an end, so it is where the battery went.
+**Verified.** Tests of the speed (reduced, Android's own, back again) and an animation that is done in one step; mutation check. On the JVM with a real activity: an animation of half a second is at its end at once, **no** redrawing in 60 frames without a touch, two pictures a second apart are identical, switched off again everything moves without a restart, also after going to the background and in a new activity; Android's own setting still counts.
+**Not verified:** how much battery it saves (needs a phone); before Android 14 the sliding between two activities stays, because an app can't switch it off beforehand there.
+**Size.** See "Docs: Slice F1 done".
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`, 4 to 6.
+
+---
+
 ## 2026-12-31 — Return gently from the end of a list (Slice F1)
 
 **What.** After a fast swipe into the end, a list stretches as much as before but takes about half a second to ease back instead of a quarter. It is the same on every Android version (before Android 12 there was only a glow).

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -83,6 +82,7 @@ import org.rafee_m.dnshub.ui.screens.forcedActivationExitPolicy
 import org.rafee_m.dnshub.ui.screens.settings.LogsScreen
 import org.rafee_m.dnshub.ui.screens.settings.SettingsTabRouter
 import org.rafee_m.dnshub.ui.screens.updatedForcedActivationVisibility
+import org.rafee_m.dnshub.ui.motion.setAppContent
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.ProviderLoginPurpose
 import org.rafee_m.dnshub.viewmodel.MainViewModel
@@ -145,7 +145,7 @@ class MainActivity : AppCompatActivity() {
             savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_ADGUARD_DEVICES, false)
         if (openAdGuardDevices) settingsViewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICES)
 
-        setContent {
+        setAppContent {
             AdnsTheme {
                 val isEnabled by viewModel.adBlockingState.collectAsState()
                 val server by viewModel.dnsUrlFlow.collectAsState()

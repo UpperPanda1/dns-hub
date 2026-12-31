@@ -18,6 +18,7 @@ import org.rafee_m.dnshub.data.appearance.ColorSchemePreference
 import org.rafee_m.dnshub.data.appearance.DarkModePreference
 import org.rafee_m.dnshub.data.appearance.resolveDarkTheme
 import org.rafee_m.dnshub.ui.motion.GentleOverscrollFactory
+import org.rafee_m.dnshub.ui.motion.LocalReduceAnimations
 
 @Composable
 fun AdnsTheme(content: @Composable () -> Unit) {
@@ -56,7 +57,10 @@ fun AdnsTheme(content: @Composable () -> Unit) {
         baseColorScheme
     }
 
-    CompositionLocalProvider(LocalOverscrollFactory provides GentleOverscrollFactory) {
+    CompositionLocalProvider(
+        LocalReduceAnimations provides preferences.reduceAnimations,
+        LocalOverscrollFactory provides if (preferences.reduceAnimations) null else GentleOverscrollFactory,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

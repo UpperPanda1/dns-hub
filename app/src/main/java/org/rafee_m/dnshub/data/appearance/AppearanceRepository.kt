@@ -25,17 +25,24 @@ class AppearanceRepository private constructor(context: Context) {
         mutableState.value = mutableState.value.copy(colorScheme = value)
     }
 
+    fun setReduceAnimations(value: Boolean) {
+        preferences.edit { putBoolean(KEY_REDUCE_ANIMATIONS, value) }
+        mutableState.value = mutableState.value.copy(reduceAnimations = value)
+    }
+
     private fun readPreferences(): AppearancePreferences = AppearancePreferences(
         darkMode = DarkModePreference.fromStored(preferences.getString(KEY_DARK_MODE, null)),
         colorScheme = ColorSchemePreference.fromStored(
             preferences.getString(KEY_COLOR_SCHEME, null),
         ),
+        reduceAnimations = preferences.getBoolean(KEY_REDUCE_ANIMATIONS, false),
     )
 
     companion object {
         private const val PREFERENCES_NAME = "appearance_preferences"
         private const val KEY_DARK_MODE = "dark_mode"
         private const val KEY_COLOR_SCHEME = "color_scheme"
+        private const val KEY_REDUCE_ANIMATIONS = "reduce_animations"
 
         @Volatile
         private var instance: AppearanceRepository? = null

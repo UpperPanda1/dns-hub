@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
+import org.rafee_m.dnshub.ui.components.LoadingSign
 import org.rafee_m.dnshub.ui.components.ProfilesList
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.screens.providerLogin.CreateProfileDialog
@@ -329,6 +329,6 @@ fun Loading() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ContainedLoadingIndicator(modifier = Modifier.size(100.dp))
+        LoadingSign(modifier = Modifier.size(100.dp))
     }
 }

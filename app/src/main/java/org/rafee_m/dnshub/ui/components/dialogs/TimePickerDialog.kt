@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.rafee_m.dnshub.ui.motion.StillDialogWindow
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 
 // ADNS's time picking from the NextDNS Recreation time screen, moved here unchanged so the AdGuard pause schedule
@@ -55,7 +56,10 @@ fun TimePickerDialog(
                 Text(dismissLabel)
             }
         },
-        title = { Text(title) },
+        title = {
+            StillDialogWindow()
+            Text(title)
+        },
         text = {
             TimePicker(state = state)
         },

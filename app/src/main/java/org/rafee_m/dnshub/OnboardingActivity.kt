@@ -3,7 +3,6 @@ package org.rafee_m.dnshub
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AppCompatActivity
@@ -39,6 +38,7 @@ import org.rafee_m.dnshub.ui.screens.onboarding.SuccessScreen
 import org.rafee_m.dnshub.ui.screens.onboarding.WelcomeScreen
 import org.rafee_m.dnshub.ui.screens.providerLogin.Login
 import org.rafee_m.dnshub.ui.screens.providerLogin.ProfileOptionPage
+import org.rafee_m.dnshub.ui.motion.setAppContent
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.viewmodel.AfterOnboarding
 import org.rafee_m.dnshub.viewmodel.OnboardingIntent
@@ -54,7 +54,7 @@ class OnboardingActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Locales.sync(this, AppLocaleRepository(this).selectedTag())
         enableEdgeToEdge()
-        setContent {
+        setAppContent {
             val onboardingViewModel: OnboardingViewModel = viewModel()
             val providerLoginViewModel: ProviderLoginViewModel = viewModel()
             val onboardingState by onboardingViewModel.state.collectAsState()
