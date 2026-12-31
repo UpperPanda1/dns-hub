@@ -334,4 +334,70 @@ class AccountRepositoryTest {
         assertEquals("main", repository.active.value?.profileId)
         assertEquals("Default", repository.active.value?.profileName)
     }
+
+    private val c = AccountId("id-3")
+
+    private suspend fun three(storage: FakeStorage) = repository(storage).apply {
+        signIn("alice@example.com", "key-a")
+        signIn("bob@example.com", "key-b", activate = false)
+        signIn("carol@example.com", "key-c", activate = false)
+    }
+
+    @Test
+    fun `a new order is kept over a restart, and the active account and the keys stay`() = runTest {
+        val storage = FakeStorage()
+        val repository = three(storage)
+
+        assertTrue(repository.reorder(listOf(c, a, b)))
+
+        assertEquals(listOf(c, a, b), repository.accounts.value.map { it.id })
+        val reloaded = repository(storage)
+        assertEquals(listOf(c, a, b), reloaded.accounts.value.map { it.id })
+        assertEquals(a, reloaded.activeId())
+        assertEquals("key-c", reloaded.nextDnsKey(c))
+    }
+
+    @Test
+    fun `an account added after a new order stands at the bottom`() = runTest {
+        val repository = three(FakeStorage())
+        repository.reorder(listOf(c, b, a))
+
+        repository.signIn("aaron@example.com", "key-d")
+
+        assertEquals(listOf(c, b, a, AccountId("id-4")), repository.accounts.value.map { it.id })
+    }
+
+    @Test
+    fun `an order made before an account came or went loses nobody and brings nobody back`() = runTest {
+        val repository = three(FakeStorage())
+
+        repository.reorder(listOf(b, AccountId("gone"), a, b))
+
+        assertEquals("carol wasn't in it: at the bottom", listOf(b, a, c), repository.accounts.value.map { it.id })
+    }
+
+    @Test
+    fun `an account that can't be read right now keeps its place when the others are moved`() = runTest {
+        val storage = FakeStorage()
+        three(storage)
+        val bobsEntry = storage.values.getValue("entry.id-2")
+        storage.values["entry.id-2"] = storage.values.getValue("entry.id-1") // wrong account: refuses to decrypt
+        val repository = repository(storage)
+
+        repository.reorder(listOf(c, a))
+
+        storage.values["entry.id-2"] = bobsEntry
+        assertEquals(listOf(c, b, a), repository(storage).accounts.value.map { it.id })
+    }
+
+    @Test
+    fun `when the order can't be written it stays as it was`() = runTest {
+        val storage = FakeStorage()
+        val repository = three(storage)
+        storage.failWrites = true
+
+        assertFalse(repository.reorder(listOf(c, b, a)))
+
+        assertEquals(listOf(a, b, c), repository.accounts.value.map { it.id })
+    }
 }

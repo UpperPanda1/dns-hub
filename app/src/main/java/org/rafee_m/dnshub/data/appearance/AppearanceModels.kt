@@ -1,5 +1,7 @@
 package org.rafee_m.dnshub.data.appearance
 
+import org.rafee_m.dnshub.domain.account.AccountOrder
+
 enum class DarkModePreference {
     System,
     Light,
@@ -27,6 +29,8 @@ data class AppearancePreferences(
     val colorScheme: ColorSchemePreference = ColorSchemePreference.Adns,
     /** Nothing moves by itself: no transitions, no endless turning, no stretch at the end of a list (`ui/motion/AppMotion.kt`). */
     val reduceAnimations: Boolean = false,
+    /** In which order accounts are listed. The custom order itself is the order of `AccountRepository`. */
+    val accountOrder: AccountOrder = AccountOrder.Custom,
 )
 
 fun resolveDarkTheme(

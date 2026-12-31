@@ -89,6 +89,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         WIFI_RULES,
         PROVIDERS,
         ACCOUNTS,
+        ACCOUNT_ORDER,
         ACCOUNT_SETTINGS,
         SETUP,
         SECURITY,
@@ -470,6 +471,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.WIFI_RULES,
         Page.PROVIDERS,
         Page.ACCOUNTS,
+        Page.ACCOUNT_ORDER,
         Page.LANGUAGE,
         Page.APPEARANCE,
         // AdGuard pages need no NextDNS session; the router leaves them when no AdGuard account is active.

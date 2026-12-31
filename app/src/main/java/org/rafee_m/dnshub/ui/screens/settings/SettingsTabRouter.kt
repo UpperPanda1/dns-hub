@@ -211,7 +211,12 @@ fun SettingsTabRouter(
                             DnsService.ADGUARD -> onOpenAdGuardSignIn(null)
                         }
                     },
+                    onCustomOrder = { viewModel.setPage(SettingsViewModel.Page.ACCOUNT_ORDER) },
                 )
+            }
+            SettingsViewModel.Page.ACCOUNT_ORDER -> {
+                BackHandler { viewModel.setPage(SettingsViewModel.Page.ACCOUNTS) }
+                AccountOrderScreen(onBack = { viewModel.setPage(SettingsViewModel.Page.ACCOUNTS) })
             }
             SettingsViewModel.Page.ACTIVATION -> {
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.rafee_m.dnshub.domain.account.AccountOrder
 
 class AppearancePreferencesTest {
     @Test
@@ -33,9 +34,10 @@ class AppearancePreferencesTest {
     }
 
     @Test
-    fun `everything moves until the user says otherwise`() {
+    fun `everything moves and the accounts stand as they were added until the user says otherwise`() {
         val fresh = AppearancePreferences()
 
         assertFalse(fresh.reduceAnimations)
+        assertEquals(AccountOrder.Custom, fresh.accountOrder)
     }
 }

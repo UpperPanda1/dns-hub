@@ -38,6 +38,17 @@
     <string name="open_home">Open Home</string>
     <string name="phone_uses_other_profile">This phone uses another profile.</string>
     <string name="use_on_this_phone">Use on this phone</string>
+    <string name="account_order_group">ORDER</string>
+    <string name="account_order_a_z">Alphabetical, A to Z</string>
+    <string name="account_order_z_a">Alphabetical, Z to A</string>
+    <string name="account_order_custom">Custom</string>
+    <string name="account_order_custom_description">Drag the accounts into your own order</string>
+    <string name="account_order_title">Custom order</string>
+    <string name="account_order_description">Drag an account by its handle. New accounts are added at the bottom.</string>
+    <string name="account_order_not_saved">Couldn\'t save the order on this phone. Please try again.</string>
+    <string name="account_move_up">Move up</string> <!-- for TalkBack, like the next two -->
+    <string name="account_move_down">Move down</string>
+    <string name="account_position">%1$d of %2$d</string>
     <string name="account_signed_out">Signed out · tap to sign in</string>
     <string name="account_remove">Remove account</string>
     <string name="account_remove_named">Remove account, %1$s</string> <!-- the bin icon's label for TalkBack -->

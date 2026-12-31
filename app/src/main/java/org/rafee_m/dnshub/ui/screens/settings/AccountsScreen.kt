@@ -2,6 +2,7 @@ package org.rafee_m.dnshub.ui.screens.settings
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.AccountOrder
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -45,6 +51,7 @@ import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.pageTitle
+import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.AccountsUiState
 import org.rafee_m.dnshub.viewmodel.AccountsViewModel
 
@@ -56,11 +63,13 @@ import org.rafee_m.dnshub.viewmodel.AccountsViewModel
  *
  * @param onAddAccount opens the sign-in of the chosen service to add an account.
  *   Choosing a signed-out account opens its sign-in too; `MainActivity` does that for every place where accounts are chosen.
+ * @param onCustomOrder opens the page where the accounts are dragged.
  */
 @Composable
 fun AccountsScreen(
     onBack: () -> Unit,
     onAddAccount: (DnsService) -> Unit,
+    onCustomOrder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
@@ -76,6 +85,8 @@ fun AccountsScreen(
         onSelect = viewModel::select,
         onAddAccount = { choosingService = true },
         onRemove = { removing = it },
+        onOrder = viewModel::setOrder,
+        onCustomOrder = onCustomOrder,
         onBack = onBack,
         modifier = modifier,
     )
@@ -164,6 +175,8 @@ fun AccountsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onRemove: (Account) -> Unit = {},
+    onOrder: (AccountOrder) -> Unit = {},
+    onCustomOrder: () -> Unit = {},
 ) {
     SettingsScreenLayout(
         title = stringResource(R.string.accounts),
@@ -213,6 +226,50 @@ fun AccountsContent(
             item {
                 AddAccountButton(canAddAccount = state.canAddAccount, onClick = onAddAccount)
             }
+            if (state.accounts.size > 1) item { AccountOrderGroup(state.order, onOrder, onCustomOrder) }
+        }
+    }
+}
+
+/** How the accounts are listed, here and wherever they can be chosen. *Custom* also opens the page where they are dragged. */
+@Composable
+private fun AccountOrderGroup(order: AccountOrder, onOrder: (AccountOrder) -> Unit, onCustomOrder: () -> Unit) {
+    Column(Modifier.padding(top = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.account_order_group),
+            style = MaterialTheme.typography.settingsLabel,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+        )
+        AccountOrder.entries.forEachIndexed { index, choice ->
+            ResourceSettingRow(
+                title = stringResource(
+                    when (choice) {
+                        AccountOrder.NameAscending -> R.string.account_order_a_z
+                        AccountOrder.NameDescending -> R.string.account_order_z_a
+                        AccountOrder.Custom -> R.string.account_order_custom
+                    },
+                ),
+                description = if (choice == AccountOrder.Custom) stringResource(R.string.account_order_custom_description) else null,
+                selected = order == choice,
+                onClick = {
+                    onOrder(choice)
+                    if (choice == AccountOrder.Custom) onCustomOrder()
+                },
+                leading = { RadioButton(selected = order == choice, onClick = null) },
+                trailing = {
+                    Icon(
+                        imageVector = when (choice) {
+                            AccountOrder.NameAscending -> Icons.Filled.ArrowUpward
+                            AccountOrder.NameDescending -> Icons.Filled.ArrowDownward
+                            AccountOrder.Custom -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+                        },
+                        contentDescription = null,
+                    )
+                },
+                position = segmentPosition(index, AccountOrder.entries.size),
+                alignment = Alignment.CenterVertically,
+            )
         }
     }
 }

@@ -194,6 +194,18 @@ class AccountRepository internal constructor(
         }
     }
 
+    /**
+     * Puts the accounts into the order of [ids]. The list on screen can be older than this one: an account it didn't have is kept, at the
+     * bottom, and one that is gone stays gone. False if it couldn't be written; then everything is as before.
+     */
+    suspend fun reorder(ids: List<AccountId>): Boolean = withContext(ioDispatcher) {
+        synchronized(lock) {
+            val current = snapshot
+            val chosen = ids.distinct().mapNotNull(current::find)
+            commit(current.copy(accounts = chosen + (current.accounts - chosen.toSet())))
+        }
+    }
+
     /** Remembers which profile [id] manages (and its name, for the account list). */
     override suspend fun setProfile(id: AccountId, profileId: String?, profileName: String?) {
         withContext(ioDispatcher) {
@@ -321,9 +333,12 @@ class AccountRepository internal constructor(
         }
         removed.forEach { id -> changes[entryKey(id)] = null }
         val accountIds = next.accounts.map(StoredAccount::id)
-        // The stored order without what was removed (unreadable accounts keep their place), then new accounts.
-        val kept = storedOrder().filter { it in accountIds || it in unreadable }
-        changes[KEY_ORDER] = (kept + (accountIds - kept.toSet())).joinToString(",") { it.value }.ifEmpty { null }
+        // The accounts in their order, put into the places of the stored list: unreadable accounts keep theirs, and what was removed
+        // leaves none. New accounts come after the last place.
+        val listed = accountIds.iterator()
+        val places = storedOrder().filter { it in accountIds || it in unreadable }
+            .map { if (it in unreadable) it else listed.next() }
+        changes[KEY_ORDER] = (places + listed.asSequence()).joinToString(",") { it.value }.ifEmpty { null }
         changes[KEY_ACTIVE] = next.activeId?.value
         return storage.write(changes)
     }

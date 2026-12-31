@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-31 — Order the accounts (Slice F1)
+
+**What.** Settings → Change Account has "Order": alphabetical A to Z, Z to A, or *Custom*. *Custom* opens a page where the accounts are dragged by a handle. The order counts everywhere accounts are listed. New accounts come at the bottom of the custom order.
+**Why.** Owner's request. The custom order needed no new storage: the account store has kept the accounts in an order from the start, and now it can be changed (`AccountRepository.reorder`). One trap was there: an account whose secret can't be read for a moment isn't listed, and simply writing the dragged list would have deleted it for good. It keeps its place now.
+Accounts with an API key have no e-mail to sort by and come last both ways. Dragging is written with Compose's own gestures (`RowDrag.kt`), without a library: the row is held by where the **finger** is, so it stays under it while the list swaps rows or scrolls. TalkBack users get "Move up" and "Move down" instead.
+**Verified.** 20 tests first; mutation checks: unreadable accounts dropped, accounts unknown to the page dropped, an id twice, swapping by edge instead of middle, a failed write kept quiet: each failed a test. On the JVM with real touches: down, up, 20 accounts with the list scrolling along, TalkBack's actions, a disk that fails (the old order comes back, with a message). **Not verified:** Android, TalkBack itself.
+**Size.** See "Docs: Slice F1 done".
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`, 11 to 14.
+
+---
+
 ## 2026-12-31 — Change accounts with an arrow on Home and on the NextDNS page (Slice F1)
 
 **What.** An arrow opens the list of your accounts: beside "AdGuard DNS" on Home, in a new row "NextDNS" with your e-mail on Home when a NextDNS account is in use, and beside the title of NextDNS Settings. The account in use has a tick. With a single account there is no arrow.
