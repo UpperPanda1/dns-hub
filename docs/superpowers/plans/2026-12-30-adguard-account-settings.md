@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). Parts C6.2 and C6.3 wait for the owner's yes (AS1, AS2). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
+> **Status: Part C6.1 (Tasks 1–3) built 2026-12-30** (see "Built: what came out differently"). Parts C6.2 and C6.3 are next: the owner said yes to AS1 and AS2 (2026-12-31). Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task that is built. No emulator run unless the owner asks.
 
 **Goal:** On the AdGuard account page the user decides what AdGuard keeps about them (log, statistics, for how long, time zone, reports), saves the log as a file and manages API keys; and the pages that are built already say the truth when less is kept.
 

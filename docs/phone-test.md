@@ -743,6 +743,25 @@ You need a sign-in with e-mail and password. **A shorter retention deletes for g
 15. An account signed in with an **API key**: one row that opens the website; Stats, Home and Logs offer all periods.
 16. Put back what you want to keep: log on, both retentions, your time zone.
 
+## AF. Movement, and changing accounts (added 2026-12-31, Slice F1)
+
+You need two accounts, better three, one of them with NextDNS. Checks 1 to 5 are about how it **feels**: only a real phone shows that.
+
+1. Settings tab, one very fast swipe to the end. *Expected:* the page stretches a little and eases back within about half a second. It doesn't jump, and the last card keeps its place when the tab bar has gone. The same on Logs, Stats, Home with an AdGuard account, and swiping back to the top.
+2. Pull a list slowly beyond its end and let go; touch it again while it goes back. *Expected:* it follows the finger, eases back, and stays under the finger when caught.
+3. Scroll to the end of a tab and then a little up. *Expected:* the tab bar comes back over the empty room below the last row; nothing jumps.
+4. Settings → Appearance → **Reduce animations**. *Expected:* tabs, pages, the tab bar and dialogs change at once; the shield on Home stands still; the end of a list is a hard stop; loading signs stand still. Scrolling itself is as smooth as before.
+5. Open and close a sign-in with it (Change Account → Add account → NextDNS → Next). *Expected:* on Android 14 or newer without sliding. Older: Android's own sliding stays, that is known. Switch it off again: everything moves, without a restart.
+6. Android's settings → Accessibility → "Remove animations", with the app's own switch off. *Expected:* the same as 4; the shield stands still too.
+7. Home with a NextDNS account. *Expected:* a row "NextDNS", your e-mail and an arrow. The arrow opens the list; the account in use has a tick. Choose an AdGuard account: Home shows its part, "AdGuard DNS" with an arrow beside it. The switch and "Server" are as before: the phone's DNS doesn't change.
+8. The arrow beside "AdGuard DNS", back to NextDNS. Then Settings → NextDNS Settings: the arrow beside the title. Choose the other NextDNS account: the page stays and shows its e-mail and profiles. Choose an AdGuard account: Settings.
+9. Choose a signed-out account from the arrow. *Expected:* its sign-in opens. Go back: Home has a row with an arrow, so you can change to another one.
+10. With only one account: no arrow anywhere, no "Order" on Change Account.
+11. Settings → Change Account → Order: A to Z, then Z to A. *Expected:* the list above and the list behind the arrow follow; accounts with an API key come last both times.
+12. **Custom**: drag an account by its handle. *Expected:* it follows the finger at once, the others make room. With many accounts, hold it at the edge: the list scrolls. Back, close the app, open it: the order is kept.
+13. Add an account. *Expected:* at the bottom of the custom order.
+14. TalkBack on the custom order: each row says "1 of 3" and offers "Move up" / "Move down" (actions menu). On Home the arrow is "Change Account". Largest font and dark: nothing is cut off.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

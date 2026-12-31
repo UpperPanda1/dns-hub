@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2026-12-31 — Docs: Slice F1 done; twenty-third plan review
+
+**What.** The plan of this slice (`docs/superpowers/plans/2026-12-31-feel-and-account-switcher.md`), the review of the whole order (AdGuard plan §0.17, LL1–LL6), decision D24, new rules and facts in CLAUDE.md, PROJECT.md, handoff, section AF of the phone test. The owner's answers are written down: the log as a file and API keys in the app (AS1, AS2), linked IP and DDNS before the release, the shield on Home comes to rest (LL2). The next step stays C6.2, the log as a file.
+**Verified.** Gate in two parts, from a clean build: **2,003 tests per flavor**, none failed (1,968 before); lint no new issues; both release APKs build; the instrumented tests compile. AdGuard's spec v1.17.4 and changelog read again: unchanged.
+**Not verified:** everything here on Android, neither emulator (owner: only when asked) nor phone; how the movements **feel** is something only a phone can tell.
+**Size.** foss release APK 5,401,257 → 5,439,637 bytes (+38,380; clean build).
+
+**What to test on your phone**
+Section AF of `docs/phone-test.md`.
+
+---
+
 ## 2026-12-31 — Order the accounts (Slice F1)
 
 **What.** Settings → Change Account has "Order": alphabetical A to Z, Z to A, or *Custom*. *Custom* opens a page where the accounts are dragged by a handle. The order counts everywhere accounts are listed. New accounts come at the bottom of the custom order.

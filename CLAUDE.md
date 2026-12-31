@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-30, on Slice C6.1]:** the gate passes: **1,968 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2026-12-31, on Slice F1]:** the gate passes: **2,003 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -240,6 +240,8 @@ it, in its own commit.
 - **Visibility:** `private` by default; `internal` for what tests need; `public` only for real API.
 - **Size:** a new file over ~400 lines or a function over ~60 lines is a signal to split. Split screens into
   components.
+- **Movement** (owner, 2026-12-31): use Compose's animations and nothing else, for *Reduce animations* works through their speed (`ui/motion/AppMotion.kt`). A loop of one's own (`withFrameNanos`) must ask `coroutineContext.allowsMotion` first; an endless one needs a reason. Activities use `setAppContent`, never `setContent`; a dialog of its own calls
+  `StillDialogWindow()`. Don't set an overscroll effect on a list: `AdnsTheme` gives every list the gentle one.
 - **Naming** as in ADNS: `XRepository`, `XViewModel`, `XUiState`, `XScreen`, `XApi`, `XRequest`/DTO, `XValidation`,
   `FakeX` in tests.
 
@@ -326,6 +328,7 @@ it, in its own commit.
 - **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
   §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
 - **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
+- **An event is collected where its screen can't take it away** (2026-12-31): choosing an account from an arrow makes the arrow leave the screen, and an event collected beside it is lost. `MainActivity` collects `AccountsViewModel.events` for every place.
 - **The app sits behind the server it configures:** with Private DNS on, an Access entry or a user rule that covers this phone or `api.adguard-dns.io` cuts DNS Hub off from undoing it [live 2026-12-24]. Such a change asks first and says the way back (Private DNS off, remove,
   on again): compare the state **before and after** (`accessRisk`, `userRulesCutOff`), for a switch or a deleted exception locks out just as well. Refused by Access isn't blocked: an error, and in no log. An entry `example.com` covers only that name (`docs/API.md` §3.5).
 - **Stored isn't in force:** an AS number above 2147483647 in an Access list is stored with a 200, and AdGuard's DNS servers then take over **no** change to that server any more [live 2026-12-25]. A live check of a setting ends with a real DNS request that shows its effect, polled for 20 s, with a
@@ -534,6 +537,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   scrolling and rotation. An endless animation (a spinner) or a dialog with a text field hangs the capture
   (taps with a text field in a dialog: call the semantics actions directly, 8.4 plan "Built"; for an endless animation `mainClock.autoAdvance = false` and `advanceTimeBy`; for the rest `Robolectric.buildActivity`, `idleFor` in small steps, `captureScreenRoboImage`); it draws a dialog over a sheet in the wrong order. It found five problems in the Logs tab.
 - **A dialog is measured twice per layout** [run 2026-12-26, Robolectric]: first 320 dp wide, then with the window's real width. Whatever stores a measured size as state (Material's text field label) can loop for ever; `sameWidthInEveryPass` in `BaseDialog.kt` prevents it, so build dialogs on `BaseDialog`. Real phones do the same [src Android 14, `DecorView.onMeasure`: the theme's minimum width]. A walk or test that "hangs" on a dialog may be this, not the tool.
+- **`AnimatedVisibility` that only slides or fades keeps its full height until its last frame** [run 2026-12-31]: what is measured from it (a `Scaffold`'s padding) then changes in one step. For lists under the tab bar `steadyTabPadding` takes care of it; look for the same wherever a bar comes and goes.
+- **Watching a movement on the JVM** [run 2026-12-31]: `mainClock.autoAdvance = false`, `advanceTimeByFrame()`, and print a node's place in every frame. That showed the jump in the tabs' lists in one line. With an endless animation or a frame loop on the page `waitForIdle` only returns with `autoAdvance = false`.
+- **Android's stretch at the end of a list** [src AOSP `EdgeEffect`, 2026-12-31]: a spring of 24.7 rad/s, back after about 250 ms, not adjustable. Compose lets the app give its own (`LocalOverscrollFactory`); `null` there means none.
 - **Material's list item decides what TalkBack says** [src material3 1.5.0-alpha16]: with `selected` it is a radio button, with `checked` a checkbox, with neither a plain row. They look the same, so only a semantics test shows a wrong one: test every kind of row that uses a shared component, not one.
 - **NextDNS's lists are public** [live 2026-12-26]: blocklists, native trackers, services, categories, TLDs and tracker information answer without a key; compare them with the bundled texts (D6) when either changes.
 - **An emulator without KVM** [run 2026-12-28]: Android 11 starts in 5 to 6 minutes in software mode (`docs/emulator.md`). The first run found in minutes what 1,748 JVM tests can't show, for there Android's own setting is a fake: a lasting sentence ("This phone uses this device") drawn from the saved choice, not from Private DNS.
@@ -570,7 +576,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D9 | App lock on API 27–28 | open (decide when the lock is built) |
 | D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
 | D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
-| D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); the headline only changes when AdGuard is known to block nothing (owner, 2026-12-24, H2); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components |
+| D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); the headline only changes when AdGuard is known to block nothing (owner, 2026-12-24, H2); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components. **Changed by D24** |
 | D13 | AdGuard web-service icons | **letter badge** first, SVG path parsing later (owner, 2026-11-28) |
 | D14 | AdGuard scope | **parity with the web dashboard** (owner, 2026-11-28; plan §0.3) |
 | D15 | AdGuard strings | **AdGuard's own dashboard wording** (owner, 2026-11-28); licence checked before release, like D6 |
@@ -582,6 +588,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D21 | A first AdGuard milestone before full parity (D14) | **M1** (owner, 2026-12-17; AdGuard plan §0.9 G8) = Slice 8.1–8.7, 10 (Logs), 6 (Home), 11; then phone run, merge to `main`, test release. **Changed 2026-12-23:** Stats (9a) is in, Access, server group and Advanced come after; M1 is a **checkpoint** (phone run, merge), not a release (D22) |
 | D22 | What must be done before the release | **every AdGuard page**, as close to 1:1 with the web dashboard as possible, fast and efficient, and easier to use than the dashboard (owner, 2026-12-23). Order, limits, rules for every slice and performance targets: AdGuard plan §0.15 |
 | D23 | How parity is reached | **complete 1:1 parity, through the official API or the call the web dashboard makes** (owner, 2026-12-23). Refines D16: where the official answer has less than the page shows, the private call is the source for e-mail/password sign-ins from the first version of a screen, the official one for API keys and as fallback. Every operation has a place: inventory §7. Not built: payment, adverts, survey, contract, website theme and language |
+| D24 | Changing accounts, their order, movement | An **arrow with the list of accounts** on Home (beside "AdGuard DNS"; a row of its own for NextDNS) and beside the title of NextDNS Settings; none with a single account. **Order:** A to Z, Z to A, or custom by dragging, new accounts at the bottom. **Reduce animations** in Appearance stops all movement of the app's own (owner, 2026-12-31; plan `2026-12-31-feel-and-account-switcher.md`) |
 
 ## 15. TODO
 
