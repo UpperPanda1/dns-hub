@@ -998,7 +998,7 @@ requests and the token are gone again. No gate, no build, no emulator (owner). T
 | MM5 | **The critical path isn't in the table's order.** Of what is left, C6.2, C6c, C6.3 and D1–D4 are sessions' work; the answers of AdGuard and NextDNS, the phone run and the key have waiting times nobody here can shorten, and stood under D5 as if they came last | A table of its own above. N9 first, it waits for strangers |
 | MM6 | Four steps shared one row (D1–D4), with findings of three weeks in brackets | One row each |
 | MM7 | **The handoff had become a second archive:** 31 KB, table cells of up to 4 KB, facts copied from `docs/API.md`, the green CI runs of a week, and the answered questions, struck through but still there. Each session reads it first | Cut down to state, open questions, next tasks and prompt. What was removed stands in `docs/API.md`, CHANGES and the plans; git keeps the rest |
-| MM8 | CLAUDE.md is 66 KB and loaded in every session; a quarter of it is the block "AdGuard code" in §9, mostly measured facts that stand in `docs/API.md` too | *Owner:* DD6, open for five reviews; not done without a yes, for these are the rules sessions work by |
+| MM8 | CLAUDE.md is 66 KB and loaded in every session; a quarter of it is the block "AdGuard code" in §9, mostly measured facts that stand in `docs/API.md` too | **Done 2026-12-31** (DD6: yes): the block's full text stands in `docs/API.md` §3.10, a short form in CLAUDE.md, now 56 KB |
 | MM9 | Parity after each step, of the 94 operations a free plan can use | now 79; C6.2: 82, C6c: 86, C6.3: 90; the last four are Setup ID |
 
 

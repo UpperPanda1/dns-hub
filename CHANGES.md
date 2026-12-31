@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2026-12-31 — Docs: the measured AdGuard facts move out of CLAUDE.md
+
+**What.** The block "AdGuard code" in CLAUDE.md (17 KB) is now a list of short rules (6 KB). Its full text, with what was measured and why each rule exists, stands word for word in `docs/API.md` §3.10.
+**Why.** Every session loads CLAUDE.md whole, but needs the reasons only for the area it touches (your answer DD6).
+**Verified.** By a script that the old text is in `docs/API.md` unchanged; the short rules compared with it by hand. No code changed, so no gate.
+**Not verified:** whether a session works as well with the short form; the pointer to the full text is there for that.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2026-12-31 — Export AdGuard's log as a file (Slice C6.2)
 
 **What.** AdGuard DNS account → Actions → *Export logs* saves the log of all servers and devices as a ZIP file, with a table (CSV) or JSON in it, where you choose. The dialog says beforehand what the file doesn't: its times are those of your AdGuard time zone although it calls them UTC, and with the log retention "None" it will be empty. It goes on when you leave the page or change the

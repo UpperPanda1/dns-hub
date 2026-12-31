@@ -31,7 +31,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 |---|---|---|
 | `CLAUDE.md` | rules, the gate, constraints, architecture, coding and testing practices, security, facts, decisions | rules, facts or status change |
 | `PROJECT.md` | architecture, file map, features, how to change things, porting from ADNS, roadmap | files, features or recipes change |
-| `docs/API.md` | every endpoint of both services (AdGuard official §3.1–3.8, private §3.9), everything measured, open API questions (§5) | an endpoint is added or a fact re-read |
+| `docs/API.md` | every endpoint of both services (AdGuard official §3.1–3.8, private §3.9), everything measured, the AdGuard rules with their reasons (§3.10), open API questions (§5) | an endpoint is added or a fact re-read |
 | `docs/adguard-dashboard-inventory.md` | every page of AdGuard's web dashboard; **§7: all 128 operations and their slice** | the website changes, a slice is built |
 | `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md` | **only the two tables at the top of its §0.17:** the complete order, and what the release waits for. Rules for every slice and performance targets: §0.15. The rest is history | a step is done, a review changes the order |
 | `docs/superpowers/plans/` | one plan per slice; the order table names each. **Next: `2026-12-31-adguard-linked-ip.md`** (C6c), then `2026-12-30-adguard-account-settings.md` (C6.3: Tasks 5–6). Release and what comes after: `2026-11-23-roadmap-after-bootstrap.md` | while a plan runs |
@@ -55,7 +55,7 @@ Read this first; CLAUDE.md is loaded automatically. Updated when the owner asks.
 
 Also open, decided with their step: D5 (keep ADNS's Private DNS client), D9 (app lock on old Android).
 
-**Answered 2026-12-31:** LI1 yes (new host); LI2: linking over mobile data or a VPN is asked about, not refused; JJ7 yes (Setup ID after the release); **GG6 no: the app lock comes before the release**; DD6 yes; `lifecycle-runtime-compose` yes, for D3. N9 and DD3: later.
+**Answered 2026-12-31:** LI1 yes (new host); LI2: linking over mobile data or a VPN is asked about, not refused; JJ7 yes (Setup ID after the release); **GG6 no: the app lock comes before the release**; DD6 yes, done; `lifecycle-runtime-compose` yes, for D3. N9 and DD3: later.
 
 ### Only the owner can do
 

@@ -269,100 +269,50 @@ it, in its own commit.
   one-off effects with the right keys.
 
 **AdGuard code** (plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`)
-- Start every AdGuard task by re-reading the changelog (URL in §12); if the spec version changed, update
-  `docs/API.md` §3 first.
-- Use only `/oapi/v2/` lists and non-deprecated fields (schedule `periods`, not `from_time`/`to_time`/`enabled`); a
-  test fails on a deprecated path.
-- Never parse a 401 body (it is empty). Map unknown `error_code`s to "unknown"; never show `message`.
-- Settings writes: only the changed nested field, through the **official** settings PUT (D16); one write at a time
-  per (account, server). Private per-item endpoints only where the official API can't do it: service **groups**
-  (no official field). Parental categories are written officially but **read** privately (official can't read them).
-- **Private dashboard API** (`/api/v1/`, plan D16, D23): for what the official API lacks; calls live in
-  `AdGuardWebApi` (`data/adguard/web/`) only, and only when `Account.hasAdGuardWebApi`; a failure falls back to the official
-  call (example: `webFallback`) or to "Open on the website" (AG-23). Opening a screen sends
-  only GETs (AG-24).
-- **Secrets inside responses:** DoH-with-auth URLs (contain a password) and IP-link/DDNS bind URLs (contain a token)
-  are wrapped so `toString()` hides them; never logged or saved (AG-21). No DTO declares `icon_url`
-  (`icons.adguard.org` is never contacted, AG-22).
-- The Private DNS hostname comes from the device's `dns_over_tls_url`, never from string-building with the id.
-- AdGuard labels are `R.string` entries holding **AdGuard's own dashboard wording** (D15; AdGuard key in a comment),
-  never `Locales.getString` (NextDNS's catalog, D6).
-- Official list writes (`filter_list`, `rules`, `blocked_services`, clients) send the **complete** list: AdGuard
-  replaces the list with what is sent [live 2026-11-28]. The list comes from a **fresh read inside the write lock**,
-  never from a page's copy, and nothing is sent when that read lacks the list (a missing list is not an empty one;
-  AdGuard plan §0.10 H3). That is `editServerList` (`data/adguard/settings/AdGuardServerListEdit.kt`, Slice 8.1b):
-  every list change goes through it, with the list's `AdGuardSettingRegistry` row and the change as a function (which
-  returns `null` to refuse when the fresh list no longer fits it); a page never builds a list body itself. AdGuard
-  stores rules verbatim (no trimming, duplicates kept) and checks only their length (≤ 1024), not their syntax
-  [live 2026-12-18], so a page cleans and checks what the user typed before it calls. A rule switched off on the
-  website is stored as `!rule<rule>`: show it as an off rule, never as a comment, and switch it with the same prefix
-  (AdGuard plan §0.11 I1). The user-rule limit is account-wide (`account/limits`), not per server, and the rules of custom blocklists count in it. Write Access clients in the
-  form AdGuard stores (`AS1234`, never `1234`), or `editServerList` reports a saved change as failed (§0.14 L8). Every write is followed by a re-read, and the re-read wins over the write's status code (a private write
-  answered 500 yet applied).
-- **Rules have two limits, and one read lacks them** [live 2026-12-26, `docs/API.md` §3.5]: `!` lines (comments and switched-off rules) are free of the rule limit but have a limit of their own per server, which no call shows; so "limit reached" can mean either. The list calls `GET dns_servers` (v1, v2) answer `rules: []` for a server that has rules: read lists
-  from `…/{id}/settings` only.
-- **Writing many rules at once** goes through `replaceAllUserRules(expected, new)`: only while AdGuard has the list the user saw. An *Undo* writes too, so it asks about a lockout like every change (forgotten twice, found by the second review of 8.5b). A function given to `editList` must not remember what it saw: the page also applies it to the list on screen; `onDone` has the lists before and after.
-- **International names:** a rule or access entry is written with the ASCII name (`xn--…`); AdGuard stores a Unicode one but
-  never matches it [live 2026-12-23]. The query log shows Unicode, so a lookalike must also be shown as `xn--…`.
-- **Log filters:** a filter AdGuard doesn't know is **ignored without an error** and everything comes back: never send a parental category to
-  the official log, never offer a company without a name; compare row counts live before adding a filter. `…/update` only knows recent
-  requests (AdGuard plan 10.2, `docs/API.md` §3.3).
-- **Statistics:** both sources give the same numbers, except "Last hour"; the change against the previous period exists only for the **whole account**
-  (`stats/dashboard` ignores server and device filters), so never show it beside one server's number; `UNKNOWN_COUNTRY` as the only country needs
-  a second one that never occurs (`ZZ`) in the website's call (`docs/API.md` §3.3, plan `2026-12-23-adguard-stats.md`) [live 2026-12-23].
-- **Equal totals don't make equal rows** [live 2026-12-24]: `stats/general` leaves out companies without a name and its five countries aren't exact. Compare the rows of a list too, and add them up. Its complete sources: private
-  `stats/companies` or official `companies/detailed` (never official `stats/companies`), official `stats/countries` (never `traffic_geo`); all rows come with `limit=1000`, so sort on the phone (`docs/API.md` §3.3 "Companies and destinations, measured").
-- **A number and its way to Logs count the same time:** the official "Last hour" starts at a full clock hour, so its log filter starts there too (`forStatsPick(…, sinceMillis)`; a row of 87 opened 42 requests before) [live 2026-12-24].
-- **"Protected" is a claim:** the account's switch overrides every server and device, and only the private `account/settings` shows it; the official API goes on saying
-  `protection_enabled: true` [live 2026-12-24]. With an API key the app never says that something is protected; a known "off" stays until a read says otherwise, a known "on" doesn't outlive a failed read. A missing `protection_enabled` is unknown, not off.
-- **A 200 is not proof of a write:** `PUT account/settings` answers 200 to `{}` and to `null` and changes nothing, and Gson leaves `null` out: request fields that must be sent are non-null. After an
-  unclear answer "off" may stay "off", but "on" becomes unknown (`protectionAfterChange`). A read on its way when a change starts is dropped and done again; words follow answers, only the switch follows the tap; before
-  saying "protected" after switching something on, all three switches are read again. DNS answers follow a switch 4–15 s later [live 2026-12-24].
-- **Protection on isn't filtering** [live 2026-12-26]: with Blocklists, Security, Parental control and User rules off, nothing is blocked and every protection switch still says on. And switching protection **on** wakes the user rules, so it can cut the app off like a new rule; Access refuses with protection off too (`docs/API.md` §3.5 "Page switches and protection, measured").
-  So "protected" also needs `AdGuardServer.filtersNothing == false`, and whatever puts this phone behind a server's rules looks first (`protectionCutsOff`, `movingCutsOff`).
-- **The category "Software" blocks `api.adguard-dns.io`** [live 2026-12-27] and sleeps while Parental control or protection is off, and during a pause (`docs/API.md` §3.5 "Parental categories, measured"). Of every new action ask: can the server refuse AdGuard's own address **afterwards**? Not only when something is switched
-  on: ending a pause was forgotten in 8b.1 and found by the review. The answer belongs into `AdGuardServerGate`, so that all callers ask. **Never write categories officially:** the list is replaced, and an unknown id empties it with a 200.
-- **A row that leads to a page with another parent** needs its way back (`SettingsDetour`, `backFromAdGuardPage`; for Home `homeFrom` in `MainActivity`): walk there **and back** when reviewing (forgotten for Home in 8b.3).
-- **A new AdGuard page** also goes into `onAdGuardPage` (`SettingsTabRouter`), or it stays open after the sign-in has ended (forgotten in 8b.1).
-- **Show from what is kept, decide from a fresh read** (review of 8.3): a change that can't be taken back is judged by what AdGuard has at that moment, read under the write lock, never by what the screen was drawn from; no answer counts as the worse case (`lookFirst` on Home, the device page and the server group).
-- **Numbers per server or device:** official `stats/devices`, added up by server; never the private `dashboard/dns_servers`, which carries passwords (same numbers, `docs/API.md`
-  §3.3 "Home, measured"); only the last hour is counted differently [live 2026-12-24].
-- **From one tab to another:** set the other tab's ViewModel first (`AdGuardLogsViewModel.show(filter)`, same `viewModel` key), then select the tab; `backTab` leads back.
-- **An event is collected where its screen can't take it away** (2026-12-31): choosing an account from an arrow makes the arrow leave the screen, and an event collected beside it is lost. `MainActivity` collects `AccountsViewModel.events` for every place.
-- **The app sits behind the server it configures:** with Private DNS on, an Access entry or a user rule that covers this phone or `api.adguard-dns.io` cuts DNS Hub off from undoing it [live 2026-12-24]. Such a change asks first and says the way back (Private DNS off, remove,
-  on again): compare the state **before and after** (`accessRisk`, `userRulesCutOff`), for a switch or a deleted exception locks out just as well. Refused by Access isn't blocked: an error, and in no log. An entry `example.com` covers only that name (`docs/API.md` §3.5).
-- **Stored isn't in force:** an AS number above 2147483647 in an Access list is stored with a 200, and AdGuard's DNS servers then take over **no** change to that server any more [live 2026-12-25]. A live check of a setting ends with a real DNS request that shows its effect, polled for 20 s, with a
-  control beside it; a re-read alone would have missed this.
-- **Advanced settings** [live 2026-12-25, `docs/API.md` §3.5]: never show a link for automatic connection unless `auto_connect_devices_enabled` is known to be on (`linkState`, never the switch's value: that may be a tap on its way, or old after a failed read): off, the link answers **unfiltered without an error**. A server can't have the blocking answer `NONE`; leave out an empty
-  address, never send `""`. After any change AdGuard's servers can disagree for up to 17 s: poll until the answers agree.
-- **An unknown address isn't an error** [live 2026-12-25, DoH]: AdGuard answers a removed device, a deleted server's link or a wrong id like a public server **without filters**. So whatever removes or replaces an address (device, server, password, import, reset) first says which devices would stay online unfiltered, this phone
-  above all. Deleting a server also deletes the devices added by a link (`tls://<type>-<serverId>-<name>.…`), whatever the spec and the website say; AdGuard refuses to move them (`docs/API.md` §3.5 "Servers, measured").
-- **"Deny other protocols" denies nothing** [live 2026-12-26, DoH]: with `detect_doh_auth_only` on, a device's normal addresses answer unfiltered, without an error, in no log; an old or wrong DoH password does the same. So "protected" needs it known to be off, and AdGuard's own sentences about both aren't taken over.
-  The address with the password is passed on exactly as AdGuard sent it (percent-encoded), and the app never calls the password a protection.
-- **After an unclear answer the worse case counts:** "unknown" isn't "fine". Said for the switches (`protectionAfterChange`), forgotten twice for "Deny other protocols" (2026-12-26): once in the rule for Home, once after a write whose read failed (`afterUnclear`). For every new field ask what the page offers while it is unknown.
-- **"On" isn't "works"** [live 2026-12-27]: a custom blocklist over the rule limit is stored as `enabled: true` and blocks nothing, so it is no reason to say "protected". A new list reaches all of AdGuard's servers only after some minutes: wait 5 before judging a DNS answer. And `filtering_info` answers `NONE` for everything while protection is off,
-  and 503 for a name Access refuses: neither is "not blocked". That 503 comes only after 30 s, when the app has long given up: **a unit test with a prompt answer proves nothing about time**, so a live check also measures how long an answer takes (`docs/API.md` §3.5 "Custom blocklists, measured", "Check a domain, measured").
-- **Own blocklists** (Slice 8b.2): nobody can see all that is in one, so whatever switches one **on** asks (`exceptionOffer`), and whatever takes the rule `@@||adguard-dns.io^` away asks too (`userRulesRisk`). A new way to do either has to call them. `AdGuardServer.filtersNothing` has three answers: `null` promises nothing.
-- **Two right parts can meet wrongly** (review of 8b.2): "is the rule in force?" says no to one that is switched off, "add the rule" refuses it because it is there. For every "make sure that X" test three starts: missing, there, there but off.
-- **Undo is a second way through every question** (review of 8b.4a): what a question offers (an exception, a look first) has to hold there too, and a way back whose last read failed still has to notice later changes. For every *Undo* test: with each answer of its question, and with each read around the change missing.
-- **Never leave a move to AdGuard** [live 2026-12-25]: devices it moves itself when their server is deleted are unfiltered from 15 s on, though every read says "protected". Move them first (`PUT devices/{id}`), read that none is left, then delete (`AdGuardServersViewModel.moveDevices`). The same is likely for whatever
-  AdGuard does to many devices at once (C4): ask real DNS for at least 30 s; no API answer shows it.
-- **Live checks try every kind:** "devices are moved" was written down as measured after a test with one kind of device. A check of filtering needs a name that differs with and without a filter (`mask.icloud.com`; not `use-application-dns.net`, refused by AdGuard's unfiltered servers too) and a control beside it.
-- **A settings file is never sent as it came** [live 2026-12-29]: AdGuard's import takes a missing switch for "off", so `{}` answers 200 and leaves the server without protection. Lay it over the server's fresh export; leave out unknown categories (200, all off); refuse `StopsServer` entries. Whatever a page refuses, a file can bring in past it.
-  The export link needs no sign-in and shows the settings live: a secret, opened at once, never kept (`docs/API.md` §3.5 "Server actions, measured"). The same holds for the link to the log's file.
-- **The account decides what every page can show** [live 2026-12-30, `docs/API.md` §3.9 "Account settings, measured"]: with "Log DNS requests" off the statistics stop too; with log retention "None" only the log stops, though the switch says on; the parental pause schedule runs on the account's time zone. A shorter retention deletes at once and for good: ask after a
-  **fresh** read, and never offer *Undo*. Check a page with these states, not only with a default account: three built pages said something false.
-- **A question goes with its page** (review of C6.1): one that comes after a look at AdGuard can arrive when the user has gone back, and then opens on the next visit, with a button that deletes. `pageLeft` (not on rotation) ends the look and the question, never a change that was sent.
-- **Which rule wins:** an unblocking user rule beats every blocking rule without `$important` and every protection tried, safe search included [live 2026-12-23,
-  `docs/API.md` §3.5]: say what stops applying before the app writes one; never offer a block rule under an own unblocking rule.
-- **Query log:** status and source together say what happened (adult sites are `MODIFIED`, not blocked); rows have no unique
-  id; the next page is the entry after `current` (`docs/API.md` §3.3, AdGuard plan §0.16).
-- No remote icons on AdGuard screens; never `nextDnsFaviconUrl` for AdGuard data.
-- The parental schedule is a **pause** schedule (times parental control is off); wording never says "block".
-  `daily_schedule` is a list AdGuard **replaces whole** (a day left out is deleted, a repeated day silently keeps only
-  its first entry, an empty day is dropped) [live 2026-12-19]: it changes only through `editServerList`, the app
-  never sends a repeated or empty day, and a schedule it can't send back whole is read-only (AdGuard plan §0.13 K1–K3).
-- Counters (`queries`, `blocked`, `used`) are `Long`.
+
+The rules, short. **Why each one exists and what was measured stands in `docs/API.md` §3.10, in full: search it for the words of the rule before you touch that area.**
+
+*Calls and writes*
+- Start every AdGuard task by re-reading the changelog (URL in §12); if the spec version changed, update `docs/API.md` §3 first.
+- `/oapi/v2/` lists and non-deprecated fields only (a test fails on a deprecated path). **Official call first; private** (`/api/v1/`, D16, D23) only for what it lacks: in `AdGuardWebApi` only, only when `Account.hasAdGuardWebApi`, with a way back
+  (`webFallback`, or "Open on the website"). Opening a screen sends only GETs (AG-24).
+- Never parse a 401 body (empty). Unknown `error_code` → "unknown"; never show `message`. **A bare 429** means a plan limit in the shared mapping; where no limit exists, say "too many requests".
+- **A 200 is not proof of a write, and stored isn't in force:** re-read after every write; the re-read wins. Request fields that must be sent are non-null. Only the changed nested field; one write at a time per (account, server).
+- **Lists are replaced whole:** every list change goes through `editServerList` (fresh read inside the write lock; refuses when the list is missing), many rules at once through `replaceAllUserRules`. A function given to `editList` remembers nothing. Read lists from `…/{id}/settings` only. Never write categories officially.
+- **A settings file is never sent as it came:** lay it over the server's fresh export; a missing switch means "off" to AdGuard.
+- Names and rules are written in ASCII (`xn--…`); Access clients as AdGuard stores them (`AS1234`).
+
+*Secrets*
+- Links with a token or password (DoH with a password, IP link and DDNS, both exports) hide themselves in `toString()`; opened at once, never logged, saved or shown unasked (AG-21). No DTO declares `icon_url`; no remote icons, no `nextDnsFaviconUrl` for AdGuard data (AG-22).
+- The Private DNS hostname comes from the device's `dns_over_tls_url`, never from the id.
+
+*Never say more than is known*
+- **"Protected" is a claim:** only when the account's switch, server and device are known to be on, `filtersNothing == false` and "Deny other protocols" is known to be off; never with an API key. Protection on isn't filtering; "on" isn't "works". **Unknown isn't fine:** after an unclear answer the worse case counts, for every new field too.
+- **An unknown address isn't an error:** AdGuard answers it unfiltered. Whatever removes or replaces an address (device, server, password, link, import, reset) first says which devices stay online unfiltered, this phone above all. Never leave a move to AdGuard: move devices first, read that none is left, then delete.
+- Show a link for automatic connection only while `linkState` says that it filters.
+- **A page is checked with every state of the account:** logging off, both retentions "None", another time zone, API key.
+
+*Before a change: can it lock the app out, or destroy something?*
+- **The app sits behind the server it configures.** Of every action ask whether the server can refuse AdGuard's own address **afterwards** (rules, Access, category "Software", own blocklists, protection going on, a pause ending, this phone moving). The answer belongs into `AdGuardServerGate`; use `accessRisk`, `userRulesCutOff`,
+  `protectionCutsOff`, `movingCutsOff`, `exceptionOffer`.
+- **Show from what is kept, decide from a fresh read** under the write lock; no answer is the worse case. A shorter retention deletes at once and for good: ask, offer no *Undo*.
+- **Undo is a second way through every question:** test it with each answer of its question and with each read around the change missing. For every "make sure that X" test three starts: missing, there, there but off.
+- **A question goes with its page** (`pageLeft`); a change that was sent goes on.
+- **A file the user chose is opened only when there is something to write:** opening empties it.
+
+*Numbers, logs, rules*
+- A number and its way to Logs count the same time. The change against the previous period exists only for the whole account. Numbers per server or device: official `stats/devices`, never `dashboard/dns_servers` (passwords). Compare the rows of a list, not only its total; `limit=1000`, sort on the phone. Counters are `Long`.
+- **Log filters:** an unknown filter is ignored without an error, so compare row counts live before adding one. Rows have no unique id; status and source together say what happened (adult sites are `MODIFIED`).
+- **An unblocking rule beats every protection:** say what stops applying before the app writes one; offer no block rule under an own unblocking rule. A rule switched off is `!rule<rule>`: an off rule, not a comment; comments have a limit of their own.
+- The parental schedule is a **pause** schedule on the account's time zone; never "block". It is replaced whole; never send a repeated or empty day.
+
+*Pages*
+- A new AdGuard page also goes into `onAdGuardPage` (`SettingsTabRouter`). A row that leads to a page with another parent needs its way back (`SettingsDetour`, `backFromAdGuardPage`, `homeFrom`, `accountFrom`): walk there **and back**. From tab to tab: set the other tab's ViewModel first, then select it.
+- **An event is collected where its screen can't take it away** (`MainActivity` collects `AccountsViewModel.events`).
+- Labels are `R.string` entries with AdGuard's own dashboard wording (D15, key in a comment), never `Locales.getString`; not where that wording is wrong or silent.
+
+*Live checks*
+- End with a real DNS request that shows the effect, polled for 20 s (a new blocklist: wait 5 minutes), with a control beside it and a name that differs with and without a filter (`mask.icloud.com`). Try **every kind** of device, and measure how long an answer takes: a prompt fake proves nothing about time.
 
 **Strings and resources**
 - UI text only in `res/values/strings.xml`; translations come via Weblate. Use `…` not `...` (enforced by
@@ -553,7 +503,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 |---|---|
 | State, open tasks, start prompt | `handoff.md` |
 | Architecture, file map, how features work, how to change things, roadmap | `PROJECT.md` |
-| Every endpoint of both services, auth flows, concept mapping | `docs/API.md` |
+| Every endpoint of both services, auth flows, concept mapping; **why each AdGuard rule of §9 exists** (§3.10) | `docs/API.md` |
 | What each AdGuard web-dashboard page shows (parity reference) | `docs/adguard-dashboard-inventory.md` |
 | Build from source, troubleshooting | `BUILDING.md` |
 | Run the app on Android in a cloud session | `docs/emulator.md` |
