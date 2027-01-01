@@ -16,9 +16,9 @@ class AdGuardSetUpTest {
         assertEquals(AdGuardSetUpWay.DohAddress, setUpWays(AdGuardLinkDeviceType.Windows, false).first())
         assertEquals(AdGuardSetUpWay.DotAddress, setUpWays(AdGuardLinkDeviceType.Router, false).first())
         // Android TV and Google TV have Private DNS, but mostly no setting for it.
-        listOf(AdGuardLinkDeviceType.SmartTv, AdGuardLinkDeviceType.GameConsole).forEach { type ->
-            assertEquals("$type", listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp), setUpWays(type, false))
-        }
+        val byAddress = listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
+        assertEquals(byAddress, setUpWays(AdGuardLinkDeviceType.GameConsole, false))
+        assertEquals("an Apple TV is a TV too", byAddress + AdGuardSetUpWay.AppleProfile, setUpWays(AdGuardLinkDeviceType.SmartTv, false))
         AdGuardLinkDeviceType.entries.forEach { type -> assertTrue("$type", setUpWays(type, false).isNotEmpty()) }
     }
 

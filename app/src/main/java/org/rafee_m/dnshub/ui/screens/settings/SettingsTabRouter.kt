@@ -52,6 +52,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerActionsScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLinkedIpScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardProfileScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalServicesScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardTimezoneScreen
@@ -105,6 +106,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
         page == SettingsViewModel.Page.ADGUARD_DEVICE ||
         page == SettingsViewModel.Page.ADGUARD_LINKED_IP ||
+        page == SettingsViewModel.Page.ADGUARD_PROFILE ||
         page == SettingsViewModel.Page.ADGUARD_SECURITY ||
         page == SettingsViewModel.Page.ADGUARD_BLOCKLISTS ||
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
@@ -433,6 +435,7 @@ fun SettingsTabRouter(
                         onOpenActivation = { viewModel.setPage(SettingsViewModel.Page.ACTIVATION) },
                         onOpenLogs = onOpenAdGuardLogs,
                         onOpenLinkedIp = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_LINKED_IP) },
+                        onOpenProfile = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_PROFILE) },
                         addedName = viewModel.adGuardDeviceAddedName,
                         onAddedShown = viewModel::clearAdGuardDeviceAddedName,
                     )
@@ -447,6 +450,17 @@ fun SettingsTabRouter(
                     LaunchedEffect(Unit) { back() }
                 } else {
                     AdGuardLinkedIpScreen(deviceId = deviceId, onBack = { back() })
+                }
+            }
+            SettingsViewModel.Page.ADGUARD_PROFILE -> {
+                // A sub-page of the device's, as the one above.
+                val back = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICE) }
+                BackHandler { back() }
+                val deviceId = viewModel.adGuardDeviceId
+                if (deviceId == null) {
+                    LaunchedEffect(Unit) { back() }
+                } else {
+                    AdGuardProfileScreen(deviceId = deviceId, onBack = { back() }, onSignInAgain = onOpenAdGuardSignIn)
                 }
             }
             SettingsViewModel.Page.ADGUARD_SECURITY -> {

@@ -195,6 +195,13 @@ interface AdGuardWebApi {
     suspend fun getOperation(@Path("id") operationId: String): Response<AdGuardWebProgressDto>
 
     /**
+     * Puts a profile for Apple devices on AdGuard's server and says where: for a device that can't be handed a file (an Apple TV), or that is somewhere else.
+     * Each call makes a new one; it opens without a sign-in, still after the device was removed [live 2027-01-01].
+     */
+    @POST("api/v1/devices/{id}/mobile_config/download_link")
+    suspend fun createProfileLink(@Path("id") deviceId: String, @Body body: AdGuardWebProfileRequestDto): Response<AdGuardWebProfileLinkDto>
+
+    /**
      * Prepares the whole account's log as a ZIP file. The answer says where it is: [getLogExport]. The website sends an e-mail instead, once an hour.
      *
      * @param format `CSV` or `JSON`.

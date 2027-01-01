@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,7 +48,7 @@ import org.rafee_m.dnshub.ui.theme.AdnsTheme
 class AdGuardSetUpActions(
     val onCopy: (String) -> Unit = {},
     val onShare: (String) -> Unit = {},
-    val onSaveProfile: () -> Unit = {},
+    val onProfile: () -> Unit = {},
     val onGuide: () -> Unit = {},
     val onLinkedIp: () -> Unit = {},
 )
@@ -74,8 +73,8 @@ internal fun AdGuardSetUpSheet(
     AdGuardSetUpContent(detail, dedicated, actions, linksInApp)
 }
 
-/** One thing to enter on the device; [address] `null` for the profile. */
-private class SetUpRow(@StringRes val title: Int, val address: String?)
+/** One thing to enter on the device. */
+private class SetUpRow(@StringRes val title: Int, val address: String)
 
 /** @param linksInApp the page "Linked IPv4 address" can be used; with an API key its row opens the website. */
 @Composable
@@ -88,18 +87,18 @@ internal fun AdGuardSetUpContent(
     val type = detail.device.type
     val ways = setUpWays(type.linkType, detail.device.dohPasswordOnly == true)
     val links = AdGuardSetUpWay.LinkedIp in ways
+    val profile = AdGuardSetUpWay.AppleProfile in ways
     val rows = ways.flatMap { way ->
         when (way) {
             AdGuardSetUpWay.PrivateDnsHostname ->
                 listOfNotNull(detail.device.privateDnsHost?.let { SetUpRow(R.string.adguard_device_private_dns_hostname, it.ascii) })
             AdGuardSetUpWay.DohAddress -> listOfNotNull(detail.addresses.dnsOverHttps?.let { SetUpRow(R.string.adguard_dns_over_https, it) })
             AdGuardSetUpWay.DotAddress -> listOfNotNull(detail.addresses.dnsOverTls?.let { SetUpRow(R.string.adguard_dns_over_tls, it) })
-            AdGuardSetUpWay.AppleProfile -> listOf(SetUpRow(R.string.adguard_set_up_profile, null))
             AdGuardSetUpWay.PlainAddresses ->
                 dedicated?.ipv4.orEmpty().map { SetUpRow(R.string.adguard_device_dedicated_ipv4, it) } +
                     dedicated?.ipv6.orEmpty().map { SetUpRow(R.string.adguard_device_dedicated_ipv6, it) }
-            // A way to another page, not something to enter: its row stands below.
-            AdGuardSetUpWay.LinkedIp -> emptyList()
+            // Ways to another page, not something to enter: their rows stand by themselves.
+            AdGuardSetUpWay.LinkedIp, AdGuardSetUpWay.AppleProfile -> emptyList()
         }
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
@@ -108,7 +107,7 @@ internal fun AdGuardSetUpContent(
             // "Enter this name" makes no sense without one.
             text = stringResource(
                 when {
-                    rows.isNotEmpty() -> type.setUpSteps()
+                    rows.isNotEmpty() || ways.firstOrNull() == AdGuardSetUpWay.AppleProfile -> type.setUpSteps()
                     links -> R.string.adguard_set_up_link_only
                     else -> R.string.adguard_set_up_none
                 },
@@ -118,11 +117,12 @@ internal fun AdGuardSetUpContent(
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val size = rows.size + 1 + if (links) 1 else 0
-            rows.forEachIndexed { index, row ->
-                val position = segmentPosition(index, size)
-                if (row.address == null) ProfileRow(position, actions.onSaveProfile) else AddressRow(row.title, row.address, position, actions)
-            }
+            // The best way first: for a TV that is an address, for everything else Apple makes the profile.
+            val profileFirst = profile && ways.first() == AdGuardSetUpWay.AppleProfile
+            val before = if (profileFirst) 1 else 0
+            val size = rows.size + 1 + (if (links) 1 else 0) + if (profile) 1 else 0
+            if (profileFirst) ProfileRow(segmentPosition(0, size), R.string.adguard_set_up_profile_description, actions.onProfile)
+            rows.forEachIndexed { index, row -> AddressRow(row.title, row.address, segmentPosition(before + index, size), actions) }
             if (links) {
                 NavigationSettingRow(
                     title = stringResource(R.string.adguard_link_title),
@@ -134,6 +134,7 @@ internal fun AdGuardSetUpContent(
                     onClick = actions.onLinkedIp,
                 )
             }
+            if (profile && !profileFirst) ProfileRow(segmentPosition(size - 2, size), R.string.adguard_profile_tv_description, actions.onProfile)
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_set_up_guide),
                 description = stringResource(R.string.adguard_set_up_guide_description),
@@ -152,12 +153,12 @@ internal fun AdGuardSetUpContent(
 }
 
 @Composable
-private fun ProfileRow(position: SegmentPosition, onSave: () -> Unit) = NavigationSettingRow(
-    title = stringResource(R.string.adguard_set_up_profile),
-    description = stringResource(R.string.adguard_set_up_profile_description),
+private fun ProfileRow(position: SegmentPosition, @StringRes description: Int, onOpen: () -> Unit) = NavigationSettingRow(
+    title = stringResource(R.string.adguard_profile_title),
+    description = stringResource(description),
     position = position,
-    trailing = { Icon(Icons.Filled.Download, contentDescription = null) },
-    onClick = onSave,
+    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+    onClick = onOpen,
 )
 
 /** Sharing comes first here: the address is needed on another device. */
@@ -180,8 +181,7 @@ private fun AddressRow(@StringRes title: Int, address: String, position: Segment
 @StringRes
 private fun AdGuardDeviceType.setUpSteps(): Int = when (this) {
     AdGuardDeviceType.Android -> R.string.adguard_set_up_android
-    AdGuardDeviceType.Ios -> R.string.adguard_set_up_ios
-    AdGuardDeviceType.Mac -> R.string.adguard_set_up_mac
+    AdGuardDeviceType.Ios, AdGuardDeviceType.Mac -> R.string.adguard_set_up_apple
     AdGuardDeviceType.Windows -> R.string.adguard_set_up_windows
     AdGuardDeviceType.SmartTv, AdGuardDeviceType.GameConsole -> R.string.adguard_set_up_plain
     AdGuardDeviceType.Router, AdGuardDeviceType.Linux, AdGuardDeviceType.Other -> R.string.adguard_set_up_other

@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2027-01-01 — The Apple profile with its options, and as a link (W3)
+
+**What.** A device → *Set up this device* → **Profile for Apple devices** is a page of its own now. It saves the profile as a file, as before, or shares a **link** that opens it on the other device. Below are the options the website calls "Profile constructor": DNS-over-HTTPS or DNS-over-TLS, Wi-Fi networks in which AdGuard DNS is off, and domains that don't use it. A *Smart TV* has the page too, for an Apple TV takes a profile only as a link. With an API key there is the file; the link opens the website.
+**Why.** The website can do all this (gap W3). The link was in none of our lists: for an iPhone it is the easiest way, for an Apple TV the only one.
+Trying it live showed what the documentation doesn't say. AdGuard checks nothing: `not a domain` or an empty name go into the profile, and the exception never works. So the app checks, turns `münchen.de` into the form DNS uses, and names the wrong one. And AdGuard cuts a single network called "Café, 2nd floor" in two at the comma; sent twice, it stays whole. The app does that for you. The website can't take such a name at all.
+The link opens without a sign-in and still works after the device was removed. The page says so.
+**How it is built.** What an entry may be is a plain function with tests (`addProfileEntries`); a ViewModel holds the page's state; the page only draws it. The saving moved here from the device's page, so there is one way and not two.
+**Verified.** Gate in two parts, from a clean build, on all five changes together: **2,143 tests per flavor**, none failed (2,104 in the last gate); lint no new issues; both release APKs build; the instrumented tests compile. Three mutation checks here (the comma, a device with "Deny other protocols", a link to another address), and one on leaving the page: it survived at first, for the test didn't look at the right moment; now it fails. **Live**, the app's own code with a device made for it: file and link, plain and with options, hold the same address and the same exceptions; 400 domains are refused as a file (said so) and fine as a link; the device removed, the token refused (401). Drawn and looked at: light, dark, 200 % font, TV, API key.
+**Not verified:** an iPhone, Mac or Apple TV has never opened one; whether a domain covers its subdomains is AdGuard's word, Apple's reference doesn't say; how long a link lives; emulator, phone.
+**Size.** foss release APK 5,506,885 → 5,539,809 bytes (+32,924 for all five changes and the second half of W1; clean build).
+
+**What to test on your phone**
+Section AI of `docs/phone-test.md`, 6 to 10 and 12.
+
+---
+
 ## 2027-01-01 — Home says when a VPN is on (W7)
 
 **What.** While Private DNS and a VPN are both on, Home shows a card: the VPN may use its own DNS servers, and then nothing you set up here applies. A button opens Android's VPN settings. With AdGuard, Home doesn't say "protected" meanwhile. It is there for every provider.

@@ -28,7 +28,6 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceDetail
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
-import org.rafee_m.dnshub.data.adguard.device.appleProfile
 import org.rafee_m.dnshub.data.adguard.device.changeDevice
 import org.rafee_m.dnshub.data.adguard.device.dedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.deviceDetail
@@ -95,7 +94,6 @@ interface AdGuardDevicePageCalls {
     suspend fun enableDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
     suspend fun disableDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
     suspend fun resetDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
-    suspend fun appleProfile(account: AccountId, deviceId: String): ApiResult<ByteArray>
     suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange): ApiResult<Unit>
     suspend fun remove(account: AccountId, deviceId: String): ApiResult<Unit>
 
@@ -114,9 +112,6 @@ interface AdGuardDevicePageCalls {
 fun interface AdGuardPhoneDnsWriter {
     suspend fun useOnThisPhone(host: PrivateDnsHostname): DnsConfigurationResult
 }
-
-/** Saving the profile: it is read **before** the user chooses a place, so a failed read leaves no empty file behind. */
-enum class AdGuardProfileStep { Loading, AskWhere }
 
 /** What puts this phone behind its server's Access settings and user rules, though neither is changed. */
 enum class AdGuardDeviceLockoutAction { Protection, UseOnPhone, AllowOthers }
@@ -188,8 +183,6 @@ sealed interface AdGuardDeviceNotice {
 
     /** Devices with the address from before lose their filtering soon. */
     data object NewPassword : AdGuardDeviceNotice
-    data object ProfileSaved : AdGuardDeviceNotice
-    data object ProfileNotSaved : AdGuardDeviceNotice
 
     /** Sent, but AdGuard couldn't be asked whether it happened. */
     data object NotConfirmed : AdGuardDeviceNotice
@@ -232,7 +225,6 @@ data class AdGuardDeviceUiState(
     val savingProtection: Boolean? = null,
     val dohChange: AdGuardDohChange? = null,
     val dohQuestion: AdGuardDohQuestion? = null,
-    val profileStep: AdGuardProfileStep? = null,
     val applyingPhone: Boolean = false,
     val edit: AdGuardDeviceEdit? = null,
     val confirmingRemove: Boolean = false,
@@ -363,7 +355,6 @@ class AdGuardDeviceViewModel(
     private val calls: AdGuardDevicePageCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
     private val phoneDns: AdGuardPhoneDnsWriter,
-    private val files: AdGuardDocuments,
     private val apiHost: String,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -376,8 +367,6 @@ class AdGuardDeviceViewModel(
     private var loadedFor: Key? = null
     private var loadJob: Job? = null
     private var writeJob: Job? = null
-    private var profile: ByteArray? = null
-    private var profileJob: Job? = null
 
     init {
         viewModelScope.launch { phoneSetting.collect { phone -> _state.update { it.copy(phone = phone) } } }
@@ -539,43 +528,6 @@ class AdGuardDeviceViewModel(
         AdGuardDohChange.NewPassword -> AdGuardDeviceNotice.NewPassword
         AdGuardDohChange.DenyOthers -> AdGuardDeviceNotice.OthersDenied
         AdGuardDohChange.AllowOthers -> AdGuardDeviceNotice.OthersAllowed
-    }
-
-    // --- the profile for iPhone, iPad and Mac ---
-
-    fun loadProfile() {
-        val key = loadedFor ?: return
-        if (_state.value.profileStep != null || _state.value.closedToPrivateDns) return
-        _state.update { it.copy(profileStep = AdGuardProfileStep.Loading) }
-        profileJob = viewModelScope.launch {
-            val result = calls.appleProfile(key.account, key.deviceId)
-            if (loadedFor != key) return@launch
-            profile = (result as? ApiResult.Success)?.value
-            _state.update { it.copy(profileStep = AdGuardProfileStep.AskWhere.takeIf { profile != null }) }
-            if (profile == null) fail(result)
-        }
-    }
-
-    /** After the page opened Android's "Save as". */
-    fun profileAsked() = _state.update { it.copy(profileStep = null) }
-
-    /** The user went away from the page: a profile still on its way must not ask for a place when they come back later. */
-    fun pageLeft() {
-        profileJob?.cancel()
-        profile = null
-        _state.update { it.copy(profileStep = null) }
-    }
-
-    /** @param destination `null` when the user went back without choosing a place. */
-    fun saveProfile(destination: String?) {
-        val bytes = profile
-        profile = null
-        if (destination == null) return
-        viewModelScope.launch {
-            val saved = bytes != null && files.write(destination, bytes)
-            if (!saved) files.discard(destination)
-            _state.update { it.copy(notice = if (saved) AdGuardDeviceNotice.ProfileSaved else AdGuardDeviceNotice.ProfileNotSaved) }
-        }
     }
 
     fun startEdit(field: AdGuardDeviceField) {
@@ -838,8 +790,6 @@ class AdGuardDeviceViewModel(
     private fun reset() {
         loadJob?.cancel()
         writeJob?.cancel()
-        profileJob?.cancel()
-        profile = null
         loadedFor = null
         _state.update { AdGuardDeviceUiState(phone = it.phone, applyingPhone = it.applyingPhone) }
     }
@@ -952,9 +902,6 @@ class AdGuardDeviceViewModel(
                         override suspend fun resetDohPassword(account: AccountId, deviceId: String) =
                             ApiClient.adGuardApiFor(account).renewDohPassword(deviceId)
 
-                        override suspend fun appleProfile(account: AccountId, deviceId: String) =
-                            ApiClient.adGuardApiFor(account).appleProfile(deviceId)
-
                         override suspend fun change(account: AccountId, deviceId: String, change: AdGuardDeviceChange) =
                             ApiClient.adGuardApiFor(account).changeDevice(deviceId, change)
 
@@ -968,7 +915,6 @@ class AdGuardDeviceViewModel(
                     phoneDns = AdGuardPhoneDnsWriter { host ->
                         dns.changeEnhancedSelection(DnsProviderCatalog.ADGUARD_ACCOUNT, host.ascii)
                     },
-                    files = AndroidAdGuardDocuments(application),
                     apiHost = ADGUARD_API_HOST,
                 )
             }

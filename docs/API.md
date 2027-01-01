@@ -255,7 +255,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
 | `POST /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 empty ("refetch the device to obtain the authenticated address"); 400 for a device added by a link; 404 | 8.9 (§3.5 "DNS-over-HTTPS with a password, measured"; Android's Private DNS can't use it) |
 | `DELETE /oapi/v1/devices/{id}/doh_password` | ADMIN | — | 200 empty, also without a password; 404 | 8.9 |
 | `PUT /oapi/v1/devices/{id}/doh_password/reset` | ADMIN | — | 200 empty; 400 without a password; 404 | 8.9 |
-| `GET /oapi/v1/devices/{id}/doh.mobileconfig`, `…/dot.mobileconfig` | VIEWER | `exclude_wifi_networks[]`, `exclude_domain[]` | file (Apple profile) | later: "share setup with an iPhone/Mac" via the share sheet |
+| `GET /oapi/v1/devices/{id}/doh.mobileconfig`, `…/dot.mobileconfig` | VIEWER | `exclude_wifi_networks[]`, `exclude_domain[]` | file (Apple profile); 414 above about 7,300 characters of address [live 2027-01-01] | `appleProfile` (§3.5 "Apple profile, measured") |
 | `GET /oapi/v1/devices/{id}/dedicated_addresses` | VIEWER | — | `DedicatedIps {ipv4[], ipv6[], ipv4_limit}`; Starter [live 2026-12-15]: `ipv4: []`, **two per-device IPv6**, `ipv4_limit {used: 0, limit: 2}` (the account's own `dedicated_ipv4` limit is 0) | v1: device page "Plain DNS server addresses" (`dedicatedAddresses`) |
 | `POST /oapi/v1/devices/{id}/dedicated_addresses/ipv4` | ADMIN | `LinkDedicatedIPv4 {ip}` | 200; 400; 404; 429 | later |
 | `DELETE /oapi/v1/devices/{id}/dedicated_addresses/ipv4?ip=` | ADMIN | query `ip` | 200; 404 | later |
@@ -666,6 +666,11 @@ nothing applied.
   - `GET …/doh.mobileconfig` and `…/dot.mobileconfig` (signed profiles for Apple devices, 11.6 KB): always the **normal** address, also with "Deny other protocols" on; installed then, it is unfiltered.
   - **In the app (2026-12-26, Slice 8.9) [run, the app's own ViewModel and calls, password and API key]:** on, regenerate, deny, allow, off, each followed by a read that showed it and by DNS answers as above (old address unfiltered after 3 s, others after 15 s, filtered again after 13–14 s). Requests, blocked and protocol per device: official `stats/devices` and
     the newest row of the official `query_log?devices=<id>&limit=1` = the website's `devices_detailed?timespan=LAST_HOUR_24`; the log had as many rows as the number.
+- **Apple profile, measured** [live 2027-01-01, a device made for it and removed]: the options are `exclude_wifi_networks` → a rule `Disconnect` with `SSIDMatch`, and `exclude_domain` → `EvaluateConnection` with `NeverConnect`, before AdGuard's own list of about 45 names (`*.local`, router pages, Wi-Fi calling).
+  - **A parameter that comes once is split at its commas**, one that comes twice isn't. Nothing is checked or converted: empty names, `not a domain`, `münchen.de` go in as they are.
+  - **As a link, private:** `POST /api/v1/devices/{id}/mobile_config/download_link {"dns_proto_type":"DOH"|"DOT","filtering_type":"DEFAULT","bootstrap_ips":true,"exclude_wifi_networks":[…],"exclude_domain":[…]}` (the first two required, else 400) → `{"download_link":"/public_api/v1/settings/<uuid>/doh_mobileconfig.xml"}` on the same host. It opens without a sign-in, more than once, also after the device was removed; a new one each time; 400 domains are fine. How long it lives isn't known.
+  - Whether `example.com` covers its subdomains: AdGuard says so, Apple's reference doesn't. Not tried on an Apple device.
+  - **In the app (W3) [run, the app's own calls]:** file and link, plain and with options, hold the same address, servers and exceptions.
 - **Page switches and protection, measured** [live 2026-12-26, a server and two devices made for it, DoH, control names beside; website read signed in, writes aborted]:
   - **User rules sleep while protection is off**, on the server or on the device: `||adguard-dns.io^` stopped blocking `api.adguard-dns.io` within 13 s of switching off and blocked it again 5–7 s after switching on. The account's switch: not tried.
   - **Access goes on refusing** (HTTP 500 over DoH) with the server's protection off and with the device's off.

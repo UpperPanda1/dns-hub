@@ -39,3 +39,25 @@ data class AdGuardWebDdnsDto(
     /** `SUCCESS` or `FAILED`. */
     @SerializedName("update_status") val status: String? = null,
 )
+
+/**
+ * What goes into the profile. The first two are required (400 without them).
+ *
+ * @param filteringType `DEFAULT`; the others are for AdGuard's public servers.
+ * @param bootstrapIps with the servers' IP addresses, as the official file always has them: the device then finds the server without asking another one.
+ */
+data class AdGuardWebProfileRequestDto(
+    @SerializedName("dns_proto_type") val protocol: String,
+    @SerializedName("filtering_type") val filteringType: String = "DEFAULT",
+    @SerializedName("bootstrap_ips") val bootstrapIps: Boolean = true,
+    @SerializedName("exclude_wifi_networks") val wifi: List<String>,
+    @SerializedName("exclude_domain") val domains: List<String>,
+) {
+    /** A Wi-Fi name is personal. */
+    override fun toString(): String = "AdGuardWebProfileRequestDto($protocol, ${wifi.size} wifi, ${domains.size} domains)"
+}
+
+/** Whoever has the link can set up a device with it, so it isn't a `data class`, which would print it. */
+class AdGuardWebProfileLinkDto(@SerializedName("download_link") val link: String? = null) {
+    override fun toString(): String = "AdGuardWebProfileLinkDto(****)"
+}

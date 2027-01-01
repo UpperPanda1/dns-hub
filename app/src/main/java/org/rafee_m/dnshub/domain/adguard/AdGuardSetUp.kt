@@ -9,7 +9,7 @@ enum class AdGuardSetUpWay {
     DohAddress,
     DotAddress,
 
-    /** A signed file for iPhone, iPad and Mac, whose settings can't take an address. */
+    /** A signed file, or a link to it, for iPhone, iPad, Mac and Apple TV, whose settings can't take an address. */
     AppleProfile,
 
     /** The device's own IP addresses, for what knows no encrypted DNS. */
@@ -33,7 +33,9 @@ fun setUpWays(type: AdGuardLinkDeviceType, dohPasswordOnly: Boolean): List<AdGua
         AdGuardLinkDeviceType.Android -> listOf(AdGuardSetUpWay.PrivateDnsHostname)
         AdGuardLinkDeviceType.Ios, AdGuardLinkDeviceType.Mac -> listOf(AdGuardSetUpWay.AppleProfile, AdGuardSetUpWay.DohAddress)
         AdGuardLinkDeviceType.Router -> listOf(AdGuardSetUpWay.DotAddress, AdGuardSetUpWay.DohAddress, AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
-        AdGuardLinkDeviceType.SmartTv, AdGuardLinkDeviceType.GameConsole -> listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
+        // Last: of all TVs only Apple's knows profiles.
+        AdGuardLinkDeviceType.SmartTv -> listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp, AdGuardSetUpWay.AppleProfile)
+        AdGuardLinkDeviceType.GameConsole -> listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
         AdGuardLinkDeviceType.Windows, AdGuardLinkDeviceType.Linux, AdGuardLinkDeviceType.Other ->
             listOf(AdGuardSetUpWay.DohAddress, AdGuardSetUpWay.DotAddress)
     }

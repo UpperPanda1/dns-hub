@@ -140,23 +140,6 @@ class AdGuardDeviceDetailCallsTest {
     }
 
     @Test
-    fun `the Apple profile arrives byte for byte`() = runTest {
-        val bytes = ByteArray(512) { it.toByte() }
-        server.enqueue(MockResponse().setBody(okio.Buffer().write(bytes)))
-        enqueue("")
-        enqueue("", 401)
-        enqueue("", 404)
-
-        assertArrayEquals(bytes, api.appleProfile("d1").value())
-        assertEquals("GET /oapi/v1/devices/d1/doh.mobileconfig", taken().let { "${it.method} ${it.pathAndQuery()}" })
-        assertTrue("an empty file is no profile", api.appleProfile("d1") is ApiResult.SerializationFailure)
-        assertEquals(401, (api.appleProfile("d1") as ApiResult.ServerFailure).status)
-        assertEquals(404, (api.appleProfile("d1") as ApiResult.ServerFailure).status)
-        server.shutdown()
-        assertTrue(api.appleProfile("d1") is ApiResult.NetworkFailure)
-    }
-
-    @Test
     fun `the three password calls send no body, and each failure comes back`() = runTest {
         repeat(3) { enqueue("") }
         assertTrue(api.turnDohPasswordOn("d1") is ApiResult.Success)

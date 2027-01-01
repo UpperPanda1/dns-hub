@@ -118,9 +118,24 @@ interface AdGuardApi {
     @PUT("oapi/v1/devices/{id}/doh_password/reset")
     suspend fun resetDohPassword(@Path("id") id: String): Response<Unit>
 
-    /** The device's DNS-over-HTTPS address as a signed profile for iPhone, iPad and Mac (about 12 KB). */
+    /**
+     * The device's DNS-over-HTTPS address as a signed profile for iPhone, iPad, Mac and Apple TV (about 12 KB). About 7,000 characters of exceptions fit
+     * into the address; above that the answer is 414 [live 2027-01-01].
+     */
     @GET("oapi/v1/devices/{id}/doh.mobileconfig")
-    suspend fun getAppleProfile(@Path("id") id: String): Response<ResponseBody>
+    suspend fun getDohProfile(
+        @Path("id") id: String,
+        @Query("exclude_wifi_networks") wifi: List<String>,
+        @Query("exclude_domain") domains: List<String>,
+    ): Response<ResponseBody>
+
+    /** The same with its DNS-over-TLS address. */
+    @GET("oapi/v1/devices/{id}/dot.mobileconfig")
+    suspend fun getDotProfile(
+        @Path("id") id: String,
+        @Query("exclude_wifi_networks") wifi: List<String>,
+        @Query("exclude_domain") domains: List<String>,
+    ): Response<ResponseBody>
 
     @DELETE("oapi/v1/devices/{id}/doh_password")
     suspend fun disableDohPassword(@Path("id") id: String): Response<Unit>

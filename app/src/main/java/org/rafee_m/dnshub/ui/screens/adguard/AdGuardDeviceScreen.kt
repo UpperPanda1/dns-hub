@@ -85,7 +85,6 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneLine
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneLine
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
-import org.rafee_m.dnshub.domain.adguard.profileFileName
 import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.NavigationSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
@@ -108,7 +107,6 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDohQuestion
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLogsViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardPhoneSetting
-import org.rafee_m.dnshub.viewmodel.adguard.AdGuardProfileStep
 
 /** What the device page can do; one object instead of ten lambda parameters (state hoisting, CLAUDE.md §9). */
 class AdGuardDeviceActions(
@@ -138,9 +136,6 @@ class AdGuardDeviceActions(
     val onCopy: (String) -> Unit = {},
 )
 
-/** How Apple calls its configuration profiles. */
-private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
-
 /**
  * Settings → Devices → a device: the AdGuard website's *Device settings* page, section by section (screens design
  * §7.11; plan 2026-12-13 Task 4c): the protection switch; **Use on this phone** (our Android part, right under it);
@@ -152,6 +147,7 @@ private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
  * @param onOpenHome shows Home, where the switch for Private DNS is; Back returns here.
  * @param onOpenLogs shows the Logs tab, whose filter is set already.
  * @param onOpenLinkedIp opens this device's "Linked IPv4 address"; Back returns here.
+ * @param onOpenProfile opens this device's "Profile for Apple devices"; Back returns here.
  * @param onRemoved called once after "Remove device" worked: the router goes back to the list.
  * @param addedName set when the device was just added on the Devices page: "<name> added" is shown once.
  */
@@ -167,6 +163,7 @@ fun AdGuardDeviceScreen(
     onOpenHome: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenLinkedIp: () -> Unit,
+    onOpenProfile: () -> Unit,
     addedName: String? = null,
     onAddedShown: () -> Unit = {},
 ) {
@@ -202,23 +199,6 @@ fun AdGuardDeviceScreen(
     }
 
     var settingUp by rememberSaveable(deviceId) { mutableStateOf(false) }
-    val saveAs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(APPLE_PROFILE_TYPE)) { destination ->
-        viewModel.saveProfile(destination?.toString())
-    }
-    DisposableEffect(viewModel, context) {
-        // Not when Android only builds the page again, as after turning the phone.
-        onDispose { if ((context as? Activity)?.isChangingConfigurations != true) viewModel.pageLeft() }
-    }
-    LaunchedEffect(state.profileStep) {
-        if (state.profileStep != AdGuardProfileStep.AskWhere) return@LaunchedEffect
-        viewModel.profileAsked()
-        try {
-            saveAs.launch(profileFileName(state.detail?.device?.name.orEmpty()))
-        } catch (_: ActivityNotFoundException) {
-            // A phone without the system's file picker.
-            viewModel.saveProfile("")
-        }
-    }
     val uriHandler = LocalUriHandler.current
     val linksInApp = state.account?.hasAdGuardWebApi == true
     state.detail?.takeIf { settingUp && !state.closedToPrivateDns }?.let { detail ->
@@ -231,10 +211,9 @@ fun AdGuardDeviceScreen(
                     Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
                 },
                 onShare = { text -> shareText(context, text) },
-                onSaveProfile = {
-                    // The sheet would cover the message about how it went.
+                onProfile = {
                     settingUp = false
-                    viewModel.loadProfile()
+                    onOpenProfile()
                 },
                 onGuide = { uriHandler.openUri(detail.device.type.guideUrl()) },
                 onLinkedIp = {
@@ -406,7 +385,6 @@ private fun LazyListScope.deviceItems(
                     description = stringResource(
                         when {
                             state.closedToPrivateDns -> R.string.adguard_set_up_closed
-                            state.profileStep == AdGuardProfileStep.Loading -> R.string.adguard_set_up_loading
                             else -> R.string.adguard_set_up_description
                         },
                     ),
@@ -793,8 +771,6 @@ private fun noticeText(notice: AdGuardDeviceNotice, deviceName: String): String 
     AdGuardDeviceNotice.OthersAllowed -> stringResource(R.string.adguard_device_others_allowed)
     AdGuardDeviceNotice.OthersDenied -> stringResource(R.string.adguard_doh_others_denied)
     AdGuardDeviceNotice.NewPassword -> stringResource(R.string.adguard_doh_new_done)
-    AdGuardDeviceNotice.ProfileSaved -> stringResource(R.string.adguard_set_up_profile_saved)
-    AdGuardDeviceNotice.ProfileNotSaved -> stringResource(R.string.adguard_set_up_profile_not_saved)
     AdGuardDeviceNotice.SelectedNotApplied -> stringResource(R.string.adguard_device_selected_not_applied)
     AdGuardDeviceNotice.NotConfirmed -> stringResource(R.string.adguard_home_change_unsure)
     is AdGuardDeviceNotice.Failed -> errorText(notice.error)

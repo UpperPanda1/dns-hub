@@ -281,6 +281,7 @@ The rules, short. **Why each one exists and what was measured stands in `docs/AP
 - **A 200 is not proof of a write, and stored isn't in force:** re-read after every write; the re-read wins. Request fields that must be sent are non-null. Only the changed nested field; one write at a time per (account, server).
 - **Lists are replaced whole:** every list change goes through `editServerList` (fresh read inside the write lock; refuses when the list is missing), many rules at once through `replaceAllUserRules`. A function given to `editList` remembers nothing. Read lists from `…/{id}/settings` only. Never write categories officially.
 - **A settings file is never sent as it came:** lay it over the server's fresh export; a missing switch means "off" to AdGuard.
+- **Retrofit repeats a list's parameter, and AdGuard splits one that comes only once at its commas:** a single value that may hold a comma is sent twice (`appleProfile`).
 - Names and rules are written in ASCII (`xn--…`); Access clients as AdGuard stores them (`AS1234`).
 
 *Secrets*

@@ -10,8 +10,13 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardStatsRowDto
 import org.rafee_m.dnshub.data.adguard.api.adGuardApiCall
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardEmptyResult
 import org.rafee_m.dnshub.data.adguard.api.toAdGuardResult
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
+import org.rafee_m.dnshub.data.adguard.web.AdGuardWebProfileRequestDto
 import org.rafee_m.dnshub.domain.ApiResult
+import org.rafee_m.dnshub.domain.adguard.AdGuardAppleProfile
+import org.rafee_m.dnshub.domain.adguard.AdGuardProfileProtocol
 import org.rafee_m.dnshub.domain.adguard.adGuardNameError
+import org.rafee_m.dnshub.domain.adguard.appleProfileLink
 
 // One device's page on the official AdGuard API (plan 2026-12-13-adguard-devices-and-phone-use, Task 4a; docs/API.md
 // §3.3): extension functions on AdGuardApi like the list reads in `AdGuardDeviceReads.kt`, every call through
@@ -132,15 +137,37 @@ suspend fun AdGuardApi.setDeviceProtection(id: String, enabled: Boolean): ApiRes
 suspend fun AdGuardApi.turnDohPasswordOn(id: String): ApiResult<Unit> = adGuardApiCall { enableDohPassword(id).toAdGuardEmptyResult() }
 
 /**
- * The profile that points an iPhone, iPad or Mac at this device (`GET …/doh.mobileconfig`). It always holds the **normal** address, also
+ * The profile that points an iPhone, iPad, Mac or Apple TV at this device. It always holds the **normal** address, also
  * when only the one with a password is recognised [live 2026-12-26]: never offer it then.
  */
-suspend fun AdGuardApi.appleProfile(id: String): ApiResult<ByteArray> = adGuardApiCall {
-    when (val result = getAppleProfile(id).toAdGuardResult()) {
+suspend fun AdGuardApi.appleProfile(id: String, options: AdGuardAppleProfile): ApiResult<ByteArray> = adGuardApiCall {
+    // AdGuard splits a parameter that comes only once at its commas: "Café, 2nd floor" would become two networks that don't exist. Sent twice it stays
+    // whole, and the same name twice in the profile does no harm [live 2027-01-01].
+    val wifi = options.wifi.singleOrNull()?.takeIf { ',' in it }?.let { listOf(it, it) } ?: options.wifi
+    val response = when (options.protocol) {
+        AdGuardProfileProtocol.Https -> getDohProfile(id, wifi, options.domains)
+        AdGuardProfileProtocol.Tls -> getDotProfile(id, wifi, options.domains)
+    }
+    when (val result = response.toAdGuardResult()) {
         is ApiResult.Success -> {
             val bytes = result.value.use { it.bytes() }
             if (bytes.isEmpty()) ApiResult.SerializationFailure(IllegalStateException("empty profile")) else ApiResult.Success(bytes, result.status)
         }
+        is ApiResult.ServerFailure -> result
+        is ApiResult.NetworkFailure -> result
+        is ApiResult.SerializationFailure -> result
+    }
+}
+
+/** The same profile as a link, for whoever is to open it on the other device; only for an account with `hasAdGuardWebApi`. */
+suspend fun AdGuardWebApi.appleProfileLink(id: String, options: AdGuardAppleProfile): ApiResult<AdGuardSecretAddress> = adGuardApiCall {
+    val protocol = when (options.protocol) {
+        AdGuardProfileProtocol.Https -> "DOH"
+        AdGuardProfileProtocol.Tls -> "DOT"
+    }
+    when (val result = createProfileLink(id, AdGuardWebProfileRequestDto(protocol, wifi = options.wifi, domains = options.domains)).toAdGuardResult()) {
+        is ApiResult.Success -> appleProfileLink(result.value.link, options.protocol)?.let { ApiResult.Success(AdGuardSecretAddress(it), result.status) }
+            ?: ApiResult.SerializationFailure(IllegalStateException("mobile_config/download_link without a link the app knows"))
         is ApiResult.ServerFailure -> result
         is ApiResult.NetworkFailure -> result
         is ApiResult.SerializationFailure -> result
