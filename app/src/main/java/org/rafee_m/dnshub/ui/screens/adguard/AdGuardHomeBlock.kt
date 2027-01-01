@@ -95,16 +95,18 @@ internal class AdGuardHomeActions(
  * @param privateDnsOn Android uses the phone's Private DNS setting right now; `null` where the app doesn't manage it (dashboard-only
  *   mode): then nothing is said about the phone itself.
  * @param accounts what the arrow beside "AdGuard DNS" offers.
+ * @param vpnOn a VPN is on: nothing is called "protected" then.
  */
 internal fun LazyListScope.adGuardHomeBlock(
     state: AdGuardHomeUiState,
     privateDnsOn: Boolean?,
     actions: AdGuardHomeActions,
     accounts: AccountChoices = AccountChoices.None,
+    vpnOn: Boolean = false,
 ) {
     val account = state.account ?: return
     // About the phone, so right under its switch: there it is seen without scrolling, above the tab bar.
-    if (!state.loading) state.phoneStatus(privateDnsOn)?.let { status -> item(key = "status") { StatusCard(status, state, actions) } }
+    if (!state.loading) state.phoneStatus(privateDnsOn, vpnOn)?.let { status -> item(key = "status") { StatusCard(status, state, actions) } }
     item(key = "account") { AccountHeader(account, accounts) }
     adGuardLoadStateItems(state.loading, state.error, onRetry = actions.onRefresh, onSignInAgain = actions.onSignInAgain)
     if (state.loading) return

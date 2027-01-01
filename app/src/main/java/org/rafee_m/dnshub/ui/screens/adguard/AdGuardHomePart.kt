@@ -40,6 +40,7 @@ internal class AdGuardHomePart(
  * The AdGuard part of Home while Home is on screen; `null` when the active account isn't a signed-in AdGuard one.
  *
  * @param privateDnsOn Android uses the phone's Private DNS setting right now; `null` in dashboard-only mode.
+ * @param vpnOn a VPN is on: nothing is called "protected" then.
  * @param takeChanged whether the user was in Settings since the last call; asking resets it.
  * @param onOpenStats [onOpenLogs] show that tab; what it shows is set already.
  * @param onOpenDevices shows Settings → Devices, or with an id that device's page.
@@ -50,6 +51,7 @@ internal class AdGuardHomePart(
 @Composable
 internal fun rememberAdGuardHomePart(
     privateDnsOn: Boolean?,
+    vpnOn: Boolean,
     takeChanged: () -> Boolean,
     onSignInAgain: (AccountId) -> Unit,
     onOpenStats: () -> Unit,
@@ -104,7 +106,7 @@ internal fun rememberAdGuardHomePart(
         blocksNothing = state.phoneStatus(privateDnsOn)?.blocksNothing == true,
         refreshing = state.refreshing,
         onRefresh = viewModel::refresh,
-        items = { adGuardHomeBlock(state, privateDnsOn, actions, accounts) },
+        items = { adGuardHomeBlock(state, privateDnsOn, actions, accounts, vpnOn) },
         snackbar = snackbar,
         overlay = {
             AdGuardHomeOverlay(

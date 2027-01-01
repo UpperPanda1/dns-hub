@@ -1,4 +1,5 @@
 package org.rafee_m.dnshub.ui.screens
+import android.provider.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import org.rafee_m.dnshub.domain.account.Account
 import org.rafee_m.dnshub.ui.components.DnsSwitch
+import org.rafee_m.dnshub.ui.components.ExpressiveCard
 import org.rafee_m.dnshub.ui.components.TabSnackbarHost
 import org.rafee_m.dnshub.ui.components.dialogs.InformationDialog
 import org.rafee_m.dnshub.ui.components.refresh.AdnsPullToRefresh
@@ -76,6 +78,7 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * @param showPhone `false` in dashboard-only mode: the app doesn't manage the phone's Private DNS there, so only the account's part is left.
  * @param blocksNothing the account behind the switch certainly blocks nothing right now, although Private DNS is on.
+ * @param vpnOn a VPN is on, which may use DNS servers of its own: said for every provider, because Android goes on calling Private DNS "on".
  * @param scrollState kept by the caller, so the page is where it was after a look at another tab.
  * @param onRefresh pull to refresh; `null` where there is nothing to read again.
  * @param belowSwitch the account's part, as items of this list.
@@ -94,6 +97,7 @@ fun HomeScreen(
     innerPadding: PaddingValues,
     showPhone: Boolean = true,
     blocksNothing: Boolean = false,
+    vpnOn: Boolean = false,
     scrollState: LazyListState = rememberLazyListState(),
     onScrollVisibilityChange: (Boolean) -> Unit = {},
     refreshing: Boolean = false,
@@ -136,6 +140,7 @@ fun HomeScreen(
                         runningTime = runningTime,
                         onToggle = onToggle,
                         controlsEnabled = controlsEnabled,
+                        vpnOn = vpnOn && isEnabled,
                         server = server,
                         onEditClick = onEditClick,
                         onSettingsClick = onSettingsClick,
@@ -179,6 +184,7 @@ private fun PhonePart(
     runningTime: StateFlow<String>,
     onToggle: () -> Unit,
     controlsEnabled: Boolean,
+    vpnOn: Boolean,
     server: String,
     onEditClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -256,7 +262,8 @@ private fun PhonePart(
             }
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        if (vpnOn) VpnNotice(Modifier.padding(top = 24.dp))
+        Spacer(modifier = Modifier.height(if (vpnOn) 32.dp else 48.dp))
 
         DnsSwitch(
             // Sideways or on a tablet it would otherwise cover the whole screen.
@@ -265,6 +272,37 @@ private fun PhonePart(
             onToggle = onToggle,
             enabled = controlsEnabled,
         )
+    }
+}
+
+/**
+ * A VPN that uses its own DNS servers goes past everything set up here, without a sign of it anywhere else. Above the switch, where it is seen without
+ * scrolling.
+ */
+@Composable
+private fun VpnNotice(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    ExpressiveCard(modifier, containerColor = colors.tertiaryContainer) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = colors.onTertiaryContainer)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_vpn_title), style = MaterialTheme.typography.titleMedium, color = colors.onTertiaryContainer)
+                Text(stringResource(R.string.home_vpn_body), style = MaterialTheme.typography.bodyMedium, color = colors.onTertiaryContainer)
+            }
+        }
+        TextButton(
+            onClick = {
+                try {
+                    context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    // A phone without this settings page: the text has said what matters.
+                }
+            },
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Text(stringResource(R.string.home_vpn_settings), color = colors.onTertiaryContainer)
+        }
     }
 }
 
@@ -351,6 +389,23 @@ private fun HomeScreenPreview() = AdnsTheme {
             onToggle = {},
             server = "dns.example",
             innerPadding = PaddingValues(0.dp),
+        )
+    }
+}
+
+@Preview(name = "Home · VPN · light", showBackground = true)
+@Preview(name = "Home · VPN · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Home · VPN · large font", showBackground = true, fontScale = 2f)
+@Composable
+private fun HomeVpnPreview() = AdnsTheme {
+    Surface {
+        HomeScreen(
+            isEnabled = true,
+            runningTime = MutableStateFlow("00:05:23"),
+            onToggle = {},
+            server = "dns.example",
+            innerPadding = PaddingValues(0.dp),
+            vpnOn = true,
         )
     }
 }

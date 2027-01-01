@@ -16,6 +16,7 @@ import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
+import org.rafee_m.dnshub.data.network.phoneUsesVpn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,6 +119,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Counted only while it is on screen: `WhileSubscribed` stops it, and Home collects with the lifecycle. */
     val runningTimeFlow: StateFlow<String> = uptime(adBlockingState, startTime = { repository.getStartTime().takeIf { it > 0 } })
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "00:00:00")
+
+    /** Whether this phone's traffic goes through a VPN: then Android may not use the Private DNS server Home names (W7). */
+    val vpnFlow: StateFlow<Boolean> = phoneUsesVpn(application).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** The launcher's shortcut says what a tap would do. Several calls into Android's system process, so not on the main thread. */
     suspend fun refreshShortcuts() = withContext(Dispatchers.IO) { repository.updateShortcuts() }

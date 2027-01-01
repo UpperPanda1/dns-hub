@@ -213,6 +213,7 @@ class MainActivity : AppCompatActivity() {
                         Greeting(
                             isEnabled = isEnabled,
                             runningTime = viewModel.runningTimeFlow,
+                            vpn = viewModel.vpnFlow,
                             refreshShortcuts = viewModel::refreshShortcuts,
                             onToggle = { viewModel.toggleDns() },
                             modifier = Modifier.padding(innerPadding),
@@ -250,6 +251,7 @@ private const val EXTRA_OPEN_ADGUARD_DEVICES = "org.rafee_m.dnshub.extra.OPEN_AD
 fun Greeting(
     isEnabled: Boolean,
     runningTime: StateFlow<String>,
+    vpn: StateFlow<Boolean>,
     refreshShortcuts: suspend () -> Unit,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -488,8 +490,10 @@ fun Greeting(
                             settingsViewModel.setPage(page)
                             selectedItem = MainTab.Settings
                         }
+                        val vpnOn by vpn.collectAsStateWithLifecycle()
                         val adGuard = rememberAdGuardHomePart(
                             privateDnsOn = isEnabled.takeIf { capabilities.homeShowsPhone },
+                            vpnOn = vpnOn,
                             takeChanged = { settingsSeen.also { settingsSeen = false } },
                             onSignInAgain = { account ->
                                 context.startActivity(AdGuardSignInActivity.intent(context, account))
@@ -523,6 +527,7 @@ fun Greeting(
                             },
                             showPhone = capabilities.homeShowsPhone,
                             blocksNothing = adGuard?.blocksNothing == true,
+                            vpnOn = vpnOn,
                             scrollState = homeScrollState,
                             onScrollVisibilityChange = { isVisible -> isFloatingMenuVisible = isVisible },
                             refreshing = adGuard?.refreshing == true,
@@ -621,6 +626,7 @@ fun GreetingPreview() {
         Greeting(
             isEnabled = true,
             runningTime = MutableStateFlow("00:05:23"),
+            vpn = MutableStateFlow(false),
             refreshShortcuts = {},
             onToggle = {},
             server = "dns.example",

@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2027-01-01 — Home says when a VPN is on (W7)
+
+**What.** While Private DNS and a VPN are both on, Home shows a card: the VPN may use its own DNS servers, and then nothing you set up here applies. A button opens Android's VPN settings. With AdGuard, Home doesn't say "protected" meanwhile. It is there for every provider.
+**Why.** Android goes on saying "Private DNS: on", and nothing else shows that the filter may be passed by. Your answer: only what Android itself can tell. So nothing is asked over and over, and no request is sent: Android tells the app when the network changes, and only while Home is open.
+**Verified.** Gate as above. Mutation check: "protected" with a VPN failed its test. Android's message played through on the computer: on, off, and the listening ends with the page. Drawn and looked at.
+**Not verified:** a real VPN; phone. **Not noticed:** a browser with its own DNS (Chrome's "Use secure DNS") and a VPN that leaves DNS Hub out. Android doesn't tell.
+**Size.** See above.
+
+**What to test on your phone**
+Section AI, 4.
+
+---
+
 ## 2027-01-01 — A lighter start, and nothing runs for nothing (D3a)
 
 **What.** Six things the app did without need are gone. The shield on Home turned for as long as Home was open; it turns twice now and rests. The uptime asked Android's settings four times a second; it only counts now. It, the watcher of Private DNS and the account list went on in the background; they stop. The texts of NextDNS's pages and the network clients were prepared before the first picture, also when Android started the app only for its tile; that happens beside it now, in the background. The launcher shortcut is updated in the background too.

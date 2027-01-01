@@ -31,10 +31,10 @@ enum class AdGuardPhoneStatus {
     /** All three switches are on, but its server filters nothing: Blocklists, Security, Parental control and User rules are off or empty. */
     NothingOn,
 
-    /** Private DNS and all three switches are on, and the month's requests aren't used up. */
+    /** Private DNS and all three switches are on, the month's requests aren't used up, and no VPN is in between. */
     Protected,
 
-    /** The phone uses the account, but a switch or the month's limit couldn't be read: said without a promise. */
+    /** The phone uses the account, but a switch or the month's limit couldn't be read, or a VPN is on: said without a promise. */
     Connected,
     ;
 
@@ -57,6 +57,8 @@ enum class AdGuardPhoneStatus {
  * @param serverFiltersNothing that server's pages are all off or empty; `null` when nobody knows, and then nothing is promised.
  * @param dohPasswordOnly that device recognises only its DoH address with a password; `null` when AdGuard didn't say.
  * @param requestLimit the account's month; `null` when it couldn't be read, and then nothing is promised.
+ * @param vpnOn the phone's traffic goes through a VPN, which may use DNS servers of its own: then nothing is promised either. What is certainly off is
+ *   said all the same, for it is off without the VPN too.
  */
 fun adGuardPhoneStatus(
     use: AdGuardPhoneDeviceUse,
@@ -67,6 +69,7 @@ fun adGuardPhoneStatus(
     dohPasswordOnly: Boolean?,
     serverFiltersNothing: Boolean?,
     requestLimit: AdGuardRequestLimit?,
+    vpnOn: Boolean,
 ): AdGuardPhoneStatus = when {
     use == AdGuardPhoneDeviceUse.NotAdGuard -> AdGuardPhoneStatus.OtherProvider
     !privateDnsOn -> AdGuardPhoneStatus.PrivateDnsOff
@@ -79,7 +82,7 @@ fun adGuardPhoneStatus(
     serverOn == false -> AdGuardPhoneStatus.ServerOff
     serverFiltersNothing == true -> AdGuardPhoneStatus.NothingOn
     serverFiltersNothing == false && accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false &&
-        requestLimit != null -> AdGuardPhoneStatus.Protected
+        requestLimit != null && !vpnOn -> AdGuardPhoneStatus.Protected
     else -> AdGuardPhoneStatus.Connected
 }
 

@@ -17,10 +17,19 @@ class AdGuardHomeTest {
         dohPasswordOnly: Boolean? = false,
         filtersNothing: Boolean? = false,
         limit: AdGuardRequestLimit? = AdGuardRequestLimit.Fine,
+        vpn: Boolean = false,
     ) = adGuardPhoneStatus(
         use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly, serverFiltersNothing = filtersNothing,
-        requestLimit = limit,
+        requestLimit = limit, vpnOn = vpn,
     )
+
+    @Test
+    fun `with a VPN nothing is promised, and what is off is still said`() {
+        assertEquals(AdGuardPhoneStatus.Connected, status(vpn = true))
+        assertEquals(AdGuardPhoneStatus.AccountOff, status(vpn = true, account = false))
+        assertEquals(AdGuardPhoneStatus.RequestsUsedUp, status(vpn = true, limit = AdGuardRequestLimit.UsedUp))
+        assertEquals(AdGuardPhoneStatus.PrivateDnsOff, status(vpn = true, dnsOn = false))
+    }
 
     @Test
     fun `protected only when Private DNS and all three switches are known to be on`() {

@@ -211,8 +211,9 @@ data class AdGuardHomeUiState(
      *
      * @param privateDnsOn Android uses the phone's setting right now; `null` in dashboard-only mode, where the app doesn't manage it: then
      *   only what concerns every device is said.
+     * @param vpnOn a VPN is on, so what reaches AdGuard isn't known.
      */
-    fun phoneStatus(privateDnsOn: Boolean?): AdGuardPhoneStatus? {
+    fun phoneStatus(privateDnsOn: Boolean?, vpnOn: Boolean = false): AdGuardPhoneStatus? {
         if (privateDnsOn == null) {
             return when {
                 month?.limit == AdGuardRequestLimit.UsedUp -> AdGuardPhoneStatus.RequestsUsedUp
@@ -232,6 +233,7 @@ data class AdGuardHomeUiState(
             use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled, phoneDevice?.dohPasswordOnly,
             serverFiltersNothing = phoneServer?.filtersNothing,
             requestLimit = month?.limit,
+            vpnOn = vpnOn,
         )
     }
 
