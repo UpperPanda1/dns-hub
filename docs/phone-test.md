@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 365 checks; these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 411 checks (counted 2027-01-01; it is to be split before the release, AdGuard plan NN6); these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).

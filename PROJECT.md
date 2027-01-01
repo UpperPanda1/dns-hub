@@ -516,6 +516,5 @@ capabilities), break it once and record which test failed in the CHANGES entry.
   `X-Account-Id` (D17), so it works on the login's own account, where the user is the owner; read-only pages come
   with team accounts (`docs/API.md` §3.5, AdGuard plan §0.10 H6). Not checked live (no VIEWER account).
 - NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
-- Device transfer probably moves the encrypted prefs without their key (CLAUDE.md §11). The fix is planned
-  (§8 step 2); the exact Tink failure mode is unverified.
+- Device transfer: the files with secrets are excluded since 2026-11-28 (CLAUDE.md §11); never tried with two phones.
 - No phone: Shizuku, tile, Wi-Fi rules, notifications and real DNS-over-TLS are unverified by us. On an emulator (Android 11, 2026-12-28, `docs/emulator.md`) start, AdGuard sign-in, the four tabs and Private DNS writes work.

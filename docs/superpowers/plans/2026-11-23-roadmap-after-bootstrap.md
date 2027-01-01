@@ -156,6 +156,19 @@ replaces the content (TalkBack lesson); it also gates the tile, the shortcut and
 PIN fallback in the framework prompt (D9: `KeyguardManager` path vs `androidx.biometric`). Output:
 `docs/superpowers/plans/<date>-app-lock.md`.
 
+**Read 2027-01-01** [Android reference: `BiometricPrompt.Builder`, `KeyguardManager`], so that D9 can be answered before the brainstorm:
+
+| Android | API for "fingerprint, face or the phone's PIN" |
+|---|---|
+| 11 and newer (API 30) | `BiometricPrompt`, `setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)` |
+| 10 (API 29) | `BiometricPrompt`, `setDeviceCredentialAllowed(true)` (only deprecated from 30 on) |
+| 8.1 and 9 (API 27, 28) | `KeyguardManager.createConfirmDeviceCredentialIntent` (since API 21, deprecated from 29 on); `null` when the phone has no lock |
+
+Recommended for D9: these, no new library.
+
+**Entrances to look at, one by one** [src `AndroidManifest.xml`]: `MainActivity`, `OnboardingActivity`, `ProviderLoginActivity`, `AdGuardSignInActivity`; `ShortcutToggleActivity`, `AdnsTileService`, `ToggleReceiver`. `BootReceiver` and `DnsRuntimeService` (Wi-Fi rules) have to go on working while the app is locked.
+For the brainstorm (*owner*): does the lock also guard switching Private DNS from the tile, the shortcut and the notification (CLAUDE.md §11 says yes), and how long after leaving the app does it ask again?
+
 ---
 
 ## Self-review (2026-11-23)

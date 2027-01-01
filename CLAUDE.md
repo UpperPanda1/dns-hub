@@ -432,9 +432,9 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
   https://developer.android.com/reference/android/content/pm/ShortcutInfo.Builder#setIntent(android.content.Intent)]:
   "A shortcut can launch any intent that the publisher app has permission to launch. For example, a shortcut can
   launch an unexported activity within the publisher app."
-- **App lock APIs** [old + review; check reference pages]: framework `BiometricPrompt` from API 28;
+- **App lock APIs** [Android reference, read 2027-01-01]: framework `BiometricPrompt` from API 28;
   `setDeviceCredentialAllowed` API 29; `setAllowedAuthenticators(BIOMETRIC_WEAK | DEVICE_CREDENTIAL)` API 30. API
-  27–28 need `KeyguardManager.createConfirmDeviceCredentialIntent` or `androidx.biometric` (a new library: D9).
+  27–28: `KeyguardManager.createConfirmDeviceCredentialIntent` (API 21, deprecated from 29 on), so no library is needed (D9; roadmap Phase 5).
 - **A cover hides only from eyes and touches** [old]: TalkBack and keyboard focus reach views under a lock cover. In
   Compose the lock screen **replaces** the content.
 - **OkHttp network headers** [run 2026-11-28, OkHttp 5.4.0, `NextDnsClientsTest`]: an application interceptor sees
@@ -525,7 +525,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D6 | NextDNS string catalog: `app/src/main/assets/locales/nextdns/*.json`, 42 files, 2.4 MB: NextDNS's own dashboard texts (setting names and descriptions in 42 languages), read through `Locales.getString(…)` (164 uses) | open: keep for now; licence unknown, so ask NextDNS or replace with our own strings before the F-Droid submission (roadmap plan, Phase 1) |
 | D7 | Distribution | **GitHub and F-Droid first, reproducible builds** (owner, 2026-11-23) |
 | D8 | minSdk | **27** (owner, 2026-11-23) |
-| D9 | App lock on API 27–28 | open (decide when the lock is built) |
+| D9 | App lock on API 27–28 | open; recommended 2027-01-01: `KeyguardManager`, no new library (AdGuard plan NN5) |
 | D10 | Order of several accounts vs AdGuard | **A**: account foundation (AdGuard plan Slice 3) before AdGuard UI (owner, 2026-11-28) |
 | D11 | AdGuard sign-in methods | **API key + password (+2FA)** via the official OAuth endpoint; no website login (owner, 2026-11-28) |
 | D12 | Signature UI touches (Home "Connected" card and status headline, service shapes, usage bars) | **as AdGuard plan §2.7** (owner, 2026-11-28); the headline only changes when AdGuard is known to block nothing (owner, 2026-12-24, H2); **no context chip and no account sheet** (owner, 2026-12-01, §0.7 C4): accounts of both services are switched in Settings → Change Account, built from the existing native Material 3 components. **Changed by D24** |

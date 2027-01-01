@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: measured and planned 2026-12-31, not built.** The owner answered both questions on 2026-12-31 (LI1 yes, LI2: a question, not a refusal); nothing waits. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
+> **Status: measured and planned 2026-12-31, revised 2027-01-01 (F10–F14: Step 0 answered, four gaps closed), not built.** The owner answered both questions on 2026-12-31 (LI1 yes, LI2: a question, not a refusal); nothing waits. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** A router, console or TV that only takes a plain DNS address is recognized by the address of the home connection: linked, shown, unlinked, and kept up to date by a DDNS name, from the device's page in the app.
 
@@ -28,6 +28,16 @@
 | F8 | A DDNS name that belongs to someone else is refused with "not resolvable", though it resolves | The app's text names both reasons: it doesn't exist yet, or doesn't point to this connection |
 | F9 | The account's device "Android 1" was found linked to `160.79.106.123`, the kind of address cloud sessions have; most likely an earlier session did it. Harmless, left as found | Checks afterwards compare the linked addresses too |
 
+**Added 2027-01-01** [live, a device made for it and removed, unless marked]:
+
+| # | Fact | Consequence |
+|---|---|---|
+| F10 | `GET /api/v1/devices/{id}` carries the same five fields as `devices_detailed` | Step 0 is answered: the page reads this one device, not the whole server |
+| F11 | **AdGuard links a device with "Deny other protocols" on, with 200 and "has been linked"**; its status says `FREE`. Such a device is recognized by DoH with its password only (`docs/API.md` §3.5); for plain DNS that isn't measured, for the sandbox answers port 53 itself | The worse case counts: the page says "This device accepts only DNS-over-HTTPS with a password. AdGuard won't recognize it by a linked address", with the way to that switch, and asks before linking. Otherwise somebody links a TV, reads "linked" and nothing is filtered |
+| F12 | **The address linked isn't always the address shown:** the status said `….99`, then `….114`, and `….118` was linked. Cloud sessions leave through several addresses; so can phones, and homes that share one address among customers (CGNAT) | What was linked comes from the device read again, never from the status before. Is it another address than the one shown: said |
+| F13 | The two addresses a TV needs, `94.140.14.49` and `94.140.14.59`, are the `V4` entries of `dns_addresses.ip_addresses`, in the **official** answer the device page reads already. The same for both devices looked at; `docs/API.md` §3.4 found them the same for every device | Read from there, not written into the code; the private DTO doesn't declare `dns_addresses` at all (it holds the DoH password) |
+| F14 | An address belongs to one device (F4), so **everything at home that uses the two DNS addresses counts as this one device**: one name, one server, one set of numbers. And "Wi-Fi" isn't "home": in a café the café would be linked [follows from F3, F4] | The page says both in its first lines. Who wants a TV and a console apart needs their dedicated IPv6 addresses (on the device's page, no linking), if the home has IPv6 |
+
 ## Decisions (owner)
 
 | # | Question | Answer (2026-12-31) |
@@ -48,7 +58,8 @@ My own calls, to be corrected: DDNS is in the same slice, as its second part; th
 
 ```text
  ←  Linked IP address
-    For routers, consoles and TVs that can’t use encrypted DNS.
+    For routers, consoles and TVs that can’t use encrypted DNS. Do this at home:
+    everything there that uses the DNS servers below counts as this device.
  ┌────────────────────────────────────┐    Nothing linked, on Wi-Fi:
  │ Linked address                     │     [ Link 203.0.113.7 ]
  │ 203.0.113.7 · this connection      │    Another address than now:
@@ -73,6 +84,8 @@ It opens from a row on the device's page, under its plain addresses. Rows, dialo
 2. **The account or the device changes while a status is read** → no request with the old link. Task 2.
 3. **No answer to "Link"** → read again; never "not linked" by guess. Task 2.
 4. **An unknown status** → nothing offered but *Try again*. Task 1.
+5. **"Deny other protocols" is on** (F11) → said on the page and asked before linking; unknown counts as on. Task 2.
+6. **Another address is linked than the one shown** (F12) → the page shows the one AdGuard has, and says so. Task 2.
 
 ## Tasks
 
@@ -80,7 +93,7 @@ It opens from a row on the device's page, under its plain addresses. Rows, dialo
 
 **Files:** new `data/adguard/web/AdGuardLinkIpApi.kt`, `AdGuardWebDeviceDtos.kt`, `data/adguard/device/AdGuardLinkedIp.kt`, `domain/adguard/AdGuardLinking.kt`; `AdGuardWebApi.kt` (`GET devices/{id}`, `DELETE …/linked_ip`, `GET devices/ddns`, `POST`/`DELETE …/ddns`); `ApiClient.kt`; tests for each; `docs/API.md` §1
 
-- [ ] **Step 0, live:** does `GET /api/v1/devices/{id}` carry the same five fields as `devices_detailed`? [bundle: the website reads both into the same class]
+- [x] **Step 0, live** (2027-01-01): `GET /api/v1/devices/{id}` carries the same five fields as `devices_detailed` (F10).
 - [ ] **Step 1: Failing tests:** exact requests, **no `Authorization`** and no `X-Account-Id` on the new host; a link with another device's id, another host, `..` or a query → no request; a redirect isn't followed; each status, an unknown one; 400 with `status`, 400 with `error_code`, empty body, network failure; `toString()` without the token.
 - [ ] **Step 2:** implement; pass. **Mutations:** the link check; the credential-free client replaced by the account's. **Commit** "Add AdGuard linked IP (calls)".
 
@@ -88,7 +101,8 @@ It opens from a row on the device's page, under its plain addresses. Rows, dialo
 
 **Files:** new `AdGuardLinkedIpViewModel.kt` + test, `AdGuardLinkedIpScreen.kt`; a small `HomeNetwork` interface with its Android adapter (Wi-Fi or cable, and no VPN; read `NetworkCapabilities`' reference first); `AdGuardDeviceScreen.kt` (the row); `SettingsViewModel.Page`, `SettingsTabRouter` (page **and** `onAdGuardPage`); `strings.xml`
 
-- [ ] **Step 1: Failing tests** for the four points of "Review focus" and: `an address of another device is asked with its name`; `mobile data or a VPN asks before linking`; `unlinking names the DDNS name it takes along`; `an API key asks nothing`.
+- [ ] **Step 1: Failing tests** for the points of "Review focus" given to this task and: `an address of another device is asked with its name`; `mobile data or a VPN asks before linking`; `unlinking names the DDNS name it takes along` and `unlinking says that what uses the address may stay online unfiltered` (not measured, so "may"; CLAUDE.md §9, "An unknown address isn't an error"); `an API key asks nothing`.
+- The network: `NetworkCapabilities` of the active network, `TRANSPORT_WIFI` or `TRANSPORT_ETHERNET` **and** `NET_CAPABILITY_NOT_VPN` (cleared for a VPN [Android reference, read 2027-01-01]). `ACCESS_NETWORK_STATE` is in the manifest; no location permission, for the network's name isn't read.
 - [ ] **Step 2:** implement; pass; previews (light, dark, 200 % font); drawn on the JVM. **Live:** link, link from a second device, unlink, each in a `finally`, on devices made for it. **Commit** "Link an IP address to an AdGuard device".
 
 ### Task 3: DDNS

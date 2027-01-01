@@ -157,7 +157,9 @@ Owner's choice (D7, 2026-11-23): **GitHub releases and F-Droid first, with repro
   CurrentVersionCode: 1
   ```
 - **Check before submitting:** F-Droid's build server must support Gradle 9.4.1 / AGP 9.2.1 and SDK platform 36.1
-  (`fdroid build` shows it); `fdroid scanner` on the tree (Shizuku, Tink, OkHttp etc. are free libraries from Maven
+  (`fdroid build` shows it). Read 2027-01-01 in F-Droid's sources: `gradlew-fdroid` pairs AGP 9.2 with Gradle 9.4.1, whose
+  checksum is in the `gradle-transparency-log`; the build server installs platforms up to 33 beforehand and lets Gradle fetch newer ones.
+  Not tried: whether that works for 36.1. Then `fdroid scanner` on the tree (Shizuku, Tink, OkHttp etc. are free libraries from Maven
   Central and Google's Maven, but the scanner decides); reviewers will ask about the NextDNS string catalog (D6),
   `WRITE_SECURE_SETTINGS` and background location (the description explains them).
 - **IzzyOnDroid** (ADNS is listed there): picks up GitHub release APKs; tell it to take the `foss` file. Read its
@@ -172,6 +174,6 @@ Owner's choice (D7, 2026-11-23): **GitHub releases and F-Droid first, with repro
 | 1 | NextDNS string catalog (NextDNS's text, licence unknown) | D6, before the F-Droid submission |
 | 2 | Trademarks in the name | neutral final name (D1) |
 | 3 | Release workflow never run on GitHub | dry run with the test key, then with the real key (§4) |
-| 4 | F-Droid's build server lacks Gradle 9 / AGP 9 / SDK 36.1 | `fdroid build` locally first; ask in the merge request |
+| 4 | F-Droid's build server can't fetch SDK 36.1 (Gradle 9.4.1 and AGP 9.2 are known to it, §5) | `fdroid build` locally first; ask in the merge request |
 | 5 | Sensitive permissions (`WRITE_SECURE_SETTINGS`, background location) | explained in the description and in-app |
 | 6 | Undocumented NextDNS endpoints break | fail soft; check ADNS for a fix and port it (PROJECT.md §7) |

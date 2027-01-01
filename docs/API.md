@@ -321,8 +321,8 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
     either is 0 or both are equal [bundle; 175 after 163 → "+ 7 %"]. Its warning about this device knows account and device off, not server off [bundle].
   - `stats/dashboard` has the companies of the whole period (`combined_stats.overall.companies`, 26); the official points can't be added up for it (a company counts at
     every point).
-  - `account/limits.requests.used` (14,527) = the statistics since 1 December (14,453) + 74. So probably the calendar month, requests of deleted devices
-    included [inferred, not documented]: the app doesn't say "this month".
+  - `account/limits.requests.used` (14,527) = the statistics since 1 December (14,453) + 74, requests of deleted devices included. **It counts by calendar month** [live 2027-01-01, 05:15 UTC: 156, after 76,798 on 31 December, 14:20 UTC; not documented]. Not in the account's
+    time zone: there (UTC+6) 349 requests had been counted since midnight, since midnight UTC 139 (158 in the limit at that moment). The app doesn't say "this month" yet.
 - **Protection switches, measured** [live 2026-12-24, temporary devices on both servers, DNS over HTTPS]:
   - Writes: account `PUT /api/v1/account/settings` (private only), server `PUT /oapi/v1/dns_servers/{id}/settings`, device `PUT /oapi/v1/devices/{id}/settings`, each with only
     `{"protection_enabled": …}`: 200, and a read right after shows the new value.
@@ -832,11 +832,13 @@ The web dashboard (`https://adguard-dns.io/en/dashboard/`) talks to an **undocum
   response_country`; no server, no reason. 3,168 requests: 24 KB, 0.8 s. **No sign-in needed, and live**: after the log was cleared the same link gave an almost empty file. After about three downloads in a row 429, `text/plain`. **`time_iso` is the account's local time with a `Z`**, so wrong by its offset. **Size and time** [live-private 2026-12-31]: the first byte of the file came after 0.3–0.4 s
   for 3,200 requests, 0.7 s for 12,200 and 1.0–1.2 s for 52,000 (92 KB, 3 s in all); the body is sent in pieces without a length (`Transfer-Encoding: chunked`). So a wait of 15 s for each piece is enough. The same link still worked after two minutes; how long it lives isn't known. Six downloads within about ten minutes brought no 429, so the limit is about downloads in quick
   succession. **In the app** (2026-12-31, Slice C6.2) [run, the app's own code, password]: both formats whole, over a larger older file; the fourth in a row got the 429, plain text without a code (so not the plan's limit, as a bare 429 elsewhere), and the older file stayed as it was.
-- **Linked IP and DDNS, measured** [live-private 2026-12-31, two devices made for it and removed; bundle `8793a4e9…`, the same 128 operations]. For routers, consoles and TVs that only take a plain DNS address: AdGuard recognizes them by the address of the home connection.
-  - A device (`GET dns_servers/{id}/devices_detailed`) carries `linked_ip` (or `null`), `linked_ip_bind_url` `/linkip/<device>/<token>`, `linked_ip_status_url` (the same with `/status`), `ddns_domain_id`, `ddns_domain_bind_url` `/ddns/<device>/<token>/`. They are paths on **another host, `https://linkip.adguard-dns.com`** (IPv4 only), which takes no sign-in: whoever has the
+- **Linked IP and DDNS, measured** [live-private 2026-12-31 and 2027-01-01, devices made for it and removed; bundle `8793a4e9…`, the same 128 operations]. For routers, consoles and TVs that only take a plain DNS address: AdGuard recognizes them by the address of the home connection.
+  - A device (`GET devices/{id}`, and each in `GET dns_servers/{id}/devices_detailed`) carries `linked_ip` (or `null`), `linked_ip_bind_url` `/linkip/<device>/<token>`, `linked_ip_status_url` (the same with `/status`), `ddns_domain_id`, `ddns_domain_bind_url` `/ddns/<device>/<token>/`. They are paths on **another host, `https://linkip.adguard-dns.com`** (IPv4 only), which takes no sign-in: whoever has the
     link can link *their* address. Unlinking doesn't change it. The website offers it for scripts and routers.
   - `GET …/status` → `{client_ip, busy_device_id, busy_device_name, status}`: `FREE`, `BUSY_SAME_DEVICE`, `BUSY_SAME_USER` [live]; `BUSY_ANOTHER_USER`, `NON_RESIDENT_ADDRESS` [bundle]. AdGuard's help says that only residential addresses can be linked; a cloud address was `FREE` and could be linked all the same.
-  - `POST` of the bind link → 200 `{message}`; **a `GET` links too**, so it is never opened to look. A wrong token: 400. AdGuard links the address the request **comes from**: over mobile data or a VPN that isn't the home.
+  - `POST` of the bind link → 200 `{message}`; **a `GET` links too**, so it is never opened to look. A wrong token: 400. AdGuard links the address the request **comes from**: over mobile data or a VPN that isn't the home. It needn't be the `client_ip` of a status read just before (`….114` shown, `….118` linked, from a network with several addresses): read the device again.
+  - **A device with "Deny other protocols" on is linked too**, 200 and not a word, though AdGuard recognizes it by its DoH password only (§3.5; for plain DNS not measured).
+  - The DNS servers to enter on the TV or router are the `V4` entries of the device's official `dns_addresses.ip_addresses`.
   - **An address belongs to one device.** Linked to a second device of the account, it left the first without a word (200).
   - `DELETE devices/{id}/linked_ip` → 200, also twice; it clears the device's DDNS name as well.
   - DDNS: `POST <ddns link><name>` → 200 `{status: SUCCESS, message}`, and the address is linked at once; else 400 with `IP_ADDRESS_NOT_RESOLVABLE` (also for `example.com`, which does resolve) or `IP_ADDRESS_MISMATCH` [bundle]. `GET devices/ddns` → `[{ddns_domain_id, ddns_domain_name, last_update_time, update_status}]`; `POST devices/{id}/ddns` fetches the address now; `DELETE` removes the name.
@@ -986,7 +988,7 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    are replaced; private per-item writes work (one answers 500 yet applies); `revoke_token` (query form) works;
    foreign `X-Account-Id` → 403. **Answered 2026-12-01** [live]: an API key gets 401 on the private API.
    **Still open:** wrong-2FA-code answer (AdGuard trusted the recently verified client); account switching via
-   `X-Account-Id` and VIEWER writes (need a team account); `requests` limit period (looks like the calendar month, §3.3 "Home, measured"; 76,798 used on the throwaway account on 2026-12-31, 14:20 UTC: a small number in January answers it).
+   `X-Account-Id` and VIEWER writes (need a team account). **Answered 2027-01-01** [live]: the `requests` limit counts by calendar month (§3.3 "Home, measured").
 2. AdGuard private API (§3.9): no stability promise; check the paths the app uses at the start of each AdGuard task
    (drift script, plan §5.9).
 3. AdGuard: rate limits (not stated anywhere; watch for 429 `TOO_MANY_REQUESTS`).

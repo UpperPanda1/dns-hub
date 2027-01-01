@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2027-01-01 — Docs: twenty-fifth plan review, the linked IP plan revised
+
+**What.** A critical look at the plan (AdGuard plan §0.17, NN1–NN9). The next step stays C6c, linking a home address for TVs and routers; its plan got five new facts and the tests for them. The order has a new step T, only needed if AdGuard and NextDNS don't allow their texts. The open lockout questions have a place now (D2). One more question to you: the app lock without a new library (D9). Your answers are written in: AdGuard and NextDNS aren't asked now (N9), no merge yet (DD4), the phone script is split only once the app is complete (NN6).
+**Why.** Owner's request. Trying the next slice before building it showed what the plan didn't know: AdGuard says "has been linked" also for a device that it then won't recognize, and the address it links needn't be the one it showed a second earlier. The page would have promised a filter that isn't there. And "then we use our own words" was written down like an answer, but is work nobody had counted: about 340 labels and 165 places with 42 languages.
+**Verified.** Live on the throwaway account: one device made, linked, unlinked and removed; the other two as before; the token refused (401). The first look of January: AdGuard's spec v1.17.4, its changelog and the website's 128 operations unchanged; its request limit counts by calendar month. Android's reference pages and F-Droid's sources read. CI green on `f1ea06a`.
+**Not verified:** no code changed, so no gate, no build and no emulator (owner). Whether a linked device with "Deny other protocols" really stays unfiltered over plain DNS (the sandbox answers port 53 itself); whether F-Droid's server can fetch Android platform 36.1.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing new. Section AF of `docs/phone-test.md` is still the next one.
+
+---
+
 ## 2026-12-31 — Docs: the measured AdGuard facts move out of CLAUDE.md
 
 **What.** The block "AdGuard code" in CLAUDE.md (17 KB) is now a list of short rules (6 KB). Its full text, with what was measured and why each rule exists, stands word for word in `docs/API.md` §3.10.
