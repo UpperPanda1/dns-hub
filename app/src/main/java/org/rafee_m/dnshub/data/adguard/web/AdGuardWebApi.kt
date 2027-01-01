@@ -226,4 +226,24 @@ interface AdGuardWebApi {
     /** The 518 time zones an account can have, by offset. */
     @GET("api/v1/account/timezones")
     suspend fun getTimezones(): Response<List<AdGuardWebTimezoneDto?>>
+
+    /** One device with what belongs to its linked IP address (live 2027-01-01). */
+    @GET("api/v1/devices/{id}")
+    suspend fun getDevice(@Path("id") deviceId: String): Response<AdGuardWebDeviceDto>
+
+    /** Unlinks the device's IP address, and removes its DDNS name. 200 also when there was none. */
+    @DELETE("api/v1/devices/{id}/linked_ip")
+    suspend fun deleteLinkedIp(@Path("id") deviceId: String): Response<Unit>
+
+    /** The DDNS names of all devices of the account; a device says by `ddns_domain_id` which is its own. */
+    @GET("api/v1/devices/ddns")
+    suspend fun getDdns(): Response<List<AdGuardWebDdnsDto?>>
+
+    /** Looks the device's DDNS name up now ("Fetch IP address"). 400 when it has none. */
+    @POST("api/v1/devices/{id}/ddns")
+    suspend fun postDdnsUpdate(@Path("id") deviceId: String): Response<Unit>
+
+    /** Removes the name; the address stays linked. 200 also when there was none. */
+    @DELETE("api/v1/devices/{id}/ddns")
+    suspend fun deleteDdns(@Path("id") deviceId: String): Response<Unit>
 }

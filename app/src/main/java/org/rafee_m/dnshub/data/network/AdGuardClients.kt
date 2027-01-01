@@ -6,6 +6,9 @@ import okhttp3.Response
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardRefreshResult
 import org.rafee_m.dnshub.domain.account.AccountId
 
+/** AdGuard's host for linking an IP address (docs/API.md §1). Like the app's other hosts it is written here, never taken from an answer. */
+internal const val ADGUARD_LINK_BASE_URL = "https://linkip.adguard-dns.com/"
+
 /** The `User-Agent` DNS Hub sends to AdGuard (plan R20): the app's name and version, nothing personal. */
 internal fun adGuardUserAgent(versionName: String): String = "DNSHub/$versionName (Android)"
 
@@ -73,4 +76,15 @@ internal fun adGuardAccountClient(
 internal fun adGuardAuthClient(base: OkHttpClient, headers: AdGuardHeadersInterceptor): OkHttpClient =
     base.newBuilder()
         .addInterceptor(headers)
+        .build()
+
+/**
+ * The client for AdGuard's host that links IP addresses (`AdGuardLinkIpApi`): as [adGuardAuthClient] without any credential of the account, and it
+ * follows **no redirect**. The path of these requests holds a token, and a redirect would hand it to whoever is named there.
+ */
+internal fun adGuardLinkClient(base: OkHttpClient, headers: AdGuardHeadersInterceptor): OkHttpClient =
+    base.newBuilder()
+        .addInterceptor(headers)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()

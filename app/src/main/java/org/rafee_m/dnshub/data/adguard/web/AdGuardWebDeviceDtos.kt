@@ -1,0 +1,41 @@
+package org.rafee_m.dnshub.data.adguard.web
+
+import com.google.gson.annotations.SerializedName
+import org.rafee_m.dnshub.data.adguard.api.AdGuardDeviceSettingsDto
+import org.rafee_m.dnshub.data.adguard.api.AdGuardIpAddressDto
+
+/**
+ * `GET /api/v1/devices/{id}` (live 2027-01-01), only what the page "Linked IPv4 address" needs. The same answer holds the device's DNS-over-HTTPS
+ * password: what isn't declared is never read.
+ *
+ * The two links are secrets: whoever has one can link an address to this device, without signing in. So [toString] hides them.
+ */
+data class AdGuardWebDeviceDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("linked_ip") val linkedIp: String? = null,
+    /** `/linkip/<device>/<token>`, a path on another host ([AdGuardLinkIpApi]). */
+    @SerializedName("linked_ip_bind_url") val linkPath: String? = null,
+    /** `/ddns/<device>/<token>/`; the name goes behind it. */
+    @SerializedName("ddns_domain_bind_url") val ddnsPath: String? = null,
+    @SerializedName("ddns_domain_id") val ddnsId: Long? = null,
+    @SerializedName("settings") val settings: AdGuardDeviceSettingsDto? = null,
+    @SerializedName("dns_addresses") val addresses: AdGuardWebDeviceAddressesDto? = null,
+) {
+    override fun toString(): String = "AdGuardWebDeviceDto(id=$id, linkedIp=$linkedIp, ddnsId=$ddnsId)"
+}
+
+/** Only AdGuard's shared DNS servers, which recognize a device by its linked address. */
+data class AdGuardWebDeviceAddressesDto(
+    @SerializedName("ip_addresses") val ipAddresses: List<AdGuardIpAddressDto?>? = null,
+)
+
+/** One entry of `GET /api/v1/devices/ddns`: the names of all devices of the account. */
+data class AdGuardWebDdnsDto(
+    @SerializedName("ddns_domain_id") val id: Long? = null,
+    @SerializedName("ddns_domain_name") val name: String? = null,
+    /** `2027-01-01T05:24:38Z`. */
+    @SerializedName("last_update_time") val updated: String? = null,
+    /** `SUCCESS` or `FAILED`. */
+    @SerializedName("update_status") val status: String? = null,
+)

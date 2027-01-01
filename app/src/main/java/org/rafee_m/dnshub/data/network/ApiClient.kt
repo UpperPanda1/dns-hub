@@ -10,6 +10,7 @@ import org.rafee_m.dnshub.data.adguard.api.AdGuardApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthApi
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardAuthRepository
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardServerWrites
+import org.rafee_m.dnshub.data.adguard.web.AdGuardLinkIpApi
 import org.rafee_m.dnshub.data.adguard.web.AdGuardWebApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApi
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsApiKeyAuthApi
@@ -48,6 +49,7 @@ object ApiClient {
     private lateinit var nextDnsAccountApis: SingleSlotCache<AccountId, NextDnsApi>
     private lateinit var adGuardApis: SingleSlotCache<AccountId, AdGuardApis>
     private lateinit var adGuardAuthRepositoryInternal: AdGuardAuthRepository
+    private lateinit var adGuardLinkIpApiInternal: AdGuardLinkIpApi
     private lateinit var adGuardProbeApis: (FixedAdGuardCredentialSource) -> AdGuardApi
 
     /**
@@ -126,6 +128,8 @@ object ApiClient {
         val adGuardCredentials = AccountAdGuardCredentialSource(accounts)
         val adGuardLocks = AdGuardRefreshLocks()
         adGuardAuthRepositoryInternal = adGuardAuth
+        adGuardLinkIpApiInternal = retrofit(ADGUARD_LINK_BASE_URL, adGuardLinkClient(baseClient, adGuardHeaders))
+            .create(AdGuardLinkIpApi::class.java)
         adGuardApis = SingleSlotCache { account ->
             val client = adGuardAccountClient(
                 base = baseClient,
@@ -223,6 +227,10 @@ object ApiClient {
      * sign-in and drop it afterwards.
      */
     fun adGuardProbeApi(source: FixedAdGuardCredentialSource): AdGuardApi = initialized { adGuardProbeApis(source) }
+
+    /** AdGuard's host for linking an IP address; its client carries no account credential. */
+    val adGuardLinkIpApi: AdGuardLinkIpApi
+        get() = initialized { adGuardLinkIpApiInternal }
 
     /** Sign-in, refresh and sign-out against AdGuard; its client carries no account credential. */
     val adGuardAuthRepository: AdGuardAuthRepository

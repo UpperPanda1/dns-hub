@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-01 — Add AdGuard linked IP and DDNS (Slice C6c, calls)
+
+**What.** The calls: one device with its linked address, link, unlink, DDNS set, fetched, removed; and the rules for what a status means and what is asked. Nothing on the screen yet.
+**Why.** Calls and rules can be tested by themselves. A link from AdGuard's answer is used only when it is exactly the one expected for this device: the app sends something that changes things to whatever it says.
+**Verified.** Tests first, against a stand-in server: exact requests, no credential on the second host, no redirect followed, each refusal, nothing printed that holds the token. See the entry above.
+**Size.** See above.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2027-01-01 — Docs: twenty-fifth plan review, the linked IP plan revised
 
 **What.** A critical look at the plan (AdGuard plan §0.17, NN1–NN9). The next step stays C6c, linking a home address for TVs and routers; its plan got five new facts and the tests for them. The order has a new step T, only needed if AdGuard and NextDNS don't allow their texts. The open lockout questions have a place now (D2). One more question to you: the app lock without a new library (D9). Your answers are written in: AdGuard and NextDNS aren't asked now (N9), no merge yet (DD4), the phone script is split only once the app is complete (NN6).
