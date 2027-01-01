@@ -87,22 +87,17 @@ import org.rafee_m.dnshub.ui.components.ExpressiveIcon
 import org.rafee_m.dnshub.ui.components.ListIconView
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
+import org.rafee_m.dnshub.ui.components.segmentPosition
 import org.rafee_m.dnshub.ui.components.ToggleSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
 import org.rafee_m.dnshub.ui.components.dialogs.FormDialog
 import org.rafee_m.dnshub.ui.components.settings.LoadingError
 import org.rafee_m.dnshub.ui.theme.pageTitle
-import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.ProfileSessionState
 import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 import org.rafee_m.dnshub.viewmodel.nextdns.ResourceListViewModel
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-
-private sealed interface ResourceRow {
-    data class Header(val key: String, val title: String) : ResourceRow
-    data class Item(val value: NextDnsResourceItem) : ResourceRow
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -237,34 +232,6 @@ fun GenericListScreen(
                     enabledOnly = showEnabledOnly && availableItems.size > 10,
                     memberships = memberships,
                 )
-            }
-            val rows = remember(filteredItems, listSetting) {
-                if (listSetting.apiFeature == "tlds") {
-                    buildList<ResourceRow> {
-                        val spamhaus = filteredItems.filter { it.spamhausRank > 0 }
-                        val regular = filteredItems.filterNot { it.spamhausRank > 0 }
-                        if (spamhaus.isNotEmpty()) {
-                            add(
-                                ResourceRow.Header(
-                                    "spamhaus",
-                                    Locales.getString("security", "tld", "sections", "spamhaus"),
-                                )
-                            )
-                            addAll(spamhaus.map(ResourceRow::Item))
-                        }
-                        if (regular.isNotEmpty()) {
-                            add(
-                                ResourceRow.Header(
-                                    "all",
-                                    Locales.getString("security", "tld", "sections", "all"),
-                                )
-                            )
-                            addAll(regular.map(ResourceRow::Item))
-                        }
-                    }
-                } else {
-                    filteredItems.map(ResourceRow::Item)
-                }
             }
 
             LazyColumn(
@@ -410,57 +377,27 @@ fun GenericListScreen(
                     }
                 }
 
-                itemsIndexed(
-                    items = rows,
-                    key = { _, row ->
-                        when (row) {
-                            is ResourceRow.Header -> "header-${row.key}"
-                            is ResourceRow.Item -> "item-${row.value.id}"
-                        }
-                    },
-                ) { index, row ->
-                    when (row) {
-                        is ResourceRow.Header -> {
-                            Text(
-                                text = row.title,
-                                style = MaterialTheme.typography.settingsLabel,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 8.dp),
-                            )
-                        }
-
-                        is ResourceRow.Item -> {
-                            val previousIsHeader = index == 0 || rows[index - 1] is ResourceRow.Header
-                            val nextIsHeader = index == rows.lastIndex || rows[index + 1] is ResourceRow.Header
-                            ResourceItemRow(
-                                item = row.value,
-                                membership = memberships[row.value.id],
-                                selected = if (listSetting.allowsCustomInput) {
-                                    memberships[row.value.id]?.active == true
-                                } else {
-                                    row.value.id in memberships
-                                },
-                                canEdit = canEdit,
-                                allowsRemoval = listSetting.allowsCustomInput,
-                                parental = listSetting.parentPage ==
-                                    NextDnsResourceSpec.ParentPage.PARENTAL_CONTROL,
-                                showWebsite = listSetting.apiFeature != "blocklists",
-                                isPendingRemoval = pendingRemoval == row.value.id,
-                                position = when {
-                                    previousIsHeader && nextIsHeader -> SegmentPosition.Single
-                                    previousIsHeader -> SegmentPosition.First
-                                    nextIsHeader -> SegmentPosition.Last
-                                    else -> SegmentPosition.Middle
-                                },
-                                onToggleMembership = {
-                                    listViewModel.toggleMembership(row.value.id)
-                                },
-                                onEditItem = { editingItem = row.value },
-                                onRemove = { pendingRemoval = row.value.id },
-                            )
-                            if (!nextIsHeader) Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
+                itemsIndexed(items = filteredItems, key = { _, item -> item.id }) { index, item ->
+                    ResourceItemRow(
+                        item = item,
+                        membership = memberships[item.id],
+                        selected = if (listSetting.allowsCustomInput) {
+                            memberships[item.id]?.active == true
+                        } else {
+                            item.id in memberships
+                        },
+                        canEdit = canEdit,
+                        allowsRemoval = listSetting.allowsCustomInput,
+                        parental = listSetting.parentPage ==
+                            NextDnsResourceSpec.ParentPage.PARENTAL_CONTROL,
+                        showWebsite = listSetting.apiFeature != "blocklists",
+                        isPendingRemoval = pendingRemoval == item.id,
+                        position = segmentPosition(index, filteredItems.size),
+                        onToggleMembership = { listViewModel.toggleMembership(item.id) },
+                        onEditItem = { editingItem = item },
+                        onRemove = { pendingRemoval = item.id },
+                    )
+                    if (index != filteredItems.lastIndex) Spacer(modifier = Modifier.height(4.dp))
                 }
 
                     item { Spacer(modifier = Modifier.height(80.dp)) }

@@ -4,16 +4,15 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 
+// Left out like on NextDNS's website, which takes them out of a copy: googleSafeBrowsing, idnHomographs, typosquatting, dga, security.csam, tlds.
 private val securityBooleanKeys = listOf(
     "threatIntelligenceFeeds",
     "aiThreatDetection",
-    "googleSafeBrowsing",
     "cryptojacking",
     "dnsRebinding",
-    "idnHomographs",
-    "typosquatting",
-    "dga",
+    "algorithmicallyGeneratedDomains",
     "nrd",
+    "newlyActiveDomains",
     "freeHostingDomains",
     "ddns",
     "tunnelingEndpoints",
@@ -26,7 +25,6 @@ private val securityBooleanKeys = listOf(
     "decentralizedWebGateways",
     "highRiskTlds",
     "parking",
-    "csam",
 )
 
 private val parentalBooleanKeys = listOf(
@@ -51,13 +49,11 @@ fun JsonObject.toDuplicateProfilePayload(newName: String): JsonObject {
         addProperty("name", newName.trim())
         add(
             "security",
-            security.copyFields(securityBooleanKeys).apply {
-                add("tlds", security.itemReferences("tlds", listOf("id")))
-            },
+            security.copyFields(securityBooleanKeys),
         )
         add(
             "privacy",
-            privacy.copyFields(listOf("disguisedTrackers", "allowAffiliate")).apply {
+            privacy.copyFields(listOf("rotatingAdDomains", "disguisedTrackers", "allowAffiliate")).apply {
                 add("blocklists", privacy.itemReferences("blocklists", listOf("id")))
                 add("natives", privacy.itemReferences("natives", listOf("id")))
             },
@@ -101,6 +97,8 @@ private fun JsonObject.settingsPayload(): JsonObject {
         )
         add("bav", settings.required("bav").deepCopy())
         add("web3", settings.required("web3").deepCopy())
+        // Moved here from "security" in 2026; a copy must not lose it.
+        settings.get("csam")?.let { add("csam", it.deepCopy()) }
     }
 }
 

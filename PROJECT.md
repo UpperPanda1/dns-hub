@@ -355,7 +355,7 @@ entry binds a JSON path to a label path in the NextDNS catalog, optionally `inve
 `FeatureMaturity` (`STABLE`, `BETA`, `EARLY_ACCESS`, `UNRELEASED`) and confirmation dialogs. `SettingsPageSpec`
 `require`s that all entries of a page use that page.
 
-### 5.6 Lists (blocklists, natives, TLDs, parental categories/services, deny/allow) [src]
+### 5.6 Lists (blocklists, natives, parental categories/services, deny/allow) [src]
 
 `NextDnsResourceRegistry`: each `NextDnsResourceSpec` says where items come from (`SERVER` catalog or `LOCALE`
 catalog) and which parent page it belongs to. `ResourceMembership` computes which catalog items are active; add/remove

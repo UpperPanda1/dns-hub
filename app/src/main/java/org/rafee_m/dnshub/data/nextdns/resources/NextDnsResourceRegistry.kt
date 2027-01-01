@@ -14,7 +14,6 @@ data class NextDnsResourceItem(
     val website: String? = null,
     val entries: Int? = null,
     val updatedOn: String? = null,
-    val spamhausRank: Int = 0,
     val sourceIndex: Int = 0,
 )
 
@@ -81,17 +80,8 @@ data class NextDnsResourceSpec(
 }
 
 object NextDnsResourceRegistry {
-    val security = listOf(
-        NextDnsResourceSpec(
-            apiPage = "security",
-            apiFeature = "tlds",
-            localeCategory = "security",
-            localeKey = "tld",
-            source = NextDnsResourceSource.SERVER,
-            localePath = emptyList(),
-            parentPage = NextDnsResourceSpec.ParentPage.SECURITY,
-        ),
-    )
+    /** None since NextDNS dropped its list of top-level domains (2026-12); the switch "High-Risk TLDs" took its place. */
+    val security: List<NextDnsResourceSpec> = emptyList()
 
     val privacy = listOf(
         NextDnsResourceSpec(

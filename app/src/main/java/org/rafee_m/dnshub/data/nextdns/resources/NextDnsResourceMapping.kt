@@ -6,7 +6,6 @@ import org.rafee_m.dnshub.data.nextdns.model.ListIcon
 import org.rafee_m.dnshub.data.nextdns.model.nextDnsFaviconUrl
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import java.net.IDN
 import java.net.URI
 import java.time.Instant
 import java.util.Locale
@@ -27,22 +26,13 @@ fun mapServerResourceItems(
     val id = objectValue.stringOrNull("id") ?: return@mapIndexedNotNull null
 
     when (feature) {
-        "tlds" -> NextDnsResourceItem(
-            id = id,
-            name = ".${IDN.toUnicode(id)}",
-            spamhausRank = objectValue.intOrNull("spamhaus")
-                ?.coerceAtLeast(0)
-                ?: 0,
-            sourceIndex = index,
-        )
-
         "blocklists" -> NextDnsResourceItem(
             id = id,
             name = objectValue.stringOrNull("name")
-                ?: recommendedBlocklistString(id, "name")
+                ?: ownBlocklistString(id, "name")
                 ?: id,
             description = objectValue.stringOrNull("description")
-                ?: recommendedBlocklistString(id, "description"),
+                ?: ownBlocklistString(id, "description"),
             website = objectValue.stringOrNull("website"),
             entries = objectValue.intOrNull("entries"),
             updatedOn = objectValue.stringOrNull("updatedOn"),
@@ -85,11 +75,6 @@ fun orderResourceItems(
     feature: String,
     blocklistSort: BlocklistSort = BlocklistSort.Popularity,
 ): List<NextDnsResourceItem> = when (feature) {
-    "tlds" -> items.sortedWith(
-        compareByDescending<NextDnsResourceItem> { it.spamhausRank }
-            .thenBy { it.id.lowercase(Locale.ROOT) }
-    )
-
     "blocklists" -> when (blocklistSort) {
         BlocklistSort.Popularity -> items.sortedBy(NextDnsResourceItem::sourceIndex)
         BlocklistSort.Name -> items.sortedWith(
@@ -131,16 +116,9 @@ fun filterResourceItems(
 internal fun NextDnsResourceItem.updatedInstantOrNull(): Instant? =
     updatedOn?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-private fun recommendedBlocklistString(id: String, field: String): String? {
-    if (id != "nextdns-recommended") return null
-    return Locales.getString(
-        "privacy",
-        "blocklists",
-        "blocklists",
-        id,
-        field,
-    ).takeUnless { it.startsWith("[missing:") }
-}
+/** NextDNS's own blocklists come without a name; it is in the texts of its website. */
+private fun ownBlocklistString(id: String, field: String): String? =
+    Locales.getNode("privacy", "blocklists", "blocklists", id, field) as? String
 
 private fun hostnameFromUrl(value: String): String? = runCatching {
     URI(value).host

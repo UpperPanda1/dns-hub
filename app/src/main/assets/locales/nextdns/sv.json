@@ -1,6 +1,5 @@
 {
   "global": {
-    "beta": "beta",
     "preview": "Tidig åtkomst",
     "cancel": "Avbryt",
     "add": "Lägg till",
@@ -28,7 +27,8 @@
     "copy": "Kopiera",
     "actions": "Åtgärder",
     "expand": "Fäll ut",
-    "collapse": "Fäll ihop"
+    "collapse": "Fäll ihop",
+    "new": "Ny"
   },
   "theme": {
     "label": "Tema",
@@ -678,7 +678,7 @@
       "description": "Följ instruktionerna nedan för att identifiera dina enheter i Statistik och Loggar.",
       "apps": {
         "name": "Appar",
-        "instructions": "Aktivera ”Send Device Name” (eller ”Report Device Name” i Windows) i appens inställningar."
+        "instructions": "Moderna appar skickar enhetsnamn automatiskt. Om appen har en inställning för ”Send Device Name” eller ”Report Device Name” aktiverar du den."
       },
       "dot": {
         "instructions": "Lägg till namnet framför den angivna domänen (namnet får endast innehålla <1>a-z</1>, <3>A-Z</3>, <5>0-9</5> och <7>-</7>). Använd <9>--</9> för mellanslag.",
@@ -701,11 +701,6 @@
       "description": "Blockera miljontals hot som upptäcks av vår AI-teknik – en egenutvecklad AI-motor byggd från grunden för DNS med hundratals signaler, terabyte av träningsdata och beslutsfattande i realtid. Omfattar IDN-homografer, typosquatting, combosquatting, DGA-domäner, varumärkesimitation, stöld av inloggningsuppgifter, spridning av skadlig programvara och täckwebbplatser som används för att dölja skadlig infrastruktur.",
       "enable": "Aktivera AI-baserad hotdetektering"
     },
-    "googleSafeBrowsing": {
-      "name": "Google Säker webbsökning",
-      "description": "Blockera domäner med skadlig programvara och nätfiske med hjälp av Google Säker webbsökning – en teknik som granskar miljarder webbadresser varje dag för att hitta osäkra webbplatser. Till skillnad från den version som finns inbyggd i vissa webbläsare kopplar den inte din offentliga IP-adress till hot och tillåter inte att blockeringen kringgås.",
-      "enable": "Aktivera Google Säker webbsökning"
-    },
     "cryptojacking": {
       "name": "Utvinning av kryptovaluta",
       "description": "Blockera domäner för utvinning av kryptovaluta för att hjälpa till att förhindra cryptojacking – obehörig användning av dina enheter för att utvinna kryptovaluta.",
@@ -726,11 +721,6 @@
       "description": "Blockera domäner som registrerats av illvilliga aktörer för att fånga upp användare som skriver fel webbadress i webbläsaren – till exempel gooogle.com i stället för google.com.",
       "enable": "Blockera typosquatting"
     },
-    "dga": {
-      "name": "Algoritmer för domängenerering",
-      "description": "Blockera domäner som skapas av algoritmer för domängenerering (DGA) och används av olika familjer av skadlig programvara för att kontakta deras kommando- och kontrollservrar.",
-      "enable": "Blockera DGA-domäner"
-    },
     "nrd": {
       "name": "Nyregistrerade domäner",
       "description": "Blockera domäner som registrerats för mindre än 30 dagar sedan. Dessa domäner är kända för att vara populära bland hotaktörer som genomför skadliga kampanjer.",
@@ -746,20 +736,6 @@
       "name": "Parkerade domäner",
       "description": "Parkerade domäner är webbplatser med en enda sida som ofta är fulla av annonser och saknar värdefullt innehåll. Intäktsgenerering från parkerade domäner kan utsätta besökare för bedrägerier, nätfiskesidor och skadliga nedladdningar via annonsnätverk och omdirigeringar.",
       "enable": "Blockera parkerade domäner"
-    },
-    "tld": {
-      "name": "Toppdomäner (TLD)",
-      "description": "Blockera alla domäner och underdomäner som tillhör vissa toppdomäner.",
-      "add": "Lägg till en toppdomän",
-      "sections": {
-        "spamhaus": "De mest missbrukade toppdomänerna enligt Spamhaus",
-        "all": "Alla toppdomäner"
-      }
-    },
-    "csam": {
-      "name": "Material med sexuella övergrepp mot barn (CSAM)",
-      "description": "Blockera domäner som innehåller material med sexuella övergrepp mot barn med hjälp av Project Arachnid, som drivs av Canadian Centre for Child Protection. Ingen information skickas tillbaka till Project Arachnid när en domän blockeras.",
-      "enable": "Blockera material med sexuella övergrepp mot barn"
     },
     "newlyActiveDomains": {
       "name": "Nyligen aktiva domäner",
@@ -827,8 +803,7 @@
       "updated": "Uppdaterad <1></1>",
       "blocklists": {
         "nextdns-recommended": {
-          "name": "NextDNS blockeringslista för annonser och spårare",
-          "description": "En omfattande blockeringslista för att blockera annonser och spårare i alla länder. Det här är den rekommenderade listan att börja med."
+          "name": "NextDNS blockeringslista för annonser och spårare"
         }
       },
       "sortBy": {
@@ -839,7 +814,7 @@
       }
     },
     "native": {
-      "name": "Skydd mot inbyggd spårning",
+      "name": "Inbyggd spårning",
       "description": "Blockera spårare som övervakar en stor del av din aktivitet på en enhet, ofta på operativsystemnivå. Det kan omfatta alla webbplatser du besöker, allt du skriver eller var du befinner dig vid varje tidpunkt.",
       "add": "Lägg till",
       "systems": {
@@ -874,6 +849,10 @@
         "sonos": {
           "name": "Sonos",
           "devices": "Högtalare"
+        },
+        "lg": {
+          "name": "LG",
+          "devices": "Smarta TV-apparater"
         }
       }
     },
@@ -883,10 +862,15 @@
       "enable": "Blockera förklädda tredjepartsspårare"
     },
     "affiliate": {
-      "name": "Tillåt affiliatelänkar och spårningslänkar",
-      "description": "Tillåt domäner för affiliatelänkar och spårningslänkar som är vanliga på erbjudandesajter, i e-post eller i sökresultat. De anropas vanligtvis bara när du själv klickar på en länk.",
-      "relay": "Din IP-adress döljs automatiskt för dessa webbplatser för att skydda din integritet.",
-      "enable": "Tillåt affiliatelänkar och spårningslänkar"
+      "name": "Tillåt spårningslänkar",
+      "description": "Tillåt spårningslänkar i e-post, sökresultat och erbjudandesajter. De aktiveras bara när du klickar på dem.",
+      "relay": "Din IP-adress döljs automatiskt för spårningstjänster för att skydda din integritet.",
+      "enable": "Tillåt spårningslänkar"
+    },
+    "rotatingAds": {
+      "name": "Blockera roterande annonsdomäner",
+      "description": "Blockera annonser som döljer sig bakom ständigt skiftande domäner. Nya domäner kan blockeras direkt genom att identifiera annonsinfrastrukturen bakom dem, innan vanliga blockeringslistor hinner uppdateras.",
+      "enable": "Blockera roterande annonsdomäner"
     }
   },
   "parentalControl": {
@@ -966,12 +950,24 @@
           "description": "Blockerar vuxeninnehåll och pornografiskt innehåll. Det omfattar eskortsajter, pornhub.com och liknande domäner."
         },
         "social-networks": {
-          "name": "Sociala nätverk",
-          "description": "Blockerar alla webbplatser och appar för sociala nätverk (Facebook, Instagram, TikTok, Reddit osv.). Blockerar inte meddelandeappar."
+          "name": "Sociala medier",
+          "description": "Blockerar sociala medier och appar som Facebook, Instagram, TikTok och Reddit."
         },
         "video-streaming": {
           "name": "Videostreaming",
           "description": "Blockerar videostreamingtjänster (YouTube, Netflix, Disney+, olagliga streamingwebbplatser, pornografiska videowebbplatser osv.) och videobaserade sociala nätverk (TikTok osv.). Detta kan också bidra till att minska bandbreddsanvändningen i nätverket."
+        },
+        "ai-assistants": {
+          "name": "AI-assistenttjänster",
+          "description": "Blockerar AI-assistenttjänster som ChatGPT, Claude, Gemini och Muse."
+        },
+        "remote-access-tools": {
+          "name": "Fjärråtkomstverktyg",
+          "description": "Blockerar verktyg som AnyDesk och TeamViewer, vilka möjliggör fjärrstyrning av dina enheter och kan missbrukas i bedrägerier som utger sig för att vara teknisk support."
+        },
+        "messaging": {
+          "name": "Meddelanden",
+          "description": "Blockerar privata meddelandeappar som WhatsApp, Signal och Discord."
         }
       }
     },
@@ -1005,7 +1001,6 @@
       "required": "Ange en domän.",
       "ip": "Ange en domän, inte en IP-adress.",
       "invalid": "Ange en giltig domän.",
-      "tld": "Det verkar som att du försöker blockera en hel toppdomän. Använd funktionen Toppdomäner (TLD) i avsnittet Säkerhet.",
       "exists": "Den här domänen har redan lagts till."
     },
     "empty": "Inga domäner ännu.",
@@ -1393,6 +1388,11 @@
       "confirm": {
         "text": "Är du säker på att du vill lämna <1>{{name}}</1>? Åtgärden kan inte ångras."
       }
+    },
+    "csam": {
+      "name": "Material med sexuella övergrepp mot barn (CSAM)",
+      "description": "Blockera domäner som innehåller material med sexuella övergrepp mot barn med hjälp av Project Arachnid, som drivs av Canadian Centre for Child Protection. Ingen information skickas tillbaka till Project Arachnid när en domän blockeras.",
+      "enable": "Blockera material med sexuella övergrepp mot barn"
     }
   }
 }

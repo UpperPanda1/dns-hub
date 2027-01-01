@@ -53,10 +53,10 @@ check uses its own plain `OkHttpClient()` (`MainViewModel.kt:88`) [src].
 | Method + path | ADNS function [src] | Notes |
 |---|---|---|
 | `GET /profiles` | `getProfilesRaw`, `verifyApiKey` | `data` array |
-| `POST /profiles` | `createProfile`, `duplicateProfile` | duplicate = POST with the copied body |
+| `POST /profiles` | `createProfile`, `duplicateProfile` | duplicate = POST with the copied body. The website first takes out `security.googleSafeBrowsing`, `idnHomographs`, `typosquatting`, `dga`, `csam`, `tlds` and `parentalControl.recreation`; a new profile gets what its code names (`NextDnsCreateProfileRequestTest`) [live 2027-01-01, `main.ecee70a5.js`; not tried with an account] |
 | `GET / PATCH / DELETE /profiles/{id}` | `getProfileDetail`, `renameProfile`, `deleteOrLeaveProfile` | DELETE on a shared profile = leave |
 | `GET / PATCH /profiles/{id}/{page}` | `getPageSettings`, `patchPageSettings` | page ∈ `security`, `privacy`, `parentalControl`, `settings`; PATCH body = nested object of the changed path |
-| `GET /profiles/{id}/{page}/{feat}` | `getActiveListItems` | arrays, e.g. `privacy/blocklists`, `privacy/natives`, `security/tlds` (deprecated) |
+| `GET /profiles/{id}/{page}/{feat}` | `getActiveListItems` | arrays, e.g. `privacy/blocklists`, `privacy/natives`. `security/tlds` is gone from the website (2027-01-01); CSAM is `settings.csam` now, no longer under `security` |
 | `POST /profiles/{id}/{page}/{feat}` · `DELETE …/{hexId}` | `addListItem`, `removeListItem` | |
 | `POST /profiles/{id}/{page}` · `PATCH / DELETE …/{hexId}` | `addCustomItem`, `patchCustomItem`, `removeCustomItem` | deny/allow lists (`active` flag via PATCH) |
 | `PATCH /profiles/{id}/parentalControl[/{collection}/{hexId}]` | `updateRecreationSchedule`, `updateParentalResource` | recreation time |
@@ -968,7 +968,7 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
 | Protection master switch | none (Private DNS on/off only) | `protection_enabled` (server) and per device | AdGuard: switch on the profile header and on each device |
 | Security | `security` page (threat feeds, NRD, typosquatting, …) | `safebrowsing_settings` | "Security" page from each service's registry |
 | Blocklists | `privacy/blocklists` (add/remove from catalog) | `filter_lists_settings` (enable flags; catalog = v2 filter lists) | shared list screen, toggle per list |
-| Native trackers, TLDs | `privacy/natives`, `security/tlds` | none | NextDNS only |
+| Native trackers | `privacy/natives` | none | NextDNS only |
 | Custom rules | denylist / allowlist (domains) | user rules (AdGuard syntax) | NextDNS: two domain lists. AdGuard: one "Rules" screen with "Block domain"/"Allow domain" helpers that write `\|\|d^` / `@@\|\|d^` |
 | Rewrites | `/rewrites` | user rules `$dnsrewrite` | NextDNS only (AdGuard: later, via rules) |
 | Parental | safe search, YouTube, services, categories, recreation time (= allowed time) | safe search, YouTube, adult sites, services (+ 12 groups), categories (readable only through the private API, §3.9), pause schedule (= parental control off = allowed time; corrected 2026-11-28) | shared toggles and service list; both schedules mean "time when blocking is relaxed", so the editors can share a layout; each keeps its service's word ("recreation" / "pause") |

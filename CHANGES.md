@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2027-01-01 — NextDNS's settings and texts as they are today
+
+**What.** NextDNS has changed its settings, and the app follows. Security: *Google Safe Browsing*, *DGA domains* and the list of top-level domains are gone; *Algorithmically Generated Domains* is new; the order is the website's, and the "Early Access" marks are gone. The switch against child sexual abuse material (CSAM) stands in Settings now. Parental control knows *Mixed-Content Platforms*. NextDNS's own blocklists against YouTube and Reddit ads have their names. All 42 languages of NextDNS's texts are new, and Swedish and Traditional Chinese have 32 more texts of the app itself.
+**Why.** The app showed switches that NextDNS no longer has. Ported from ADNS `509c92a`, `366f272`, `799fe9d`, `4e91389` and `f1bd078` (MIT), and compared with the code of NextDNS's website.
+Where ADNS and the website differ, the website counts: a copy of a profile keeps the CSAM switch and the one for rotating ad domains (ADNS loses them) and doesn't send what the website takes out; a new profile gets exactly what the website gives it; "beta" on *Access* is gone, whose text no longer exists.
+**How it is built.** Rows in `NextDnsSettingRegistry`, no new screen. The code for top-level domains is removed.
+**Verified.** Gate in two parts, from a clean build: **2,144 tests per flavor**, none failed (2,143 before: two new, one on the order of top-level domains removed with its code); lint no new issues; both release APKs build; the instrumented tests compile. New tests: what a new profile and a copy send, and that each switch has its name and description in the texts.
+**Not verified:** nothing was tried with a NextDNS account, neither a switch nor a new or copied profile; phone.
+**Not ported:** ADNS's new libraries (Gradle, Android SDK 37.1, Kotlin); that is a step of its own.
+**Size.** foss release APK 5,539,809 → 5,528,785 bytes (−11,024; clean build, with the fix below).
+
+**What to test on your phone**
+1. NextDNS → Security: the list as on the website; switch one on and off and look at it there.
+2. NextDNS → Settings: the CSAM switch, as on the website.
+3. Duplicate a profile, compare both on the website; create a new one. Delete both.
+4. Privacy → Blocklists → Add: the YouTube and Reddit lists have names.
+
+---
+
 ## 2027-01-01 — Fix: a long name in NextDNS's log details goes on in the next line
 
 **What.** NextDNS → Logs → a request: the name at the top is shown whole, over as many lines as it needs. It was cut off after one line.

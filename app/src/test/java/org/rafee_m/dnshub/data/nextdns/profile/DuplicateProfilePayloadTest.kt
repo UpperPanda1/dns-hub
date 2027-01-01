@@ -58,8 +58,11 @@ class DuplicateProfilePayloadTest {
         val payload = detail.toDuplicateProfilePayload("  Copy of profile  ")
 
         assertEquals("Copy of profile", payload["name"].asString)
-        assertEquals("review", payload["security"].asJsonObject["tlds"].asJsonArray[0].asJsonObject["id"].asString)
-        assertFalse(payload["security"].asJsonObject["tlds"].asJsonArray[0].asJsonObject.has("name"))
+        // What NextDNS's website takes out of a copy before sending it (its code, 2027-01-01).
+        listOf("googleSafeBrowsing", "idnHomographs", "typosquatting", "dga", "csam", "tlds").forEach { gone ->
+            assertFalse(gone, payload["security"].asJsonObject.has(gone))
+        }
+        assertFalse("an older answer without it", payload["settings"].asJsonObject.has("csam"))
 
         val blocklist = payload["privacy"].asJsonObject["blocklists"].asJsonArray[0].asJsonObject
         assertEquals("goodbye-ads", blocklist["id"].asString)
@@ -74,7 +77,7 @@ class DuplicateProfilePayloadTest {
     }
 
     @Test
-    fun `duplicate payload preserves all 22 security settings when present`() {
+    fun `duplicate payload preserves every setting the website still has`() {
         val detail = JsonParser.parseString(
             """
             {
@@ -88,6 +91,8 @@ class DuplicateProfilePayloadTest {
                 "typosquatting": true,
                 "dga": false,
                 "nrd": true,
+                "newlyActiveDomains": true,
+                "algorithmicallyGeneratedDomains": false,
                 "freeHostingDomains": true,
                 "ddns": false,
                 "tunnelingEndpoints": true,
@@ -104,6 +109,7 @@ class DuplicateProfilePayloadTest {
                 "tlds": []
               },
               "privacy": {
+                "rotatingAdDomains": true,
                 "disguisedTrackers": false,
                 "allowAffiliate": true,
                 "blocklists": [],
@@ -119,7 +125,8 @@ class DuplicateProfilePayloadTest {
                 "blockPage": {"enabled": false},
                 "performance": {"ecs": false, "cacheBoost": false, "cnameFlattening": false},
                 "bav": false,
-                "web3": false
+                "web3": false,
+                "csam": true
               }
             }
             """.trimIndent(),
@@ -140,5 +147,9 @@ class DuplicateProfilePayloadTest {
         assertFalse(security["dnsPayloadDelivery"].asBoolean)
         assertTrue(security["decentralizedWebGateways"].asBoolean)
         assertTrue(security["highRiskTlds"].asBoolean)
+        assertTrue(security["newlyActiveDomains"].asBoolean)
+        assertFalse(security["algorithmicallyGeneratedDomains"].asBoolean)
+        assertTrue("where it is now", payload["settings"].asJsonObject["csam"].asBoolean)
+        assertTrue(payload["privacy"].asJsonObject["rotatingAdDomains"].asBoolean)
     }
 }
