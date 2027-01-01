@@ -344,8 +344,10 @@ fun AdGuardDeviceContent(
             title = stringResource(R.string.adguard_remove_device),
             body = listOfNotNull(
                 stringResource(R.string.adguard_remove_device_body, state.serverName.orEmpty()),
-                stringResource(R.string.adguard_remove_device_this_phone)
-                    .takeIf { state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice },
+                // This phone is set up in the app, any other device by hand: only there something is left behind (W6).
+                stringResource(
+                    if (state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice) R.string.adguard_remove_device_this_phone else R.string.adguard_remove_device_clean_up,
+                ),
                 stringResource(R.string.adguard_remove_device_by_link).takeIf { detail.device.addedByLink },
             ).joinToString("\n\n"),
             confirmLabel = stringResource(R.string.adguard_remove_device),

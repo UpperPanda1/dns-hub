@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2027-01-01 — Say what to delete on a device after removing it (W6)
+
+**What.** The question before *Remove device*, and that before *Remove all devices*, also says: delete the DNS address, the profile or the app on the device itself, or it may stay online without any filtering.
+**Why.** A removed device goes on getting answers, only unfiltered, and nobody tells it. The website says this for profiles only; your wish was every kind of device. For this phone the sentence of its own stays.
+**Verified.** Gate as above. Texts only.
+**Not verified:** phone.
+**Size.** See above.
+
+**What to test on your phone**
+Section AI, 11.
+
+---
+
 ## 2027-01-01 — Fix: the device's page and "Check a domain" know the used-up month too (W1, second half)
 
 **What.** With the month's requests used up, a device's page no longer says "Protection is enabled" but that its switch has no effect until the month starts again. *Check a domain* says "Nothing is filtered this month" instead of AdGuard's answer, which judges by rules that don't apply then. What Access settings refuse stays refused.

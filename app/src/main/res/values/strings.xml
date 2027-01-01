@@ -671,6 +671,7 @@
     <!-- device_settings_delete_device_info_first_point -->
     <string name="adguard_remove_device_body">If you remove the device from the %1$s DNS server, it will stop using its rules and blocklists. All stats for this device will be deleted.</string>
     <string name="adguard_remove_device_this_phone">This phone uses this device. It may stay online without any filtering until you choose another device or provider.</string> <!-- our wording; measured over DoH 2026-12-25: a removed device's address goes on answering, unfiltered -->
+    <string name="adguard_remove_device_clean_up">To remove it completely, also delete what you set up for AdGuard DNS on the device itself: the DNS address, the profile or the app. Until then it may stay online without any filtering.</string> <!-- after device_settings_delete_device_info_last_point, which names only the profile; owner: for every kind of device (W6) -->
     <string name="adguard_remove_device_by_link">This device was added by a link. While “Connect devices automatically” is on, it comes back with its next request.</string> <!-- our wording -->
     <string name="adguard_device_gone">This device no longer exists. It may have been removed on the AdGuard DNS website.</string>
     <string name="adguard_device_saved">Saved</string>
@@ -1533,7 +1534,7 @@
         <item quantity="other">%1$d devices will be removed from the server %2$s: %3$s. Their logs and statistics will be cleared.</item>
     </plurals>
     <string name="adguard_actions_remove_phone">This phone uses %1$s. It stays online, but without any filtering, until you choose another device for it.</string> <!-- our wording; measured 2026-12-29 -->
-    <string name="adguard_actions_remove_unfiltered">Removed devices stay online, but without any filtering and without a warning. To protect one again, add it here and set it up with its new address.</string> <!-- our wording -->
+    <string name="adguard_actions_remove_unfiltered">Removed devices stay online, but without any filtering and without a warning, until you delete what you set up for AdGuard DNS on them: the DNS address, the profile or the app. To protect one again, add it here and set it up with its new address.</string> <!-- our wording -->
     <string name="adguard_actions_remove_links">Devices added by a link come back with their next request, because “Connect devices automatically” is on.</string> <!-- our wording; measured 2026-12-29 -->
     <string name="adguard_actions_devices_removed">All devices were removed</string> <!-- our wording -->
     <string name="adguard_actions_devices_unsure">AdGuard didn’t confirm that the devices were removed. Look at the Devices page.</string> <!-- our wording -->
