@@ -19,6 +19,19 @@ Template:
 
 ---
 
+## 2027-01-01 — Fix: a long name in NextDNS's log details goes on in the next line
+
+**What.** NextDNS → Logs → a request: the name at the top is shown whole, over as many lines as it needs. It was cut off after one line.
+**Why.** Your request: the same as in AdGuard's request details. The end of a name is what tells a real site from a fake one. In the list itself the names stay on one line.
+**How it is built.** One parameter of the component both pages share (`DomainTitleText`, `maxLines`).
+**Verified.** It compiles, and the 136 tests of the NextDNS code pass. The full gate ran with the entry above. **Not verified:** not drawn for this page (AdGuard's sheet uses the same component with the same value); phone.
+**Size.** Not measured.
+
+**What to test on your phone**
+NextDNS → Logs → tap a request with a long name: the whole name is there.
+
+---
+
 ## 2027-01-01 — Docs: twenty-sixth plan review
 
 **What.** A critical look at the plan (AdGuard plan §0.17, OO1–OO7). W3, W6, W7 and the first half of the performance step are done, out of their order. C6.3, API keys, stays the next step for a session. Of the gaps still open, W4 ("nothing has come from this device") should come first.

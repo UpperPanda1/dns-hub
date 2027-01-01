@@ -505,10 +505,12 @@ fun LogDetailsBottomSheet(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 if (domain != null) {
+                    // Never cut off here, as in AdGuard's details: the end of a name is what tells a real site from a fake one.
                     DomainTitleText(
                         domain = domain,
                         root = log.root,
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = Int.MAX_VALUE,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
