@@ -240,6 +240,8 @@ it, in its own commit.
 - **Visibility:** `private` by default; `internal` for what tests need; `public` only for real API.
 - **Size:** a new file over ~400 lines or a function over ~60 lines is a signal to split. Split screens into
   components.
+- **Colour says whose account it is** (owner, 2027-01-01, D25), never alone: a page names its service too. Take colours from `MaterialTheme.colorScheme`, never fixed ones, or the page is blue in a green app.
+- **Start** (2027-01-01): nothing slow before the first frame. `ApiClient` and `Locales` are prepared in the background; don't ask `ApiClient` in the constructor of something the first frame creates (PROJECT.md §5.10b).
 - **Movement** (owner, 2026-12-31): use Compose's animations and nothing else, for *Reduce animations* works through their speed (`ui/motion/AppMotion.kt`). A loop of one's own (`withFrameNanos`) must ask `coroutineContext.allowsMotion` first; an endless one needs a reason. Activities use `setAppContent`, never `setContent`; a dialog of its own calls
   `StillDialogWindow()`. Don't set an overscroll effect on a list: `AdnsTheme` gives every list the gentle one.
 - **Naming** as in ADNS: `XRepository`, `XViewModel`, `XUiState`, `XScreen`, `XApi`, `XRequest`/DTO, `XValidation`,
@@ -542,6 +544,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D22 | What must be done before the release | **every AdGuard page**, as close to 1:1 with the web dashboard as possible, fast and efficient, and easier to use than the dashboard (owner, 2026-12-23). Order, limits, rules for every slice and performance targets: AdGuard plan §0.15 |
 | D23 | How parity is reached | **complete 1:1 parity, through the official API or the call the web dashboard makes** (owner, 2026-12-23). Refines D16: where the official answer has less than the page shows, the private call is the source for e-mail/password sign-ins from the first version of a screen, the official one for API keys and as fallback. Every operation has a place: inventory §7. Not built: payment, adverts, survey, contract, website theme and language |
 | D24 | Changing accounts, their order, movement | An **arrow with the list of accounts** on Home (beside "AdGuard DNS"; a row of its own for NextDNS) and beside the title of NextDNS Settings; none with a single account. **Order:** A to Z, Z to A, or custom by dragging, new accounts at the bottom. **Reduce animations** in Appearance stops all movement of the app's own (owner, 2026-12-31; plan `2026-12-31-feel-and-account-switcher.md`) |
+| D25 | *DNS Hub colors* | **Blue with a NextDNS account in use (and without one), green with AdGuard DNS** (owner, 2027-01-01); *System colors* stays as the other choice |
 
 ## 15. TODO
 

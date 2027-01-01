@@ -13,15 +13,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.appearance.AppearanceRepository
 import org.rafee_m.dnshub.data.appearance.ColorSchemePreference
 import org.rafee_m.dnshub.data.appearance.DarkModePreference
 import org.rafee_m.dnshub.data.appearance.resolveDarkTheme
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.motion.GentleOverscrollFactory
 import org.rafee_m.dnshub.ui.motion.LocalReduceAnimations
 
+/**
+ * The app's look.
+ *
+ * @param service whose page this is when that isn't the account in use: signing in to another service. `null` follows the account.
+ */
 @Composable
-fun AdnsTheme(content: @Composable () -> Unit) {
+fun AdnsTheme(service: DnsService? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) {
         AppearanceRepository.getInstance(context.applicationContext)
@@ -36,10 +43,11 @@ fun AdnsTheme(content: @Composable () -> Unit) {
         preferences.colorScheme == ColorSchemePreference.SystemDynamic
     ) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (darkTheme) {
-        AdnsDarkColorScheme
     } else {
-        AdnsLightColorScheme
+        // The repository only hands out what it already holds: no reading and no decrypting here.
+        val accounts = remember(context) { AccountRepositories.getInstance(context.applicationContext) }
+        val active by accounts.active.collectAsState()
+        serviceColorScheme(service ?: active?.service, darkTheme)
     }
 
     val colorScheme = if (preferences.darkMode == DarkModePreference.Oled) {

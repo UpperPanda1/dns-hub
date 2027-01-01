@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.providerLogin.Login
 import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
@@ -49,7 +50,7 @@ class ProviderLoginActivity : AppCompatActivity() {
 
             val viewModel: ProviderLoginViewModel = viewModel()
 
-            AdnsTheme {
+            AdnsTheme(service = DnsService.NEXTDNS) {
                 val flowState by viewModel.flowState.collectAsState()
                 val step = flowState.step
                 val profiles = viewModel.profiles

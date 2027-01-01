@@ -1,8 +1,21 @@
 package org.rafee_m.dnshub.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import org.rafee_m.dnshub.domain.account.DnsService
+
+/**
+ * "DNS Hub colors": blue while a NextDNS account is in use, green for AdGuard DNS (owner, 2027-01-01), so that one sees whose settings these are.
+ * It is never the only sign: every page names its service too.
+ *
+ * @param service whose screens are shown; `null` without an account.
+ */
+internal fun serviceColorScheme(service: DnsService?, dark: Boolean): ColorScheme = when (service) {
+    DnsService.ADGUARD -> if (dark) AdGuardDarkColorScheme else AdGuardLightColorScheme
+    DnsService.NEXTDNS, null -> if (dark) AdnsDarkColorScheme else AdnsLightColorScheme
+}
 
 val AdnsLightColorScheme = lightColorScheme(
     background = Color(0xFFF9F9FF),
@@ -104,4 +117,109 @@ val AdnsDarkColorScheme = darkColorScheme(
     tertiaryContainer = Color(0xFF553F5D),
     tertiaryFixed = Color(0xFFF7D8FF),
     tertiaryFixedDim = Color(0xFFDABDE2),
+)
+
+// AdGuard's green, `--green-50: #3dab48` of its website [live 2027-01-01], through Material's "tonal spot" colours
+// (material-color-utilities 0.3.0), the way ADNS's blue above comes out of #3C6090. The error colours are the same as there.
+val AdGuardLightColorScheme = lightColorScheme(
+    background = Color(0xFFF7FBF1),
+    error = Color(0xFFB3261E),
+    errorContainer = Color(0xFFF9DEDC),
+    inverseOnSurface = Color(0xFFE0E4DB),
+    inversePrimary = Color(0xFFA0D39A),
+    inverseSurface = Color(0xFF10140F),
+    onBackground = Color(0xFF181D17),
+    onError = Color(0xFFFFFFFF),
+    onErrorContainer = Color(0xFF410E0B),
+    onPrimary = Color(0xFFFFFFFF),
+    onPrimaryContainer = Color(0xFF235024),
+    onPrimaryFixed = Color(0xFF002204),
+    onPrimaryFixedVariant = Color(0xFF235024),
+    onSecondary = Color(0xFFFFFFFF),
+    onSecondaryContainer = Color(0xFF3B4B38),
+    onSecondaryFixed = Color(0xFF101F10),
+    onSecondaryFixedVariant = Color(0xFF3B4B38),
+    onSurface = Color(0xFF181D17),
+    onSurfaceVariant = Color(0xFF424940),
+    onTertiary = Color(0xFFFFFFFF),
+    onTertiaryContainer = Color(0xFF1F4D52),
+    onTertiaryFixed = Color(0xFF001F23),
+    onTertiaryFixedVariant = Color(0xFF1F4D52),
+    outline = Color(0xFF72796F),
+    outlineVariant = Color(0xFFC2C9BD),
+    primary = Color(0xFF3B693A),
+    primaryContainer = Color(0xFFBCF0B5),
+    primaryFixed = Color(0xFFBCF0B5),
+    primaryFixedDim = Color(0xFFA0D39A),
+    scrim = Color(0xFF000000),
+    secondary = Color(0xFF52634F),
+    secondaryContainer = Color(0xFFD5E8CF),
+    secondaryFixed = Color(0xFFD5E8CF),
+    secondaryFixedDim = Color(0xFFB9CCB4),
+    surface = Color(0xFFF7FBF1),
+    surfaceBright = Color(0xFFF7FBF1),
+    surfaceContainer = Color(0xFFECEFE6),
+    surfaceContainerHigh = Color(0xFFE6E9E0),
+    surfaceContainerHighest = Color(0xFFE0E4DB),
+    surfaceContainerLow = Color(0xFFF1F5EC),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFD8DBD2),
+    surfaceTint = Color(0xFF3B693A),
+    surfaceVariant = Color(0xFFDEE5D8),
+    tertiary = Color(0xFF38656B),
+    tertiaryContainer = Color(0xFFBCEBF1),
+    tertiaryFixed = Color(0xFFBCEBF1),
+    tertiaryFixedDim = Color(0xFFA1CFD4),
+)
+
+
+val AdGuardDarkColorScheme = darkColorScheme(
+    background = Color(0xFF10140F),
+    error = Color(0xFFF2B8B5),
+    errorContainer = Color(0xFF8C1D18),
+    inverseOnSurface = Color(0xFF181D17),
+    inversePrimary = Color(0xFF3B693A),
+    inverseSurface = Color(0xFFF7FBF1),
+    onBackground = Color(0xFFE0E4DB),
+    onError = Color(0xFF601410),
+    onErrorContainer = Color(0xFFF9DEDC),
+    onPrimary = Color(0xFF093910),
+    onPrimaryContainer = Color(0xFFBCF0B5),
+    onPrimaryFixed = Color(0xFF002204),
+    onPrimaryFixedVariant = Color(0xFF235024),
+    onSecondary = Color(0xFF253423),
+    onSecondaryContainer = Color(0xFFD5E8CF),
+    onSecondaryFixed = Color(0xFF101F10),
+    onSecondaryFixedVariant = Color(0xFF3B4B38),
+    onSurface = Color(0xFFE0E4DB),
+    onSurfaceVariant = Color(0xFFC2C9BD),
+    onTertiary = Color(0xFF00363B),
+    onTertiaryContainer = Color(0xFFBCEBF1),
+    onTertiaryFixed = Color(0xFF001F23),
+    onTertiaryFixedVariant = Color(0xFF1F4D52),
+    outline = Color(0xFF8C9388),
+    outlineVariant = Color(0xFF424940),
+    primary = Color(0xFFA0D39A),
+    primaryContainer = Color(0xFF235024),
+    primaryFixed = Color(0xFFBCF0B5),
+    primaryFixedDim = Color(0xFFA0D39A),
+    scrim = Color(0xFF000000),
+    secondary = Color(0xFFB9CCB4),
+    secondaryContainer = Color(0xFF3B4B38),
+    secondaryFixed = Color(0xFFD5E8CF),
+    secondaryFixedDim = Color(0xFFB9CCB4),
+    surface = Color(0xFF10140F),
+    surfaceBright = Color(0xFF363A34),
+    surfaceContainer = Color(0xFF1C211B),
+    surfaceContainerHigh = Color(0xFF272B25),
+    surfaceContainerHighest = Color(0xFF323630),
+    surfaceContainerLow = Color(0xFF181D17),
+    surfaceContainerLowest = Color(0xFF0B0F0A),
+    surfaceDim = Color(0xFF10140F),
+    surfaceTint = Color(0xFFA0D39A),
+    surfaceVariant = Color(0xFF424940),
+    tertiary = Color(0xFFA1CFD4),
+    tertiaryContainer = Color(0xFF1F4D52),
+    tertiaryFixed = Color(0xFFBCEBF1),
+    tertiaryFixedDim = Color(0xFFA1CFD4),
 )

@@ -382,7 +382,12 @@ Two catalogs: our `strings.xml` (Weblate component `adns-xml-strings`) and NextD
 ### 5.10 Theme [src]
 
 `AdnsTheme`: dark mode system/light/dark/**OLED** (pure black surfaces), colour scheme app or **dynamic** (Android
-12+). Colours in `ui/theme/Color.kt`. This is our standard too (D4): change it only deliberately, for the whole app.
+12+). Colours in `ui/theme/Color.kt`: with the app's own, `serviceColorScheme` gives blue while a NextDNS account is in use and without one, green for AdGuard DNS (owner, 2027-01-01). This is our standard too (D4): change it only deliberately, for the whole app.
+
+### 5.10b Start and rest (ours, 2027-01-01)
+
+What the first frame needs is read on the main thread: the accounts (Keystore) and the preferences. Everything else waits or is prepared beside it: `MainActivity.onCreate` starts `ApiClient.prepare()` and `Locales.prepare()` in the background; whoever asks earlier waits for the same lock, so nothing is
+built twice. **Don't ask `ApiClient` in the constructor of something the first frame creates**: take it lazily, as `NextDnsProfileRepository` does. Flows that do work while observed (uptime, the watcher of Private DNS, `phoneUsesVpn`) are collected with `collectAsStateWithLifecycle`, so they stop five seconds after the app has left the screen.
 
 ### 5.11 App lock (planned, from the old app)
 
@@ -413,7 +418,7 @@ or a DTO with `@SerializedName` on every field) → repository function returnin
 **Add a DNS provider preset:** `DnsProviderCatalog` (`ProviderId`, hostname presets, string resources); test in
 `ProviderCatalogTest`.
 
-**Change colours:** `ui/theme/Color.kt` (light and dark schemes); check contrast; OLED overrides are in `Theme.kt`.
+**Change colours:** `ui/theme/Color.kt` (light and dark schemes, for each service); `ColorSchemesTest` measures the contrast; OLED overrides are in `Theme.kt`.
 
 **Change the app icon:** edit `artwork/icon.svg` (rules at its top: a 24 × 24 glyph inside a 108 × 108 adaptive
 icon), run `tools/icon` (BUILDING.md, "Development tools"), look at `tools/icon/preview.png`, commit the generated

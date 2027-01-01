@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
 import org.rafee_m.dnshub.domain.account.AccountId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardCredentialsPage
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerPage
 import org.rafee_m.dnshub.ui.motion.setAppContent
@@ -66,7 +67,7 @@ class AdGuardSignInActivity : AppCompatActivity() {
             // token, see AdGuardSignInViewModel.back).
             BackHandler(onBack = viewModel::back)
 
-            AdnsTheme {
+            AdnsTheme(service = DnsService.ADGUARD) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
                         targetState = state.step,

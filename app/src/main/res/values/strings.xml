@@ -419,6 +419,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_oled">OLED</string>
     <string name="color_scheme_adns">DNS Hub colors</string>
+    <string name="color_scheme_adns_description">Blue for NextDNS, green for AdGuard DNS</string>
     <string name="color_scheme_system">System colors</string>
     <string name="reduce_animations">Reduce animations</string>
     <string name="reduce_animations_description">Pages, lists and symbols no longer move by themselves. Saves battery.</string>

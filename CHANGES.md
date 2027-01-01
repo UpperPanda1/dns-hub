@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2027-01-01 — DNS Hub colors: blue for NextDNS, green for AdGuard DNS
+
+**What.** With "DNS Hub colors" (Settings → Appearance) the app is blue while a NextDNS account is in use, and green with an AdGuard DNS account. The sign-in pages have the colour of their service. Without an account it is blue, as before. Red stays red. "System colors" is as it was.
+**Why.** Your request. One sees at a glance whose settings these are.
+**How it is built.** The green is from AdGuard's own palette (`#3dab48`). Material makes a whole set of colours out of one, each with a fixed lightness, so that text stays readable; ADNS's blue was made that way, and the green is its twin.
+**Verified.** Gate as above. Tests first: the contrast of nine pairs of colours in light and dark is at least 4.5 : 1 for both. Mutation check: blue for AdGuard failed. Drawn and looked at, light and dark.
+**Not verified:** phone.
+**Size.** See above.
+
+**What to test on your phone**
+Section AI, 3.
+
+---
+
 ## 2027-01-01 — Say what to delete on a device after removing it (W6)
 
 **What.** The question before *Remove device*, and that before *Remove all devices*, also says: delete the DNS address, the profile or the app on the device itself, or it may stay online without any filtering.

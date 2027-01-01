@@ -88,6 +88,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
             item {
                 RadioSettingRow(
                     title = stringResource(R.string.color_scheme_adns),
+                    description = stringResource(R.string.color_scheme_adns_description),
                     selected = preferences.colorScheme == ColorSchemePreference.Adns,
                     position = SegmentPosition.First,
                     radio = { selected, onClick ->
