@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (CLAUDE.md §3: no subagents unless the owner asks). Steps use checkbox (`- [ ]`) syntax.
 >
-> **Status: measured and planned 2026-12-31, revised 2027-01-01 (F10–F14: Step 0 answered, four gaps closed), not built.** The owner answered both questions on 2026-12-31 (LI1 yes, LI2: a question, not a refusal); nothing waits. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
+> **Status: measured and planned 2026-12-31, revised and built 2027-01-01** (F10–F14; see "Built" at the end). Not seen on Android, neither emulator nor phone. The owner answered both questions on 2026-12-31 (LI1 yes, LI2: a question, not a refusal); nothing waits. Each task: tests first, single test classes while working, one commit with its CHANGES entry. The gate (CLAUDE.md §6) runs once, after the last task.
 
 **Goal:** A router, console or TV that only takes a plain DNS address is recognized by the address of the home connection: linked, shown, unlinked, and kept up to date by a DDNS name, from the device's page in the app.
 
@@ -94,24 +94,40 @@ It opens from a row on the device's page, under its plain addresses. Rows, dialo
 **Files:** new `data/adguard/web/AdGuardLinkIpApi.kt`, `AdGuardWebDeviceDtos.kt`, `data/adguard/device/AdGuardLinkedIp.kt`, `domain/adguard/AdGuardLinking.kt`; `AdGuardWebApi.kt` (`GET devices/{id}`, `DELETE …/linked_ip`, `GET devices/ddns`, `POST`/`DELETE …/ddns`); `ApiClient.kt`; tests for each; `docs/API.md` §1
 
 - [x] **Step 0, live** (2027-01-01): `GET /api/v1/devices/{id}` carries the same five fields as `devices_detailed` (F10).
-- [ ] **Step 1: Failing tests:** exact requests, **no `Authorization`** and no `X-Account-Id` on the new host; a link with another device's id, another host, `..` or a query → no request; a redirect isn't followed; each status, an unknown one; 400 with `status`, 400 with `error_code`, empty body, network failure; `toString()` without the token.
-- [ ] **Step 2:** implement; pass. **Mutations:** the link check; the credential-free client replaced by the account's. **Commit** "Add AdGuard linked IP (calls)".
+- [x] **Step 1: Failing tests:** exact requests, **no `Authorization`** and no `X-Account-Id` on the new host; a link with another device's id, another host, `..` or a query → no request; a redirect isn't followed; each status, an unknown one; 400 with `status`, 400 with `error_code`, empty body, network failure; `toString()` without the token.
+- [x] **Step 2:** implement; pass. **Mutations:** the link check; the credential-free client replaced by the account's. **Commit** "Add AdGuard linked IP (calls)".
 
 ### Task 2: The page, linking and unlinking
 
 **Files:** new `AdGuardLinkedIpViewModel.kt` + test, `AdGuardLinkedIpScreen.kt`; a small `HomeNetwork` interface with its Android adapter (Wi-Fi or cable, and no VPN; read `NetworkCapabilities`' reference first); `AdGuardDeviceScreen.kt` (the row); `SettingsViewModel.Page`, `SettingsTabRouter` (page **and** `onAdGuardPage`); `strings.xml`
 
-- [ ] **Step 1: Failing tests** for the points of "Review focus" given to this task and: `an address of another device is asked with its name`; `mobile data or a VPN asks before linking`; `unlinking names the DDNS name it takes along` and `unlinking says that what uses the address may stay online unfiltered` (not measured, so "may"; CLAUDE.md §9, "An unknown address isn't an error"); `an API key asks nothing`.
+- [x] **Step 1: Failing tests** for the points of "Review focus" given to this task and: `an address of another device is asked with its name`; `mobile data or a VPN asks before linking`; `unlinking names the DDNS name it takes along` and `unlinking says that what uses the address may stay online unfiltered` (not measured, so "may"; CLAUDE.md §9, "An unknown address isn't an error"); `an API key asks nothing`.
 - The network: `NetworkCapabilities` of the active network, `TRANSPORT_WIFI` or `TRANSPORT_ETHERNET` **and** `NET_CAPABILITY_NOT_VPN` (cleared for a VPN [Android reference, read 2027-01-01]). `ACCESS_NETWORK_STATE` is in the manifest; no location permission, for the network's name isn't read.
-- [ ] **Step 2:** implement; pass; previews (light, dark, 200 % font); drawn on the JVM. **Live:** link, link from a second device, unlink, each in a `finally`, on devices made for it. **Commit** "Link an IP address to an AdGuard device".
+- [x] **Step 2:** implement; pass; previews (light, dark, 200 % font); drawn on the JVM. **Live:** link, link from a second device, unlink, each in a `finally`, on devices made for it. **Commit** "Link an IP address to an AdGuard device".
 
 ### Task 3: DDNS
 
-- [ ] Name checked with the rule for domains the app has; the refusals of F8 as one honest sentence; *Update now*, *Remove*. Tests first, live, **commit** "Add DDNS for AdGuard devices".
+- [x] Name checked with the rule for domains the app has; the refusals of F8 as one honest sentence; *Update now*, *Remove*. Tests first, live, **commit** "Add DDNS for AdGuard devices".
 
 ### Afterwards
 
-- [ ] Adversarial review (CLAUDE.md §4), the gate once, docs (CHANGES, handoff, PROJECT.md, inventory §7, design §7.11, `docs/phone-test.md`: a new section with the check at home: link, set the TV's or router's DNS to the two addresses, see its requests in Logs, unlink, look again).
+- [x] Adversarial review (CLAUDE.md §4), the gate once, docs (CHANGES, handoff, PROJECT.md, inventory §7, design §7.11, `docs/phone-test.md`: a new section with the check at home: link, set the TV's or router's DNS to the two addresses, see its requests in Logs, unlink, look again).
+
+## Built (2027-01-01)
+
+Measured while building [live, seven devices made for it and removed]: a second DDNS name replaces the first; the device that loses the address loses its DDNS name too; removing DDNS keeps the address; *Fetch IP address* gives a new time at once; an IP address as name is refused with another error. The website's dialog says that the other device's "stats and request history will be assigned to the current device": over DoH nothing moved.
+
+Different from the plan, and why:
+
+- **One read instead of two** (F13): the private answer holds the two DNS servers and "Deny other protocols" as well. The DTO declares them alone; the address with the password is not declared.
+- **Linking and DDNS in one ViewModel:** both link an address, so both ask the same questions. In the dialog for the name the next *Save* is the yes, as on the device page when a device moves.
+- **"Set up this device" leads here too**, for TVs, consoles and routers. Until now it sent people to AdGuard's guide for exactly this.
+- **The warning about "Deny other protocols" has no button of its own:** Back leads to the page with the switch.
+- **The second look after a yes:** the plan asked for the network only; the app looks at the address and the device again as well.
+
+The independent review found six things, five of them real at that moment (two of these had been fixed meanwhile): "Linked to …" could name the **old** address after a 200 that changed nothing; a refused name could be called saved when its old value couldn't be read; a saved one could end on an error page; opening another device cancelled a link half-way; and two texts pointed at addresses that weren't shown. Each of the first four has a test that failed before.
+
+Not measured: what a linked TV's DNS answers are, and what it gets after unlinking (`docs/phone-test.md`, AH 4 and 5).
 
 ## Left as it is
 

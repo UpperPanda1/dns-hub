@@ -104,6 +104,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ADGUARD_SERVERS,
         ADGUARD_DEVICES,
         ADGUARD_DEVICE,
+        ADGUARD_LINKED_IP,
         ADGUARD_SECURITY,
         ADGUARD_BLOCKLISTS,
         ADGUARD_BLOCKLIST_CATALOG,
@@ -480,6 +481,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Page.ADGUARD_SERVERS,
         Page.ADGUARD_DEVICES,
         Page.ADGUARD_DEVICE,
+        Page.ADGUARD_LINKED_IP,
         Page.ADGUARD_SECURITY,
         Page.ADGUARD_BLOCKLISTS,
         Page.ADGUARD_BLOCKLIST_CATALOG,
@@ -595,7 +597,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun getListParentPage(): Page = listParentPage
 
-    /** The AdGuard device [Page.ADGUARD_DEVICE] shows; set by [openAdGuardDevice] (as [currentListSetting] is). */
+    /** The AdGuard device [Page.ADGUARD_DEVICE] and [Page.ADGUARD_LINKED_IP] show; set by [openAdGuardDevice] (as [currentListSetting] is). */
     var adGuardDeviceId: String? = null
         private set
 

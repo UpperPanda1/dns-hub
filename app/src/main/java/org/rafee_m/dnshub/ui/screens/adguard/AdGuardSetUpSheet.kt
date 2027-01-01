@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
@@ -50,6 +51,7 @@ class AdGuardSetUpActions(
     val onShare: (String) -> Unit = {},
     val onSaveProfile: () -> Unit = {},
     val onGuide: () -> Unit = {},
+    val onLinkedIp: () -> Unit = {},
 )
 
 /**
@@ -62,22 +64,31 @@ internal fun AdGuardSetUpSheet(
     detail: AdGuardDeviceDetail,
     dedicated: AdGuardDedicatedAddresses?,
     actions: AdGuardSetUpActions,
+    linksInApp: Boolean,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
-    AdGuardSetUpContent(detail, dedicated, actions)
+    AdGuardSetUpContent(detail, dedicated, actions, linksInApp)
 }
 
 /** One thing to enter on the device; [address] `null` for the profile. */
 private class SetUpRow(@StringRes val title: Int, val address: String?)
 
+/** @param linksInApp the page "Linked IPv4 address" can be used; with an API key its row opens the website. */
 @Composable
-internal fun AdGuardSetUpContent(detail: AdGuardDeviceDetail, dedicated: AdGuardDedicatedAddresses?, actions: AdGuardSetUpActions) {
+internal fun AdGuardSetUpContent(
+    detail: AdGuardDeviceDetail,
+    dedicated: AdGuardDedicatedAddresses?,
+    actions: AdGuardSetUpActions,
+    linksInApp: Boolean = true,
+) {
     val type = detail.device.type
-    val rows = setUpWays(type.linkType, detail.device.dohPasswordOnly == true).flatMap { way ->
+    val ways = setUpWays(type.linkType, detail.device.dohPasswordOnly == true)
+    val links = AdGuardSetUpWay.LinkedIp in ways
+    val rows = ways.flatMap { way ->
         when (way) {
             AdGuardSetUpWay.PrivateDnsHostname ->
                 listOfNotNull(detail.device.privateDnsHost?.let { SetUpRow(R.string.adguard_device_private_dns_hostname, it.ascii) })
@@ -87,22 +98,41 @@ internal fun AdGuardSetUpContent(detail: AdGuardDeviceDetail, dedicated: AdGuard
             AdGuardSetUpWay.PlainAddresses ->
                 dedicated?.ipv4.orEmpty().map { SetUpRow(R.string.adguard_device_dedicated_ipv4, it) } +
                     dedicated?.ipv6.orEmpty().map { SetUpRow(R.string.adguard_device_dedicated_ipv6, it) }
+            // A way to another page, not something to enter: its row stands below.
+            AdGuardSetUpWay.LinkedIp -> emptyList()
         }
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
         SheetTitle(stringResource(R.string.adguard_set_up_title, detail.device.name))
         Text(
             // "Enter this name" makes no sense without one.
-            text = stringResource(if (rows.isEmpty()) R.string.adguard_set_up_none else type.setUpSteps()),
+            text = stringResource(
+                when {
+                    rows.isNotEmpty() -> type.setUpSteps()
+                    links -> R.string.adguard_set_up_link_only
+                    else -> R.string.adguard_set_up_none
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val size = rows.size + 1
+            val size = rows.size + 1 + if (links) 1 else 0
             rows.forEachIndexed { index, row ->
                 val position = segmentPosition(index, size)
                 if (row.address == null) ProfileRow(position, actions.onSaveProfile) else AddressRow(row.title, row.address, position, actions)
+            }
+            if (links) {
+                NavigationSettingRow(
+                    title = stringResource(R.string.adguard_link_title),
+                    description = stringResource(if (linksInApp) R.string.adguard_link_row else R.string.adguard_clear_api_key),
+                    position = segmentPosition(rows.size, size),
+                    trailing = {
+                        Icon(if (linksInApp) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+                    },
+                    onClick = actions.onLinkedIp,
+                )
             }
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_set_up_guide),

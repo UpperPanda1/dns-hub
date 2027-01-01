@@ -593,7 +593,8 @@
     <string name="adguard_set_up_ios">Save the profile, send it to the iPhone or iPad and open it there. Then: Settings → Profile Downloaded → Install. While a VPN is on, the profile has no effect.</string>
     <string name="adguard_set_up_mac">Save the profile, send it to the Mac and open it there. Then: System Settings → Privacy &amp; Security → Profiles. While a VPN is on, the profile has no effect.</string>
     <string name="adguard_set_up_windows">Windows 11: open the network’s settings → DNS server assignment → Edit → Manual. Enter the DNS-over-HTTPS address as the template; the guide has the two IP addresses Windows also asks for.</string>
-    <string name="adguard_set_up_plain">TVs and consoles mostly take only IP addresses. If your network has IPv6, enter the ones below. For IPv4, the guide shows how to link your home’s IP address.</string>
+    <string name="adguard_set_up_plain">TVs and consoles mostly take only IP addresses. If your network has IPv6, enter the ones below. For IPv4, link your home’s IP address below.</string>
+    <string name="adguard_set_up_link_only">TVs and consoles mostly take only IP addresses. Link your home’s IP address below.</string> <!-- our wording -->
     <string name="adguard_set_up_other">Enter one of these addresses in its DNS settings. If it offers a choice, take the first.</string>
     <string name="adguard_set_up_none">DNS Hub has no address for this kind of device right now. The guide shows other ways.</string>
     <string name="adguard_set_up_profile">Save the profile</string>
@@ -1571,4 +1572,64 @@
     <string name="adguard_log_export_saved">Log saved to the file</string> <!-- our wording, as for the rules -->
     <string name="adguard_log_format_csv" translatable="false">CSV</string>
     <string name="adguard_log_format_json" translatable="false">JSON</string>
+
+    <!-- Linked IPv4 address and DDNS of a device (plan 2026-12-31-adguard-linked-ip) -->
+    <string name="adguard_link_title">Linked IPv4 address</string> <!-- link_ip -->
+    <string name="adguard_link_row">For routers, consoles and TVs that can’t use encrypted DNS</string> <!-- our wording -->
+    <string name="adguard_link_what">For routers, consoles and TVs that can’t use encrypted DNS. Do this at home: everything there that uses the DNS servers below then counts as this device.</string> <!-- our wording -->
+    <string name="adguard_link_closed">“Deny other protocols” is on: AdGuard won’t recognize this device by a linked address. Switch it off on the device’s page first.</string> <!-- our wording; for plain DNS not measured -->
+    <string name="adguard_link_linked">Linked to %1$s.</string>
+    <string name="adguard_link_none">Nothing is linked.</string>
+    <string name="adguard_link_here">%1$s, the address of this connection, is linked to this device.</string> <!-- our wording -->
+    <string name="adguard_link_free">This connection has the address %1$s.</string> <!-- our wording -->
+    <string name="adguard_link_changed">This connection has another address: %1$s. If you are at home, link it again.</string> <!-- after link_ip_status_linked_another_ip -->
+    <string name="adguard_link_unknown">The address of this connection couldn’t be found out.</string> <!-- our wording -->
+    <string name="adguard_link_other_account">The address of this connection, %1$s, is linked to a device of another AdGuard account and can’t be linked here.</string> <!-- after link_ip_status_linked_another_account -->
+    <string name="adguard_link_not_home">AdGuard doesn’t link the address of this connection, %1$s. It takes only addresses of home internet providers. If you use a VPN, switch it off and try again.</string> <!-- after link_ip_status_linked_security_reasons -->
+    <string name="adguard_link_no_link">AdGuard gave no link for this device, so nothing can be linked here. Try it on the AdGuard DNS website.</string> <!-- our wording -->
+    <string name="adguard_link_action">Link %1$s</string> <!-- after link_ip_action -->
+    <string name="adguard_link_linking">Linking %1$s…</string>
+    <string name="adguard_link_servers">DNS servers</string>
+    <string name="adguard_link_servers_description">Enter both on the router, console or TV.</string> <!-- after link_ip_connection_first_point -->
+    <string name="adguard_link_server">DNS server %1$d</string>
+    <string name="adguard_link_advanced">For routers and scripts</string> <!-- our wording -->
+    <string name="adguard_link_copy">Copy the link that updates the address</string> <!-- after link_ip_dynamic_configure_link -->
+    <string name="adguard_link_copy_description">Whatever opens it links its own address to this device, without signing in. Keep it secret.</string> <!-- our wording; measured 2026-12-31 -->
+    <string name="adguard_link_unlink">Unlink IP address</string> <!-- unlink_ip -->
+    <string name="adguard_link_ask">Link %1$s?</string>
+    <string name="adguard_link_ask_vpn">A VPN is on. This is the VPN’s address, not your home’s, and others may share it.</string> <!-- our wording -->
+    <string name="adguard_link_ask_mobile">This phone isn’t on Wi-Fi, so this is probably not your home’s address. On mobile data strangers may share it.</string> <!-- our wording -->
+    <string name="adguard_link_ask_taken">The address is linked to “%1$s” now. That device loses it, and its DDNS name too.</string> <!-- after link_ip_linked_another_device; measured 2027-01-01 -->
+    <string name="adguard_link_ask_taken_unnamed">The address is linked to another of your devices now. That device loses it, and its DDNS name too.</string>
+    <string name="adguard_link_ask_closed">“Deny other protocols” is on for this device. AdGuard links the address all the same, but then doesn’t recognize what uses it: it may stay online without any filtering.</string> <!-- our wording -->
+    <string name="adguard_link_ask_closed_unknown">DNS Hub couldn’t find out whether “Deny other protocols” is on for this device. If it is, what uses this address may stay online without any filtering.</string> <!-- our wording -->
+    <string name="adguard_link_anyway">Link anyway</string>
+    <string name="adguard_link_unlink_ask">Unlink IP address?</string>
+    <string name="adguard_link_unlink_body">AdGuard won’t recognize this device by its address any more. What still uses these DNS servers may stay online without any filtering.</string> <!-- our wording; not measured, so "may" -->
+    <string name="adguard_link_unlink_ddns">Its DDNS name is removed too.</string>
+    <string name="adguard_link_unlink_ddns_name">Its DDNS name %1$s is removed too.</string>
+    <string name="adguard_link_done">Linked to %1$s</string>
+    <string name="adguard_link_unlinked">IP address unlinked</string>
+    <string name="adguard_link_refused">AdGuard didn’t link this address. It takes only addresses of home internet providers.</string> <!-- after link_ip_failed -->
+    <string name="adguard_ddns" translatable="false">DDNS</string>
+    <string name="adguard_ddns_description">A name that always points to your home. AdGuard looks it up regularly and links its address, so you don’t have to link again when it changes.</string> <!-- after configure_ddns_desc -->
+    <string name="adguard_ddns_configure">Configure DDNS</string> <!-- configute_ddns -->
+    <string name="adguard_ddns_configure_description">You need a name from a DDNS service or from your router</string> <!-- our wording -->
+    <string name="adguard_ddns_hostname">DDNS hostname</string> <!-- ddns_modal_input_label -->
+    <string name="adguard_ddns_updated">Updated %1$s</string>
+    <string name="adguard_ddns_failed">AdGuard couldn’t update the address from this name</string> <!-- our wording -->
+    <string name="adguard_ddns_fetch">Fetch IP address</string> <!-- ddns_fetch_ip -->
+    <string name="adguard_ddns_fetch_description">AdGuard looks the name up now</string> <!-- our wording -->
+    <string name="adguard_ddns_fetching">Looking the name up…</string>
+    <string name="adguard_ddns_fetched">AdGuard looked the name up</string>
+    <string name="adguard_ddns_remove">Remove DDNS</string> <!-- remove_ddns -->
+    <string name="adguard_ddns_remove_ask">Remove DDNS?</string>
+    <string name="adguard_ddns_remove_body">The address stays linked, but it isn’t updated any more when it changes.</string> <!-- after ddns_modal_remove_desc -->
+    <string name="adguard_ddns_removed">DDNS removed</string>
+    <string name="adguard_ddns_saved">DDNS hostname saved: %1$s</string>
+    <string name="adguard_ddns_save_anyway">Save anyway</string>
+    <string name="adguard_ddns_dialog">AdGuard looks this name up regularly and updates the linked IP address. It has to point to this connection now.</string> <!-- after ddns_modal_configure_desc, ddns_modal_validation_ip -->
+    <string name="adguard_ddns_dialog_address">AdGuard looks this name up regularly and updates the linked IP address. It has to point to this connection now: %1$s.</string> <!-- after ddns_modal_configure_desc, ddns_modal_validation_ip -->
+    <string name="adguard_ddns_invalid">Enter a valid hostname</string> <!-- ddns_modal_validation_hostname -->
+    <string name="adguard_ddns_refused">AdGuard can’t use this name. It has to exist already and point to the address of this connection.</string> <!-- after ddns_modal_validation_unresolved and _ip: AdGuard mixes the two up -->
 </resources>

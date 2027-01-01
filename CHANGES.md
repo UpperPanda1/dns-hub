@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2027-01-01 — Link your home's IP address to an AdGuard device, with DDNS (Slice C6c)
+
+**What.** A device's page → *Linked IPv4 address* (also in *Set up this device* for TVs, consoles and routers): one button links the address of your home, below it the two DNS servers to enter on the TV. *DDNS* keeps the address up to date when your provider changes it; a secret link does the same from a router or script. *Unlink* takes it back. With an API key the row opens the website.
+**Why.** Many TVs, consoles and routers take nothing but a plain DNS address, so this is the only way to filter them (your request: "NextDNS has it"). It is four more of the website's operations: 86 of 94.
+AdGuard links whatever it is given and says "linked" each time. So the app asks first when you aren't on Wi-Fi or a VPN is on (it would link the wrong address), when another device loses the address (and its DDNS name, which the website doesn't say), and when the device accepts only a password (then nothing would be filtered). After your yes it looks once more, for the phone may have left the Wi-Fi meanwhile.
+What the message names is what AdGuard has afterwards, not the address shown before: trying it live, the two differed.
+**How it is built.** Linking goes to a host of its own, `linkip.adguard-dns.com` (you allowed it). It gets no sign-in, and the app follows no redirect there, for the path holds a token. `linkDoubts` (what is asked) and the ViewModel (when) are plain Kotlin with tests.
+**Verified.** Gate in two parts, from a clean build: **2,093 tests per flavor**, none failed (2,022 before); lint no new issues; both release APKs build; the instrumented tests compile. Mutation checks: twelve rules broken on purpose, each failed a test. **Live**, the app's own code against AdGuard with devices made for it: link, take over from another device, DDNS set, refused, fetched and removed, unlink; all removed again, the token refused (401). The ways through the page with taps on the JVM (before the last fixes, which have tests of their own); page and dialogs drawn and looked at in light, dark and with 200 % font. A separate reviewer read the slice (owner's request): one thing was important, "Linked to …" could name the old address; it and the smaller ones are fixed, each rule with a test that failed before.
+**Not verified:** Android, on neither emulator (owner: only when asked) nor phone; **whether a linked TV is really filtered**, and what it gets after unlinking: this computer's network answers plain DNS itself. Hence "may" in the texts.
+**Size.** foss release APK 5,461,321 → 5,504,529 bytes (+43,208; clean build).
+
+**What to test on your phone**
+Section AH of `docs/phone-test.md`. Checks 4 and 5 need a TV, a console or a second phone; nobody has seen them yet.
+
+---
+
 ## 2027-01-01 — What linking asks and says (Slice C6c, logic)
 
 **What.** `AdGuardLinkedIpViewModel` with its state, and `PhoneNetworkSource`: whether the phone is on Wi-Fi or a cable, on a VPN or on something else. No screen yet.

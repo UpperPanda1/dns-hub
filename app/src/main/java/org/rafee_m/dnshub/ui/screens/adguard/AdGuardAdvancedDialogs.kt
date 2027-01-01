@@ -134,15 +134,17 @@ internal fun AdGuardTtlDialog(
 }
 
 @Composable
-private fun AddressField(
+internal fun AddressField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     problem: String?,
     imeAction: ImeAction,
     hint: String? = null,
+    enabled: Boolean = true,
 ) = OutlinedTextField(
     value = value,
+    enabled = enabled,
     onValueChange = onValueChange,
     label = { Text(label) },
     isError = problem != null,

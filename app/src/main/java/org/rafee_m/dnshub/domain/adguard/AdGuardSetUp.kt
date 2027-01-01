@@ -14,6 +14,9 @@ enum class AdGuardSetUpWay {
 
     /** The device's own IP addresses, for what knows no encrypted DNS. */
     PlainAddresses,
+
+    /** AdGuard's shared IPv4 servers, which know the device by its home's address: for what takes neither encrypted DNS nor IPv6. */
+    LinkedIp,
 }
 
 /**
@@ -29,8 +32,8 @@ fun setUpWays(type: AdGuardLinkDeviceType, dohPasswordOnly: Boolean): List<AdGua
     when (type) {
         AdGuardLinkDeviceType.Android -> listOf(AdGuardSetUpWay.PrivateDnsHostname)
         AdGuardLinkDeviceType.Ios, AdGuardLinkDeviceType.Mac -> listOf(AdGuardSetUpWay.AppleProfile, AdGuardSetUpWay.DohAddress)
-        AdGuardLinkDeviceType.Router -> listOf(AdGuardSetUpWay.DotAddress, AdGuardSetUpWay.DohAddress, AdGuardSetUpWay.PlainAddresses)
-        AdGuardLinkDeviceType.SmartTv, AdGuardLinkDeviceType.GameConsole -> listOf(AdGuardSetUpWay.PlainAddresses)
+        AdGuardLinkDeviceType.Router -> listOf(AdGuardSetUpWay.DotAddress, AdGuardSetUpWay.DohAddress, AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
+        AdGuardLinkDeviceType.SmartTv, AdGuardLinkDeviceType.GameConsole -> listOf(AdGuardSetUpWay.PlainAddresses, AdGuardSetUpWay.LinkedIp)
         AdGuardLinkDeviceType.Windows, AdGuardLinkDeviceType.Linux, AdGuardLinkDeviceType.Other ->
             listOf(AdGuardSetUpWay.DohAddress, AdGuardSetUpWay.DotAddress)
     }

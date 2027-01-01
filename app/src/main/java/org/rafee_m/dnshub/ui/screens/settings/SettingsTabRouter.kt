@@ -50,6 +50,7 @@ import org.rafee_m.dnshub.ui.screens.adguard.AdGuardDomainCheckScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardRulesEditorScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardSecurityScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardServerActionsScreen
+import org.rafee_m.dnshub.ui.screens.adguard.AdGuardLinkedIpScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardPauseScheduleScreen
 import org.rafee_m.dnshub.ui.screens.adguard.AdGuardParentalServicesScreen
@@ -103,6 +104,7 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_SERVERS ||
         page == SettingsViewModel.Page.ADGUARD_DEVICES ||
         page == SettingsViewModel.Page.ADGUARD_DEVICE ||
+        page == SettingsViewModel.Page.ADGUARD_LINKED_IP ||
         page == SettingsViewModel.Page.ADGUARD_SECURITY ||
         page == SettingsViewModel.Page.ADGUARD_BLOCKLISTS ||
         page == SettingsViewModel.Page.ADGUARD_BLOCKLIST_CATALOG ||
@@ -430,9 +432,21 @@ fun SettingsTabRouter(
                         onSignInAgain = onOpenAdGuardSignIn,
                         onOpenActivation = { viewModel.setPage(SettingsViewModel.Page.ACTIVATION) },
                         onOpenLogs = onOpenAdGuardLogs,
+                        onOpenLinkedIp = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_LINKED_IP) },
                         addedName = viewModel.adGuardDeviceAddedName,
                         onAddedShown = viewModel::clearAdGuardDeviceAddedName,
                     )
+                }
+            }
+            SettingsViewModel.Page.ADGUARD_LINKED_IP -> {
+                // A sub-page of the device's: back returns there, and from there to wherever the device was opened.
+                val back = { viewModel.setPage(SettingsViewModel.Page.ADGUARD_DEVICE) }
+                BackHandler { back() }
+                val deviceId = viewModel.adGuardDeviceId
+                if (deviceId == null) {
+                    LaunchedEffect(Unit) { back() }
+                } else {
+                    AdGuardLinkedIpScreen(deviceId = deviceId, onBack = { back() })
                 }
             }
             SettingsViewModel.Page.ADGUARD_SECURITY -> {

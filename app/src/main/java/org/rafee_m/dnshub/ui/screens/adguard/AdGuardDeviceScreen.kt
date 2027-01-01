@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DevicesOther
@@ -130,6 +131,7 @@ class AdGuardDeviceActions(
     val onDismissEdit: () -> Unit = {},
     val onClear: (AdGuardClearWhat) -> Unit = {},
     val onOpenWebsite: () -> Unit = {},
+    val onOpenLinkedIp: () -> Unit = {},
     val onAskRemove: () -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     val onDismissRemove: () -> Unit = {},
@@ -149,6 +151,7 @@ private const val APPLE_PROFILE_TYPE = "application/x-apple-aspen-config"
  * @param privateDnsOn Android uses the phone's Private DNS choice right now; `null` in dashboard-only mode, where the app doesn't manage it.
  * @param onOpenHome shows Home, where the switch for Private DNS is; Back returns here.
  * @param onOpenLogs shows the Logs tab, whose filter is set already.
+ * @param onOpenLinkedIp opens this device's "Linked IPv4 address"; Back returns here.
  * @param onRemoved called once after "Remove device" worked: the router goes back to the list.
  * @param addedName set when the device was just added on the Devices page: "<name> added" is shown once.
  */
@@ -163,6 +166,7 @@ fun AdGuardDeviceScreen(
     onOpenActivation: () -> Unit,
     onOpenHome: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenLinkedIp: () -> Unit,
     addedName: String? = null,
     onAddedShown: () -> Unit = {},
 ) {
@@ -216,6 +220,7 @@ fun AdGuardDeviceScreen(
         }
     }
     val uriHandler = LocalUriHandler.current
+    val linksInApp = state.account?.hasAdGuardWebApi == true
     state.detail?.takeIf { settingUp && !state.closedToPrivateDns }?.let { detail ->
         AdGuardSetUpSheet(
             detail = detail,
@@ -232,7 +237,12 @@ fun AdGuardDeviceScreen(
                     viewModel.loadProfile()
                 },
                 onGuide = { uriHandler.openUri(detail.device.type.guideUrl()) },
+                onLinkedIp = {
+                    settingUp = false
+                    if (linksInApp) onOpenLinkedIp() else uriHandler.openUri(adGuardDeviceUrl(detail.device.id, detail.device.serverId.orEmpty()))
+                },
             ),
+            linksInApp = linksInApp,
             onDismiss = { settingUp = false },
         )
     }
@@ -292,6 +302,7 @@ fun AdGuardDeviceScreen(
             onOpenWebsite = {
                 viewModel.state.value.detail?.device?.let { uriHandler.openUri(adGuardDeviceUrl(it.id, it.serverId.orEmpty())) }
             },
+            onOpenLinkedIp = onOpenLinkedIp,
             onAskRemove = viewModel::askRemove,
             onConfirmRemove = viewModel::confirmRemove,
             onDismissRemove = viewModel::dismissRemove,
@@ -462,9 +473,7 @@ private fun LazyListScope.deviceItems(
         }
     }
     if (state.offersDohPassword) item(key = "doh password") { AdGuardDohPasswordGroup(state, actions.doh) }
-    state.dedicated?.let { dedicated ->
-        item(key = "plain") { PlainAddresses(dedicated, state.closedToPrivateDns, actions.onCopy) }
-    }
+    item(key = "plain") { PlainAddresses(state, actions) }
     item(key = "actions") {
         AdGuardGroup(stringResource(R.string.adguard_device_actions_title)) {
             if (state.account?.hasAdGuardWebApi == true) {
@@ -544,7 +553,11 @@ private val AdGuardPhoneLine.text: Int
     }
 
 @Composable
-private fun PhoneButton(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit) = Button(
+private fun PhoneButton(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit) = PhoneButton(stringResource(label), enabled, onClick)
+
+/** The full-width button of a card that says how something stands; also on "Linked IPv4 address". */
+@Composable
+internal fun PhoneButton(label: String, enabled: Boolean, onClick: () -> Unit) = Button(
     onClick = onClick,
     enabled = enabled,
     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -554,7 +567,7 @@ private fun PhoneButton(@StringRes label: Int, enabled: Boolean, onClick: () -> 
     ),
     shape = RoundedCornerShape(12.dp),
 ) {
-    Text(stringResource(label), fontWeight = FontWeight.Bold)
+    Text(label, fontWeight = FontWeight.Bold)
 }
 
 /** The website's "Connection information", and what the device did: its numbers lead to exactly those requests in Logs. */
@@ -592,16 +605,28 @@ private fun ConnectionInformation(state: AdGuardDeviceUiState, onOpenLogs: () ->
     }
 }
 
+/** The device's own plain addresses, when they are known, and the way to the address that it shares with the whole home. */
 @Composable
-private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, closed: Boolean, onCopy: (String) -> Unit) {
+private fun PlainAddresses(state: AdGuardDeviceUiState, actions: AdGuardDeviceActions) {
+    val dedicated = state.dedicated
     AdGuardGroup(
         stringResource(R.string.adguard_device_plain_title),
-        stringResource(if (closed) R.string.adguard_device_plain_closed else R.string.adguard_device_plain_description),
+        when {
+            state.closedToPrivateDns -> stringResource(R.string.adguard_device_plain_closed)
+            // It recommends dedicated addresses, and none are shown then.
+            dedicated == null -> null
+            else -> stringResource(R.string.adguard_device_plain_description)
+        },
     ) {
+        if (dedicated == null) {
+            LinkedIpRow(state, SegmentPosition.Single, actions)
+            return@AdGuardGroup
+        }
         val ipv4Label = stringResource(R.string.adguard_device_dedicated_ipv4)
         val ipv6Label = stringResource(R.string.adguard_device_dedicated_ipv6)
         val rows = dedicated.ipv4.map { ipv4Label to it } + dedicated.ipv6.map { ipv6Label to it }
-        val total = rows.size + if (dedicated.ipv4.isEmpty()) 1 else 0
+        val offset = if (dedicated.ipv4.isEmpty()) 1 else 0
+        val total = offset + rows.size + 1
         if (dedicated.ipv4.isEmpty()) {
             ResourceSettingRow(
                 title = ipv4Label,
@@ -609,11 +634,24 @@ private fun PlainAddresses(dedicated: AdGuardDedicatedAddresses, closed: Boolean
                 position = segmentPosition(0, total),
             )
         }
-        val offset = total - rows.size
         rows.forEachIndexed { index, (label, value) ->
-            AdGuardAddressRow(label, value, segmentPosition(index + offset, total), onCopy)
+            AdGuardAddressRow(label, value, segmentPosition(index + offset, total), actions.onCopy)
         }
+        LinkedIpRow(state, SegmentPosition.Last, actions)
     }
+}
+
+/** To the page "Linked IPv4 address"; its calls refuse an API key, so that one goes to the website. */
+@Composable
+private fun LinkedIpRow(state: AdGuardDeviceUiState, position: SegmentPosition, actions: AdGuardDeviceActions) {
+    val inApp = state.account?.hasAdGuardWebApi == true
+    NavigationSettingRow(
+        title = stringResource(R.string.adguard_link_title),
+        description = stringResource(if (inApp) R.string.adguard_link_row else R.string.adguard_clear_api_key),
+        position = position,
+        trailing = if (inApp) ({ Chevron() }) else ({ Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) }),
+        onClick = if (inApp) actions.onOpenLinkedIp else actions.onOpenWebsite,
+    )
 }
 
 @Composable

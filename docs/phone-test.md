@@ -24,7 +24,7 @@ Write down the commit, the phone and its Android version, and send a screenshot 
 
 ## Short run (about 20 minutes, next)
 
-Added 2026-12-24. The full script below has 411 checks (counted 2027-01-01; it is to be split before the release, AdGuard plan NN6); these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
+Added 2026-12-24. The full script below has 425 checks (counted 2027-01-01; it is to be split before the release, AdGuard plan NN6); these 13 cover what only a phone can show: that the app starts, keeps your sign-in, and really switches Private DNS. If one
 fails, stop and report it; the rest can wait. **Passed on the emulator 2026-12-28:** 1, 2 (with ADB), 3, 8 and the four tabs of 11; everything else, and Shizuku, still needs a phone. You need the AdGuard account with one device to spare, and Shizuku or ADB. Letters in brackets name the full check.
 
 1. Uninstall any older test build, install the newest CI APK, open it. *Expected:* no crash, the first-run pages (A1).
@@ -778,6 +778,25 @@ You need a sign-in with e-mail and password, and an app that opens ZIP files (An
 10. Start an export and go to another tab or account at once. *Expected:* the file is complete; the message stands on the page of the account it belongs to.
 11. Log retention "None" (only with a log you can lose): the dialog says that the file will be empty.
 12. An account with an **API key**: the row opens the website. Largest font, dark, TalkBack: the choice says which one is selected.
+
+## AH. AdGuard: linked IPv4 address and DDNS (added 2027-01-01, Slice C6c)
+
+You need a sign-in with e-mail and password and one device to spare. Checks 1 to 6 at home on Wi-Fi, without a VPN. With a TV, a console or a second phone you can do 4 and 5, **which nobody has seen yet**.
+
+1. Settings → Devices → a spare device → **Linked IPv4 address** (last row of "Plain DNS server addresses"). *Expected:* "Nothing is linked. This connection has the address …", your home's address (compare with a "what is my IP" website).
+2. **Link …**. *Expected:* no question; "Linked to …", and the card says that it is the address of this connection. AdGuard's website shows the same address on the device's page.
+3. Back, twice. *Expected:* the device's page, then the list.
+4. On the TV, console or second phone set the DNS servers by hand to the two addresses of the page (a phone: Wi-Fi → the network → IP settings → Static; Private DNS off). Open a few sites. *Expected:* after 15 seconds Logs shows them on this device, and what your server blocks is blocked.
+5. **Unlink IP address** → confirm, wait a minute, open two sites on the TV that you haven't visited today. *Nobody knows the result:* please write down whether they open, and whether ads are back. Afterwards set the TV's DNS back.
+6. Link again, then open the same page of a **second** device → **Link …**. *Expected:* a question that names the first device. **Cancel**: nothing changes. Again, **Link anyway**: the first device's page now says "Nothing is linked".
+7. Wi-Fi off, mobile data on, pull down. *Expected:* another address. **Link …**: the question says that this phone isn't on Wi-Fi. **Cancel**.
+8. Back on Wi-Fi with a VPN on: the question speaks of the VPN, or the card says that AdGuard doesn't link this address.
+9. Tap **Link …**, and while the question is open switch from Wi-Fi to mobile data; then **Link anyway**. *Expected:* asked again, about mobile data.
+10. Device's page → "Use a password" on, "Deny other protocols" on → Linked IPv4 address. *Expected:* a warning at the top, and a question before linking. Switch both off afterwards.
+11. *Optional, with a DDNS name (many routers offer one):* **Configure DDNS**, the name, **Save**. *Expected:* the name with "Updated … ago". **Fetch IP address**: the time is new. A wrong name: "AdGuard can't use this name…" in the dialog. **Remove DDNS**: the address stays linked.
+12. **Copy the link that updates the address**, paste it into a note. *Expected:* Android 13 and newer shows dots instead of the link after copying. Delete the note: the link is a secret.
+13. A device of the type *Smart TV*, *Game console* or *Router* → **Set up this device** → **Linked IPv4 address**. *Expected:* the page opens; Back leads to the device's page.
+14. An account with an **API key**: the row opens the website. Flight mode: a message, nothing changes. Largest font, dark, TalkBack.
 
 ## Left out, and why
 

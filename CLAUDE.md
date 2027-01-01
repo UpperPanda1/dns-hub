@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2026-12-31, on Slice C6.2]:** the gate passes: **2,022 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2027-01-01, on Slice C6c]:** the gate passes: **2,093 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -285,6 +285,7 @@ The rules, short. **Why each one exists and what was measured stands in `docs/AP
 *Secrets*
 - Links with a token or password (DoH with a password, IP link and DDNS, both exports) hide themselves in `toString()`; opened at once, never logged, saved or shown unasked (AG-21). No DTO declares `icon_url`; no remote icons, no `nextDnsFaviconUrl` for AdGuard data (AG-22).
 - The Private DNS hostname comes from the device's `dns_over_tls_url`, never from the id.
+- `linkip.adguard-dns.com` gets **no credential**, and no redirect is followed (`adGuardLinkClient`). A `GET` of a device's link already links: never open or preview it. What was linked says the device read again, never the address shown before.
 
 *Never say more than is known*
 - **"Protected" is a claim:** only when the account's switch, server and device are known to be on, `filtersNothing == false` and "Deny other protocols" is known to be off; never with an API key. Protection on isn't filtering; "on" isn't "works". **Unknown isn't fine:** after an unclear answer the worse case counts, for every new field too.
