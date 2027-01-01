@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import org.rafee_m.dnshub.R
-import org.rafee_m.dnshub.ui.motion.allowsMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,51 +99,12 @@ fun DnsSwitch(
     val animatedShape = rememberAnimatedShape(morph, shapeProgress)
 
     val rotation = remember { Animatable(0f) }
-    val transitionDuration = 1500
-    val continuousTurnDuration = 15000
-    val smoothHandoffEasing = remember {
 
-        androidx.compose.animation.core.CubicBezierEasing(0.4f, 0.0f, 0.2f, 0.96f)
-    }
-
+    // Two turns when it goes on, one when it goes off, and then it rests. It used to turn on slowly for as long as Home was open, which made the phone draw
+    // a new picture up to 120 times a second for nothing one needs to see (owner, 2026-12-31, LL2). A Compose animation follows "Reduce animations" by itself.
     LaunchedEffect(isEnabled) {
-        // The turning below asks for a new frame for ever, and no animation speed reaches it: with "Reduce animations" (or Android's
-        // "Remove animations") it must not even start.
-        if (!coroutineContext.allowsMotion) {
-            rotation.snapTo(0f)
-            return@LaunchedEffect
-        }
-        rotation.snapTo(rotation.value % 360f)
-
-        if (isEnabled) {
-            val startAngle = rotation.value
-            val startupDelta = 720f
-            val startupDurationNanos = transitionDuration * 1_000_000L
-            val steadyDegreesPerNano = 360f / (continuousTurnDuration * 1_000_000f)
-            var startNanos = 0L
-
-            while (true) {
-                val frameNanos = androidx.compose.runtime.withFrameNanos { it }
-                if (startNanos == 0L) startNanos = frameNanos
-
-                val elapsedNanos = frameNanos - startNanos
-                val angle = if (elapsedNanos <= startupDurationNanos) {
-                    val t = (elapsedNanos.toFloat() / startupDurationNanos).coerceIn(0f, 1f)
-                    startAngle + startupDelta * smoothHandoffEasing.transform(t)
-                } else {
-                    val afterStartupNanos = elapsedNanos - startupDurationNanos
-                    startAngle + startupDelta + (afterStartupNanos * steadyDegreesPerNano)
-                }
-                rotation.snapTo(angle)
-            }
-        } else {
-            val targetAngle = 360f
-
-            rotation.animateTo(
-                targetValue = targetAngle,
-                animationSpec = tween(durationMillis = transitionDuration, easing = FastOutSlowInEasing)
-            )
-        }
+        rotation.snapTo(0f)
+        rotation.animateTo(if (isEnabled) 720f else 360f, tween(durationMillis = 1500, easing = FastOutSlowInEasing))
     }
 
     Box(

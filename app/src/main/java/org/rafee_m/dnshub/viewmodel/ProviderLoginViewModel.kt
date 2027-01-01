@@ -314,7 +314,7 @@ class ProviderLoginViewModel(
         val account = signedInAccount ?: return
         val repository = NextDnsProfileRepository(
             context = getApplication(),
-            api = ApiClient.nextDnsApiFor(account),
+            api = { ApiClient.nextDnsApiFor(account) },
             accountId = account,
         )
         viewModelScope.launch {

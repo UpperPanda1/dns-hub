@@ -52,15 +52,35 @@ object ApiClient {
     private lateinit var adGuardLinkIpApiInternal: AdGuardLinkIpApi
     private lateinit var adGuardProbeApis: (FixedAdGuardCredentialSource) -> AdGuardApi
 
-    /**
-     * Initialize the API client. Call this once from Application.onCreate() or similar with an app Context.
-     */
-    @Synchronized
-    fun init(context: Context) {
-        if (::nextDnsApiInternal.isInitialized) return
+    private lateinit var appContext: Context
 
-        val accounts = AccountRepositories.getInstance(context.applicationContext)
-        val sessionManager = NextDnsSessionManager.getInstance(context.applicationContext)
+    /**
+     * True once everything above is there. `@Volatile` and set last: a thread that reads `true` then also sees what was written before it, which
+     * plain fields don't promise between threads. https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-volatile/
+     */
+    @Volatile
+    private var built = false
+
+    /**
+     * Remembers the app's context; call it once, from `Application.onCreate()`. The clients themselves are built by the first call that needs one, or by
+     * [prepare]: building them here held up every start of the process, also those for the tile and after a reboot, which use no network.
+     */
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** Builds the clients now, if they aren't there yet. Takes a while: for a background thread, while the first page is being built. */
+    @Synchronized
+    fun prepare() {
+        if (built) return
+        check(::appContext.isInitialized) { "ApiClient not initialized. Call ApiClient.init(context) before using it." }
+        build()
+        built = true
+    }
+
+    private fun build() {
+        val accounts = AccountRepositories.getInstance(appContext)
+        val sessionManager = NextDnsSessionManager.getInstance(appContext)
 
         val dispatcher = okhttp3.Dispatcher().apply {
             maxRequests = 30
@@ -246,11 +266,7 @@ object ApiClient {
     private class AdGuardApis(val official: AdGuardApi, val web: AdGuardWebApi)
 
     private fun <T> initialized(api: () -> T): T {
-        if (!::nextDnsApiInternal.isInitialized) {
-            throw IllegalStateException(
-                "ApiClient not initialized. Call ApiClient.init(context) before using it."
-            )
-        }
+        if (!built) prepare()
         return api()
     }
 }

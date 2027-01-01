@@ -17,18 +17,15 @@ import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.Locale
 
 
 /** GitHub's API for this repository's releases: the only non-DNS host the app contacts (`normal` flavor only). */
@@ -118,25 +115,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    val runningTimeFlow: StateFlow<String> = flow {
-        while (true) {
-            val start = repository.getStartTime()
-            if (start > 0 && repository.isAdBlockingActive()) {
-                val duration = System.currentTimeMillis() - start
-                emit(formatDuration(duration))
-            } else {
-                emit("00:00:00")
-            }
-            delay(1000)
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "00:00:00")
+    /** Counted only while it is on screen: `WhileSubscribed` stops it, and Home collects with the lifecycle. */
+    val runningTimeFlow: StateFlow<String> = uptime(adBlockingState, startTime = { repository.getStartTime().takeIf { it > 0 } })
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "00:00:00")
 
-    private fun formatDuration(durationMs: Long): String {
-        val seconds = (durationMs / 1000) % 60
-        val minutes = (durationMs / (1000 * 60)) % 60
-        val hours = (durationMs / (1000 * 60 * 60))
-        return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
-    }
+    /** The launcher's shortcut says what a tap would do. Several calls into Android's system process, so not on the main thread. */
+    suspend fun refreshShortcuts() = withContext(Dispatchers.IO) { repository.updateShortcuts() }
 
     fun checkForUpdate(onResult: (String?) -> Unit) {
         if (!shouldCheckForUpdates(BuildConfig.IS_FOSS)) return

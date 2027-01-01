@@ -52,7 +52,7 @@ import org.rafee_m.dnshub.viewmodel.afterOnboarding
 class OnboardingActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Locales.sync(this, AppLocaleRepository(this).selectedTag())
+        Locales.select(this, AppLocaleRepository(this).selectedTag())
         enableEdgeToEdge()
         setAppContent {
             val onboardingViewModel: OnboardingViewModel = viewModel()

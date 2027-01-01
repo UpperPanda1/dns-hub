@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2027-01-01 — A lighter start, and nothing runs for nothing (D3a)
+
+**What.** Six things the app did without need are gone. The shield on Home turned for as long as Home was open; it turns twice now and rests. The uptime asked Android's settings four times a second; it only counts now. It, the watcher of Private DNS and the account list went on in the background; they stop. The texts of NextDNS's pages and the network clients were prepared before the first picture, also when Android started the app only for its tile; that happens beside it now, in the background. The launcher shortcut is updated in the background too.
+**Why.** Your question whether anything slows the app down or costs battery. A phone draws each new picture of a turning shield up to 120 times a second; that was the biggest waste.
+Concept: a *flow* delivers values for as long as somebody **collects** it. `collectAsState` goes on collecting while the app is in the background, `collectAsStateWithLifecycle` stops and starts again with the screen (https://developer.android.com/develop/ui/compose/state#use-other-types-of-state-in-jetpack-compose).
+Checked and fine: the background service and the Wi-Fi rules wait for Android's events, nothing asks again and again, and Home reads from the network only when it is shown.
+**How it is built.** `uptime()` and `LazyCatalog` are small and have their own tests. `lifecycle-runtime-compose` is declared now (you allowed it on 2026-12-31); it was in the app already, same version.
+**Verified.** Gate as above. Two mutation checks (reading twice at the same time, the clock falling behind). On the computer, not a phone: 76 ms of reading and 120 ms of building left the main thread, and the shield comes to rest.
+**Not verified:** how much faster the start is and what it does for the battery: only a phone can show that.
+**Size.** See above.
+
+**What to test on your phone**
+Section AI, 1, 2 and 5. Please first of all: the start itself has changed.
+
+---
+
 ## 2027-01-01 — DNS Hub colors: blue for NextDNS, green for AdGuard DNS
 
 **What.** With "DNS Hub colors" (Settings → Appearance) the app is blue while a NextDNS account is in use, and green with an AdGuard DNS account. The sign-in pages have the colour of their service. Without an account it is blue, as before. Red stays red. "System colors" is as it was.

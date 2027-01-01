@@ -49,14 +49,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
-import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.Locales
 import org.rafee_m.dnshub.data.activation.ActivationMode
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.localization.AppLocaleRepository
+import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.domain.AppCapabilities
@@ -126,7 +128,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        Locales.sync(this, AppLocaleRepository(this).selectedTag())
+        Locales.select(this, AppLocaleRepository(this).selectedTag())
+        // What the first pages will ask for, while this thread goes on building them.
+        AppRuntimeRepositories.appScope.launch(Dispatchers.IO) { ApiClient.prepare() }
+        AppRuntimeRepositories.appScope.launch(Dispatchers.IO) { Locales.prepare() }
 
         val activationRepository = ActivationRepositories.getInstance(applicationContext)
         activationRepository.refreshPermission()
@@ -150,8 +155,9 @@ class MainActivity : AppCompatActivity() {
 
         setAppContent {
             AdnsTheme {
-                val isEnabled by viewModel.adBlockingState.collectAsState()
-                val server by viewModel.dnsUrlFlow.collectAsState()
+                // Both watch Android's settings while they are collected: not in the background.
+                val isEnabled by viewModel.adBlockingState.collectAsStateWithLifecycle()
+                val server by viewModel.dnsUrlFlow.collectAsStateWithLifecycle()
                 val settingsPage by settingsViewModel.page.collectAsState()
                 val capabilities by viewModel.capabilities.collectAsState()
                 val activationState by activationRepository.state.collectAsState()
@@ -207,6 +213,7 @@ class MainActivity : AppCompatActivity() {
                         Greeting(
                             isEnabled = isEnabled,
                             runningTime = viewModel.runningTimeFlow,
+                            refreshShortcuts = viewModel::refreshShortcuts,
                             onToggle = { viewModel.toggleDns() },
                             modifier = Modifier.padding(innerPadding),
                             server = server,
@@ -243,6 +250,7 @@ private const val EXTRA_OPEN_ADGUARD_DEVICES = "org.rafee_m.dnshub.extra.OPEN_AD
 fun Greeting(
     isEnabled: Boolean,
     runningTime: StateFlow<String>,
+    refreshShortcuts: suspend () -> Unit,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     server: String,
@@ -289,9 +297,8 @@ fun Greeting(
         )
     }
     val context = LocalContext.current
-    val dnsRepository = remember(context) { DnsRepository(context.applicationContext) }
     LaunchedEffect(capabilities.canUseDnsToggleSurfaces) {
-        dnsRepository.updateShortcuts()
+        refreshShortcuts()
         RuntimeServiceController.sync(context.applicationContext)
     }
     val openSignIn = remember(context) {
@@ -321,7 +328,7 @@ fun Greeting(
     // The accounts for the arrows on Home and on the NextDNS page. What choosing a signed-out one asks for is answered here and nowhere
     // deeper: the arrow it was chosen from can be gone by then, because Home shows another account's part.
     val accountsViewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
-    val accountsState by accountsViewModel.state.collectAsState()
+    val accountsState by accountsViewModel.state.collectAsStateWithLifecycle()
     val accounts = AccountChoices(accountsState.accounts, accountsState.activeId, accountsViewModel::select)
     LaunchedEffect(accountsViewModel) {
         accountsViewModel.events.collect { event ->
@@ -614,6 +621,7 @@ fun GreetingPreview() {
         Greeting(
             isEnabled = true,
             runningTime = MutableStateFlow("00:05:23"),
+            refreshShortcuts = {},
             onToggle = {},
             server = "dns.example",
             capabilities = AppCapabilities(

@@ -42,7 +42,7 @@ class ProviderLoginActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Locales.sync(this, AppLocaleRepository(this).selectedTag())
+        Locales.select(this, AppLocaleRepository(this).selectedTag())
         enableEdgeToEdge()
 
 

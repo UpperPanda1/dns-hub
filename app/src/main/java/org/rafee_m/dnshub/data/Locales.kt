@@ -11,43 +11,32 @@ object Locales {
     private const val DIRECTORY = "locales/nextdns"
     private const val ENGLISH_ASSET = "$DIRECTORY/en.json"
 
-    @Volatile
-    private var data: Map<String, Any> = emptyMap()
-    private var english: Map<String, Any> = emptyMap()
-    private var selectedTag: String = "en"
+    private lateinit var appContext: Context
+    private val catalog = LazyCatalog(::read)
 
-    @Synchronized
-    fun init(context: Context) {
-        if (english.isEmpty()) {
-            english = readCatalog(context, ENGLISH_ASSET)
-        }
-        if (data.isEmpty()) data = english
+    /**
+     * Chooses the language; cheap, for nothing is read yet. Each file is about 57 KB of JSON and was read on the main thread before the first frame until
+     * 2027-01-01, also when Android had started the app only for its tile.
+     */
+    fun select(context: Context, languageTag: String) {
+        appContext = context.applicationContext
+        catalog.use(canonicalLocaleTag(languageTag))
     }
 
-    @Synchronized
-    fun select(context: Context, languageTag: String) {
-        init(context)
-        val canonicalTag = canonicalLocaleTag(languageTag)
-        val selectedAsset = context.assets.list(DIRECTORY)
+    /** Reads the texts now, if they aren't there yet. Blocks: for a background thread, while the first page is being built. */
+    fun prepare() {
+        catalog.get()
+    }
+
+    private fun read(tag: String): Map<String, Any> {
+        val english = readCatalog(appContext, ENGLISH_ASSET)
+        if (tag == "en") return english
+        val asset = appContext.assets.list(DIRECTORY)
             ?.firstOrNull { file ->
                 file.endsWith(".json", ignoreCase = true) &&
-                    canonicalLocaleTag(file.substringBeforeLast('.')) == canonicalTag
-            }
-
-        data = if (canonicalTag == "en" || selectedAsset == null) {
-            english
-        } else {
-            mergeCatalog(english, readCatalog(context, "$DIRECTORY/$selectedAsset"))
-        }
-        selectedTag = canonicalTag
-    }
-
-    @Synchronized
-    fun sync(context: Context, languageTag: String) {
-        val canonicalTag = canonicalLocaleTag(languageTag)
-        if (data.isEmpty() || selectedTag != canonicalTag) {
-            select(context, canonicalTag)
-        }
+                    canonicalLocaleTag(file.substringBeforeLast('.')) == tag
+            } ?: return english
+        return mergeCatalog(english, readCatalog(appContext, "$DIRECTORY/$asset"))
     }
 
     private fun readCatalog(context: Context, path: String): Map<String, Any> =
@@ -116,10 +105,38 @@ object Locales {
     fun getMap(vararg path: String): Map<String, Any>? = getNode(*path) as? Map<String, Any>
 
     fun getNode(vararg path: String): Any? {
-        var current: Any? = data
+        var current: Any? = catalog.get()
         for (key in path) {
             current = if (current is Map<*, *>) current[key] else return null
         }
         return current
+    }
+}
+
+/**
+ * The texts of one language, read when somebody first asks for them, and only once: a second thread waits for the first one's answer instead of
+ * reading too.
+ *
+ * @param load reads the texts of a language; slow.
+ */
+internal class LazyCatalog(private val load: (tag: String) -> Map<String, Any>) {
+    private class Loaded(val tag: String, val texts: Map<String, Any>)
+
+    @Volatile
+    private var wanted: String? = null
+
+    @Volatile
+    private var loaded: Loaded? = null
+
+    fun use(tag: String) {
+        wanted = tag
+    }
+
+    fun get(): Map<String, Any> {
+        val tag = wanted ?: return emptyMap()
+        loaded?.let { if (it.tag == tag) return it.texts }
+        return synchronized(this) {
+            loaded?.takeIf { it.tag == tag }?.texts ?: load(tag).also { loaded = Loaded(tag, it) }
+        }
     }
 }

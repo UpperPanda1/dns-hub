@@ -42,7 +42,7 @@ class AdGuardSignInActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Locales.sync(this, AppLocaleRepository(this).selectedTag())
+        Locales.select(this, AppLocaleRepository(this).selectedTag())
         enableEdgeToEdge()
         val target = intent.getStringExtra(EXTRA_TARGET_ACCOUNT)?.let(::AccountId)
 

@@ -1,4 +1,7 @@
 package org.rafee_m.dnshub.ui.screens
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.rafee_m.dnshub.R
 import androidx.compose.ui.res.stringResource
 
@@ -39,7 +42,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -288,12 +290,13 @@ private fun AccountRow(account: Account, accounts: AccountChoices) = AccountSwit
  * The uptime, which changes every second. It is collected here and nowhere higher: **recomposition** (Compose running
  * a composable again because a state it read changed) then redraws just this text. Collected in `MainActivity`, as it
  * was until 2026-12-23, each second ran the whole app's UI again, on every tab. Off the Home tab nobody collects,
- * so the flow's `WhileSubscribed` also stops its once-a-second loop.
+ * so the flow's `WhileSubscribed` also stops its once-a-second loop. Nor in the background: `collectAsState` would go on there, for a composition lives
+ * as long as its activity, on screen or not.
  * https://developer.android.com/develop/ui/compose/performance/bestpractices#defer-reads
  */
 @Composable
 private fun UptimeText(runningTime: StateFlow<String>) {
-    val text by runningTime.collectAsState()
+    val text by runningTime.collectAsStateWithLifecycle()
     Text(text = text)
 }
 

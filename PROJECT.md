@@ -66,7 +66,7 @@ managed service; app lock; our own design touches.
  └────────────────────────────────────────────────────────┘
 ```
 
-- **Wiring without a DI library:** `AdnsApplication.onCreate` calls `ApiClient.init(this)`, `Locales.init(this)` and
+- **Wiring without a DI library:** `AdnsApplication.onCreate` calls `ApiClient.init(this)` (which only remembers the context) and
   creates the runtime/Wi-Fi repositories. Everything else is reached through `getInstance(context)` singletons or
   `object`s (`AppRuntimeRepositories.capabilities(context)` combines activation, provider, hostname and NextDNS
   session into one `StateFlow<AppCapabilities>`).
@@ -376,7 +376,7 @@ permission (incl. background). `BootReceiver` re-syncs after reboot; `AdnsTileSe
 ### 5.9 Languages [src]
 
 Two catalogs: our `strings.xml` (Weblate component `adns-xml-strings`) and NextDNS's (`assets/locales/nextdns`,
-`nextdns-strings`). `Locales.select` merges the chosen language over English; a missing key shows
+`nextdns-strings`). `Locales.select` only names the language; the texts, merged over English, are read when somebody first asks (`LazyCatalog`) or by `Locales.prepare`; a missing key shows
 `[missing:a.b.c]` in debug builds and the last path segment in release.
 
 ### 5.10 Theme [src]

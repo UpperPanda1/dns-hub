@@ -132,7 +132,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
             /** Its requests use [account]'s key, whichever account is active when they are sent. */
             private fun repositoryFor(account: AccountId) =
-                NextDnsProfileRepository(application, ApiClient.nextDnsApiFor(account), accountId = account)
+                NextDnsProfileRepository(application, { ApiClient.nextDnsApiFor(account) }, accountId = account)
         },
         phone = object : NextDnsPhoneProfile {
             override fun usesNextDns() = repository.currentSelection().isNextDns()

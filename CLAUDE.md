@@ -153,7 +153,7 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
   commit in the CHANGES entry. Our own new files need no licence header (`LICENSE` covers the repository).
 - **Stack** (owner, 2026-11-23): what ADNS uses, nothing more [src `app/build.gradle.kts`]: Kotlin, Compose (BOM; ui,
   material3 incl. `1.5.0-alpha16`, material-icons core + extended, animation), core-ktx, lifecycle (runtime,
-  viewmodel-compose), activity-compose, AppCompat (per-app language), constraintlayout, graphics-shapes,
+  runtime-compose, viewmodel-compose), activity-compose, AppCompat (per-app language), constraintlayout, graphics-shapes,
   core-splashscreen, coroutines, OkHttp, Retrofit + converter-gson, Tink, Shizuku (api + provider). Tests: JUnit 4,
   MockWebServer, coroutines-test; androidTest: androidx junit, espresso, compose ui-test. **Anything else is a new
   library:** only with the owner's yes, and only free software that F-Droid/IzzyOnDroid accept (no Google Play
@@ -231,9 +231,8 @@ it, in its own commit.
   SharedPreferences, `Settings`/ContentResolver. Don't wrap Retrofit suspend calls; they are already main-safe. Always rethrow `CancellationException`. Catch specific exceptions,
   not `Throwable`/`Exception`, except in the one boundary helper (`nextDnsApiCall`).
 - **Flows:** screens collect with `collectAsState()` as ADNS does. ViewModel flows that do work while observed use
-  `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`. Activities collect inside
-  `repeatOnLifecycle`, not a bare `lifecycleScope.launch`. (`collectAsStateWithLifecycle` needs
-  `lifecycle-runtime-compose` declared: allowed by the owner 2026-12-31, comes with the performance step D3.)
+  `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` **and are collected with `collectAsStateWithLifecycle()`**: `collectAsState` goes on in the background, so the work never stops. Activities collect inside
+  `repeatOnLifecycle`, not a bare `lifecycleScope.launch`. (`lifecycle-runtime-compose` is declared since 2027-01-01; owner's yes 2026-12-31.)
 - **Process death and rotation:** form input worth keeping survives via `rememberSaveable` or `SavedStateHandle`
   (ADNS: `OnboardingViewModel` + `OnboardingStateCodec`). Never secrets (§11).
 - **Time and randomness** are injected (`clock: () -> Long = System::currentTimeMillis`), so tests control them.

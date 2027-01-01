@@ -48,14 +48,16 @@ import kotlinx.coroutines.withContext
  */
 class NextDnsProfileRepository(
     context: Context,
-    private val api: NextDnsApi = ApiClient.nextDnsApi,
+    /** Asked with the first request: this repository is there from the first frame on, and the network clients take a while to build. */
+    api: () -> NextDnsApi = { ApiClient.nextDnsApi },
     private val accounts: AccountRepository = AccountRepositories.getInstance(context),
     /**
-     * Set only together with `api = ApiClient.nextDnsApiFor(accountId)`: calls then belong to that account even
+     * Set only together with `api = { ApiClient.nextDnsApiFor(accountId) }`: calls then belong to that account even
      * while another one is active (adding an account). `null`: the active account.
      */
     private val accountId: AccountId? = null,
 ) {
+    private val api by lazy(api)
     private val appContext = context.applicationContext
     private val dnsRepository = DnsRepository(appContext)
     private val gson = Gson()
