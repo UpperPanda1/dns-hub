@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2027-01-01 — Docs: the website walked through and compared with the app
+
+**What.** `docs/adguard-dashboard-inventory.md` §8: all 30 pages of AdGuard's website opened, their buttons too, and its 1,734 texts compared with ours. Every page has its counterpart. Eleven things are missing or smaller, in the order of their weight (W1–W11).
+**Why.** Owner's request. Until now we compared the calls the website makes; hints and warnings call nothing and so were in no list.
+The most important one isn't a missing feature but a wrong sentence: when the month's 300,000 requests are used up, AdGuard stops filtering, and our Home would go on saying that the phone is protected. It is the next step.
+**Verified.** Every write was blocked while walking (eleven were tried by buttons), and the account read afterwards: as before. Each gap was looked up in the app's code. No code changed, so no gate.
+**Not verified:** how AdGuard behaves above the limit; that is its own text. Pages that need a paid plan.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2027-01-01 — Link your home's IP address to an AdGuard device, with DDNS (Slice C6c)
 
 **What.** A device's page → *Linked IPv4 address* (also in *Set up this device* for TVs, consoles and routers): one button links the address of your home, below it the two DNS servers to enter on the TV. *DDNS* keeps the address up to date when your provider changes it; a secret link does the same from a router or script. *Unlink* takes it back. With an API key the row opens the website.

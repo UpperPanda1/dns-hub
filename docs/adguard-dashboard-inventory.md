@@ -13,6 +13,7 @@ represents it natively. This is the "parity" reference for the AdGuard plan
 5. [What we learned that changes the plan](#5-what-we-learned-that-changes-the-plan)
 6. [Strings: what we may reuse](#6-strings-what-we-may-reuse)
 7. [Parity matrix: every operation has a place](#7-parity-matrix-every-operation-has-a-place) (2026-12-23)
+8. [Walkthrough against the app](#8-walkthrough-against-the-app-2027-01-01) (2027-01-01): what is missing
 
 ---
 
@@ -381,3 +382,30 @@ The owner's rule (2026-12-23): **complete 1:1 parity, through the official API o
 - **`stats/traffic_geo`** has coordinates for source and destinations; **`stats/general`** feeds the whole Statistics page in one call.
 - Not opened: *Link IP address*, *Assign* (IPv4), *Create server* (greyed out: both servers used), *Import settings* (file picker).
   Their dialogs are read when their slice is planned.
+
+## 8. Walkthrough against the app, 2027-01-01
+
+Why again: §7 compares **operations**. Links, hints, warnings and states that call nothing can't be seen there (Q7). So the site was walked page by page and compared with the app's code.
+
+**How.** Signed in with the throwaway account, build `8793a4e9…`, all 30 pages of the site's own route table; on each page the buttons were opened one after the other (up to 40, or 38 seconds a page). Every request that isn't a `GET` was aborted, a `GET` of a link-IP address too: eleven writes were stopped, and the settings read afterwards were empty as before. Then the site's whole text table (1,734 strings) was compared with the
+app's strings, because some texts only appear in states this account doesn't have. What had no match was looked up in the app's code.
+**Not covered:** pages of a paid plan, members, a rotated limit; menus the crawler couldn't click (the period menu, the country filter) are known from §3; what TalkBack reads on the site.
+
+**Result: every page has its counterpart.** Missing are, in the order of what they cost the user:
+
+| # | On the website | In the app | Weight, proposal |
+|---|---|---|---|
+| **W1** | **The month's request limit.** Above it "User rules do not apply to new requests, the service is working like a regular DNS server with no filtering"; the counter names the consequence, the day it starts again and the average per day | The bar "Requests 317 of 300,000" and nothing else. **With the limit used up Home would go on saying that the phone is protected:** `adGuardPhoneStatus` looks at five switches, not at the limit [src] | **High, a false "protected".** First of all: a state of its own on Home, on the device's page and in *Check a domain*; a warning before it is reached; "starts again on 1 February" (the limit counts by calendar month, `docs/API.md` §3.3). Can't be tried live without 300,000 requests: what AdGuard really does then is its own sentence |
+| **W2** | API keys | not built | C6.3, planned |
+| **W3** | **The profile for iPhone and Mac with exceptions** ("Profile constructor"): DNS-over-TLS or HTTPS, Wi-Fi networks and domains for which AdGuard is off | One profile, DNS-over-HTTPS, without exceptions | Medium. **The official API has it**, `exclude_wifi_networks[]`, `exclude_domain[]` and `dot.mobileconfig`. It was listed as built in §7, for the operation is replaced; its options aren't |
+| **W4** | The device's page says when nothing has come from it for hours, and offers *Reconnect device* and a **test page** to open on it | "Last activity", without a hint; *Set up this device* stands on the same page | Medium, small work: a line that leads to *Set up this device*, and the test page to share |
+| **W5** | The list of devices shows protocol and last activity of each | Only on the device's page | Low to medium: which device is silent or unencrypted is seen at a glance there |
+| **W6** | After *Remove device*: "To completely remove your device from AdGuard DNS, you have to delete the DNS profile in your device's settings" | Says so for this phone only. A removed iPhone with a profile stays online unfiltered (measured over DoH, §3.5 of `docs/API.md`) | Low to medium: one sentence in the question |
+| **W7** | *Connection troubleshooting* on Home: not set up correctly, iCloud Private Relay, a VPN or the browser's own DNS | Home says what Android's setting is; it says nothing about a VPN or Chrome's "secure DNS", which go past it | Low to medium: worth it on a phone, and `PhoneNetworkSource` knows about a VPN |
+| **W8** | Account page: rate limit ("Default"), a link to the AdGuard account (password, notifications, purchases) | neither | Low: two rows |
+| **W9** | What a DNS record type means, in a request's details; captions of the statistic cards | the type without an explanation | Low |
+| **W10** | Setup ID | not built, on purpose: after the release (JJ7) | C6b |
+| **W11** | Team plans: members, roles, custom domains, **an account IP address ("White-label endpoint")**, dedicated IPv4, blocking answers of their own | not built | C7. The white-label endpoint was in no list until now |
+
+**Looked for and there, sometimes better:** the log with all filters, own periods and automatic refresh; companies and destinations with their two "top" cards and both orders; the parental schedule with "All day"; every explanation of Advanced; rule limits; what export, import, reset, clear and remove do; the accounts.
+**Left out on purpose** (D23): buying, trial, adverts, survey, theme and language of the website, step-by-step guides per router brand (the app links them), e-mails with a profile or the log (files instead), rows per page, QR codes for AdGuard's own apps.
