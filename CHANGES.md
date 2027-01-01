@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-01 — What linking asks and says (Slice C6c, logic)
+
+**What.** `AdGuardLinkedIpViewModel` with its state, and `PhoneNetworkSource`: whether the phone is on Wi-Fi or a cable, on a VPN or on something else. No screen yet.
+**Why.** A ViewModel holds what a screen shows and decides; the screen only draws it. So all questions, lost answers and account changes can be tested without Android.
+**Verified.** 45 tests, written first; eleven of them failed on my own first versions, for real faults. See the entry above.
+**Size.** See above.
+
+**What to test on your phone**
+Nothing yet.
+
+---
+
 ## 2027-01-01 — Add AdGuard linked IP and DDNS (Slice C6c, calls)
 
 **What.** The calls: one device with its linked address, link, unlink, DDNS set, fetched, removed; and the rules for what a status means and what is asked. Nothing on the screen yet.
