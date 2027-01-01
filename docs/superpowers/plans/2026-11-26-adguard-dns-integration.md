@@ -716,14 +716,16 @@ one branch make every later problem harder to find.
 | ~~C6.2~~ | 10b | **done 2026-12-31:** the log as a file, CSV or JSON, instead of the website's e-mail (KK5, MM1). Plan `2026-12-30-adguard-account-settings.md`, Task 4 |
 | ~~C6c~~ | 8b.4c | **done 2027-01-01:** linked IPv4 address and DDNS, for routers, consoles and TVs without encrypted DNS, asked first where AdGuard links without a word (NN2, NN3); opened from the device's page and from "Set up this device". Plan `2026-12-31-adguard-linked-ip.md`. The new host `linkip.adguard-dns.com` (MM3) is allowed (LI1: yes, 2026-12-31) |
 | ~~W1~~ | — | **done 2027-01-01:** above the month's request limit AdGuard filters nothing; Home, the device's page and *Check a domain* say so instead of "protected" or "blocked". Plan `2027-01-01-adguard-used-up-month.md` |
-| W2–W9 | — | *Proposed (owner):* the smaller gaps of the same walkthrough in one slice after C6.3: the Apple profile with exceptions (W3), "nothing has come from this device" with the test page (W4), protocol and last activity in the list (W5), one sentence after removing a device (W6), a VPN named on Home (W7), two rows on the account page (W8), record types explained (W9) |
+| ~~W3, W6, W7~~ | — | **done 2027-01-01 (owner):** the Apple profile with its options, as a file and as a link; what to delete on a device after removing it; a VPN named on Home. With it *DNS Hub colors*: blue for NextDNS, green for AdGuard DNS. Plan `2027-01-01-profile-options-and-start.md` |
+| ~~D3a~~ | 12b | **done 2027-01-01 (owner):** how the app starts and rests: the shield comes to rest, nothing is read each second or in the background, texts and network clients are prepared beside the first frame (OO2). Same plan |
+| W4, W5, W8, W9 | — | *Proposed (owner):* after C6.3, W4 first: "nothing has come from this device" with the test page (W4), protocol and last activity in the list (W5), two rows on the account page (W8), record types explained (W9) |
 | **next, session: C6.3** | 8b.5 | API keys: create, rename, delete (AS2: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Tasks 5–6. The part fewest people need |
 | C7 | 8c | Members and custom domains, the account IP address ("White-label endpoint", W11), assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
 | L | Phase 5 | **App lock, before the first release** (GG6, owner 2026-12-31; until then proposed for after it). Needs a brainstorm and a plan first. Its library question (D9) no longer waits for that: none is needed (NN5; *owner:* yes?). Before D1, for it adds words and pages the checks have to see |
 | T | — | **Only if the owner decides so (DD3): our own words** for what is AdGuard's and NextDNS's (DD3). A slice of its own, with a plan: about 340 AdGuard labels, and NextDNS's catalog, read in 165 places, which brings 42 languages (NN4). Before D1 and D2, which check words |
 | D1 | 11 | Wording of the Quick Settings tile and the notification |
 | D2 | 12a | Parity check (Q7): every page, link and menu of the website; every promise the app makes against real DNS (EE7); every built page with each state of the account (KK1): logging off, both retentions "None" and "Last hour", protection off, API key. **And the lockout questions left open**, which stood in no step (NN7): an own blocklist switched on on the website, then protection going on or this phone moving there; User rules and Access judging their own switch by the list they show; the account's switch together with both. Each: closed, or left with a reason. **Then**, with the app complete, the phone script is split (NN6, owner 2027-01-01) |
-| D3 | 12b | Performance (targets: §0.15). First the shield on Home, which asks for a new frame for as long as Home is open: it comes to rest for everybody (LL2: yes) |
+| D3 | 12b | Performance, the rest (targets: §0.15; D3a is done): NextDNS's Logs rows without a key, its Stats loading every period's graph in advance, `DnsRepository` built in nine places; then a cold start, scrolling and the battery measured on a phone |
 | D4 | 12c | Ease of use and accessibility: the floating "Add" buttons have no name for TalkBack (User rules, Devices, ADNS's lists; found 2026-12-25), nor have a few NextDNS icon buttons (`2026-12-26-screen-walkthrough.md`). Rows with a switch and with the chosen colour are done (8.9). Android closing the app while its file picker is open: Settings then opens on its first page, and the file chosen waits (C6.2). "Requests" in Usage may say "this month" now (NN1) |
 | D5 | 12 | Release readiness (D6 and D15: not asked for now, owner 2027-01-01, N9); from the roadmap's Phase 1, which stood in no table (GG6): release key and `CI_*` secrets (1.3), final name and screenshots (1.5), F-Droid recipe (1.6); D5; the phone run, cut to what only a phone can show (NN6), **release** |
 | after the release | 8.9b | C6b, Setup ID, for a device and for the server, only on a tap (CC4; JJ7: yes, 2026-12-31). Only AdGuard's own app uses it |
@@ -738,7 +740,7 @@ The rules for every slice, the limits of parity and the performance targets stay
 | Owner, with a phone | The short run, and section AF | everything built since 2026-11-28 is unproven on a phone |
 | Owner | Merge to `main` (DD4: not yet), the dry run (R2), the release key and `CI_*` secrets (1.3), the final name (1.5) | D5 |
 
-*What follows are the reviews that led to this order (seventh to twenty-fifth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to twenty-sixth): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -1019,6 +1021,20 @@ The website's build is unchanged (`8793a4e9…`, 128 operations). C6c measured f
 | NN8 | **Two rows marked *owner* need one word, not a hand:** the merge is a plain fast-forward (0 behind), and the dry run publishes nothing | Handoff §3: say "merge" or "dry run" and a session tries it |
 | *Owner, 2027-01-01* | N9: **no**, not asked now. DD4: **no**, not merged yet. NN6: only once the app is complete from top to bottom | Table and handoff changed |
 | NN9 | F-Droid's tools know our versions: its Gradle wrapper pairs AGP 9.2 with Gradle 9.4.1, and its list of checksums has that file [gitlab.com/fdroid, read 2027-01-01]. Platform 36.1 isn't installed beforehand, but the build may fetch it | RELEASE.md §5 and §6: a smaller risk; `fdroid build` still decides |
+
+
+**Twenty-sixth review, 2027-01-01 (after W1, at `0ebe54d`; the owner asked for W3, W6, W7, the app's start and two colours).** CI green on the tip, run read before anything else. AdGuard's spec v1.17.4, 48 operations, its three old lists still there; the website's build and its 128 operations unchanged. Measured with two devices made for it and removed; the token is refused (401).
+
+| # | Finding | Resolution |
+|---|---|---|
+| OO1 | **W3 was listed as "options", but two whole ways were missing:** the link, the only way for an Apple TV, and for everybody the way without a file manager. And AdGuard splits a single Wi-Fi name at its comma | Plan F2, F5, F6; built |
+| OO2 | **Performance stood second to last, though its worst parts don't depend on any page still to come** and cost every user battery each day: an endless animation, a clock that asked Android four times a second and went on in the background, 200 ms of work before the first frame | D3 split: D3a done now, the rest stays at the end |
+| OO3 | **"Built" in the parity table hides options** (W3), as it hid links (Q7) and hints (§8) | D2 compares the **fields** of every call the website makes with what the app sends, not only the calls |
+| OO4 | W4 weighs more than W5, W8 and W9 together: a device set up wrongly looks exactly like a silent one | Proposed order changed: W4 first (*owner*) |
+| OO5 | **The app's colour now says whose account this is.** Colour alone may say nothing (CLAUDE.md §9): every page names its service too, and "System colors" stays | Checked; a rule for new pages |
+| OO6 | Apple marks this kind of profile as deprecated from iOS 27 on [Apple's reference] | Nothing to do until AdGuard changes its file; looked at again at D2 |
+| OO7 | **The greatest risk is unchanged: no real phone has run any of this.** Since the last run on an emulator (2026-12-28) eight slices were added, now also the start of the app itself | *Owner:* the first five minutes of `docs/phone-test.md` and section AI **before** the next slice. If no phone is at hand: say "emulator" |
+| *Next step* | C6.3, API keys, stays next for a session; then L (app lock) | — |
 
 
 ---

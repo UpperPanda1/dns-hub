@@ -800,6 +800,23 @@ You need a sign-in with e-mail and password and one device to spare. Checks 1 to
 13. A device of the type *Smart TV*, *Game console* or *Router* → **Set up this device** → **Linked IPv4 address**. *Expected:* the page opens; Back leads to the device's page.
 14. An account with an **API key**: the row opens the website. Flight mode: a message, nothing changes. Largest font, dark, TalkBack.
 
+## AI. Colours, VPN, start, and the profile for Apple devices (added 2027-01-01, W3, W6, W7, D3a)
+
+Checks 1 to 5 need only the phone and take five minutes. **Do them first: the start of the app itself has changed.**
+
+1. Close the app completely (swipe it away), open it. *Expected:* it opens as fast as before or faster, straight to Home. Once more with flight mode on.
+2. Look at Home for a minute with Private DNS on. *Expected:* the shield turns twice, then stands still; the uptime goes on second by second without skipping. Press the home button, wait two minutes, come back: the uptime is right at once.
+3. Settings → Appearance. *Expected:* "DNS Hub colors: Blue for NextDNS, green for AdGuard DNS" (Android 12 and newer). Chosen: with a NextDNS account in use everything is blue, with an AdGuard account green, and it changes at once when you choose the other account with the arrow on Home. Light, dark and OLED. With "System colors" nothing changes with the account.
+4. Turn on any VPN while Home is open. *Expected:* within a second a card "A VPN is on" above the switch; with AdGuard the card below no longer says "protected". **VPN settings** opens Android's page. Turn the VPN off: the card goes. The same with a NextDNS account or another provider.
+5. Toggle Private DNS with the Quick Settings tile, with the app closed, and after restarting the phone. *Expected:* as before.
+6. Settings → Devices → a device of the type *iPhone or iPad* → Set up this device → **Profile for Apple devices**. *Expected:* "Save the profile" opens "Save as"; the message says that it is saved.
+7. **Share a link** → send it to yourself. Open it on an iPhone, iPad or Mac (in Safari). *Nobody has seen this yet:* the device offers the profile; after installing it, its requests show up in Logs.
+8. Add the name of your Wi-Fi under "Wi-Fi networks without AdGuard DNS" and one site under "Domains…", share again, install. *Nobody knows the result:* in that Wi-Fi nothing is filtered; the site, **and its subdomains**, aren't in Logs. Please write down what you see.
+9. Type `not a domain` under Domains: it is refused and named. Tap an entry: it can be corrected. The cross removes it.
+10. A device of the type *Smart TV* → Set up this device: the row "Only for an Apple TV"; its page offers only the link. With an API key that row opens the website.
+11. A device → **Remove device** (one you can lose). *Expected:* the question also says to delete the address, the profile or the app on the device itself.
+12. Largest font, dark, TalkBack: on the profile's page the cross says "Remove" with the name of the entry.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

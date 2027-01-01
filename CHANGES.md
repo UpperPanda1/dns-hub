@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-01 — Docs: twenty-sixth plan review
+
+**What.** A critical look at the plan (AdGuard plan §0.17, OO1–OO7). W3, W6, W7 and the first half of the performance step are done, out of their order. C6.3, API keys, stays the next step for a session. Of the gaps still open, W4 ("nothing has come from this device") should come first.
+**Why.** Owner's request. Performance stood second to last, though its worst parts didn't depend on anything still to come.
+**Verified.** AdGuard's spec v1.17.4 and changelog and the website's build read again: unchanged. CI green on `0ebe54d`.
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing.
+
+---
+
 ## 2027-01-01 — The Apple profile with its options, and as a link (W3)
 
 **What.** A device → *Set up this device* → **Profile for Apple devices** is a page of its own now. It saves the profile as a file, as before, or shares a **link** that opens it on the other device. Below are the options the website calls "Profile constructor": DNS-over-HTTPS or DNS-over-TLS, Wi-Fi networks in which AdGuard DNS is off, and domains that don't use it. A *Smart TV* has the page too, for an Apple TV takes a profile only as a link. With an API key there is the file; the link opens the website.

@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2027-01-01, on W1, Home]:** the gate passes: **2,104 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2027-01-01, on W3, W6, W7 and the lighter start]:** the gate passes: **2,143 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -497,6 +497,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **NextDNS's lists are public** [live 2026-12-26]: blocklists, native trackers, services, categories, TLDs and tracker information answer without a key; compare them with the bundled texts (D6) when either changes.
 - **An emulator without KVM** [run 2026-12-28]: Android 11 starts in 5 to 6 minutes in software mode (`docs/emulator.md`). The first run found in minutes what 1,748 JVM tests can't show, for there Android's own setting is a fake: a lasting sentence ("This phone uses this device") drawn from the saved choice, not from Private DNS.
 - **"Can't be tried here" is a claim too** [2026-12-31]: it needs the attempt and a label. "AdGuard links only home addresses" came from a help page, stood in the plan for two days and put a wanted slice last; tried, it worked.
+- **Several mutations at once** [2027-01-01]: break rules that different tests guard in one copy of the project and run once; each test has to fail. One build instead of eight.
 - **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
 
