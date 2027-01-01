@@ -210,6 +210,18 @@ class AdGuardAccountReadsTest {
     // --- the user rules counter (plan 2026-12-18-adguard-user-rules, Task 4) ---
 
     @Test
+    fun `the month's requests in one request`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"requests":{"used":317,"limit":300000}}"""))
+        assertEquals(AdGuardUsage(317, 300_000), api.requestUsage().value())
+        assertEquals("/oapi/v1/account/limits", server.takeRequest(1, TimeUnit.SECONDS)?.path)
+        assertEquals(1, server.requestCount)
+        server.enqueue(MockResponse().setBody("{}"))
+        assertNull("AdGuard didn't say", api.requestUsage().value())
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertEquals(500, (api.requestUsage() as ApiResult.ServerFailure).status)
+    }
+
+    @Test
     fun `the rule counter reads the account's limits`() = runTest {
         enqueueFixture("account_limits.json")
 

@@ -32,6 +32,16 @@ class AdGuardRequestLimitTest {
     fun `numbers of any size`() =
         assertEquals(AdGuardRequestLimit.Fine, adGuardRequestLimit(used = Long.MAX_VALUE / 2, limit = Long.MAX_VALUE))
 
+    @Test
+    fun `used up outlives a read that failed, room doesn't`() {
+        fun month(limit: AdGuardRequestLimit) = AdGuardMonth(limit, LocalDate.of(2027, 2, 1))
+        val usedUp = month(AdGuardRequestLimit.UsedUp)
+        val fine = month(AdGuardRequestLimit.Fine)
+        assertEquals(usedUp, monthAfterRead(read = null, before = usedUp))
+        assertEquals(null, monthAfterRead(read = null, before = fine))
+        assertEquals(fine, monthAfterRead(read = fine, before = usedUp))
+    }
+
     private fun next(now: String) = requestsStartAgain(Instant.parse(now).toEpochMilli())
 
     @Test

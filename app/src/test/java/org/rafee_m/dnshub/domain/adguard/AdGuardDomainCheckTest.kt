@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.domain.adguard
 
 import java.io.IOException
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -155,6 +156,20 @@ class AdGuardDomainCheckTest {
         assertEquals(AdGuardCheckWay.Device("d1"), adGuardCheckWay(AdGuardDomainVerdict.NothingFiltered(AdGuardProtectionPart.Device), "d1"))
         assertEquals(AdGuardCheckWay.Access, adGuardCheckWay(AdGuardDomainVerdict.RefusedByAccess, "d1"))
         assertEquals(AdGuardCheckWay.Access, adGuardCheckWay(AdGuardDomainVerdict.ClientsRefused, "d1"))
+        assertNull("nothing in the app brings requests back", adGuardCheckWay(AdGuardDomainVerdict.RequestsUsedUp(february), "d1"))
+    }
+
+    private val february = LocalDate.of(2027, 2, 1)
+
+    @Test
+    fun `a used-up month overrules what the filters say, not what Access refuses`() {
+        val usedUp = AdGuardMonth(AdGuardRequestLimit.UsedUp, february)
+        assertEquals(AdGuardDomainVerdict.RequestsUsedUp(february), AdGuardDomainVerdict.Answer(blocked).inMonth(usedUp))
+        assertEquals(AdGuardDomainVerdict.RequestsUsedUp(february), AdGuardDomainVerdict.NothingFiltered(AdGuardProtectionPart.Server).inMonth(usedUp))
+        assertEquals(AdGuardDomainVerdict.RefusedByAccess, AdGuardDomainVerdict.RefusedByAccess.inMonth(usedUp))
+        listOf(null, AdGuardMonth(AdGuardRequestLimit.NearlyUsedUp, february)).forEach {
+            assertEquals(AdGuardDomainVerdict.Answer(blocked), AdGuardDomainVerdict.Answer(blocked).inMonth(it))
+        }
     }
 
     @Test

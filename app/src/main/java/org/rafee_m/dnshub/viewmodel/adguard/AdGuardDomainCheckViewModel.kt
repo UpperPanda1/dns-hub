@@ -19,6 +19,9 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
+import org.rafee_m.dnshub.data.adguard.account.month
+import org.rafee_m.dnshub.data.adguard.account.requestUsage
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.deviceDetail
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
@@ -40,6 +43,7 @@ import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardDomainCheck
 import org.rafee_m.dnshub.domain.adguard.AdGuardDomainVerdict
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogSource
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionState
@@ -48,6 +52,8 @@ import org.rafee_m.dnshub.domain.adguard.adGuardDomainVerdict
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
 import org.rafee_m.dnshub.domain.adguard.checkableDomain
+import org.rafee_m.dnshub.domain.adguard.inMonth
+import org.rafee_m.dnshub.domain.adguard.monthAfterRead
 import org.rafee_m.dnshub.domain.adguard.needsSettings
 
 /** The AdGuard calls behind "Check a domain", all reads (production: `ApiClient.adGuardApiFor` and `adGuardWebApiFor`). */
@@ -56,6 +62,9 @@ interface AdGuardDomainCheckCalls {
 
     /** The website's own call; only for a sign-in with e-mail and password. */
     suspend fun check(account: AccountId, deviceId: String, domain: String): ApiResult<AdGuardDomainCheck>
+
+    /** The month's requests; read once for a visit, not for each check. */
+    suspend fun requestUsage(account: AccountId): ApiResult<AdGuardUsage?>
 
     // Only when the answer needs them.
     suspend fun settings(account: AccountId, serverId: String): ApiResult<AdGuardServerSettingsSnapshot>
@@ -93,6 +102,7 @@ data class AdGuardDomainCheckUiState(
     val invalid: Boolean = false,
     val checking: Boolean = false,
     val answer: AdGuardDomainAnswer? = null,
+    val month: AdGuardMonth? = null,
     val failure: AdGuardDomainCheckError? = null,
     val names: AdGuardLogNames = AdGuardLogNames(),
 ) {
@@ -107,6 +117,9 @@ data class AdGuardDomainCheckUiState(
     val device: AdGuardDevice?
         get() = devices?.let { all -> all.firstOrNull { it.id == chosen } ?: all.firstOrNull { it.id == thisPhone } ?: all.firstOrNull() }
 
+    /** [answer] as it holds in this month. Worked out here, so that it doesn't matter which of the two arrives first. */
+    val shownAnswer: AdGuardDomainAnswer? get() = answer?.let { it.copy(verdict = it.verdict.inMonth(month)) }
+
     val canCheck: Boolean get() = device != null && typed.isNotBlank() && !checking
 
     override fun toString(): String =
@@ -115,7 +128,7 @@ data class AdGuardDomainCheckUiState(
 
 /**
  * User rules → Check a domain (plan 2026-12-27-adguard-check-domain, Task 3). It only reads, and only after a tap on "Check"; opening the
- * page reads the server's devices and nothing else.
+ * page reads the server's devices and the month's requests, nothing else.
  *
  * An answer belongs to one name, device, server and account. The check runs in one [Job]; whatever changes one of the four cancels it and
  * takes the old answer away, so no answer can ever stand beside another name
@@ -127,6 +140,7 @@ class AdGuardDomainCheckViewModel(
     private val accounts: AccountRepository,
     private val calls: AdGuardDomainCheckCalls,
     phoneSetting: Flow<AdGuardPhoneSetting>,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AdGuardDomainCheckUiState())
@@ -136,6 +150,7 @@ class AdGuardDomainCheckViewModel(
     private var key: Pair<AccountId, String>? = null
     private var devicesJob: Job? = null
     private var checkJob: Job? = null
+    private var monthJob: Job? = null
 
     /** How the user left the page; what is dropped for it goes with the next visit, so that nothing vanishes while the page slides away. */
     private var left: Left? = null
@@ -184,6 +199,7 @@ class AdGuardDomainCheckViewModel(
         // A device may have been renamed or removed on its page. That is read quietly; the kept list stays on screen.
         if (!known) _state.update { it.copy(loading = true, error = null) }
         loadDevices(now, quiet = known)
+        readMonth(now)
     }
 
     /** Pull-to-refresh: the devices. A check is repeated with its button. */
@@ -192,6 +208,7 @@ class AdGuardDomainCheckViewModel(
         if (_state.value.loading || _state.value.refreshing) return
         _state.update { it.copy(refreshing = true, error = null) }
         loadDevices(now, quiet = false)
+        readMonth(now)
     }
 
     fun choose(deviceId: String) {
@@ -343,6 +360,16 @@ class AdGuardDomainCheckViewModel(
         }
     }
 
+    /** On the side: neither the page nor a check waits for it. Without a sign-in that can check there is nothing to judge. */
+    private fun readMonth(now: Pair<AccountId, String>) {
+        if (_state.value.account?.hasAdGuardWebApi != true) return
+        monthJob?.cancel()
+        monthJob = viewModelScope.launch {
+            val read = calls.requestUsage(now.first).valueOrNull()?.month(clock())
+            _state.update { it.copy(month = monthAfterRead(read, it.month)) }
+        }
+    }
+
     private fun dropAnswer() {
         checkJob?.cancel()
         _state.update { it.copy(checking = false, answer = null, failure = null) }
@@ -352,6 +379,7 @@ class AdGuardDomainCheckViewModel(
     private fun reset() {
         devicesJob?.cancel()
         checkJob?.cancel()
+        monthJob?.cancel()
         _state.update { AdGuardDomainCheckUiState(phone = it.phone) }
     }
 
@@ -386,6 +414,8 @@ class AdGuardDomainCheckViewModel(
                     calls = object : AdGuardDomainCheckCalls {
                         override suspend fun devices(account: AccountId, serverId: String) =
                             ApiClient.adGuardApiFor(account).devicesOf(serverId)
+
+                        override suspend fun requestUsage(account: AccountId) = ApiClient.adGuardApiFor(account).requestUsage()
 
                         override suspend fun check(account: AccountId, deviceId: String, domain: String) =
                             ApiClient.adGuardWebApiFor(account).checkDomain(deviceId, domain)

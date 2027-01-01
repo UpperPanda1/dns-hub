@@ -116,6 +116,15 @@ suspend fun AdGuardApi.accountOverview(): ApiResult<AdGuardAccountOverview> = co
     }
 }
 
+/** The month's requests against the plan's limit, in one small request; a success with `null` when AdGuard didn't say. */
+suspend fun AdGuardApi.requestUsage(): ApiResult<AdGuardUsage?> =
+    when (val limits = adGuardApiCall { getAccountLimits().toAdGuardResult() }) {
+        is ApiResult.Success -> ApiResult.Success(limits.value.requests.toUsage(), limits.status)
+        is ApiResult.ServerFailure -> limits
+        is ApiResult.NetworkFailure -> limits
+        is ApiResult.SerializationFailure -> limits
+    }
+
 /** The User rules page's counter. */
 suspend fun AdGuardApi.userRulesUsage(): ApiResult<AdGuardRulesUsage> = rulesUsage("user_rules") { it.userRules }
 

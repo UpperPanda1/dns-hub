@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
@@ -265,7 +266,7 @@ private fun LazyListScope.answerItems(
         }
     }
     // One of the two at most, so they can share a key.
-    val answer = state.answer?.takeIf { state.failure == null } ?: return
+    val answer = state.shownAnswer?.takeIf { state.failure == null } ?: return
     item(key = ANSWER_KEY) {
         Column(Modifier.padding(bottom = 12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             AnswerCard(answer, state.names)
@@ -321,7 +322,7 @@ private fun AnswerCard(answer: AdGuardDomainAnswer, names: AdGuardLogNames) = De
         style = MaterialTheme.typography.titleMedium,
         color = if (stopped) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
     )
-    verdict.note()?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+    verdict.note()?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     if (verdict is AdGuardDomainVerdict.Answer) {
         val check = verdict.check
         Detail(
@@ -342,24 +343,29 @@ private fun AdGuardDomainVerdict.heading(): Int = when (this) {
         AdGuardLogResult.Modified -> R.string.adguard_check_modified
     }
     is AdGuardDomainVerdict.NothingFiltered -> R.string.adguard_check_off
+    is AdGuardDomainVerdict.RequestsUsedUp -> R.string.adguard_check_used_up
     AdGuardDomainVerdict.RefusedByAccess -> R.string.adguard_check_refused
     AdGuardDomainVerdict.ClientsRefused -> R.string.adguard_check_clients_refused
 }
 
 /** What the heading alone doesn't say. */
-private fun AdGuardDomainVerdict.note(): Int? = when (this) {
+@Composable
+private fun AdGuardDomainVerdict.note(): String? = when (this) {
     is AdGuardDomainVerdict.Answer -> when {
         check.result != AdGuardLogResult.Processed -> null
-        protectionUnknown -> R.string.adguard_check_processed_note_unknown
-        else -> R.string.adguard_check_processed_note
+        protectionUnknown -> stringResource(R.string.adguard_check_processed_note_unknown)
+        else -> stringResource(R.string.adguard_check_processed_note)
     }
-    is AdGuardDomainVerdict.NothingFiltered -> when (offFor) {
-        AdGuardProtectionPart.Account -> R.string.adguard_check_off_account
-        AdGuardProtectionPart.Server -> R.string.adguard_check_off_server
-        AdGuardProtectionPart.Device -> R.string.adguard_check_off_device
-    }
-    AdGuardDomainVerdict.RefusedByAccess -> R.string.adguard_check_refused_note
-    AdGuardDomainVerdict.ClientsRefused -> R.string.adguard_check_clients_refused_note
+    is AdGuardDomainVerdict.NothingFiltered -> stringResource(
+        when (offFor) {
+            AdGuardProtectionPart.Account -> R.string.adguard_check_off_account
+            AdGuardProtectionPart.Server -> R.string.adguard_check_off_server
+            AdGuardProtectionPart.Device -> R.string.adguard_check_off_device
+        },
+    )
+    is AdGuardDomainVerdict.RequestsUsedUp -> stringResource(R.string.adguard_check_used_up_note, adGuardDay(until))
+    AdGuardDomainVerdict.RefusedByAccess -> stringResource(R.string.adguard_check_refused_note)
+    AdGuardDomainVerdict.ClientsRefused -> stringResource(R.string.adguard_check_clients_refused_note)
 }
 
 /** The name of the page a row leads to; a device by its own name. */
@@ -447,6 +453,10 @@ private fun AdGuardCheckUnblockedPreview() = PreviewCheck(
 @Preview(name = "AdGuard check · protection off", showBackground = true, heightDp = 900)
 @Composable
 private fun AdGuardCheckOffPreview() = PreviewCheck(previewDomainCheck(AdGuardDomainVerdict.NothingFiltered(AdGuardProtectionPart.Device)))
+
+@Preview(name = "AdGuard check · the month is used up", showBackground = true, heightDp = 900)
+@Composable
+private fun AdGuardCheckUsedUpPreview() = PreviewCheck(previewDomainCheck(AdGuardDomainVerdict.RequestsUsedUp(LocalDate.of(2027, 2, 1))))
 
 @Preview(name = "AdGuard check · refused by Access", showBackground = true, heightDp = 900)
 @Composable

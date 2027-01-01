@@ -1,5 +1,6 @@
 package org.rafee_m.dnshub.domain.adguard
 
+import java.time.LocalDate
 import java.util.Locale
 import org.rafee_m.dnshub.domain.ApiResult
 
@@ -63,6 +64,9 @@ sealed interface AdGuardDomainVerdict {
     /** Nothing blocks the name, but only because protection is off for [offFor]: "not blocked" alone would mislead. */
     data class NothingFiltered(val offFor: AdGuardProtectionPart) : AdGuardDomainVerdict
 
+    /** The month's requests are used up: until [until] nothing is filtered, whatever AdGuard's check says about the rules. */
+    data class RequestsUsedUp(val until: LocalDate) : AdGuardDomainVerdict
+
     /** Access settings refuse the name: the device gets an error, and neither the log nor a statistic knows about it. */
     data object RefusedByAccess : AdGuardDomainVerdict
 
@@ -122,6 +126,15 @@ fun adGuardDomainVerdict(
     is ApiResult.NetworkFailure, is ApiResult.SerializationFailure -> null
 }
 
+/** What is left of a verdict in this [month]. What Access refuses stays refused: that isn't filtering. */
+fun AdGuardDomainVerdict.inMonth(month: AdGuardMonth?): AdGuardDomainVerdict {
+    val until = month?.usedUpUntil ?: return this
+    return when (this) {
+        is AdGuardDomainVerdict.Answer, is AdGuardDomainVerdict.NothingFiltered, is AdGuardDomainVerdict.RequestsUsedUp -> AdGuardDomainVerdict.RequestsUsedUp(until)
+        AdGuardDomainVerdict.RefusedByAccess, AdGuardDomainVerdict.ClientsRefused -> this
+    }
+}
+
 /** The place in the app where what a check found is set. */
 sealed interface AdGuardCheckWay {
     data object UserRules : AdGuardCheckWay
@@ -140,6 +153,7 @@ sealed interface AdGuardCheckWay {
 /** Where [verdict] is changed; `null` when nothing decided it. */
 fun adGuardCheckWay(verdict: AdGuardDomainVerdict, deviceId: String): AdGuardCheckWay? = when (verdict) {
     AdGuardDomainVerdict.RefusedByAccess, AdGuardDomainVerdict.ClientsRefused -> AdGuardCheckWay.Access
+    is AdGuardDomainVerdict.RequestsUsedUp -> null
     is AdGuardDomainVerdict.NothingFiltered -> when (verdict.offFor) {
         AdGuardProtectionPart.Account, AdGuardProtectionPart.Server -> AdGuardCheckWay.Home
         AdGuardProtectionPart.Device -> AdGuardCheckWay.Device(deviceId)

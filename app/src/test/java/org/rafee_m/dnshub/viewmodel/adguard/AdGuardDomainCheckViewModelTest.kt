@@ -23,6 +23,7 @@ import org.junit.Test
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
@@ -93,6 +94,14 @@ class AdGuardDomainCheckViewModelTest {
             delay(settingsTake)
         }
         override suspend fun device(account: AccountId, deviceId: String) = device.also { sent += "device" }
+        var requests: ApiResult<AdGuardUsage?> = ApiResult.Success(AdGuardUsage(5, 300_000), 200)
+        var requestsGate: CompletableDeferred<Unit>? = null
+        override suspend fun requestUsage(account: AccountId): ApiResult<AdGuardUsage?> {
+            sent += "limit"
+            requestsGate?.await()
+            return requests
+        }
+
         override suspend fun accountProtected(account: AccountId) = this.account.also { sent += "account" }
 
         override suspend fun blocklists(account: AccountId): ApiResult<List<AdGuardBlocklist>> {
@@ -123,12 +132,35 @@ class AdGuardDomainCheckViewModelTest {
     // --- opening ---
 
     @Test
+    fun `a used-up month comes before any answer, whenever it is known`() = runTest(dispatcher) {
+        calls.requests = ApiResult.Success(AdGuardUsage(300_000, 300_000), 200)
+        calls.requestsGate = CompletableDeferred()
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        vm.type("example.net")
+        vm.check()
+        advanceUntilIdle()
+        assertEquals("nobody waits for the limit", AdGuardDomainVerdict.Answer(byRule), vm.state.value.shownAnswer?.verdict)
+
+        calls.requestsGate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.shownAnswer?.verdict is AdGuardDomainVerdict.RequestsUsedUp)
+        vm.type("example.com")
+        vm.check()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.shownAnswer?.verdict is AdGuardDomainVerdict.RequestsUsedUp)
+        assertEquals("read once for the visit, not for each check", 1, calls.sent.count { it == "limit" })
+    }
+
+    @Test
     fun `opening reads the devices and checks nothing`() = runTest(dispatcher) {
         val vm = viewModel(accounts())
         vm.open()
         assertTrue(vm.state.value.loading)
         advanceUntilIdle()
-        assertEquals(listOf("devices:id-1:s1"), calls.sent)
+        assertEquals(setOf("devices:id-1:s1", "limit"), calls.sent.toSet())
+        assertEquals(2, calls.sent.size)
         assertEquals(listOf(laptop, pixel), vm.state.value.devices)
         assertFalse(vm.state.value.loading)
     }

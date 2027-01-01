@@ -19,6 +19,20 @@ Template:
 
 ---
 
+## 2027-01-01 — Fix: the device's page and "Check a domain" know the used-up month too (W1, second half)
+
+**What.** With the month's requests used up, a device's page no longer says "Protection is enabled" but that its switch has no effect until the month starts again. *Check a domain* says "Nothing is filtered this month" instead of AdGuard's answer, which judges by rules that don't apply then. What Access settings refuse stays refused.
+**Why.** The same false promise as on Home.
+**Cost.** One small request. The device's page sends it beside its other reads; *Check a domain* once for a visit, not for each check. No page and no check waits for it.
+**Verified.** The affected test classes (device, check, Home, limits), written first; two mutation checks; the other flavor and the instrumented tests compile. **No full gate here** (owner); CI runs it after the push.
+**Not verified:** AdGuard above the limit, as before; the two new texts weren't drawn; emulator, phone.
+**Size.** Not measured.
+
+**What to test on your phone**
+Nothing new: it only shows once 300,000 requests are used.
+
+---
+
 ## 2027-01-01 — Fix: Home said "protected" with the month's requests used up (W1)
 
 **What.** When your AdGuard plan's DNS requests for the month are used up, Home says so: "No devices are protected … filters nothing until February 1", the headline changes and each server says that nothing is filtered. From 90 % on, the line under *Requests* warns. Otherwise it names the day on which the counting starts again. With a large font the numbers no longer break the word beside them.
@@ -27,7 +41,7 @@ It is said before every switch: turning one on wouldn't help. And when the limit
 One trap on the way: AdGuard writes "no limit" as -1, and our app makes 0 of it. A simple comparison would have told every customer without a limit that theirs is used up.
 **How it is built.** One small file of plain rules (`AdGuardRequestLimit.kt`). No new request: Home already read the limits for its bars.
 **Verified.** Gate in two parts, from a clean build: **2,104 tests per flavor**, none failed (2,093 before); lint no new issues; both release APKs build; the instrumented tests compile. Tests first; five rules broken on purpose, each failed a test. Drawn and looked at: used up, nearly (dark), normal, 200 % font.
-**Not verified:** what AdGuard really does above the limit (its own text; it would take 300,000 requests); emulator, phone. **Still open:** the device's page and *Check a domain* don't know the limit yet (plan `2027-01-01-adguard-used-up-month.md`, Task 2).
+**Not verified:** what AdGuard really does above the limit (its own text; it would take 300,000 requests); emulator, phone. The device's page and *Check a domain*: the entry above.
 **Size.** foss release APK 5,504,529 → 5,506,885 bytes (+2,356; clean build).
 
 **What to test on your phone**

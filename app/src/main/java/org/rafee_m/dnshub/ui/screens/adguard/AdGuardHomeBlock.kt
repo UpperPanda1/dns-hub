@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -38,8 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.rafee_m.dnshub.R
@@ -206,7 +203,7 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
         AdGuardPhoneStatus.PrivateDnsOff -> stringResource(R.string.adguard_home_private_dns_off)
         AdGuardPhoneStatus.UnknownDevice -> stringResource(R.string.adguard_home_unknown_device)
         AdGuardPhoneStatus.DohPasswordOnly -> stringResource(R.string.adguard_home_doh_only, device)
-        AdGuardPhoneStatus.RequestsUsedUp -> stringResource(R.string.adguard_home_requests_used_up, state.month?.startsAgain?.let { dayText(it) }.orEmpty())
+        AdGuardPhoneStatus.RequestsUsedUp -> stringResource(R.string.adguard_home_requests_used_up, state.month?.startsAgain?.let { adGuardDay(it) }.orEmpty())
         AdGuardPhoneStatus.AccountOff -> stringResource(R.string.adguard_home_account_off)
         AdGuardPhoneStatus.DeviceOff -> stringResource(R.string.adguard_home_device_off)
         AdGuardPhoneStatus.ServerOff -> stringResource(R.string.adguard_home_server_off, server.orEmpty())
@@ -252,15 +249,8 @@ private fun monthText(month: AdGuardMonth): String = stringResource(
         AdGuardRequestLimit.NearlyUsedUp -> R.string.adguard_usage_month_nearly
         AdGuardRequestLimit.UsedUp -> R.string.adguard_usage_month_used_up
     },
-    dayText(month.startsAgain),
+    adGuardDay(month.startsAgain),
 )
-
-/** "February 1, 2027", as the phone's language writes it. */
-@Composable
-private fun dayText(day: LocalDate): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(day) }
-}
 
 @Composable
 private fun PeriodBar(state: AdGuardHomeUiState, actions: AdGuardHomeActions) {

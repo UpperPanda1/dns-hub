@@ -1,6 +1,6 @@
 # W1: a used-up month — Implementation Plan
 
-> **Status: Home built 2027-01-01** (owner: "fix the monthly request limit on Home first"). The device's page and *Check a domain* are next, Task 2.
+> **Status: complete 2027-01-01.** Home first (owner), then the device's page and *Check a domain*.
 
 **Goal:** once the month's DNS requests are used up, Home doesn't say "protected"; the user learns it before and after, and when it starts again.
 
@@ -23,6 +23,6 @@
 ## Tasks
 
 - [x] **Task 1: Home.** `domain/adguard/AdGuardRequestLimit.kt`; `adGuardPhoneStatus`, `adGuardServerProtection`; `AdGuardHomeUiState.month`, read by the ViewModel; status card, server cards, the line under "Requests".
-- [ ] **Task 2: the device's page and *Check a domain*.** `AdGuardDeviceUiState.isProtected` and `adGuardDomainVerdict` don't know the limit; both need `account/limits`, one more request each.
+- [x] **Task 2: the device's page and *Check a domain*.** Kept cheap (owner): `requestUsage()` is one small request (Home's `accountOverview` makes two). The device's page sends it beside its other reads; *Check a domain* once for a visit, not for each check, and nothing waits for it: `shownAnswer` judges the answer by what is known, whichever comes first. What Access refuses stays refused, for that isn't filtering.
 
 Left as it is: the account page shows "Not in your plan" for requests without a limit (F4); only an Enterprise account would see it.

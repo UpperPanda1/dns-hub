@@ -3,6 +3,7 @@ package org.rafee_m.dnshub.viewmodel.adguard
 import java.io.InputStream
 import java.io.IOException
 import java.net.UnknownHostException
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -23,6 +25,7 @@ import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
@@ -47,9 +50,11 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardRequestLimit
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /**
@@ -155,6 +160,9 @@ class AdGuardDeviceViewModelTest {
 
         var serversNow = servers
         var accountOn: ApiResult<Boolean?> = ApiResult.Success(true, 200)
+
+        var requests: ApiResult<AdGuardUsage?> = ApiResult.Success(AdGuardUsage(5, 300_000), 200)
+        override suspend fun requestUsage(account: AccountId) = requests.also { calls += "limit" }
 
         override suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?> {
             calls += "account switch"
@@ -318,7 +326,7 @@ class AdGuardDeviceViewModelTest {
         assertEquals(servers, state.servers)
         assertFalse(state.loading)
         assertEquals(
-            listOf("activity", "counts", "dedicated:d1", "detail:id-1:d1", "protocol:d1", "servers"),
+            listOf("activity", "counts", "dedicated:d1", "detail:id-1:d1", "limit", "protocol:d1", "servers"),
             calls.calls.sorted(),
         )
     }
@@ -1013,6 +1021,26 @@ class AdGuardDeviceViewModelTest {
     }
 
     @Test
+    fun `no device is protected once the month is used up, and an unknown limit is no promise`() = runTest(dispatcher) {
+        val vm = openedWithPassword()
+        assertTrue(vm.state.value.isProtected)
+        assertEquals("one small request", 1, calls.calls.count { it == "limit" })
+        assertNull(vm.state.value.usedUpUntil)
+
+        calls.requests = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isProtected)
+
+        calls.requests = ApiResult.Success(AdGuardUsage(300_000, 300_000), 200)
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isProtected)
+        assertEquals("its own switch is on all the same", true, vm.state.value.protectionSwitch)
+        assertNotNull(vm.state.value.usedUpUntil)
+    }
+
+    @Test
     fun `the page calls a device protected only when everything above it is known to be on`() = runTest(dispatcher) {
         val vm = openedWithPassword()
         assertTrue(vm.state.value.isProtected)
@@ -1598,6 +1626,7 @@ class AdGuardDeviceViewModelTest {
             detail = detail(),
             servers = servers.map { it.copy(filtersNothing = filtersNothing) },
             accountOn = true,
+            month = AdGuardMonth(AdGuardRequestLimit.Fine, LocalDate.of(2027, 2, 1)),
         )
         assertTrue(state(filtersNothing = false).isProtected)
         assertFalse(state(filtersNothing = true).isProtected)

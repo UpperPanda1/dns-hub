@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -18,7 +19,10 @@ import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.account.allServers
+import org.rafee_m.dnshub.data.adguard.account.month
+import org.rafee_m.dnshub.data.adguard.account.requestUsage
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDedicatedAddresses
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceChange
@@ -52,6 +56,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProblem
@@ -61,6 +66,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardNameError
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.adGuardProblem
+import org.rafee_m.dnshub.domain.adguard.monthAfterRead
 import org.rafee_m.dnshub.domain.adguard.movingCutsOff
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 import org.rafee_m.dnshub.domain.adguard.protectionCutsOff
@@ -81,6 +87,9 @@ interface AdGuardDevicePageCalls {
 
     /** AdGuard's switch for the whole account; password sign-ins only. */
     suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?>
+
+    /** The month's requests: once they are used up nothing is filtered, whatever the switches say. */
+    suspend fun requestUsage(account: AccountId): ApiResult<AdGuardUsage?>
     suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit>
     suspend fun setDohPasswordOnly(account: AccountId, deviceId: String, only: Boolean): ApiResult<Unit>
     suspend fun enableDohPassword(account: AccountId, deviceId: String): ApiResult<Unit>
@@ -213,6 +222,7 @@ data class AdGuardDeviceUiState(
     val protocol: String? = null,
     val servers: List<AdGuardServer> = emptyList(),
     val accountOn: Boolean? = null,
+    val month: AdGuardMonth? = null,
     val phone: AdGuardPhoneSetting = AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null),
     val loading: Boolean = false,
     val refreshing: Boolean = false,
@@ -256,6 +266,9 @@ data class AdGuardDeviceUiState(
             return AdGuardProtectionTarget.Server(serverId).takeIf { server.protectionEnabled == false }
         }
 
+    /** Until this day nothing is filtered: the account's requests are used up, and no switch changes that. */
+    val usedUpUntil: LocalDate? get() = month?.usedUpUntil
+
     /** Where the protection switch stands, a change under way included; `null` = AdGuard didn't say. */
     val protectionSwitch: Boolean? get() = savingProtection ?: detail?.device?.protectionEnabled
 
@@ -290,7 +303,7 @@ data class AdGuardDeviceUiState(
             phoneUse != AdGuardPhoneDeviceUse.ThisDevice
 
     /**
-     * The device's switch and both above it are known to be on, and its server filters something. With an API key the account's never is. For the device this phone uses,
+     * The device's switch and both above it are known to be on, its server filters something, and the month's requests aren't used up. With an API key the account's never is. For the device this phone uses,
      * AdGuard must also recognise Private DNS.
      */
     val isProtected: Boolean
@@ -298,7 +311,8 @@ data class AdGuardDeviceUiState(
             val device = detail?.device ?: return false
             if (phoneUse == AdGuardPhoneDeviceUse.ThisDevice && device.dohPasswordOnly != false) return false
             val server = servers.firstOrNull { it.id == device.serverId }
-            return device.protectionEnabled == true && server?.protectionEnabled == true && server.filtersNothing == false && accountOn == true
+            return device.protectionEnabled == true && server?.protectionEnabled == true && server.filtersNothing == false && accountOn == true &&
+                month != null && usedUpUntil == null
         }
 
     /** The requests [counts] counts, for the Logs tab. */
@@ -351,6 +365,7 @@ class AdGuardDeviceViewModel(
     private val phoneDns: AdGuardPhoneDnsWriter,
     private val files: AdGuardDocuments,
     private val apiHost: String,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AdGuardDeviceUiState())
@@ -777,8 +792,9 @@ class AdGuardDeviceViewModel(
                 val protocol = async { calls.lastProtocol(key.account, key.deviceId) }
                 val servers = async { calls.servers(key.account) }
                 val accountOn = async { if (_state.value.account?.hasAdGuardWebApi == true) calls.isAccountProtected(key.account) else null }
+                val requests = async { calls.requestUsage(key.account) }
                 Answers(
-                    detail.await(), dedicated.await(), activity.await(), counts.await(), protocol.await(), servers.await(), accountOn.await(),
+                    detail.await(), dedicated.await(), activity.await(), counts.await(), protocol.await(), servers.await(), accountOn.await(), requests.await(),
                 )
             }
             if (loadedFor != key) return@launch
@@ -799,6 +815,7 @@ class AdGuardDeviceViewModel(
                     servers = (answers.servers as? ApiResult.Success)?.value ?: state.servers,
                     // As on Home: known to be off stays off until AdGuard says otherwise.
                     accountOn = (answers.accountOn as? ApiResult.Success)?.value ?: state.accountOn?.takeIf { on -> !on },
+                    month = monthAfterRead((answers.requests as? ApiResult.Success)?.value?.month(clock()), state.month),
                 )
             }
         }
@@ -812,6 +829,7 @@ class AdGuardDeviceViewModel(
         val protocol: ApiResult<String?>,
         val servers: ApiResult<List<AdGuardServer>>,
         val accountOn: ApiResult<Boolean?>?,
+        val requests: ApiResult<AdGuardUsage?>,
     ) {
         val goneDevice: Boolean get() = detail.adGuardProblem() == AdGuardProblem.NotFound
     }
@@ -913,6 +931,8 @@ class AdGuardDeviceViewModel(
 
                         override suspend fun servers(account: AccountId) =
                             ApiClient.adGuardApiFor(account).allServers()
+
+                        override suspend fun requestUsage(account: AccountId) = ApiClient.adGuardApiFor(account).requestUsage()
 
                         override suspend fun isAccountProtected(account: AccountId) =
                             ApiClient.adGuardWebApiFor(account).isAccountProtected()

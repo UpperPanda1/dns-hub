@@ -730,6 +730,8 @@
     <string name="adguard_check_processed_note">Nothing on this server blocks it for this device.</string><!-- our wording, also below -->
     <string name="adguard_check_processed_note_unknown">Nothing blocks it for this device right now. Whether protection is on couldn’t be read, so that may be the reason.</string>
     <string name="adguard_check_off">Protection is off</string>
+    <string name="adguard_check_used_up">Nothing is filtered this month</string> <!-- our wording -->
+    <string name="adguard_check_used_up_note">Your plan’s DNS requests are used up. Until %1$s nothing is blocked, whatever your lists and rules say.</string> <!-- after account_subscription_requests_desc_exceeded; not tried -->
     <string name="adguard_check_off_account">Nothing is blocked, because protection is off for the whole account.</string>
     <string name="adguard_check_off_server">Nothing is blocked, because protection is off for this server.</string>
     <string name="adguard_check_off_device">Nothing is blocked, because protection is off for this device.</string>
@@ -1381,6 +1383,7 @@
     <string name="adguard_home_now_off">Protection is disabled for %1$s. This can take half a minute.</string> <!-- our wording -->
     <string name="adguard_device_switched_on">Protection is switched on for this device</string> <!-- our wording: no promise, the server or account may be off -->
     <string name="adguard_device_protection_unknown">Couldn’t check protection. Pull down to try again.</string> <!-- our wording -->
+    <string name="adguard_device_used_up">Has no effect now: this month’s requests are used up. Nothing is filtered until %1$s.</string> <!-- after account_subscription_requests_desc_exceeded -->
     <string name="adguard_device_overruled_account">Has no effect now: protection is disabled for the whole account.</string> <!-- our wording -->
     <string name="adguard_device_overruled_server">Has no effect now: protection is disabled on the server %1$s.</string> <!-- our wording -->
     <string name="adguard_home_change_no_effect">Saved. It has no effect while protection is disabled for the whole account.</string> <!-- our wording: the website’s “Protection is disabled. This change won’t affect system operation” sounds like a failure -->

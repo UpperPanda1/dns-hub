@@ -1,6 +1,9 @@
 package org.rafee_m.dnshub.data.adguard.account
 
 import org.rafee_m.dnshub.data.adguard.settings.AdGuardCustomListState
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
+import org.rafee_m.dnshub.domain.adguard.adGuardRequestLimit
+import org.rafee_m.dnshub.domain.adguard.requestsStartAgain
 
 /**
  * App models for an AdGuard DNS account, mapped from the official API's DTOs (CLAUDE.md §9: DTOs stay in
@@ -31,6 +34,9 @@ data class AdGuardServer(
 
 /** One `{used, limit}` pair of the account's plan limits. Counters are `Long` (CLAUDE.md §9). */
 data class AdGuardUsage(val used: Long, val limit: Long)
+
+/** What these requests mean for the month that runs at [nowMillis]. */
+fun AdGuardUsage.month(nowMillis: Long): AdGuardMonth = AdGuardMonth(adGuardRequestLimit(used, limit), requestsStartAgain(nowMillis))
 
 /**
  * A page's rule counter (User rules): the account's rules over **all** servers against the plan's limit (the limit is

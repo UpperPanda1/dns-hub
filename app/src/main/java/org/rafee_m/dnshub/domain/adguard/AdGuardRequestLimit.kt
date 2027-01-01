@@ -28,4 +28,10 @@ fun requestsStartAgain(nowMillis: Long): LocalDate =
     Instant.ofEpochMilli(nowMillis).atZone(ZoneOffset.UTC).toLocalDate().withDayOfMonth(1).plusMonths(1)
 
 /** @param startsAgain the day from which AdGuard filters again after [AdGuardRequestLimit.UsedUp]. */
-data class AdGuardMonth(val limit: AdGuardRequestLimit, val startsAgain: LocalDate)
+data class AdGuardMonth(val limit: AdGuardRequestLimit, val startsAgain: LocalDate) {
+    /** The day until which nothing is filtered; `null` while there are requests left. */
+    val usedUpUntil: LocalDate? get() = startsAgain.takeIf { limit == AdGuardRequestLimit.UsedUp }
+}
+
+/** Used up stays so until AdGuard says otherwise; that there was room doesn't outlive a read that failed ([read] is `null`). */
+fun monthAfterRead(read: AdGuardMonth?, before: AdGuardMonth?): AdGuardMonth? = read ?: before?.takeIf { it.limit == AdGuardRequestLimit.UsedUp }

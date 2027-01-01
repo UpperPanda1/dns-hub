@@ -377,7 +377,8 @@ private fun LazyListScope.deviceItems(
                     },
                 ),
                 // AdGuard says "enabled" for a device whose server or account is off.
-                description = when (state.overruledBy) {
+                // First what no switch can change, as on Home.
+                description = state.usedUpUntil?.let { stringResource(R.string.adguard_device_used_up, adGuardDay(it)) } ?: when (state.overruledBy) {
                     AdGuardProtectionTarget.Account -> stringResource(R.string.adguard_device_overruled_account)
                     is AdGuardProtectionTarget.Server ->
                         stringResource(R.string.adguard_device_overruled_server, state.serverName.orEmpty())
