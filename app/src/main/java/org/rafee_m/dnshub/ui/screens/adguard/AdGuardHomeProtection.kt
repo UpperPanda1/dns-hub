@@ -86,12 +86,15 @@ internal fun ServerProtection(row: AdGuardHomeServer, enabled: Boolean, onChange
             AdGuardServerProtection.On -> R.string.adguard_protection_enabled
             AdGuardServerProtection.OnHere -> R.string.adguard_home_server_on_here
             AdGuardServerProtection.Off -> R.string.adguard_protection_disabled
+            AdGuardServerProtection.RequestsUsedUp -> R.string.adguard_home_server_used_up
             AdGuardServerProtection.NothingOn -> R.string.adguard_home_server_nothing_on
             AdGuardServerProtection.AccountOff -> R.string.adguard_home_account_off_short
         },
     )
     val off = when (protection) {
-        AdGuardServerProtection.Off, AdGuardServerProtection.AccountOff, AdGuardServerProtection.NothingOn -> true
+        AdGuardServerProtection.Off, AdGuardServerProtection.AccountOff, AdGuardServerProtection.NothingOn,
+        AdGuardServerProtection.RequestsUsedUp,
+        -> true
         AdGuardServerProtection.On, AdGuardServerProtection.OnHere -> false
     }
     val spoken = stringResource(R.string.adguard_home_server_action, text, row.server.name)

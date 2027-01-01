@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2027-01-01 — Fix: Home said "protected" with the month's requests used up (W1)
+
+**What.** When your AdGuard plan's DNS requests for the month are used up, Home says so: "No devices are protected … filters nothing until February 1", the headline changes and each server says that nothing is filtered. From 90 % on, the line under *Requests* warns. Otherwise it names the day on which the counting starts again. With a large font the numbers no longer break the word beside them.
+**Why.** AdGuard goes on answering above the limit but stops filtering. Home decided "protected" from the switches alone and would have been wrong exactly when it matters. The website comparison found it.
+It is said before every switch: turning one on wouldn't help. And when the limit can't be read, Home says only that the phone *uses* the device: not knowing isn't "protected".
+One trap on the way: AdGuard writes "no limit" as -1, and our app makes 0 of it. A simple comparison would have told every customer without a limit that theirs is used up.
+**How it is built.** One small file of plain rules (`AdGuardRequestLimit.kt`). No new request: Home already read the limits for its bars.
+**Verified.** Gate in two parts, from a clean build: **2,104 tests per flavor**, none failed (2,093 before); lint no new issues; both release APKs build; the instrumented tests compile. Tests first; five rules broken on purpose, each failed a test. Drawn and looked at: used up, nearly (dark), normal, 200 % font.
+**Not verified:** what AdGuard really does above the limit (its own text; it would take 300,000 requests); emulator, phone. **Still open:** the device's page and *Check a domain* don't know the limit yet (plan `2027-01-01-adguard-used-up-month.md`, Task 2).
+**Size.** foss release APK 5,504,529 → 5,506,885 bytes (+2,356; clean build).
+
+**What to test on your phone**
+Home → Usage → Requests: below the bar "This month. Starts again on …" with the first of next month.
+
+---
+
 ## 2027-01-01 — Docs: the website walked through and compared with the app
 
 **What.** `docs/adguard-dashboard-inventory.md` §8: all 30 pages of AdGuard's website opened, their buttons too, and its 1,734 texts compared with ours. Every page has its counterpart. Eleven things are missing or smaller, in the order of their weight (W1–W11).

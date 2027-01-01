@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
@@ -35,13 +36,17 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogServers
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardRequestLimit
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
+import org.rafee_m.dnshub.domain.adguard.adGuardRequestLimit
 import org.rafee_m.dnshub.domain.adguard.forStatsPick
 import org.rafee_m.dnshub.domain.adguard.protectionAfterChange
 import org.rafee_m.dnshub.domain.adguard.protectionCutsOff
+import org.rafee_m.dnshub.domain.adguard.requestsStartAgain
 import org.rafee_m.dnshub.domain.adguard.within
 
 /** How long Home's answers count as current. */
@@ -362,6 +367,7 @@ class AdGuardHomeViewModel(
                         totals = totals.await().valueOrNull() ?: now.totals.takeUnless { _ -> now.outdated },
                         counts = counts.await().valueOrNull() ?: now.counts.takeUnless { _ -> now.outdated },
                         overview = overview.await().valueOrNull() ?: now.overview,
+                        month = if (all) monthOf(overview.await().valueOrNull(), now.month) else now.month,
                         outdated = false,
                         loading = false,
                         refreshing = false,
@@ -394,6 +400,11 @@ class AdGuardHomeViewModel(
         }
         return calls.official(key, span)
     }
+
+    /** Used up stays so until AdGuard says otherwise; that there was room doesn't outlive a failed read. As with the switches ([withSwitches]). */
+    private fun monthOf(read: AdGuardAccountOverview?, before: AdGuardMonth?): AdGuardMonth? =
+        read?.requests?.let { AdGuardMonth(adGuardRequestLimit(it.used, it.limit), requestsStartAgain(clock())) }
+            ?: before?.takeIf { it.limit == AdGuardRequestLimit.UsedUp }
 
     private fun website(): Boolean = accounts.active.value?.hasAdGuardWebApi == true
 

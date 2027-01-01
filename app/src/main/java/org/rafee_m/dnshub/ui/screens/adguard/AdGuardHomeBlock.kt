@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.rafee_m.dnshub.R
@@ -51,9 +55,11 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
+import org.rafee_m.dnshub.domain.adguard.AdGuardRequestLimit
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsPick
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.changePercent
@@ -114,7 +120,7 @@ internal fun LazyListScope.adGuardHomeBlock(
             }
         }
     }
-    state.overview?.let { overview -> item(key = "usage") { UsageCard(overview) } }
+    state.overview?.let { overview -> item(key = "usage") { UsageCard(overview, state.month) } }
     // Also when only the numbers failed: another period may work. With nothing at all there is only the error.
     if (state.totals != null || state.servers != null) item(key = "period") { PeriodBar(state, actions) }
     state.counting?.let { why -> item(key = "counting") { AdGuardCountingNotice(why, actions.onOpenAccount) } }
@@ -159,8 +165,8 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
     val icon = when (status) {
         AdGuardPhoneStatus.Protected -> Icons.Filled.CheckCircle
         AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.OtherProvider, AdGuardPhoneStatus.PrivateDnsOff -> Icons.Filled.Info
-        AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff,
-        AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
+        AdGuardPhoneStatus.UnknownDevice, AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.RequestsUsedUp, AdGuardPhoneStatus.AccountOff,
+        AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
         -> Icons.Filled.Warning
     }
     fun enable(target: AdGuardProtectionTarget): Pair<Int, () -> Unit> =
@@ -174,7 +180,8 @@ private fun StatusCard(status: AdGuardPhoneStatus, state: AdGuardHomeUiState, ac
         AdGuardPhoneStatus.ServerOff -> state.phoneServer?.let { enable(AdGuardProtectionTarget.Server(it.id)) }
         // Which page to switch on is the user's choice: Settings shows them all for this server.
         AdGuardPhoneStatus.NothingOn -> state.phoneServer?.let { server -> R.string.settings to { actions.onConfigure(server) } }
-        AdGuardPhoneStatus.Protected, AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.PrivateDnsOff -> null
+        // Nothing in the app brings requests back.
+        AdGuardPhoneStatus.RequestsUsedUp, AdGuardPhoneStatus.Protected, AdGuardPhoneStatus.Connected, AdGuardPhoneStatus.PrivateDnsOff -> null
     }
     ExpressiveCard(Modifier.padding(bottom = 16.dp), containerColor = container) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,6 +206,7 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
         AdGuardPhoneStatus.PrivateDnsOff -> stringResource(R.string.adguard_home_private_dns_off)
         AdGuardPhoneStatus.UnknownDevice -> stringResource(R.string.adguard_home_unknown_device)
         AdGuardPhoneStatus.DohPasswordOnly -> stringResource(R.string.adguard_home_doh_only, device)
+        AdGuardPhoneStatus.RequestsUsedUp -> stringResource(R.string.adguard_home_requests_used_up, state.month?.startsAgain?.let { dayText(it) }.orEmpty())
         AdGuardPhoneStatus.AccountOff -> stringResource(R.string.adguard_home_account_off)
         AdGuardPhoneStatus.DeviceOff -> stringResource(R.string.adguard_home_device_off)
         AdGuardPhoneStatus.ServerOff -> stringResource(R.string.adguard_home_server_off, server.orEmpty())
@@ -211,21 +219,47 @@ private fun statusText(status: AdGuardPhoneStatus, state: AdGuardHomeUiState): S
 
 /** The three limits the website's Home shows; the others are on the account page. */
 @Composable
-private fun UsageCard(overview: AdGuardAccountOverview) {
+private fun UsageCard(overview: AdGuardAccountOverview, month: AdGuardMonth?) {
     val rows = listOf(
-        R.string.adguard_usage_requests to overview.requests,
         R.string.adguard_usage_devices to overview.devices,
         R.string.adguard_usage_servers to overview.servers,
     ).mapNotNull { (label, usage) -> usage?.let { label to it } }
-    if (rows.isEmpty()) return
+    val requests = overview.requests
+    if (requests == null && rows.isEmpty()) return
     Column(Modifier.padding(bottom = 16.dp)) {
         AdGuardGroupLabel(stringResource(R.string.adguard_usage_section))
         ExpressiveCard {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                requests?.let {
+                    AdGuardUsageRow(
+                        label = stringResource(R.string.adguard_usage_requests),
+                        usage = it,
+                        // A plan without a limit has nothing that starts again.
+                        note = month?.takeIf { _ -> it.limit > 0 }?.let { shown -> monthText(shown) },
+                        alarming = month != null && month.limit != AdGuardRequestLimit.Fine,
+                    )
+                }
                 rows.forEach { (label, usage) -> AdGuardUsageRow(stringResource(label), usage) }
             }
         }
     }
+}
+
+@Composable
+private fun monthText(month: AdGuardMonth): String = stringResource(
+    when (month.limit) {
+        AdGuardRequestLimit.Fine -> R.string.adguard_usage_month
+        AdGuardRequestLimit.NearlyUsedUp -> R.string.adguard_usage_month_nearly
+        AdGuardRequestLimit.UsedUp -> R.string.adguard_usage_month_used_up
+    },
+    dayText(month.startsAgain),
+)
+
+/** "February 1, 2027", as the phone's language writes it. */
+@Composable
+private fun dayText(day: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(day) }
 }
 
 @Composable
@@ -363,6 +397,7 @@ internal val previewHomeState = AdGuardHomeUiState(
     ),
     counts = mapOf("d1" to AdGuardCounts(932, 36)),
     accountOn = true,
+    month = AdGuardMonth(AdGuardRequestLimit.Fine, LocalDate.of(2027, 2, 1)),
     phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d1e2f3a4.d.adguard-dns.com"),
 )
 
@@ -403,6 +438,16 @@ private fun AdGuardHomeNothingOnPreview() =
 @Composable
 private fun AdGuardHomeClosedPreview() =
     PreviewHome(previewHomeState.copy(devices = previewHomeState.devices?.map { it.copy(dohPassword = true, dohPasswordOnly = true) }))
+
+@Preview(name = "AdGuard Home · the month is used up · light", showBackground = true, heightDp = 1900)
+@Preview(name = "AdGuard Home · the month is used up · dark", showBackground = true, heightDp = 1900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AdGuardHomeUsedUpPreview() = PreviewHome(
+    previewHomeState.copy(
+        overview = previewHomeState.overview?.copy(requests = AdGuardUsage(300_000, 300_000)),
+        month = AdGuardMonth(AdGuardRequestLimit.UsedUp, LocalDate.of(2027, 2, 1)),
+    ),
+)
 
 @Preview(name = "AdGuard Home · switching a server off", showBackground = true, heightDp = 1900)
 @Composable

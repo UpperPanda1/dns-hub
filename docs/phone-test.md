@@ -504,6 +504,8 @@ The AdGuard account of sections P and Q, signed in with e-mail and password, thi
 21. Airplane mode, switch a server off. *Expected:* the switch goes back and a message says "Network error". (Only when the connection breaks in the middle: "AdGuard didn’t confirm the change", and no switch until you pull down.)
 22. Switch a server off and turn the phone sideways while the message shows. *Expected:* the message with **Undo** is still there. TalkBack on a server's line: one switch, "Protection is enabled, Main".
 
+*Added 2027-01-01 (W1):* Home → Usage → Requests. *Expected:* below the bar "This month. Starts again on …" with the first of next month.
+
 ## S. AdGuard: Access settings (added 2026-12-25, Slice 8.4)
 
 Best with a **spare server** without devices you need; checks 9 and 10 cut this phone off on purpose. Keep the website's page (Server settings → Access settings) open. AdGuard needs up to about 15 seconds to take a change over.

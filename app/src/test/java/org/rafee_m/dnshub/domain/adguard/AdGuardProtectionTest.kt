@@ -7,6 +7,24 @@ import org.junit.Test
 /** What may be said after a protection switch was changed (plan 2026-12-24-adguard-home-switches, Task 1). */
 class AdGuardProtectionTest {
 
+    /** Everything fine but what a test is about. */
+    private fun adGuardServerProtection(
+        accountOn: Boolean?,
+        serverOn: Boolean?,
+        filtersNothing: Boolean? = false,
+        requestLimit: AdGuardRequestLimit? = AdGuardRequestLimit.Fine,
+    ) = org.rafee_m.dnshub.domain.adguard.adGuardServerProtection(accountOn, serverOn, filtersNothing, requestLimit)
+
+    @Test
+    fun `a server that is on filters nothing once the month is used up`() {
+        val usedUp = AdGuardRequestLimit.UsedUp
+        assertEquals(AdGuardServerProtection.RequestsUsedUp, adGuardServerProtection(true, true, requestLimit = usedUp))
+        assertEquals(AdGuardServerProtection.RequestsUsedUp, adGuardServerProtection(null, true, filtersNothing = true, requestLimit = usedUp))
+        assertEquals("its switch is off all the same", AdGuardServerProtection.Off, adGuardServerProtection(true, false, requestLimit = usedUp))
+        assertEquals(AdGuardServerProtection.AccountOff, adGuardServerProtection(false, true, requestLimit = usedUp))
+        assertEquals("not known is no promise", AdGuardServerProtection.OnHere, adGuardServerProtection(true, true, requestLimit = null))
+    }
+
     @Test
     fun `reading again wins over what the change was answered with`() {
         assertEquals("refused, but applied", false, protectionAfterChange(before = true, wanted = false, accepted = false, reread = false))

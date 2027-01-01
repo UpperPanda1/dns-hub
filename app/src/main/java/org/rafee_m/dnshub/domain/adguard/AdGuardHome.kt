@@ -20,6 +20,9 @@ enum class AdGuardPhoneStatus {
      */
     DohPasswordOnly,
 
+    /** The month's requests are used up: AdGuard filters nothing for the whole account, and no switch changes that. */
+    RequestsUsedUp,
+
     /** AdGuard's switch for the whole account; it overrides every server and device. */
     AccountOff,
     DeviceOff,
@@ -28,15 +31,19 @@ enum class AdGuardPhoneStatus {
     /** All three switches are on, but its server filters nothing: Blocklists, Security, Parental control and User rules are off or empty. */
     NothingOn,
 
-    /** Private DNS and all three switches are on. */
+    /** Private DNS and all three switches are on, and the month's requests aren't used up. */
     Protected,
 
-    /** The phone uses the account, but at least one switch couldn't be read: said without a promise. */
+    /** The phone uses the account, but a switch or the month's limit couldn't be read: said without a promise. */
     Connected,
     ;
 
     /** AdGuard certainly blocks nothing for this phone although its Private DNS is on. */
-    val blocksNothing: Boolean get() = this == DohPasswordOnly || this == AccountOff || this == DeviceOff || this == ServerOff || this == NothingOn
+    val blocksNothing: Boolean
+        get() = when (this) {
+            DohPasswordOnly, RequestsUsedUp, AccountOff, DeviceOff, ServerOff, NothingOn -> true
+            OtherProvider, PrivateDnsOff, UnknownDevice, Protected, Connected -> false
+        }
 }
 
 /**
@@ -49,6 +56,7 @@ enum class AdGuardPhoneStatus {
  * @param serverOn the switch of the server that device belongs to.
  * @param serverFiltersNothing that server's pages are all off or empty; `null` when nobody knows, and then nothing is promised.
  * @param dohPasswordOnly that device recognises only its DoH address with a password; `null` when AdGuard didn't say.
+ * @param requestLimit the account's month; `null` when it couldn't be read, and then nothing is promised.
  */
 fun adGuardPhoneStatus(
     use: AdGuardPhoneDeviceUse,
@@ -58,16 +66,20 @@ fun adGuardPhoneStatus(
     deviceOn: Boolean?,
     dohPasswordOnly: Boolean?,
     serverFiltersNothing: Boolean?,
+    requestLimit: AdGuardRequestLimit?,
 ): AdGuardPhoneStatus = when {
     use == AdGuardPhoneDeviceUse.NotAdGuard -> AdGuardPhoneStatus.OtherProvider
     !privateDnsOn -> AdGuardPhoneStatus.PrivateDnsOff
     use == AdGuardPhoneDeviceUse.UnknownDevice -> AdGuardPhoneStatus.UnknownDevice
     dohPasswordOnly == true -> AdGuardPhoneStatus.DohPasswordOnly
+    // Before the switches: turning one on wouldn't help.
+    requestLimit == AdGuardRequestLimit.UsedUp -> AdGuardPhoneStatus.RequestsUsedUp
     accountOn == false -> AdGuardPhoneStatus.AccountOff
     deviceOn == false -> AdGuardPhoneStatus.DeviceOff
     serverOn == false -> AdGuardPhoneStatus.ServerOff
     serverFiltersNothing == true -> AdGuardPhoneStatus.NothingOn
-    serverFiltersNothing == false && accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false -> AdGuardPhoneStatus.Protected
+    serverFiltersNothing == false && accountOn == true && serverOn == true && deviceOn == true && dohPasswordOnly == false &&
+        requestLimit != null -> AdGuardPhoneStatus.Protected
     else -> AdGuardPhoneStatus.Connected
 }
 

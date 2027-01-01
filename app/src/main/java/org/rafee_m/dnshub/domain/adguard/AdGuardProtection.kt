@@ -37,6 +37,9 @@ enum class AdGuardServerProtection {
     OnHere,
     Off,
 
+    /** Its switch is on, but the account's requests of this month are used up. */
+    RequestsUsedUp,
+
     /** Its switch is on, but every page that filters is off or empty. */
     NothingOn,
 
@@ -48,12 +51,19 @@ enum class AdGuardServerProtection {
  * Both switches are `null` when they aren't known; without the server's own one there is nothing to say.
  *
  * @param filtersNothing `null` when nobody knows: the server is on, without a promise.
+ * @param requestLimit the account's month; `null` likewise.
  */
-fun adGuardServerProtection(accountOn: Boolean?, serverOn: Boolean?, filtersNothing: Boolean? = false): AdGuardServerProtection? = when {
+fun adGuardServerProtection(
+    accountOn: Boolean?,
+    serverOn: Boolean?,
+    filtersNothing: Boolean?,
+    requestLimit: AdGuardRequestLimit?,
+): AdGuardServerProtection? = when {
     serverOn == null -> null
     accountOn == false -> AdGuardServerProtection.AccountOff
     !serverOn -> AdGuardServerProtection.Off
+    requestLimit == AdGuardRequestLimit.UsedUp -> AdGuardServerProtection.RequestsUsedUp
     filtersNothing == true -> AdGuardServerProtection.NothingOn
-    accountOn == true && filtersNothing == false -> AdGuardServerProtection.On
+    accountOn == true && filtersNothing == false && requestLimit != null -> AdGuardServerProtection.On
     else -> AdGuardServerProtection.OnHere
 }

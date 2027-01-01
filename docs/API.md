@@ -322,7 +322,7 @@ Columns: **Lvl** = required access level; **Use** = how DNS Hub uses it (**v1** 
   - `stats/dashboard` has the companies of the whole period (`combined_stats.overall.companies`, 26); the official points can't be added up for it (a company counts at
     every point).
   - `account/limits.requests.used` (14,527) = the statistics since 1 December (14,453) + 74, requests of deleted devices included. **It counts by calendar month** [live 2027-01-01, 05:15 UTC: 156, after 76,798 on 31 December, 14:20 UTC; not documented]. Not in the account's
-    time zone: there (UTC+6) 349 requests had been counted since midnight, since midnight UTC 139 (158 in the limit at that moment). The app doesn't say "this month" yet.
+    time zone: there (UTC+6) 349 requests had been counted since midnight, since midnight UTC 139 (158 in the limit at that moment). The website calls the month used up from 100 % on, says that nothing is filtered then, and starts it again on the first of the next month on every plan; "no limit" is `-1` there, which the app's mapper makes 0 [bundle 2027-01-01]. Home says all this since 2027-01-01 (W1).
 - **Protection switches, measured** [live 2026-12-24, temporary devices on both servers, DNS over HTTPS]:
   - Writes: account `PUT /api/v1/account/settings` (private only), server `PUT /oapi/v1/dns_servers/{id}/settings`, device `PUT /oapi/v1/devices/{id}/settings`, each with only
     `{"protection_enabled": …}`: 200, and a read right after shows the new value.

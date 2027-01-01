@@ -517,6 +517,9 @@
     <string name="adguard_usage_access_rules">Access rules</string>
     <string name="adguard_usage_dedicated_ipv4">Dedicated IPv4 addresses</string>
     <string name="adguard_usage_value">%1$s of %2$s</string>
+    <string name="adguard_usage_month">This month. Starts again on %1$s</string> <!-- after account_subscription_requests_next_month_limits -->
+    <string name="adguard_usage_month_nearly">Nearly used up. After that, AdGuard filters nothing until %1$s.</string> <!-- our wording, after account_subscription_requests_desc -->
+    <string name="adguard_usage_month_used_up">Used up. AdGuard filters nothing until %1$s.</string> <!-- after account_subscription_requests_desc_exceeded -->
     <string name="adguard_usage_not_in_plan">Not in your plan</string>
     <string name="adguard_more_section">More</string>
     <string name="adguard_manage_on_website">Manage on the AdGuard DNS website</string>
@@ -1343,6 +1346,8 @@
     <string name="adguard_home_unknown_device">Your current DNS configuration points to a device this account doesn’t have. It was removed, or belongs to another account. If it was removed, this phone may be online without any filtering.</string> <!-- our wording; the website: dns_non_existing_device -->
     <string name="adguard_home_doh_only">This phone isn’t protected. Its device %1$s accepts only DNS-over-HTTPS with a password. Android’s Private DNS can’t send one, so AdGuard doesn’t recognize this phone.</string> <!-- our wording; measured 2026-12-26: the other addresses go on unfiltered -->
     <string name="adguard_home_open_device">Open device</string> <!-- our wording -->
+    <string name="adguard_home_requests_used_up">No devices are protected. Your plan’s DNS requests for this month are used up: AdGuard goes on answering, but filters nothing until %1$s.</string> <!-- after account_subscription_requests_desc_exceeded; AdGuard's own statement, not tried -->
+    <string name="adguard_home_server_used_up">Nothing is filtered: this month’s requests are used up</string> <!-- our wording -->
     <string name="adguard_home_account_off">No devices are protected — protection is disabled globally</string> <!-- dns_disabled_globally -->
     <string name="adguard_home_device_off">Protection is disabled for this device</string> <!-- dns_disabled_for_current_device -->
     <string name="adguard_home_server_off">Protection is disabled on the server %1$s</string> <!-- our wording; the website doesn't say it -->

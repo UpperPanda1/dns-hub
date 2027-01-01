@@ -27,6 +27,7 @@ import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardPlan
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
+import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
@@ -116,7 +117,7 @@ class AdGuardHomeProtectionTest {
         override suspend fun accountSettings(account: AccountId): ApiResult<AdGuardAccountSettings> =
             read("switch") { AdGuardAccountSettings(stored[Account], keptFor(), timezone = null, reports = null) }
         override suspend fun overview(account: AccountId) =
-            read("overview") { AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), null, null, null, null, null, null) }
+            read("overview") { AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), AdGuardUsage(5, 300_000), null, null, null, null, null) }
 
         var serversFail = false
 

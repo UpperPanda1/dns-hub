@@ -16,8 +16,10 @@ class AdGuardHomeTest {
         device: Boolean? = true,
         dohPasswordOnly: Boolean? = false,
         filtersNothing: Boolean? = false,
+        limit: AdGuardRequestLimit? = AdGuardRequestLimit.Fine,
     ) = adGuardPhoneStatus(
         use, dnsOn, accountOn = account, serverOn = server, deviceOn = device, dohPasswordOnly = dohPasswordOnly, serverFiltersNothing = filtersNothing,
+        requestLimit = limit,
     )
 
     @Test
@@ -27,6 +29,30 @@ class AdGuardHomeTest {
         assertEquals("an API key can't see it", AdGuardPhoneStatus.Connected, status(account = null))
         assertEquals(AdGuardPhoneStatus.Connected, status(server = null))
         assertEquals(AdGuardPhoneStatus.Connected, status(device = null))
+    }
+
+    @Test
+    fun `a used-up month protects nobody, and no switch would help`() {
+        val usedUp = AdGuardRequestLimit.UsedUp
+        assertEquals(AdGuardPhoneStatus.RequestsUsedUp, status(limit = usedUp))
+        assertEquals("an API key sees the limit", AdGuardPhoneStatus.RequestsUsedUp, status(limit = usedUp, account = null))
+        assertEquals("switching on wouldn't help", AdGuardPhoneStatus.RequestsUsedUp, status(limit = usedUp, account = false, server = false, device = false))
+        assertTrue(AdGuardPhoneStatus.RequestsUsedUp.blocksNothing)
+    }
+
+    @Test
+    fun `what keeps this phone away from AdGuard comes before the limit`() {
+        val usedUp = AdGuardRequestLimit.UsedUp
+        assertEquals(AdGuardPhoneStatus.OtherProvider, status(use = AdGuardPhoneDeviceUse.NotAdGuard, limit = usedUp))
+        assertEquals(AdGuardPhoneStatus.PrivateDnsOff, status(dnsOn = false, limit = usedUp))
+        assertEquals(AdGuardPhoneStatus.DohPasswordOnly, status(dohPasswordOnly = true, limit = usedUp))
+    }
+
+    @Test
+    fun `nearly used up is still protected, an unknown limit is no promise`() {
+        assertEquals(AdGuardPhoneStatus.Protected, status(limit = AdGuardRequestLimit.NearlyUsedUp))
+        assertEquals(AdGuardPhoneStatus.Connected, status(limit = null))
+        assertEquals(AdGuardPhoneStatus.ServerOff, status(server = false, limit = null))
     }
 
     @Test
@@ -75,10 +101,11 @@ class AdGuardHomeTest {
     }
 
     @Test
-    fun `nothing is blocked for certain in exactly five cases`() {
+    fun `nothing is blocked for certain in exactly six cases`() {
         assertEquals(
             setOf(
-                AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff, AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
+                AdGuardPhoneStatus.DohPasswordOnly, AdGuardPhoneStatus.RequestsUsedUp, AdGuardPhoneStatus.AccountOff, AdGuardPhoneStatus.DeviceOff,
+                AdGuardPhoneStatus.ServerOff, AdGuardPhoneStatus.NothingOn,
             ),
             AdGuardPhoneStatus.entries.filter { it.blocksNothing }.toSet(),
         )

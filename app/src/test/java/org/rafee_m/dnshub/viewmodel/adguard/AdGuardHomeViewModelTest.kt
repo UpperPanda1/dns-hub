@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.viewmodel.adguard
 
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -164,6 +165,48 @@ class AdGuardHomeViewModelTest {
         assertFalse(vm.now.loading)
         assertEquals(7L, vm.now.totals?.stats?.requests)
         assertNull(vm.now.error)
+    }
+
+    private fun used(requests: Long) =
+        ok(AdGuardAccountOverview(AdGuardPlan("STARTER", "VALID"), AdGuardUsage(requests, 300_000), null, null, null, null, null))
+
+    @Test
+    fun `a used-up month is said instead of protected, and since when it ends`() = runTest(dispatcher) {
+        now = 1_798_780_500_000 // 2027-01-01 05:15 UTC
+        calls.overview = used(300_000)
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.RequestsUsedUp, vm.now.phoneStatus(privateDnsOn = true))
+        assertEquals("without control of Private DNS too", AdGuardPhoneStatus.RequestsUsedUp, vm.now.phoneStatus(privateDnsOn = null))
+        assertEquals(listOf(AdGuardServerProtection.RequestsUsedUp), vm.now.serverRows.map { it.protection }.distinct())
+        assertEquals(LocalDate.of(2027, 2, 1), vm.now.month?.startsAgain)
+    }
+
+    @Test
+    fun `a limit that can't be read is no promise, and used up outlives a failed read`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.overview = offline
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.Connected, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.overview = used(300_001)
+        vm.refresh()
+        advanceUntilIdle()
+        calls.overview = offline
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(AdGuardPhoneStatus.RequestsUsedUp, vm.now.phoneStatus(privateDnsOn = true))
+
+        calls.overview = used(12)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("the new month", AdGuardPhoneStatus.Protected, vm.now.phoneStatus(privateDnsOn = true))
     }
 
     @Test

@@ -1,8 +1,10 @@
 package org.rafee_m.dnshub.ui.screens.adguard
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -306,14 +308,17 @@ private fun UsageRows(overview: AdGuardAccountOverview) {
  * "Devices · 2 of 5" with a wavy bar (D12: usage bars). A limit of 0 means the plan doesn't include it: no bar, just
  * the words. The row reads as one sentence for TalkBack (`semantics(mergeDescendants)`), so the bar isn't announced
  * separately.
+ *
+ * @param note a line below the bar; [alarming] gives it the colour of an error.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AdGuardUsageRow(label: String, usage: AdGuardUsage) {
+internal fun AdGuardUsageRow(label: String, usage: AdGuardUsage, note: String? = null, alarming: Boolean = false) {
     val number = remember { NumberFormat.getIntegerInstance() }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        // With a large font the number goes below the label instead of breaking it in the middle of the word.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = if (usage.limit == 0L) {
                     stringResource(R.string.adguard_usage_not_in_plan)
@@ -328,6 +333,14 @@ internal fun AdGuardUsageRow(label: String, usage: AdGuardUsage) {
             Spacer(Modifier.height(8.dp))
             val fraction = (usage.used.toFloat() / usage.limit.toFloat()).coerceIn(0f, 1f)
             LinearWavyProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+        }
+        note?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (alarming) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -26,10 +26,12 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardCounting
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
 import org.rafee_m.dnshub.domain.adguard.AdGuardHomeTotals
 import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
+import org.rafee_m.dnshub.domain.adguard.AdGuardMonth
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneStatus
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionChange
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
+import org.rafee_m.dnshub.domain.adguard.AdGuardRequestLimit
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerProtection
 import org.rafee_m.dnshub.domain.adguard.AdGuardStatsSpan
 import org.rafee_m.dnshub.domain.adguard.adGuardPhoneDeviceUse
@@ -143,6 +145,7 @@ data class AdGuardHomeServer(
  * @param devices of all servers; `null` until they were read: then nothing is said about this phone.
  * @param counts requests by device id.
  * @param accountOn AdGuard's switch for the account; `null` when it isn't known, as always with an API key.
+ * @param month how far its requests of this month are used up; `null` when it isn't known.
  * @param keeping what AdGuard keeps of this account; `null` when it isn't known, as always with an API key.
  * @param phone the phone's Private DNS setting.
  * @param loading nothing is there yet.
@@ -162,6 +165,7 @@ data class AdGuardHomeUiState(
     val devices: List<AdGuardDevice>? = null,
     val counts: Map<String, AdGuardCounts>? = null,
     val accountOn: Boolean? = null,
+    val month: AdGuardMonth? = null,
     val keeping: AdGuardKeeping? = null,
     val phone: AdGuardPhoneSetting? = null,
     val loading: Boolean = false,
@@ -209,7 +213,13 @@ data class AdGuardHomeUiState(
      *   only what concerns every device is said.
      */
     fun phoneStatus(privateDnsOn: Boolean?): AdGuardPhoneStatus? {
-        if (privateDnsOn == null) return AdGuardPhoneStatus.AccountOff.takeIf { accountOn == false }
+        if (privateDnsOn == null) {
+            return when {
+                month?.limit == AdGuardRequestLimit.UsedUp -> AdGuardPhoneStatus.RequestsUsedUp
+                accountOn == false -> AdGuardPhoneStatus.AccountOff
+                else -> null
+            }
+        }
         val setting = phone ?: return null
         val known = devices ?: return null
         val use = adGuardPhoneDeviceUse(
@@ -221,6 +231,7 @@ data class AdGuardHomeUiState(
         return adGuardPhoneStatus(
             use, privateDnsOn, accountOn, phoneServer?.protectionEnabled, phoneDevice?.protectionEnabled, phoneDevice?.dohPasswordOnly,
             serverFiltersNothing = phoneServer?.filtersNothing,
+            requestLimit = month?.limit,
         )
     }
 
@@ -231,7 +242,7 @@ data class AdGuardHomeUiState(
                 AdGuardHomeServer(
                     server = server,
                     counts = byServer?.let { it[server.id] ?: AdGuardCounts(0, 0) },
-                    protection = adGuardServerProtection(accountOn, server.protectionEnabled, server.filtersNothing),
+                    protection = adGuardServerProtection(accountOn, server.protectionEnabled, server.filtersNothing, month?.limit),
                     switchOn = switchOf(AdGuardProtectionTarget.Server(server.id)),
                 )
             }
