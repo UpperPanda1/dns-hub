@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2027-01-02, with P1]:** the gate passes: **2,158 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2027-01-02, with P2 and W]:** the gate passes: **2,186 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -500,7 +500,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **Several mutations at once** [2027-01-01]: break rules that different tests guard in one copy of the project and run once; each test has to fail. One build instead of eight.
 - **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
 - **Shizuku** [src Shizuku-API 2027-01-02]: `onServiceConnected` comes on the **main thread**, so never call the helper there; the helper's process ends only through `destroy` (number 16777114 in the AIDL). Both were wrong until 2027-01-02 (`AndroidShizukuGateway`).
-- **Services** [src AOSP 14, 2027-01-02]: an app update ends them and Android doesn't bring them back (`MY_PACKAGE_REPLACED` may start them again); a service asked for with `startForegroundService` and stopped before `startForeground` crashes the app; a receiver behind a notification may not open an activity (Android 12+). Our faults there: plan `2027-01-02-android-parts.md`.
+- **Services** [src AOSP 14, 2027-01-02]: an app update ends them and Android doesn't bring them back (`MY_PACKAGE_REPLACED` may start them again); a service asked for with `startForegroundService` and stopped before `startForeground` crashes the app; a receiver behind a notification may not open an activity (Android 12+); the type *location* needs the permission, not Location switched on. So never `stopService`, and end with `stopSelf(startId)`. Repaired 2027-01-02, plan `2027-01-02-android-parts.md`.
+- **A real service on the JVM** [run 2027-01-02]: Robolectric's `buildService(…).create().startCommand(…)`, outside the repository, showed seven faults of the service on the old code and none on the new. Two minutes instead of an emulator's thirty.
 - **ADB grant** [src AOSP 14]: `pm grant` gives `WRITE_SECURE_SETTINGS` because it is a *development* permission; it lasts, and the running app has it at once. Without `--user` it means the phone's main user. Xiaomi and OPPO/OnePlus may refuse it until a developer option is changed [shizuku.rikka.app/guide/setup].
 - **A Robolectric walk isn't offline** [2027-01-02]: a made-up key reached NextDNS, was refused, and the app rightly left the page, which looked like a race. Set `https.proxyPort` to a dead port, and give each walk a process of its own: the app's singletons outlive a test.
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.

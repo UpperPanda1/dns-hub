@@ -2,13 +2,13 @@
 
 > **For agentic workers:** superpowers:executing-plans, inline (CLAUDE.md §3). Tests first (CLAUDE.md §10). One commit per task.
 
-> **Status: read and planned 2027-01-02, nothing built.** Waits for the owner's yes (handoff §3, P2).
+> **Status: complete 2027-01-02** (owner's yes the same day; "at once"). What came out differently stands at the end.
 
 **Goal:** Wi-Fi rules, the notification's service, the tile and the shortcut never leave Private DNS off without the user knowing, and never crash the app.
 
 **Architecture:** no new component and no new library. The decisions stay in the pure functions that have tests already (`deriveRuntimeServicePlan`, `WifiRuleEngine`, `WifiRulesRepository`); the service and the controller only carry them out.
 
-**How it was read:** every way in and out of `DnsRuntimeService`, `RuntimeServiceController`, `BootReceiver`, `ToggleReceiver`, `ShortcutToggleActivity`, `AdnsTileService` and `data/wifi/`, compared with Android's documentation and the source of Android 14. **No test or emulator run has reproduced the faults yet**; the failing test of each task does that first.
+**How it was read:** every way in and out of `DnsRuntimeService`, `RuntimeServiceController`, `BootReceiver`, `ToggleReceiver`, `ShortcutToggleActivity`, `AdnsTileService` and `data/wifi/`, compared with Android's documentation and the source of Android 14. B1 to B5 were then reproduced: the old code fails seven of eight walks with the real service in Robolectric, outside the repository.
 
 ## Facts
 
@@ -36,11 +36,21 @@
 
 ## Tasks
 
-- [ ] **Task 1: B1.** `RuntimeServicePlanTest` first: a pending suspension recovers without location, and from a boot where location isn't allowed; not without the permission to write; not while the rules themselves run. `deriveRuntimeServicePlan`: `recoveryRequired = hasPendingWifiSuspension && canRunRuntimeMonitor && WifiRules !in activeReasons`. `foregroundServiceType`: *location* only for the rules, never for a recovery. The test `control only mode cannot run requested or recovery work` stays. Mutation: ask for location again → a test fails.
-- [ ] **Task 2: B2.** `BootReceiver` listens to `MY_PACKAGE_REPLACED` too, with the same way as after a boot; which actions count is a small function with a test. `ManifestExportContractTest` still holds: no new component. CLAUDE.md §11: both actions are protected, only the system can send them.
-- [ ] **Task 3: B3.** `WifiRulesRepository.updateRestoreHostname(previous, selected)` changes the target only when it was `previous`; the service hands over both when the choice changes, not each time Private DNS does. Tests: a foreign hostname stays; the provider changed meanwhile is followed; the rule's own change changes nothing.
-- [ ] **Task 4: B4.** `onStartCommand` always calls `startForeground` first and ends afterwards if there is nothing to do. `sync` stops only a service that runs; one that is just starting looks at the plan itself. The order is a small function with a test. When type *location* is refused but the notification is wanted, it goes on without the rules instead of ending.
-- [ ] **Task 5: B5, B6, B7.** A short message ("Activation required") instead of the activity that Android refuses; the dead call goes; the sentence says "Private DNS was changed while this rule was active".
-- [ ] **Gate** once at the end (CLAUDE.md §6), mutation checks in one copy, docs, a section in `docs/phone-test.md`: each fault as the user would meet it, with the steps of the table above.
+- [x] **Task 1: B1.** `RuntimeServicePlanTest` first: a pending suspension recovers without location, and from a boot where location isn't allowed; not without the permission to write; not while the rules themselves run. `deriveRuntimeServicePlan`: `recoveryRequired = hasPendingWifiSuspension && canRunRuntimeMonitor && WifiRules !in activeReasons`. `foregroundServiceType`: *location* only for the rules, never for a recovery. The test `control only mode cannot run requested or recovery work` stays. Mutation: ask for location again → a test fails.
+- [x] **Task 2: B2.** `BootReceiver` listens to `MY_PACKAGE_REPLACED` too, with the same way as after a boot; which actions count is a small function with a test. `ManifestExportContractTest` still holds: no new component. CLAUDE.md §11: both actions are protected, only the system can send them.
+- [x] **Task 3: B3.** `WifiRulesRepository.updateRestoreHostname(previous, selected)` changes the target only when it was `previous`; the service hands over both when the choice changes, not each time Private DNS does. Tests: a foreign hostname stays; the provider changed meanwhile is followed; the rule's own change changes nothing.
+- [x] **Task 4: B4.** `onStartCommand` always calls `startForeground` first and ends afterwards if there is nothing to do. `sync` stops only a service that runs; one that is just starting looks at the plan itself. The order is a small function with a test. When type *location* is refused but the notification is wanted, it goes on without the rules instead of ending.
+- [x] **Task 5: B5, B6, B7.** A short message ("Activation required") instead of the activity that Android refuses; the dead call goes; the sentence says "Private DNS was changed while this rule was active".
+- [x] **Gate** once at the end (CLAUDE.md §6), mutation checks in one copy, docs, a section in `docs/phone-test.md`: each fault as the user would meet it, with the steps of the table above.
 
 **Size:** small, about 150 lines of code without tests.
+
+## What came out differently
+
+- **Task 1 was too small.** It restored when the service *starts*. A service that runs must restore too, so the engine does it (`WifiRuleEngine`, location off or its permission gone); and the service must go on waiting with Location off, or the rules are dead until the app is opened. Android's source says that the type *location* needs the permission, not the switch. Android tells a network callback nothing when Location is switched, so the observer listens for that and registers again.
+- **Task 3:** comparing with the provider chosen before fails when the process ended in between. The pause itself now remembers whose server it took away (`followsSelection`), and stores it.
+- **Task 4** has no function of its own with a test: what matters is the order of calls into Android. The walk in Robolectric covers it.
+- The notification says "Turn on Android Location …" while the rules wait, instead of that they watch the network.
+- B7's two sentences are English in every language until they are translated.
+
+**Left:** if Android refuses the service itself (not only the type *location*) after ending it for memory, nothing runs until the app is opened, as before.
