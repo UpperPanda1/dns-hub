@@ -46,6 +46,7 @@ class DnsRuntimeService : Service() {
     )
     private var collectorsStarted = false
     private var stopping = false
+    private var lastStartId = 0
     private var wifiWorkMode = WifiWorkMode.None
     private var wifiJob: Job? = null
     private var currentPlan = RuntimeServicePlan(emptySet(), recoveryRequired = false)
@@ -74,13 +75,14 @@ class DnsRuntimeService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onCreate() {
-        super.onCreate()
-        runtimeRepository.setServiceRunning(true)
-    }
-
+    /**
+     * Every start ends in `startForeground`, also when there is nothing to do any more: the settings may have changed between the request
+     * and this call, and Android ends an app whose service stops without having shown its notification
+     * (https://developer.android.com/develop/background-work/services/fgs/launch).
+     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         stopping = false
+        lastStartId = startId
         val explicitSync = intent?.action == ACTION_SYNC
         if (explicitSync) {
             wifiReasonAllowed.value = intent.getBooleanExtra(
@@ -89,11 +91,11 @@ class DnsRuntimeService : Service() {
             )
         }
         currentPlan = calculatePlan()
+        if (!enterForeground()) return START_NOT_STICKY
         if (!currentPlan.shouldRun) {
             stopRuntime()
             return START_NOT_STICKY
         }
-        if (!startAsForegroundSafely(currentPlan)) return START_NOT_STICKY
         startCollectors()
         updateWifiWork(currentPlan, forceRefresh = explicitSync)
         return START_REDELIVER_INTENT
@@ -125,12 +127,13 @@ class DnsRuntimeService : Service() {
                     hasPendingWifiSuspension = rules.suspension != null,
                 )
             }.collect { plan ->
+                // On its way out. A request that came after that has its own `onStartCommand`.
+                if (stopping) return@collect
                 currentPlan = plan
                 if (!plan.shouldRun) {
                     stopRuntime()
-                } else {
-                    if (!startAsForegroundSafely(plan)) return@collect
-                    updateWifiWork(plan)
+                } else if (enterForeground()) {
+                    updateWifiWork(currentPlan)
                 }
             }
         }
@@ -202,9 +205,7 @@ class DnsRuntimeService : Service() {
                         currentPlan = planAfterRevocation
                         wifiWorkMode = WifiWorkMode.None
                         if (planAfterRevocation.shouldRun) {
-                            if (!startAsForegroundSafely(planAfterRevocation)) {
-                                return@collect
-                            }
+                            if (!enterForeground()) return@collect
                         } else {
                             stopRuntime()
                         }
@@ -239,14 +240,30 @@ class DnsRuntimeService : Service() {
         }
     }
 
+    /**
+     * Shows the notification for [currentPlan]. Android can refuse the type "location", for example when it has started the service again by
+     * itself and location is only allowed while the app is open. Then the rest goes on without the rules: the notification, and bringing
+     * back what a rule had paused.
+     */
+    private fun enterForeground(): Boolean {
+        if (startAsForegroundSafely(currentPlan)) return true
+        if (RuntimeMonitorReason.WifiRules in currentPlan.activeReasons) {
+            wifiReasonAllowed.value = false
+            currentPlan = calculatePlan()
+            if (currentPlan.shouldRun && startAsForegroundSafely(currentPlan)) return true
+        }
+        stopRuntime()
+        return false
+    }
+
     private fun startAsForegroundSafely(plan: RuntimeServicePlan): Boolean = try {
         startAsForeground(plan)
+        runtimeRepository.setServiceRunning(true)
         runtimeRepository.setServiceFailure(null)
         true
     } catch (error: RuntimeException) {
         runtimeRepository.setServiceFailure(classifyRuntimeServiceFailure(error))
         android.util.Log.e(TAG, "Unable to enter foreground runtime mode", error)
-        stopRuntime()
         false
     }
 
@@ -299,7 +316,8 @@ class DnsRuntimeService : Service() {
         runtimeRepository.setServiceRunning(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         notificationFactory.cancel()
-        stopSelf()
+        // With its number: a request that is already on its way keeps the service, which then decides again.
+        stopSelf(lastStartId)
     }
 
     private enum class WifiWorkMode {

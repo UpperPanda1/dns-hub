@@ -19,6 +19,17 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: switching the notification or the rules on and off quickly can't crash the app
+
+**What.** Android ends an app whose background service is stopped before it has shown its notification. Switched on and off again within a moment, the app could run into that. It can't any more. And if Android refuses the Wi-Fi rules their right to run, for example after it has started the service again by itself, the notification goes on without them, and a pause is brought to its end.
+**How it is built.** `startForegroundService` is a promise to show a notification. `RuntimeServiceController` no longer stops the service from outside; the service watches the same settings and ends itself, and only if no newer request is on its way (`stopSelf(startId)`).
+**Verified.** The real service was run on the computer (Robolectric, outside the repository), eight ways in and out, with this day's fixes: all pass. The same eight with the code from before: seven fail, each with its fault; the eighth, plain on and off, passes with both. Gate: see the newest entry of this day. **Not verified:** the crash itself was never seen; that Android does it was read in its source (Android 14, `ActiveServices`).
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 6.
+
+---
+
 ## 2027-01-02 — Fix: a Wi-Fi rule brings back the server that was there before
 
 **What.** If Private DNS used a server that wasn't set in DNS Hub, for example one typed into Android's settings, a Wi-Fi rule now brings back that one after the pause. Before, the phone had DNS Hub's own provider afterwards.

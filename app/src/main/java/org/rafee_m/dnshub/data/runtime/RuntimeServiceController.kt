@@ -40,10 +40,10 @@ object RuntimeServiceController {
             hasPendingWifiSuspension = rules.state.value.suspension != null,
         )
         if (!plan.shouldRun) {
-            context.stopService(Intent(context, DnsRuntimeService::class.java))
-            runtime.setServiceRunning(false)
+            // Never `stopService` here. Whoever calls `startForegroundService` promises Android a notification; a service that is stopped
+            // before it has shown one makes Android end the whole app ("did not then call Service.startForeground()"). A service that
+            // runs watches the same settings and ends itself; one that is just starting looks at them first (DnsRuntimeService).
             runtime.setServiceFailure(null)
-            RuntimeNotificationFactory(context).cancel()
             return RuntimeServiceControlResult.Stopped
         }
         return try {
