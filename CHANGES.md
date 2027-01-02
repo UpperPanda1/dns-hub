@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2027-01-02 — Docs: twenty-eighth plan review
+
+**What.** A critical look at the plan (AdGuard plan §0.17, QQ1–QQ10) and a plan for the next slice, `2027-01-02-android-parts.md`. No app code changed.
+**Why.** Owner's request: what is left for AdGuard, which everyday features are missing, which decisions are open.
+**Found.**
+- After a Wi-Fi rule Private DNS can stay off without a sign: when Location is switched off meanwhile, after a reboot without "Allow all the time", and after an update of the app. Three smaller faults beside it. Concept: a *foreground service* is work Android lets go on without an open page, as long as it shows a notification; an update of the app ends it (https://developer.android.com/develop/background-work/services/fgs).
+- NextDNS filters nothing either once a free account has used up its 300,000 requests, and Home goes on with "Goooodbye ads". For AdGuard that was repaired on 2027-01-01. Nobody had ever compared NextDNS's website with the app.
+- The plan had two order tables since the commit before, one of them with the dropped step C6.3 as "next". There is one again, and nothing was lost.
+- The list of AdGuard devices already shows the last activity; the walkthrough of 2027-01-01 said it didn't.
+**Verified.** CI green on `6ed9a99`. AdGuard's spec v1.17.4, changelog and the website's 128 operations read again: unchanged. Two read-only sign-ins with the throwaway account, both tokens refused afterwards (401). Android's rules read in its documentation and in the source of Android 14.
+**Not verified:** the faults of the Android parts were read in the code, not reproduced; nothing was tried with a NextDNS account. No gate, no build, no emulator (owner).
+**Size.** Unchanged.
+
+**What to test on your phone**
+Nothing new. Sections AI (1 to 5) and AJ of `docs/phone-test.md` are still open.
+
+---
+
 ## 2027-01-02 — Change Provider: one row for NextDNS and AdGuard DNS accounts
 
 **What.** Settings → Change Provider begins with "NextDNS or AdGuard DNS: Use one of your accounts, or add one", instead of "NextDNS (Recommended)". It opens your accounts, of both services, in the order you chose under Change Account. Choosing or adding one leads on to the page with **Use on this phone**: NextDNS settings, or AdGuard's Devices. Back goes the same way in reverse. While the phone is set to an account, the row is selected and says whose it is.

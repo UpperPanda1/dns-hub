@@ -45,8 +45,8 @@ accounts through their APIs, without loading their web dashboards, and can switc
 from the source of **ADNS** (`eyalm2000/adns`, tag `v2.1.9`, commit `76b100a`, MIT, © 2026 Eyal Meirom), imported
 **with its full git history** (304 commits; our commits on top), as a **separate app**: own package, own id, own repository, GPL-3.0. ADNS's UI is
 kept, with small changes of our own during implementation. **Done 2026-11-23:** own package/id/name/icon, CI, lint
-gate, release workflow (reproducible, F-Droid-checked). **Next** (PROJECT.md §8): release readiness, fixes found in
-review, **several accounts**, **AdGuard DNS**, app lock. The previous app,
+gate, release workflow (reproducible, F-Droid-checked). Since then: several
+accounts, **AdGuard DNS** page by page. **Next:** handoff §3 and the one order table (AdGuard plan §0.17). The previous app,
 NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed only process and lessons
 (`docs/doc-audit-2026-11-23.md`).
 
@@ -500,6 +500,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **Several mutations at once** [2027-01-01]: break rules that different tests guard in one copy of the project and run once; each test has to fail. One build instead of eight.
 - **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
 - **Shizuku** [src Shizuku-API 2027-01-02]: `onServiceConnected` comes on the **main thread**, so never call the helper there; the helper's process ends only through `destroy` (number 16777114 in the AIDL). Both were wrong until 2027-01-02 (`AndroidShizukuGateway`).
+- **Services** [src AOSP 14, 2027-01-02]: an app update ends them and Android doesn't bring them back (`MY_PACKAGE_REPLACED` may start them again); a service asked for with `startForegroundService` and stopped before `startForeground` crashes the app; a receiver behind a notification may not open an activity (Android 12+). Our faults there: plan `2027-01-02-android-parts.md`.
 - **ADB grant** [src AOSP 14]: `pm grant` gives `WRITE_SECURE_SETTINGS` because it is a *development* permission; it lasts, and the running app has it at once. Without `--user` it means the phone's main user. Xiaomi and OPPO/OnePlus may refuse it until a developer option is changed [shizuku.rikka.app/guide/setup].
 - **A Robolectric walk isn't offline** [2027-01-02]: a made-up key reached NextDNS, was refused, and the app rightly left the page, which looked like a race. Set `https.proxyPort` to a dead port, and give each walk a process of its own: the app's singletons outlive a test.
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
@@ -560,7 +561,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
       identity, release workflow. Gate green: 228 tests per flavor.
 - [ ] Roadmap plan `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`:
   - [ ] Phase 1 release readiness (first CI run, dry run, key, D6, F-Droid recipe).
-  - [ ] Phase 2 fixes found in review.
+  - [x] Phase 2 fixes found in review (2026-11-28 to 2026-12-25).
   - [ ] Phase 3 several accounts: NextDNS **built 2026-11-28** (plan `docs/superpowers/plans/2026-11-28-several-accounts.md`,
         Tasks 1–5); AdGuard accounts get their sign-in screens in AdGuard plan Slice 7. Phone test pending.
   - [ ] Phase 4 AdGuard DNS: plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`. What is done, what is next and the complete order are **only** in

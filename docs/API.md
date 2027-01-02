@@ -97,6 +97,21 @@ once → key and e-mail deleted → the UI asks to sign in again. **Race:** `aut
 `unauthorized()` deletes whatever key is current, so a late 401 from a request sent with the old key deletes a new key.
 Our rule: invalidate only if the request's `X-Api-Key` (or its account tag) is still the current credential.
 
+### 2.5 What NextDNS's website calls and the app doesn't [bundle `main.ecee70a5.js`, read 2027-01-02]
+
+Read from the public code, **nothing tried with an account**. Without a valid key each `accounts/@me…` address answers 403 `Forbidden` as plain text, not with the `authRequired` of §2.4: whether an API key is enough there, or only the website's cookie, isn't known.
+
+| Call | For | In the app |
+|---|---|---|
+| `GET /accounts/@me/usage` → `{monthlyQueries}` | the month's requests: the website warns from 250,000, and above **300,000** "all features are temporarily disabled until next month", while NextDNS goes on answering | **missing:** Home says "Goooodbye ads" then too (AdGuard plan QQ1, step N1) |
+| `GET /accounts/@me` | e-mail, subscription (a paid plan has no limit), prices | missing; N1 needs the subscription |
+| `GET /profiles/{id}/logs/stream` (SSE) | the log that refreshes itself | missing, after the release |
+| `GET /profiles/{id}/@getFingerprintInfo?fingerprint=` | the name of the profile the phone uses when it isn't the chosen one | only for profiles of the same account |
+| `DELETE /account/apiKeys/{key}`, `POST /accounts/@logout` | delete a key, end the website's sign-in | missing: keys pile up (§2.3) |
+| password, e-mail, 2FA, payment, business, affiliation, accepting an invitation | the account itself | website only |
+
+This list comes from a search for addresses, not from a walk through the pages: N2 does that.
+
 ## 3. AdGuard DNS
 
 Sources, all **[live 2026-11-26]** unless marked: the overview page
@@ -1003,3 +1018,4 @@ How the same idea looks in each service, and how DNS Hub shows it (plan
    no login change in ADNS for ~4.5 months up to 2026-11-23. That shows ADNS didn't need to change; it doesn't
    promise anything from NextDNS.
 5. Both: what happens to a session/key when the user changes the password on the web?
+6. NextDNS: does `GET /accounts/@me/usage` accept an API key? And do the writes ported on 2027-01-01 work (new profile, copy, CSAM switch)? Needs a NextDNS account for testing (§2.5).

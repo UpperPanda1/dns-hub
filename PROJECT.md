@@ -376,6 +376,8 @@ download (streaming body) and clear. ADNS does not use the SSE stream.
 Wi-Fi rules (`RuntimeServicePlan`). `WifiRuleEngine.evaluate` decides `BeginSuspension` / `Restore` / … when the
 connected SSID matches a rule (Private DNS paused on chosen networks, restored after). Exact SSIDs need location
 permission (incl. background). `BootReceiver` re-syncs after reboot; `AdnsTileService` toggles.
+**Known faults, read 2027-01-02, not repaired yet:** restoring needs Location, nothing starts again after an app update, a foreign hostname
+isn't brought back: `docs/superpowers/plans/2027-01-02-android-parts.md`.
 
 ### 5.9 Languages [src]
 
@@ -479,15 +481,15 @@ texts); release workflow (signing retested, builds reproducible).
 **Next**, plan `docs/superpowers/plans/2026-11-23-roadmap-after-bootstrap.md`:
 
 1. **Release readiness:** first CI run on GitHub, release dry run, release key, 0.1.0 tag, F-Droid recipe (D7).
-2. **Fixes found in review**, one commit each: exported toggle, expiry race, device-transfer excludes, update-check
-   robustness.
+2. ~~**Fixes found in review**~~: exported toggle, expiry race, device-transfer excludes, update-check robustness. All done
+   (2026-11-28 to 2026-12-25).
 3. **Several accounts** (§5.3): **built for NextDNS 2026-11-28** (plan
    `docs/superpowers/plans/2026-11-28-several-accounts.md`); phone test pending.
 4. **AdGuard DNS** (§5.4): plan `docs/superpowers/plans/2026-11-26-adguard-dns-integration.md`; done Slices 0, 1a–1d,
    2, 3 (NextDNS part), 3e, 5, 7 part 1 (2026-12-01), 7 part 2 (devices, 2026-12-15), 8.1 (2026-12-17), 8.1b,
    8.5 (2026-12-18), 8.6, 8.7 (2026-12-19), 7c Account parity (2026-12-23). **Order from here: plan §0.17** (D22, 2026-12-23:
    every AdGuard page before the release): ~~Logs: list, details, filters, block / unblock (10.1–10.3)~~, ~~Stats (9a)~~ done 2026-12-23, ~~Home (6.1, 6.2)~~ done 2026-12-24 → **checkpoint M1** (owner: short phone run, merge; sessions don't wait for it) →
-   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, ~~8.2~~ done 2026-12-25, ~~8.8~~ done 2026-12-25, ~~8.9~~ done 2026-12-26, ~~8.5b~~ done 2026-12-26, ~~8.3~~ done 2026-12-26) → private-API features (~~8b.1~~ done 2026-12-27, ~~8b.3~~ done 2026-12-28, ~~8b.2~~ done 2026-12-28; ~~8b.4a, 8b.4b~~ done 2026-12-29; ~~C6.1~~ done 2026-12-30; ~~C6.2~~ done 2026-12-31; ~~C6c~~ done 2027-01-01; next C6.3; then the app lock, GG6) → wording,
+   the other official pages (~~9b~~ done 2026-12-24, ~~8.4~~ done 2026-12-25, ~~8.2~~ done 2026-12-25, ~~8.8~~ done 2026-12-25, ~~8.9~~ done 2026-12-26, ~~8.5b~~ done 2026-12-26, ~~8.3~~ done 2026-12-26) → private-API features (~~8b.1~~ done 2026-12-27, ~~8b.3~~ done 2026-12-28, ~~8b.2~~ done 2026-12-28; ~~8b.4a, 8b.4b~~ done 2026-12-29; ~~C6.1~~ done 2026-12-30; ~~C6.2~~ done 2026-12-31; ~~C6c~~ done 2027-01-01; C6.3 dropped, D26) → repairs of the parts that only run on Android (P2), NextDNS's used-up month (N1) → app lock (GG6) → wording,
    parity, performance and ease-of-use checks (11, 12a–12c) → release.
    Shared models extracted just in time.
 5. **App lock** (§5.11), covering the tile, shortcut and receiver toggles.
@@ -526,6 +528,8 @@ capabilities), break it once and record which test failed in the CHANGES entry.
 - AdGuard VIEWER access (read-only shared accounts): can't happen in this version. The app never sends
   `X-Account-Id` (D17), so it works on the login's own account, where the user is the owner; read-only pages come
   with team accounts (`docs/API.md` §3.5, AdGuard plan §0.10 H6). Not checked live (no VIEWER account).
+- NextDNS: a used-up month (300,000 requests on a free account) isn't noticed; Home goes on saying "Goooodbye ads" (`docs/API.md` §2.5).
+- Languages: the fullest translation has 421 of 1,513 texts; every AdGuard text is English (2027-01-02).
 - NextDNS string catalog: licence unknown (CLAUDE.md §14 D6); may need an answer before F-Droid accepts the app.
 - Device transfer: the files with secrets are excluded since 2026-11-28 (CLAUDE.md §11); never tried with two phones.
 - No phone: Shizuku, tile, Wi-Fi rules, notifications and real DNS-over-TLS are unverified by us. On an emulator (Android 11, 2026-12-28, `docs/emulator.md`) start, AdGuard sign-in, the four tabs and Private DNS writes work.

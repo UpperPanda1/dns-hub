@@ -139,7 +139,7 @@ Owner's choice (D7, 2026-11-23): **GitHub releases and F-Droid first, with repro
   IssueTracker: https://github.com/UpperPanda1/dns-hub/issues
   AntiFeatures:
     NonFreeNet:
-      en-US: The account features need the proprietary NextDNS service.
+      en-US: The account features need the proprietary NextDNS or AdGuard DNS service.
   RepoType: git
   Repo: https://github.com/UpperPanda1/dns-hub.git
   Binaries: https://github.com/UpperPanda1/dns-hub/releases/download/v%v/DNS-Hub-%v-foss.apk
