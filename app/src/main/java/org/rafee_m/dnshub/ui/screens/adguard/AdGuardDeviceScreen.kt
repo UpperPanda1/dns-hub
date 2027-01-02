@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -130,6 +131,7 @@ class AdGuardDeviceActions(
     val onClear: (AdGuardClearWhat) -> Unit = {},
     val onOpenWebsite: () -> Unit = {},
     val onOpenLinkedIp: () -> Unit = {},
+    val onTest: () -> Unit = {},
     val onAskRemove: () -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     val onDismissRemove: () -> Unit = {},
@@ -282,6 +284,10 @@ fun AdGuardDeviceScreen(
                 viewModel.state.value.detail?.device?.let { uriHandler.openUri(adGuardDeviceUrl(it.id, it.serverId.orEmpty())) }
             },
             onOpenLinkedIp = onOpenLinkedIp,
+            // The page says something about the device it is opened on: here for this phone, sent there for any other.
+            onTest = {
+                if (viewModel.state.value.phoneUse == AdGuardPhoneDeviceUse.ThisDevice) uriHandler.openUri(ADGUARD_TEST_URL) else shareText(context, ADGUARD_TEST_URL)
+            },
             onAskRemove = viewModel::askRemove,
             onConfirmRemove = viewModel::confirmRemove,
             onDismissRemove = viewModel::dismissRemove,
@@ -385,6 +391,9 @@ private fun LazyListScope.deviceItems(
                     description = stringResource(
                         when {
                             state.closedToPrivateDns -> R.string.adguard_set_up_closed
+                            // Never used, perhaps added a minute ago, isn't the same as no longer used.
+                            state.silent && state.lastActivityMillis == null -> R.string.adguard_set_up_unused
+                            state.silent -> R.string.adguard_set_up_silent
                             else -> R.string.adguard_set_up_description
                         },
                     ),
@@ -433,7 +442,7 @@ private fun LazyListScope.deviceItems(
             }
         }
     }
-    if (state.activityKnown || state.counts != null) item(key = "connection") { ConnectionInformation(state, actions.onOpenLogs) }
+    if (state.activityKnown || state.counts != null) item(key = "connection") { ConnectionInformation(state, actions.onOpenLogs, actions.onTest) }
     item(key = "encrypted") {
         val addresses = listOfNotNull(
             device.privateDnsHost?.let { stringResource(R.string.adguard_device_private_dns_hostname) to it.ascii },
@@ -551,17 +560,22 @@ internal fun PhoneButton(label: String, enabled: Boolean, onClick: () -> Unit) =
     Text(label, fontWeight = FontWeight.Bold)
 }
 
+/** Opened on a device, it says whether AdGuard DNS answers it. The website links it under "Connection information" too (live 2027-01-02). */
+private const val ADGUARD_TEST_URL = "https://adguard.com/test.html"
+
 /** The website's "Connection information", and what the device did: its numbers lead to exactly those requests in Logs. */
 @Composable
-private fun ConnectionInformation(state: AdGuardDeviceUiState, onOpenLogs: () -> Unit) {
+private fun ConnectionInformation(state: AdGuardDeviceUiState, onOpenLogs: () -> Unit, onTest: () -> Unit) {
     val protocol = securedProtocol(state.protocol) ?: stringResource(R.string.adguard_logs_plain).takeIf { isPlainProtocol(state.protocol) }
-    val rows = listOf(state.activityKnown, protocol != null, state.counts != null).count { it }
+    val rows = listOf(state.activityKnown, protocol != null, state.counts != null, true).count { it }
     var next = 0
     AdGuardGroup(stringResource(R.string.adguard_device_connection_title)) {
         if (state.activityKnown) {
             ResourceSettingRow(
                 title = stringResource(R.string.adguard_device_last_activity),
-                description = state.lastActivityMillis?.let { relativeTime(it) } ?: stringResource(R.string.adguard_device_no_activity),
+                description = state.lastActivityMillis?.let { relativeTime(it) } ?: stringResource(
+                    if (state.keeping?.counting == null) R.string.adguard_device_no_activity else R.string.adguard_device_activity_not_counted,
+                ),
                 position = segmentPosition(next++, rows),
             )
         }
@@ -577,12 +591,20 @@ private fun ConnectionInformation(state: AdGuardDeviceUiState, onOpenLogs: () ->
             NavigationSettingRow(
                 title = stringResource(R.string.adguard_device_requests),
                 description = if (any) blockedOfRequests(counts) else stringResource(R.string.adguard_device_no_requests),
-                position = segmentPosition(next, rows),
+                position = segmentPosition(next++, rows),
                 enabled = any,
                 trailing = if (any) ({ Chevron() }) else null,
                 onClick = onOpenLogs,
             )
         }
+        val thisPhone = state.phoneUse == AdGuardPhoneDeviceUse.ThisDevice
+        NavigationSettingRow(
+            title = stringResource(R.string.adguard_device_test),
+            description = stringResource(if (thisPhone) R.string.adguard_device_test_phone else R.string.adguard_device_test_other),
+            position = segmentPosition(next, rows),
+            trailing = { Icon(if (thisPhone) Icons.AutoMirrored.Outlined.OpenInNew else Icons.Filled.Share, contentDescription = null) },
+            onClick = onTest,
+        )
     }
 }
 
@@ -907,7 +929,7 @@ private fun AdGuardDeviceServerOffPreview() = PreviewContent(
 @Preview(name = "AdGuard device · no permission · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AdGuardDeviceNoPermissionPreview() = PreviewContent(
-    previewState.copy(lastActivityMillis = null, counts = AdGuardCounts(0, 0), protocol = null), canControlPrivateDns = false,
+    previewState.copy(lastActivityMillis = null, counts = AdGuardCounts(0, 0), protocol = null, silent = true), canControlPrivateDns = false,
 )
 
 @Preview(name = "AdGuard device · rename · light", showBackground = true)

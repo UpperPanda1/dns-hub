@@ -55,6 +55,28 @@ class AdGuardAccountSettingsTest {
     }
 
     @Test
+    fun `a raised rate limit`() = runTest {
+        answer("""{"rate_limit_settings":{"requests_per_second":200,"prefixes":["192.0.2.0/24"]}}""")
+        assertEquals(200L, web.accountSettings().value().requestsPerSecond)
+    }
+
+    @Test
+    fun `the average requests per day, when AdGuard knows one`() = runTest {
+        answer("""{"profile":{"email":"me@example.com"},"license":{"request_limits":{"used_requests_count":4884,"daily_average_requests_count":1537}}}""")
+        assertEquals(1_537L, web.averageRequests().value())
+        assertEquals("GET /api/v1/account", request().let { "${it.method} ${it.path}" })
+
+        listOf("""{"license":{}}""", "{}", """{"license":{"request_limits":{"daily_average_requests_count":0}}}""").forEach {
+            answer(it)
+            assertEquals(it, null, web.averageRequests().value())
+        }
+        answer("", code = 401)
+        assertTrue(web.averageRequests() is ApiResult.ServerFailure)
+        answer("no json")
+        assertTrue(web.averageRequests() is ApiResult.SerializationFailure)
+    }
+
+    @Test
     fun `what AdGuard leaves out, or what this version doesn't know, is unknown and never off`() = runTest {
         val unknown = AdGuardAccountSettings(null, AdGuardKeeping(null, null, null), null, null)
         listOf(

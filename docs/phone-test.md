@@ -830,6 +830,23 @@ Checks 1 to 5 need only the phone and take five minutes. **Do them first: the st
 7. Again, turning the phone while Shizuku asks. *Expected:* never stuck.
 8. Activation → ADB Shell. *Expected:* the page names USB debugging first; after the command it goes on by itself. Largest font: everything can be scrolled to.
 
+## AK. Wi-Fi rules, notification, and the last gaps to AdGuard's website (added 2027-01-02, P2 and W)
+
+1 to 5 need Settings → Wi-Fi rules with the name of your Wi-Fi, allowed all the time, and Private DNS on. In that Wi-Fi Home then says "Blocker Disabled"; **every check asks the same: is Private DNS on again afterwards?**
+
+1. In your Wi-Fi, paused: switch **Location off** (quick settings). *Expected:* within seconds Private DNS is on again; the notification says that Location is needed. Switch Location on: paused again, without opening the app.
+2. Paused: take the location permission away (Android's settings → Apps → DNS Hub). Open DNS Hub. *Expected:* Private DNS is on.
+3. Location permission "Only while using the app", in your Wi-Fi, paused (open the app once); restart the phone. *Expected:* Private DNS is on.
+4. Paused; install the next CI build over this one (same key) and **don't open it**. *Expected:* the notification comes back by itself. Leave the Wi-Fi: Private DNS is on.
+5. In Android's own settings set another Private DNS server, e.g. `dns.quad9.net`. Join your Wi-Fi, leave it. *Expected:* `dns.quad9.net` again, not DNS Hub's provider.
+6. Settings → State notifications: on, off, on, off as fast as you can. *Expected:* no crash; the notification is where the switch is.
+7. In your Wi-Fi, paused: switch Private DNS on in Home. *Expected:* it stays on; the notification says "You or another app changed Private DNS".
+8. AdGuard → Devices. *Expected:* each used device with its protocol, e.g. "DNS-over-TLS"; one that was never used without (with an API key none has it).
+9. A device you haven't used for a day → *Set up this device* says that no requests were recorded for a while. A device you just added says "No requests recorded from it", not that it should be set up *again*.
+10. This phone's device → **Check the connection**: AdGuard's test page opens and says whether AdGuard DNS is in use. Another device: the address is shared instead. *Nobody has seen yet what the page says with a private server: please write it down.*
+11. Account page: "Rate limit: Default", "About … requests a day on average" under Requests, **AdGuard account settings** opens the browser.
+12. Logs → a request: below "Type" it says what each record type is. Largest font: nothing is cut off.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

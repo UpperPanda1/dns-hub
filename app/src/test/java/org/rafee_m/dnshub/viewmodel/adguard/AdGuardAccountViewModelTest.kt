@@ -61,6 +61,10 @@ class AdGuardAccountViewModelTest {
         var overviewResult: ApiResult<AdGuardAccountOverview> = ApiResult.Success(overview, 200)
         val calls = mutableListOf<String>()
         override suspend fun overview(account: AccountId) = overviewResult.also { calls += "overview:${account.value}" }
+
+        var averageResult: ApiResult<Long?> = ApiResult.Success(1_537L, 200)
+        val averages = mutableListOf<String>()
+        override suspend fun averageRequests(account: AccountId) = averageResult.also { averages += account.value }
     }
 
     private val reads = FakeReads()
@@ -96,6 +100,30 @@ class AdGuardAccountViewModelTest {
         assertEquals(AdGuardSignInMode.Password, state.method)
         assertEquals("me@example.com", state.account?.email)
         assertEquals(listOf("overview:id-1", "overview:id-1"), reads.calls)
+    }
+
+    @Test
+    fun `the average per day is an extra that can fail`() = runTest(dispatcher) {
+        val vm = viewModel(accountsWith(oauth))
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(1_537L, vm.state.value.averageRequests)
+
+        reads.averageResult = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(1_537L, vm.state.value.averageRequests)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `an API key isn't asked for the average`() = runTest(dispatcher) {
+        val vm = viewModel(accountsWith(AdGuardCredential.ApiKey("key")))
+        vm.open()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), reads.averages)
+        assertEquals(overview, vm.state.value.overview)
     }
 
     @Test

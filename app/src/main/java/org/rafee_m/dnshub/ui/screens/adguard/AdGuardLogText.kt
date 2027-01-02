@@ -73,6 +73,22 @@ internal fun AdGuardLogContent.label(): Int = when (this) {
     AdGuardLogContent.Other -> R.string.adguard_logs_content_other
 }
 
+/** What a DNS record type is for; `null` for one that is too rare to explain. */
+@StringRes
+internal fun recordTypeMeaning(type: String): Int? = when (type.uppercase(Locale.ROOT)) {
+    "A" -> R.string.adguard_record_a
+    "AAAA" -> R.string.adguard_record_aaaa
+    "HTTPS", "SVCB" -> R.string.adguard_record_https
+    "CNAME" -> R.string.adguard_record_cname
+    "TXT" -> R.string.adguard_record_txt
+    "PTR" -> R.string.adguard_record_ptr
+    "MX" -> R.string.adguard_record_mx
+    "SRV" -> R.string.adguard_record_srv
+    "NS", "SOA" -> R.string.adguard_record_ns
+    "DS", "DNSKEY" -> R.string.adguard_record_dnssec
+    else -> null
+}
+
 /** The encrypted protocols by their names, which are the same in every language; `null` for plain DNS or an unknown one. */
 internal fun securedProtocol(apiValue: String?): String? = when (apiValue) {
     "DOH" -> "DNS-over-HTTPS"

@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2027-01-02 — The last gaps to AdGuard's website
+
+**What.** Each on a page that was there already:
+- **A device nothing has come from** for more than six hours says so on *Set up this device*, where you can do something about it; one that was never used has other words. **Check the connection** leads to AdGuard's test page: for this phone it opens, for another device you send it there.
+- **The list of devices** shows how each one is connected ("DNS-over-TLS", or "Plain DNS, not encrypted").
+- **The account page** has the average requests per day under the month's number, the rate limit, and the way to the settings of the AdGuard account (password, notifications, purchases) in the browser.
+- **A request in Logs** explains its record types: "A: the site's IPv4 address".
+**Also repaired:** the device's page said "No requests in the last 90 days" also when the account doesn't count requests at all. It says now that it isn't known, and nothing claims that the device is silent.
+**Why.** Your request: everything the website has, where it belongs in the app. With this every gap of the walkthrough of 2027-01-01 is closed.
+**How it is built.** `adGuardDeviceSilent` decides with what the account keeps (the time of the last request comes from the statistics). The protocols come in one request beside the list, which doesn't wait for them. AdGuard names a protocol also for a device that never sent anything; the app leaves that out. These calls need the sign-in with e-mail and password; with an API key the parts are missing, and the rest is the same.
+**Verified.** Gate in two parts from a clean build, on all six entries of this day's second round together: **2,186 tests per flavor**, none failed (2,158 before; the last one, on record types, was added after the gate and run by itself); lint no new issues; both release APKs build; the instrumented tests compile. Mutation checks for this and the five fixes below, nine rules broken at once: each made its test fail. **Live**, the app's own code, read only: protocol, average and rate limit as on the website; every token refused afterwards (401). Drawn and looked at: light, dark, 200 % font.
+**Not verified:** phone, emulator; what AdGuard's test page says with a private server; a raised rate limit (Team plans) was only read in the website's code.
+**Size.** foss release APK 5,544,649 → 5,548,421 bytes (+3,772; clean build, all six entries together).
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 8 to 12.
+
+---
+
 ## 2027-01-02 — Fix: the notification's button says what is missing; a sentence that wasn't true
 
 **What.** Without the permission for Private DNS the button in the notification now says "Activation required". In a Wi-Fi with a rule, after you switched Private DNS on yourself, the app said that it "was changed outside DNS Hub"; it says now that you or another app changed it.

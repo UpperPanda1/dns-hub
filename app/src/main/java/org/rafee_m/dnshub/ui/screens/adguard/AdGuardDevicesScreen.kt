@@ -75,6 +75,7 @@ import org.rafee_m.dnshub.ui.theme.AdnsTheme
 import org.rafee_m.dnshub.ui.theme.settingsLabel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAddDeviceError
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardAddDeviceForm
+import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDeviceRow
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDevicesUiState
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardDevicesViewModel
 import org.rafee_m.dnshub.viewmodel.adguard.AdGuardLoadError
@@ -183,7 +184,7 @@ fun AdGuardDevicesContent(
             Column(Modifier.padding(bottom = 4.dp)) {
                 ResourceSettingRow(
                     title = row.device.name,
-                    description = deviceDescription(row.device, row.isThisPhone, row.lastActivityMillis),
+                    description = deviceDescription(row),
                     supporting = row.counts?.let { counts ->
                         {
                             Text(
@@ -350,16 +351,20 @@ private fun Notice(text: String, icon: ImageVector) {
 }
 
 @Composable
-private fun deviceDescription(device: AdGuardDevice, isThisPhone: Boolean, lastActivityMillis: Long?): String =
-    listOfNotNull(
+private fun deviceDescription(row: AdGuardDeviceRow): String {
+    val device = row.device
+    return listOfNotNull(
         typeLabel(device.type),
-        stringResource(R.string.adguard_device_this_phone).takeIf { isThisPhone },
+        stringResource(R.string.adguard_device_this_phone).takeIf { row.isThisPhone },
         stringResource(R.string.adguard_device_by_link).takeIf { device.addedByLink },
         stringResource(R.string.adguard_device_protection_off).takeIf { device.protectionEnabled == false },
         stringResource(R.string.adguard_device_doh_only).takeIf { device.dohPasswordOnly == true },
         // The website's "Last activity" column, as one more part of the line ("2 hours ago").
-        lastActivityMillis?.let { relativeTime(it) },
+        row.lastActivityMillis?.let { relativeTime(it) },
+        // And its "Connection protocol"; a device that asks without encryption is seen here at a glance.
+        securedProtocol(row.protocol) ?: stringResource(R.string.adguard_logs_plain).takeIf { isPlainProtocol(row.protocol) },
     ).joinToString(" · ")
+}
 
 @Composable
 internal fun typeLabel(type: AdGuardDeviceType): String = stringResource(
@@ -417,6 +422,8 @@ private val previewState = AdGuardDevicesUiState(
     account = previewAccount,
     devices = previewDevices,
     counts = mapOf("d1" to AdGuardCounts(120, 31), "d2" to AdGuardCounts(2_412, 17)),
+    activity = mapOf("d1" to System.currentTimeMillis() - 7_200_000L, "d2" to System.currentTimeMillis() - 60_000L),
+    protocols = mapOf("d1" to "DNS", "d2" to "DOT"),
     loaded = true,
     usage = AdGuardUsage(3, 5),
     phone = AdGuardPhoneSetting(providerIsAdGuardAccount = true, savedHost = "d2.d.adguard-dns.com"),

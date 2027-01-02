@@ -253,7 +253,7 @@ private fun RequestDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverNam
     Detail(Icons.Outlined.Schedule, R.string.adguard_logs_date, dateTime(entry.timeMillis, locale))
     Detail(Icons.Filled.Devices, R.string.device, logDevice(entry, names))
     Detail(Icons.Outlined.Dns, R.string.adguard_logs_dns_server, serverName)
-    Detail(Icons.Outlined.QuestionAnswer, R.string.adguard_logs_type, row.requestTypes.joinToString(", ").ifEmpty { null })
+    RecordTypes(row.requestTypes)
     Detail(Icons.Outlined.Public, R.string.country, entry.destinationCountry?.let { logCountry(it) })
     Detail(Icons.Outlined.Category, R.string.adguard_logs_request_type, entry.content?.let { stringResource(it.label()) })
     Detail(Icons.Outlined.Business, R.string.adguard_logs_company, entry.company)
@@ -265,6 +265,26 @@ private fun RequestDetails(row: AdGuardLogRow, names: AdGuardLogNames, serverNam
     }
     if (row.entries.size == 1) {
         Detail(Icons.Outlined.Code, R.string.adguard_logs_response_code, adGuardResponseCode(entry.responseCode))
+    }
+}
+
+/** Which kinds of DNS record were asked for, and below it what each of them is: the letters say nothing to most people. */
+@Composable
+private fun RecordTypes(types: List<String>) {
+    if (types.isEmpty()) return
+    Column {
+        Detail(Icons.Outlined.QuestionAnswer, R.string.adguard_logs_type, types.joinToString(", "))
+        types.forEach { type ->
+            recordTypeMeaning(type)?.let { meaning ->
+                Text(
+                    text = stringResource(R.string.adguard_record_type, type, stringResource(meaning)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Below the value, past the icon.
+                    modifier = Modifier.padding(start = 32.dp, top = 2.dp),
+                )
+            }
+        }
     }
 }
 

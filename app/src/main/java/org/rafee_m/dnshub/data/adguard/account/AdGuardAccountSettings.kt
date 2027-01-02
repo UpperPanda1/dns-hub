@@ -31,12 +31,14 @@ fun List<AdGuardTimezone>.matching(query: String): List<AdGuardTimezone> {
  * @param protected the protection switch of the whole account.
  * @param timezone cuts the days of the statistics, and is the clock of Parental control's pause schedule (live 2026-12-30).
  * @param reports statistics by e-mail.
+ * @param requestsPerSecond the raised rate limit of a Team or Enterprise plan; `null` is AdGuard's default, whose number it doesn't say.
  */
 data class AdGuardAccountSettings(
     val protected: Boolean?,
     val keeping: AdGuardKeeping,
     val timezone: AdGuardTimezone?,
     val reports: Boolean?,
+    val requestsPerSecond: Long? = null,
 )
 
 suspend fun AdGuardWebApi.accountSettings(): ApiResult<AdGuardAccountSettings> =
@@ -111,8 +113,17 @@ private fun AdGuardWebAccountSettingsDto.toSettings() = AdGuardAccountSettings(
     keeping = AdGuardKeeping(queryLog?.enabled, adGuardRetention(queryLog?.retention), adGuardRetention(statistics?.retention)),
     timezone = timezone?.toTimezone(),
     reports = reports,
+    requestsPerSecond = rateLimit?.requestsPerSecond?.takeIf { it > 0 },
 )
 
 /** `null` without an id: nothing could be done with it. */
 internal fun AdGuardWebTimezoneDto.toTimezone(): AdGuardTimezone? =
     id?.takeIf(String::isNotBlank)?.let { AdGuardTimezone(it, label?.takeIf(String::isNotBlank) ?: it) }
+
+/** How many requests a day the account makes on average, by AdGuard's own count; a success with `null` when there is none (yet). */
+suspend fun AdGuardWebApi.averageRequests(): ApiResult<Long?> = when (val result = adGuardApiCall { getAccount().toAdGuardResult() }) {
+    is ApiResult.Success -> ApiResult.Success(result.value.license?.requests?.averagePerDay?.takeIf { it > 0 }, result.status)
+    is ApiResult.ServerFailure -> result
+    is ApiResult.NetworkFailure -> result
+    is ApiResult.SerializationFailure -> result
+}

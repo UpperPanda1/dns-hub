@@ -61,3 +61,24 @@ data class AdGuardWebProfileRequestDto(
 class AdGuardWebProfileLinkDto(@SerializedName("download_link") val link: String? = null) {
     override fun toString(): String = "AdGuardWebProfileLinkDto(****)"
 }
+
+/** `GET /api/v1/dns_servers/{id}/devices_detailed` (live 2027-01-02). */
+data class AdGuardWebDevicesDto(
+    @SerializedName("devices") val devices: List<AdGuardWebDeviceInDetailDto?>? = null,
+)
+
+data class AdGuardWebDeviceInDetailDto(
+    @SerializedName("device") val device: AdGuardWebDeviceIdDto? = null,
+    @SerializedName("activity") val activity: AdGuardWebDeviceActivityDto? = null,
+)
+
+/** The answer has the device's password and its links here, which need no sign-in: what isn't declared is never read. */
+data class AdGuardWebDeviceIdDto(
+    @SerializedName("id") val id: String? = null,
+)
+
+/** @property protocol is there also when [lastTime] isn't, for a device that never sent a request. */
+data class AdGuardWebDeviceActivityDto(
+    @SerializedName("last_activity_time") val lastTime: String? = null,
+    @SerializedName("dns_proto_type") val protocol: String? = null,
+)

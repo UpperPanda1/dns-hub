@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,7 @@ import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountOverview
 import org.rafee_m.dnshub.data.adguard.account.accountOverview
+import org.rafee_m.dnshub.data.adguard.account.averageRequests
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
 import org.rafee_m.dnshub.data.network.ApiClient
 import org.rafee_m.dnshub.domain.ApiResult
@@ -28,6 +30,9 @@ import org.rafee_m.dnshub.domain.account.DnsService
 /** The account reads these pages need, for one stored account (production: `ApiClient.adGuardApiFor`). */
 interface AdGuardAccountReads {
     suspend fun overview(account: AccountId): ApiResult<AdGuardAccountOverview>
+
+    /** Requests per day on average; asked only for an account with `hasAdGuardWebApi`. */
+    suspend fun averageRequests(account: AccountId): ApiResult<Long?>
 }
 
 /** Why a page couldn't load; each has its own message (screens design §4.2). */
@@ -36,12 +41,14 @@ enum class AdGuardLoadError { Offline, SignedOut, Unknown }
 /**
  * @param account the active account when it is an AdGuard account, else `null` (the pages then show nothing).
  * @param method how it signed in; an API-key account can't use AdGuard's private features (screens design §4.3).
+ * @param averageRequests the account's requests per day, by AdGuard's own count; `null` when unknown.
  * @param signedOut set once the user signed out here: the page closes itself.
  */
 data class AdGuardAccountUiState(
     val account: Account? = null,
     val method: AdGuardSignInMode? = null,
     val overview: AdGuardAccountOverview? = null,
+    val averageRequests: Long? = null,
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val error: AdGuardLoadError? = null,
@@ -101,6 +108,7 @@ class AdGuardAccountViewModel(
     private fun load(id: AccountId) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            val average = if (_state.value.account?.hasAdGuardWebApi == true) async { reads.averageRequests(id) } else null
             val overview = reads.overview(id)
             if (loadedFor != id) return@launch
             _state.update { state ->
@@ -111,6 +119,9 @@ class AdGuardAccountViewModel(
                     error = loadError(overview),
                 )
             }
+            // Only a line under the month's requests: the page doesn't wait for it, and shows no error about it.
+            val perDay = (average?.await() as? ApiResult.Success)?.value ?: return@launch
+            if (loadedFor == id) _state.update { it.copy(averageRequests = perDay) }
         }
     }
 
@@ -166,6 +177,9 @@ class AdGuardAccountViewModel(
                     reads = object : AdGuardAccountReads {
                         override suspend fun overview(account: AccountId) =
                             ApiClient.adGuardApiFor(account).accountOverview()
+
+                        override suspend fun averageRequests(account: AccountId) =
+                            ApiClient.adGuardWebApiFor(account).averageRequests()
                     },
                     revoke = ApiClient.adGuardAuthRepository::revoke,
                     appScope = AppRuntimeRepositories.appScope,

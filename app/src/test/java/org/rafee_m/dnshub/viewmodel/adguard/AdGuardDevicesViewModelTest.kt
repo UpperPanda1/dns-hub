@@ -85,6 +85,15 @@ class AdGuardDevicesViewModelTest {
             return activityResult
         }
 
+        var protocolsResult: ApiResult<Map<String, String>> = ApiResult.Success(mapOf("d1" to "DOT", "d2" to "DOH"), 200)
+        var protocolsGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun protocols(account: AccountId, serverId: String): ApiResult<Map<String, String>> {
+            calls += "protocols:${account.value}:$serverId"
+            protocolsGate?.await()
+            return protocolsResult
+        }
+
         var countsFor: (AdGuardStatsSpan) -> ApiResult<Map<String, AdGuardCounts>> =
             { ApiResult.Success(mapOf("d1" to AdGuardCounts(2_412, 17)), 200) }
         var countsGate: CompletableDeferred<Unit>? = null
@@ -116,12 +125,15 @@ class AdGuardDevicesViewModelTest {
     private val calls = FakeCalls()
     private val phone = MutableStateFlow(AdGuardPhoneSetting(providerIsAdGuardAccount = false, savedHost = null))
 
-    private suspend fun accounts(server: String? = "s1"): AccountRepository =
+    private suspend fun accounts(
+        server: String? = "s1",
+        credential: AdGuardCredential = AdGuardCredential.ApiKey("key"),
+    ): AccountRepository =
         repository(ioDispatcher = dispatcher).apply {
             saveSignIn(
                 DnsService.ADGUARD,
                 "me@example.com",
-                AccountCredential.AdGuard(AdGuardCredential.ApiKey("key")),
+                AccountCredential.AdGuard(credential),
                 activate = true,
                 target = null,
             )
@@ -132,6 +144,49 @@ class AdGuardDevicesViewModelTest {
         AdGuardDevicesViewModel(accounts, calls, phone, suggestedName = "Pixel 9")
 
     private fun creates() = calls.calls.count { it.startsWith("create") }
+
+    // --- the protocol of each device (W5) ---
+
+    private val password = AdGuardCredential.OAuth("access", "refresh", Long.MAX_VALUE)
+
+    @Test
+    fun `the protocols come after the list, which doesn't wait for them`() = runTest(dispatcher) {
+        calls.protocolsGate = CompletableDeferred()
+        val vm = viewModel(accounts(credential = password))
+
+        vm.open()
+        advanceUntilIdle()
+        assertEquals(2, vm.state.value.rows.size)
+        assertFalse(vm.state.value.loading)
+
+        calls.protocolsGate?.complete(Unit)
+        advanceUntilIdle()
+        // Only beside a last activity: the laptop has sent nothing.
+        assertEquals(mapOf("d1" to "DOT", "d2" to null), vm.state.value.rows.associate { it.device.id to it.protocol })
+    }
+
+    @Test
+    fun `a failed read keeps the protocols that were known`() = runTest(dispatcher) {
+        val vm = viewModel(accounts(credential = password))
+        vm.open()
+        advanceUntilIdle()
+
+        calls.protocolsResult = ApiResult.NetworkFailure(IOException("offline"))
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertEquals("DOT", vm.state.value.rows.first { it.device.id == "d1" }.protocol)
+    }
+
+    @Test
+    fun `an API key isn't asked for what it can't read`() = runTest(dispatcher) {
+        val vm = viewModel(accounts())
+        vm.open()
+        advanceUntilIdle()
+
+        assertTrue(calls.calls.none { it.startsWith("protocols") })
+        assertTrue(vm.state.value.rows.all { it.protocol == null })
+    }
 
     // --- the list ---
 

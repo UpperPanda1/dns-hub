@@ -528,6 +528,18 @@
     <string name="adguard_more_section">More</string>
     <string name="adguard_manage_on_website">Manage on the AdGuard DNS website</string>
     <string name="adguard_manage_on_website_description">Plan, billing and API keys</string>
+    <string name="adguard_login_settings">AdGuard account settings</string> <!-- the website's row under "User preferences" -->
+    <string name="adguard_login_settings_description">Password, notifications and purchases, on AdGuard’s website</string> <!-- our wording -->
+    <string name="adguard_rate_limit">Rate limit</string> <!-- rate_limit_title -->
+    <string name="adguard_rate_limit_default">Default, enough for personal use</string> <!-- our wording; rate_limit_default_request -->
+    <plurals name="adguard_rate_limit_raised"> <!-- rate_limit_increased -->
+        <item quantity="one">%1$s request per second</item>
+        <item quantity="other">%1$s requests per second</item>
+    </plurals>
+    <plurals name="adguard_usage_average"> <!-- account_subscription_average_requests -->
+        <item quantity="one">About %1$s request a day on average</item>
+        <item quantity="other">About %1$s requests a day on average</item>
+    </plurals>
     <!-- As NextDNS's "session expired" dialog (our wording) -->
     <string name="adguard_session_expired_title">AdGuard DNS session expired</string>
     <string name="adguard_session_expired_message">Sign in again to manage your servers and devices. Your Private DNS configuration has not been changed.</string>
@@ -593,6 +605,8 @@
     <!-- "Set up this device": steps after AdGuard's guides, https://adguard-dns.io/kb/private-dns/connect-devices/ (read 2026-12-26) -->
     <string name="adguard_set_up">Set up this device</string> <!-- our wording -->
     <string name="adguard_set_up_description">What to enter on it, and where</string>
+    <string name="adguard_set_up_unused">No requests recorded from it. What to enter on the device, and where</string> <!-- our wording -->
+    <string name="adguard_set_up_silent">No requests recorded for a while. If you use the device, set it up again.</string> <!-- our wording; the website: device_settings_no_requests -->
     <string name="adguard_set_up_closed">“Deny other protocols” is on: use the address with password below.</string>
     <string name="adguard_set_up_loading">Getting the profile…</string>
     <string name="adguard_set_up_title">Set up %1$s</string>
@@ -676,7 +690,11 @@
     <string name="adguard_device_protocol">Connection protocol</string> <!-- connection_protocol -->
     <string name="adguard_device_requests">Requests in the last 24 hours</string> <!-- our wording -->
     <string name="adguard_device_no_requests">No requests</string> <!-- our wording -->
-    <string name="adguard_device_no_activity">No requests in the last 90 days</string>
+    <string name="adguard_device_no_activity">No requests recorded</string> <!-- our wording; only as true as what the account keeps -->
+    <string name="adguard_device_activity_not_counted">Not known: the account doesn’t count requests</string> <!-- our wording -->
+    <string name="adguard_device_test">Check the connection</string> <!-- our wording; the website: "open the test page on it" -->
+    <string name="adguard_device_test_phone">AdGuard’s test page says whether this phone uses AdGuard DNS</string> <!-- our wording -->
+    <string name="adguard_device_test_other">Send AdGuard’s test page to the device and open it there: it says whether AdGuard DNS is in use</string> <!-- our wording -->
     <!-- encrypted_server_addresses -->
     <string name="adguard_device_encrypted_title">Encrypted DNS server addresses</string>
     <!-- addresses_of_your_dns_server_with_unique_identifier (second sentence) -->
@@ -1203,6 +1221,18 @@
     <string name="adguard_logs_date">Date</string> <!-- the website's column -->
     <string name="adguard_logs_dns_server">DNS server</string> <!-- dns_server -->
     <string name="adguard_logs_type">Type</string> <!-- type -->
+    <!-- What a DNS record type is for: our wording; the website explains four of them (dns_query_type_…). -->
+    <string name="adguard_record_type">%1$s: %2$s</string>
+    <string name="adguard_record_a">the site’s IPv4 address</string>
+    <string name="adguard_record_aaaa">the site’s IPv6 address</string>
+    <string name="adguard_record_https">how to connect to the site quickly and securely</string>
+    <string name="adguard_record_cname">whether the name stands for another one</string>
+    <string name="adguard_record_txt">a text, often a proof or a setting of a service</string>
+    <string name="adguard_record_ptr">the name that belongs to an IP address</string>
+    <string name="adguard_record_mx">the domain’s mail server</string>
+    <string name="adguard_record_srv">where a service of the domain runs</string>
+    <string name="adguard_record_ns">who manages the domain</string>
+    <string name="adguard_record_dnssec">keys that prove an answer is genuine</string>
     <string name="adguard_logs_request_type">Request type</string> <!-- request_type -->
     <string name="adguard_logs_content_ads">Advertising</string> <!-- category_type_ads -->
     <string name="adguard_logs_content_trackers">Trackers</string> <!-- category_type_trackers -->

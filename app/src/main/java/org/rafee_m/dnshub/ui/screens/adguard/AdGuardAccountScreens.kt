@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,6 +71,9 @@ import org.rafee_m.dnshub.viewmodel.adguard.AdGuardSignInMode
 
 /** AdGuard's dashboard: plan, billing and API keys stay there (screens design §7.14, §8). Opened in the browser. */
 internal const val ADGUARD_DASHBOARD_URL = "https://adguard-dns.io/en/dashboard/"
+
+/** The login itself, which AdGuard's other products share. Where the website's "AdGuard account settings" leads (live 2027-01-02). */
+private const val ADGUARD_ACCOUNT_URL = "https://adguardaccount.com/account/"
 
 /**
  * Settings → AdGuard DNS settings (screens design §7.14): who is signed in, the plan, how much of each limit is used,
@@ -115,6 +119,7 @@ fun AdGuardAccountScreen(onBack: () -> Unit, onTimezone: () -> Unit, onSignInAga
             settingsViewModel.refresh()
         },
         onOpenWebsite = { uriHandler.openUri(ADGUARD_DASHBOARD_URL) },
+        onOpenAdGuardAccount = { uriHandler.openUri(ADGUARD_ACCOUNT_URL) },
         exporting = state.account?.let { exports.isRunning(it.id) } == true,
         onExport = { askExport = true },
         onClear = { clear.ask(it, AdGuardClearScope.Account) },
@@ -153,6 +158,7 @@ internal fun AdGuardAccountContent(
     settingsActions: AdGuardAccountSettingsActions,
     onRefresh: () -> Unit,
     onOpenWebsite: () -> Unit,
+    onOpenAdGuardAccount: () -> Unit,
     exporting: Boolean,
     onExport: () -> Unit,
     onClear: (AdGuardClearWhat) -> Unit,
@@ -183,8 +189,10 @@ internal fun AdGuardAccountContent(
                     ResourceSettingRow(
                         title = planName(overview.plan),
                         description = planStatus(overview.plan),
-                        position = SegmentPosition.Last,
+                        position = if (settings.settings != null) SegmentPosition.Middle else SegmentPosition.Last,
                     )
+                    // Nothing to choose here, so no arrow: only Team and Enterprise plans can have it raised.
+                    settings.settings?.let { ResourceSettingRow(title = stringResource(R.string.adguard_rate_limit), description = rateLimitText(it), position = SegmentPosition.Last) }
                 }
             }
         }
@@ -192,7 +200,7 @@ internal fun AdGuardAccountContent(
             item {
                 AdGuardGroup(stringResource(R.string.adguard_usage_section)) {
                     ExpressiveCard {
-                        UsageRows(overview)
+                        UsageRows(overview, state.averageRequests)
                     }
                 }
             }
@@ -222,6 +230,13 @@ internal fun AdGuardAccountContent(
                     position = SegmentPosition.First,
                     trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                     onClick = onOpenWebsite,
+                )
+                NavigationSettingRow(
+                    title = stringResource(R.string.adguard_login_settings),
+                    description = stringResource(R.string.adguard_login_settings_description),
+                    position = SegmentPosition.Middle,
+                    trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                    onClick = onOpenAdGuardAccount,
                 )
                 ActionSettingRow(
                     title = stringResource(R.string.logout),
@@ -289,7 +304,10 @@ private fun LazyListScope.loadStateItems(
 }
 
 @Composable
-private fun UsageRows(overview: AdGuardAccountOverview) {
+private fun UsageRows(overview: AdGuardAccountOverview, averageRequests: Long?) {
+    val average = averageRequests?.let {
+        pluralStringResource(R.plurals.adguard_usage_average, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), NumberFormat.getIntegerInstance().format(it))
+    }
     val rows = listOf(
         R.string.adguard_usage_requests to overview.requests,
         R.string.adguard_usage_devices to overview.devices,
@@ -300,7 +318,7 @@ private fun UsageRows(overview: AdGuardAccountOverview) {
     ).mapNotNull { (label, usage) -> usage?.let { label to it } }
     rows.forEachIndexed { index, (label, usage) ->
         if (index > 0) Spacer(Modifier.height(16.dp))
-        AdGuardUsageRow(stringResource(label), usage)
+        AdGuardUsageRow(stringResource(label), usage, note = average.takeIf { label == R.string.adguard_usage_requests })
     }
 }
 
@@ -352,6 +370,12 @@ private fun signInMethodText(method: AdGuardSignInMode): String = stringResource
         AdGuardSignInMode.ApiKey -> R.string.adguard_sign_in_method_api_key
     },
 )
+
+/** How many requests AdGuard answers at a time. It doesn't say what its default is. */
+@Composable
+private fun rateLimitText(settings: AdGuardAccountSettings): String = settings.requestsPerSecond?.let {
+    pluralStringResource(R.plurals.adguard_rate_limit_raised, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), NumberFormat.getIntegerInstance().format(it))
+} ?: stringResource(R.string.adguard_rate_limit_default)
 
 /** AdGuard's plan constants in words; a constant we don't know reads as "Plan unknown", never the raw value. */
 @Composable
@@ -405,10 +429,11 @@ private fun AdGuardAccountContentPreview() {
                 account = previewAccount,
                 method = AdGuardSignInMode.Password,
                 overview = previewOverview,
+                averageRequests = 1_537L,
             ),
             settings = previewSettings,
             settingsActions = noSettingsActions,
-            onRefresh = {}, onOpenWebsite = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, onOpenAdGuardAccount = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }
@@ -426,7 +451,7 @@ private fun AdGuardAccountOfflinePreview() {
             ),
             settings = AdGuardAccountSettingsUiState(account = previewAccount),
             settingsActions = noSettingsActions,
-            onRefresh = {}, onOpenWebsite = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
+            onRefresh = {}, onOpenWebsite = {}, onOpenAdGuardAccount = {}, exporting = false, onExport = {}, onClear = {}, onActionOnWebsite = {}, onSignOut = {}, onSignInAgain = {}, onBack = {},
         )
     }
 }

@@ -23,6 +23,7 @@ import org.junit.Test
 import org.rafee_m.dnshub.data.account.AccountCredential
 import org.rafee_m.dnshub.data.account.AccountRepository
 import org.rafee_m.dnshub.data.account.repository
+import org.rafee_m.dnshub.data.adguard.account.AdGuardAccountSettings
 import org.rafee_m.dnshub.data.adguard.account.AdGuardServer
 import org.rafee_m.dnshub.data.adguard.account.AdGuardUsage
 import org.rafee_m.dnshub.data.adguard.auth.AdGuardCredential
@@ -45,6 +46,7 @@ import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.adguard.AdGuardCounts
+import org.rafee_m.dnshub.domain.adguard.AdGuardKeeping
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogFilter
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogPeriod
 import org.rafee_m.dnshub.domain.adguard.AdGuardLogRange
@@ -54,6 +56,7 @@ import org.rafee_m.dnshub.domain.adguard.AdGuardNameError
 import org.rafee_m.dnshub.domain.adguard.AdGuardPhoneDeviceUse
 import org.rafee_m.dnshub.domain.adguard.AdGuardProtectionTarget
 import org.rafee_m.dnshub.domain.adguard.AdGuardRequestLimit
+import org.rafee_m.dnshub.domain.adguard.AdGuardRetention
 import org.rafee_m.dnshub.domain.adguard.AdGuardServerGate
 
 /**
@@ -136,7 +139,7 @@ class AdGuardDeviceViewModelTest {
 
         override suspend fun lastActivity(account: AccountId): ApiResult<Map<String, Long>> {
             calls += "activity"
-            return ApiResult.Success(mapOf("d1" to 1_000L, "d2" to 2_000L), 200)
+            return ApiResult.Success(activity, 200)
         }
 
         var countsResult: ApiResult<Map<String, AdGuardCounts>> = ApiResult.Success(mapOf("d1" to AdGuardCounts(2_412, 17)), 200)
@@ -163,9 +166,17 @@ class AdGuardDeviceViewModelTest {
         var requests: ApiResult<AdGuardUsage?> = ApiResult.Success(AdGuardUsage(5, 300_000), 200)
         override suspend fun requestUsage(account: AccountId) = requests.also { calls += "limit" }
 
-        override suspend fun isAccountProtected(account: AccountId): ApiResult<Boolean?> {
+        var keeping = AdGuardKeeping(logging = true, log = AdGuardRetention.Days90, statistics = AdGuardRetention.Days90)
+        var activity = mapOf("d1" to 1_000L, "d2" to 2_000L)
+
+        override suspend fun accountSettings(account: AccountId): ApiResult<AdGuardAccountSettings> {
             calls += "account switch"
-            return accountOn
+            return when (val on = accountOn) {
+                is ApiResult.Success -> ApiResult.Success(AdGuardAccountSettings(on.value, keeping, timezone = null, reports = null), 200)
+                is ApiResult.ServerFailure -> on
+                is ApiResult.NetworkFailure -> on
+                is ApiResult.SerializationFailure -> on
+            }
         }
 
         override suspend fun setProtection(account: AccountId, deviceId: String, enabled: Boolean): ApiResult<Unit> {
@@ -300,6 +311,42 @@ class AdGuardDeviceViewModelTest {
             listOf("activity", "counts", "dedicated:d1", "detail:id-1:d1", "limit", "protocol:d1", "servers"),
             calls.calls.sorted(),
         )
+    }
+
+    // --- nothing has come from it for a while (W4) ---
+
+    @Test
+    fun `a device nothing has come from for a while is silent, one in use isn't`() = runTest(dispatcher) {
+        assertTrue(openedWithPassword().state.value.silent)
+
+        calls.activity = mapOf("d1" to System.currentTimeMillis())
+        assertFalse(openedWithPassword().state.value.silent)
+
+        calls.activity = mapOf("d2" to 2_000L)
+        assertTrue(openedWithPassword().state.value.silent)
+    }
+
+    @Test
+    fun `an account that counts nothing makes no device silent`() = runTest(dispatcher) {
+        calls.keeping = calls.keeping.copy(logging = false)
+        val vm = openedWithPassword()
+
+        assertFalse(vm.state.value.silent)
+        assertEquals(calls.keeping, vm.state.value.keeping)
+
+        // Known once, it stays known when a later read fails.
+        calls.accountOn = ApiResult.ServerFailure(500, emptyList())
+        vm.refresh()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.state.value.silent)
+    }
+
+    @Test
+    fun `with an API key silence is known from the numbers alone`() = runTest(dispatcher) {
+        val vm = opened()
+
+        assertTrue(vm.state.value.silent)
+        assertFalse("account switch" in calls.calls)
     }
 
     @Test

@@ -113,6 +113,25 @@ data class AdGuardWebAccountSettingsDto(
     @SerializedName("statistics_settings") val statistics: AdGuardWebStatisticsSettingsDto? = null,
     @SerializedName("timezone") val timezone: AdGuardWebTimezoneDto? = null,
     @SerializedName("statistics_notifications_enabled") val reports: Boolean? = null,
+    @SerializedName("rate_limit_settings") val rateLimit: AdGuardWebRateLimitDto? = null,
+)
+
+/** Only there when AdGuard has raised the limit, for Team and Enterprise plans (bundle 2027-01-02, not seen in an answer). */
+data class AdGuardWebRateLimitDto(
+    @SerializedName("requests_per_second") val requestsPerSecond: Long? = null,
+)
+
+/** `GET /api/v1/account` (live 2027-01-02), only what the official API lacks. */
+data class AdGuardWebAccountDto(
+    @SerializedName("license") val license: AdGuardWebLicenseDto? = null,
+)
+
+data class AdGuardWebLicenseDto(
+    @SerializedName("request_limits") val requests: AdGuardWebRequestLimitsDto? = null,
+)
+
+data class AdGuardWebRequestLimitsDto(
+    @SerializedName("daily_average_requests_count") val averagePerDay: Long? = null,
 )
 
 /** @property retention `NONE`, `HOUR_1`, `HOURS_24`, `DAYS_7`, `DAYS_30` or `DAYS_90`. */

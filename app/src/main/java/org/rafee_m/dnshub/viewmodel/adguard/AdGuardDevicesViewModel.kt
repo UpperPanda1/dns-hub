@@ -25,6 +25,7 @@ import org.rafee_m.dnshub.data.adguard.device.AdGuardDevice
 import org.rafee_m.dnshub.data.adguard.device.AdGuardDeviceType
 import org.rafee_m.dnshub.data.adguard.device.createDevice
 import org.rafee_m.dnshub.data.adguard.device.deviceLastActivity
+import org.rafee_m.dnshub.data.adguard.device.deviceProtocols
 import org.rafee_m.dnshub.data.adguard.device.deviceUsage
 import org.rafee_m.dnshub.data.adguard.device.devicesOf
 import org.rafee_m.dnshub.data.adguard.home.deviceCounts
@@ -54,6 +55,9 @@ interface AdGuardDeviceCalls {
 
     /** When each device of [serverId] last sent a request (last 90 days); only for the rows, never required. */
     suspend fun lastActivity(account: AccountId, serverId: String): ApiResult<Map<String, Long>>
+
+    /** The protocol of each device's newest request; asked only for an account with `hasAdGuardWebApi`. */
+    suspend fun protocols(account: AccountId, serverId: String): ApiResult<Map<String, String>>
 
     /** Requests and blocked of every device of the account, by device id. */
     suspend fun counts(account: AccountId, span: AdGuardStatsSpan): ApiResult<Map<String, AdGuardCounts>>
@@ -88,12 +92,14 @@ internal fun adGuardPhoneSettings(selections: ProviderSelectionRepository): Flow
 
 /**
  * @param lastActivityMillis when the device last sent a request (last 90 days); `null` when none or unknown.
+ * @param protocol of its newest request (`DOT`, `DOH`, …); `null` when unknown.
  * @param counts its requests in the period on screen; `null` when they couldn't be read.
  */
 data class AdGuardDeviceRow(
     val device: AdGuardDevice,
     val isThisPhone: Boolean,
     val lastActivityMillis: Long? = null,
+    val protocol: String? = null,
     val counts: AdGuardCounts? = null,
 )
 
@@ -131,6 +137,7 @@ data class AdGuardDevicesUiState(
     val loaded: Boolean = false,
     val usage: AdGuardUsage? = null,
     val activity: Map<String, Long> = emptyMap(),
+    val protocols: Map<String, String> = emptyMap(),
     val span: AdGuardStatsSpan = AdGuardStatsSpan.Hours24,
     val counts: Map<String, AdGuardCounts>? = null,
     val outdated: Boolean = false,
@@ -157,6 +164,8 @@ data class AdGuardDevicesUiState(
                     accountDeviceHosts = hosts,
                 ) == AdGuardPhoneDeviceUse.ThisDevice,
                 lastActivityMillis = activity[device.id],
+                // AdGuard names a protocol also for a device that never sent anything.
+                protocol = protocols[device.id].takeIf { device.id in activity },
                 // AdGuard has no row for a device without requests.
                 counts = counts?.let { it[device.id] ?: AdGuardCounts(0, 0) },
             )
@@ -327,6 +336,8 @@ class AdGuardDevicesViewModel(
         val span = _state.value.span
         loadJob = viewModelScope.launch {
             val (accountId, serverId) = key
+            // Only an addition to the rows, and not always quick: the list doesn't wait for it.
+            val protocols = if (_state.value.account?.hasAdGuardWebApi == true) async { calls.protocols(accountId, serverId) } else null
             val (lists, counts) = coroutineScope {
                 val devices = async { calls.devices(accountId, serverId) }
                 val usage = async { calls.deviceUsage(accountId) }
@@ -352,6 +363,8 @@ class AdGuardDevicesViewModel(
                     error = loadError(devices),
                 )
             }
+            val named = (protocols?.await() as? ApiResult.Success)?.value ?: return@launch
+            if (loadedFor == key) _state.update { it.copy(protocols = named) }
         }
     }
 
@@ -424,6 +437,9 @@ class AdGuardDevicesViewModel(
 
                         override suspend fun lastActivity(account: AccountId, serverId: String) =
                             ApiClient.adGuardApiFor(account).deviceLastActivity(serverId)
+
+                        override suspend fun protocols(account: AccountId, serverId: String) =
+                            ApiClient.adGuardWebApiFor(account).deviceProtocols(serverId)
 
                         override suspend fun counts(account: AccountId, span: AdGuardStatsSpan) =
                             ApiClient.adGuardApiFor(account).deviceCounts(span)

@@ -222,6 +222,18 @@ interface AdGuardWebApi {
     @DELETE("api/v1/dns_servers/{id}/devices_detailed")
     suspend fun removeDevices(@Path("id") serverId: String): Response<Unit>
 
+    /** What the website's list of devices shows, requests and protocol included. Without `timespan` AdGuard answers 400. */
+    @GET("api/v1/dns_servers/{id}/devices_detailed")
+    suspend fun getDevicesInDetail(
+        @Path("id") serverId: String,
+        @Query("timespan") timespan: String,
+        @Query("limit") limit: Int,
+    ): Response<AdGuardWebDevicesDto>
+
+    /** The login, its plan and its numbers; the official `account/limits` has all of them but the average per day. */
+    @GET("api/v1/account")
+    suspend fun getAccount(): Response<AdGuardWebAccountDto>
+
     /** The account's settings: its protection switch, what is kept and for how long, its time zone, the reports by e-mail. */
     @GET("api/v1/account/settings")
     suspend fun getAccountSettings(): Response<AdGuardWebAccountSettingsDto>
