@@ -105,7 +105,7 @@ NextDNS Manager+ (Java, WebView, `UpperPanda1/nextdnsmanager-plus`), contributed
 
 ## 6. Build and verify
 
-**Status [run 2027-01-01, with NextDNS's new settings]:** the gate passes: **2,144 tests per flavor** (224 of them from ADNS); lint no
+**Status [run 2027-01-02, with P1]:** the gate passes: **2,158 tests per flavor** (224 of them from ADNS); lint no
 new issues (baseline: 34 imported issues + 1 hint); both release APKs build; the instrumented tests compile. The
 current numbers always live in handoff §1, which wins if this line is older. **Parity:** a build of the
 unchanged import was byte-identical to ADNS's official v2.1.9 APK in all 436 app files (only signature files and
@@ -501,6 +501,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
 - **Shizuku** [src Shizuku-API 2027-01-02]: `onServiceConnected` comes on the **main thread**, so never call the helper there; the helper's process ends only through `destroy` (number 16777114 in the AIDL). Both were wrong until 2027-01-02 (`AndroidShizukuGateway`).
 - **ADB grant** [src AOSP 14]: `pm grant` gives `WRITE_SECURE_SETTINGS` because it is a *development* permission; it lasts, and the running app has it at once. Without `--user` it means the phone's main user. Xiaomi and OPPO/OnePlus may refuse it until a developer option is changed [shizuku.rikka.app/guide/setup].
+- **A Robolectric walk isn't offline** [2027-01-02]: a made-up key reached NextDNS, was refused, and the app rightly left the page, which looked like a race. Set `https.proxyPort` to a dead port, and give each walk a process of its own: the app's singletons outlive a test.
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what
@@ -548,6 +549,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D23 | How parity is reached | **complete 1:1 parity, through the official API or the call the web dashboard makes** (owner, 2026-12-23). Refines D16: where the official answer has less than the page shows, the private call is the source for e-mail/password sign-ins from the first version of a screen, the official one for API keys and as fallback. Every operation has a place: inventory §7. Not built: payment, adverts, survey, contract, website theme and language |
 | D24 | Changing accounts, their order, movement | An **arrow with the list of accounts** on Home (beside "AdGuard DNS"; a row of its own for NextDNS) and beside the title of NextDNS Settings; none with a single account. **Order:** A to Z, Z to A, or custom by dragging, new accounts at the bottom. **Reduce animations** in Appearance stops all movement of the app's own (owner, 2026-12-31; plan `2026-12-31-feel-and-account-switcher.md`) |
 | D25 | *DNS Hub colors* | **Blue with a NextDNS account in use (and without one), green with AdGuard DNS** (owner, 2027-01-01); *System colors* stays as the other choice |
+| D26 | API keys of the AdGuard account | **No page for them in the app** (owner, 2027-01-02; takes back AS2). Signing in with a key stays |
 | D27 | Accounts in Change Provider | **One row, "NextDNS or AdGuard DNS"**, which opens the accounts in the user's order and leads on to the page with "Use on this phone" (owner, 2027-01-02). The first run keeps a row for each |
 
 ## 15. TODO

@@ -5,7 +5,7 @@
 > Before the first commit of any slice that changes what the user sees, run `ui-consistency:finding-patterns` once
 > for that screen family and follow `ui-consistency:implementing` / `verifying` (§9.4).
 
-**Status (2027-01-01, after Slice C6c; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
+**Status (2027-01-02, after P1; every page the official API covers is built; the app has run on Android 11): read only the table at the top of §0.17, the whole order from here
 with each finished slice and its plan; §0.1–§0.16 are history, opened when a row points there.** The table names what comes next, for the owner and for a session; neither waits for the other.
 **Since 2026-11-28 (§0):** decisions D10–D14 taken by the owner, D15–D16 added; Slice 0 done
 read-only; the goal is now **parity with AdGuard's web dashboard** (`docs/adguard-dashboard-inventory.md`). A ready
@@ -718,6 +718,52 @@ one branch make every later problem harder to find.
 | ~~W1~~ | — | **done 2027-01-01:** above the month's request limit AdGuard filters nothing; Home, the device's page and *Check a domain* say so instead of "protected" or "blocked". Plan `2027-01-01-adguard-used-up-month.md` |
 | ~~W3, W6, W7~~ | — | **done 2027-01-01 (owner):** the Apple profile with its options, as a file and as a link; what to delete on a device after removing it; a VPN named on Home. With it *DNS Hub colors*: blue for NextDNS, green for AdGuard DNS. Plan `2027-01-01-profile-options-and-start.md` |
 | ~~D3a~~ | 12b | **done 2027-01-01 (owner):** how the app starts and rests: the shield comes to rest, nothing is read each second or in the background, texts and network clients are prepared beside the first frame (OO2). Same plan |
+| ~~C6.3~~ | 8b.5 | **Dropped (owner, 2027-01-02, D26):** no API keys page; they are made and deleted on the website |
+| ~~P1~~ | — | **done 2027-01-02 (owner):** Change Provider has one row for the accounts of both services; getting the permission through Shizuku repaired, the ADB page clearer. Plan `2027-01-02-provider-row-and-activation.md` |
+| **next, session: P2** | — | *Proposed (owner):* **the other parts that only run on Android, read as P1 read Shizuku** (PP2): Wi-Fi rules, the notification's service, tile, shortcut, start after a reboot. Each way in and out, what the main thread does, what stays running. No new feature; findings become fixes with tests |
+| W4, W5, then W8, W9 | — | *Proposed (owner):* the last things the website has and the app hasn't: "nothing has come from this device" with the test page (W4) and protocol and last activity in the list (W5), which need the same numbers, so together; two rows on the account page (W8), with the average requests per day (PP1), record types explained (W9) |
+| C7 | 8c | Members and custom domains, when a Team account can be used for testing (*owner*) |
+
+**Suggestion to think about, not decided:** merge to `main` after the phone run even if that is before M1. 79 commits on
+one branch make every later problem harder to find.
+
+---
+
+### 0.17 Revision 2026-12-23 (seventh critical review, before Slice 10.3): one order, the rule buttons
+
+**Order from here (complete; replaces every earlier list)**
+
+| Step | Slice | What |
+|---|---|---|
+| ~~10.3~~ | 10.3 | **done 2026-12-23:** Logs: block, unblock, remove rule, create rule, undo (plan `2026-12-23-adguard-log-rules.md`) |
+| ~~A4~~ | 9a | **done 2026-12-23:** Stats tab, both sources from the start: chart, request types, companies, destinations, domains, parental categories, top clients, blocklists, encrypted share; period, server, device and country filter; a tap opens Logs with the same period and filters (plan `2026-12-23-adguard-stats.md`) |
+| ~~A5~~ | 6.1 | **done 2026-12-24:** Home, reading: is this phone protected, usage, requests and blocked with the change (account total only, U1, V3), servers with their numbers; dashboard-only mode (H1). Plan `2026-12-24-adguard-home.md` |
+| ~~A6~~ | 6.2 | **done 2026-12-24:** Home, switches: protection per server and for the account, "Enable protection" on the status card, the device page's claim (U4, V1, W1–W5). Plan `2026-12-24-adguard-home-switches.md` |
+| later, owner: M1 | | **Checkpoint: merge to `main` (DD4: not yet, owner 2027-01-01).** The reason to wait is gone: the release APK starts, signs in, shows its four tabs and switches Private DNS on Android 11 (HH1, 2026-12-28). **The short phone run (W4, P4)** stays: its checks marked "phone" need a real one. Sessions don't wait for it (X1); its findings go before the next slice. No pre-release (X5; *owner*) |
+| **any time, owner: R2** | — | **Release dry run** (roadmap 1.2): Actions → Release → Run workflow → branch `claude/magical-noether-4po977`, key `test`. Publishes nothing, needs no secret. `release.yml` has **never run** (GG4) |
+| ~~B0~~ | 9b | **done 2026-12-24:** two Stats cards fixed (X3), Companies and Traffic destination pages for both kinds of sign-in, a sheet per row with its ways to Logs; "Last hour" opens as many requests as it counts, on Home too. Plan `2026-12-24-adguard-companies-destinations.md` |
+| ~~B1~~ | 8.4 | **done 2026-12-25:** Access settings; the question before a lockout, on User rules and in Logs too (Z1–Z5). Plan `2026-12-24-adguard-access.md` |
+| ~~R1~~ | — | **done 2026-12-25:** update check: only a really newer version, never a crash (roadmap 2.4; X5, AA8) |
+| ~~B2~~ | 8.2 | **done 2026-12-25:** Advanced settings and the link generator, which opens only while a link would be filtered (AA1–AA6). Plan `2026-12-25-adguard-advanced.md` |
+| ~~B3~~ | 8.8 | **done 2026-12-25:** Servers: numbers, create, rename, delete with the app moving the devices first; a chosen server that is gone; the device page corrected (BB1–BB5, BB8). Plan `2026-12-25-adguard-servers.md` |
+| ~~B4~~ | 8.9 | **done 2026-12-26:** switch rows for TalkBack (CC3), "protected" only when AdGuard recognizes the phone (CC2), numbers and protocol per device, DoH with a password, "Set up this device" with the Apple profile. Plan `2026-12-26-adguard-device-extras.md` |
+| ~~B5~~ | 8.5b | **done 2026-12-26:** User rules: import (the file first, then a question with its numbers), export, the text editor, undo; the lockout question sees patterns; custom rules with international names; the limit for comments (DD1, DD2). Plan `2026-12-26-adguard-rules-import-export.md` |
+| ~~B6b~~ | — | **done 2026-12-26:** two fixes to built screens: the question before protection goes on (EE2), no "protected" by a server that filters nothing (EE1) |
+| ~~B7~~ | 8.3 | **done 2026-12-26:** server group in Settings: numbers, the switch of each page, Undo, questions. **B is complete.** Plan `2026-12-26-adguard-server-group.md` |
+| ~~C0~~ | — | **done 2026-12-27.** **Fix:** switching something on, or ending a pause, wakes the blocked category "Software", which holds AdGuard's own address; no built screen asked (FF2, FF3). Task 1 of C1's plan |
+| ~~C1~~ | 8b.1 | **done 2026-12-27:** Parental categories, group chips, the way from the log to a category. One private write; no write for groups (FF1). An API key keeps the link to the website. Plan `2026-12-27-adguard-parental-categories.md` |
+| E | — | **A run on the emulator only when the owner asks** (owner, 2026-12-29; until then every slice ended with one). How: `docs/emulator.md`, about half an hour with CI's finished APK. Until then a slice's screens count as "not seen on Android", and its checks are in `docs/phone-test.md` |
+| ~~C3~~ | 8b.3 | **done 2026-12-28:** Check a domain: blocked or not, by what, and the way there and back; "protection is off" and "refused by Access" told apart; the rule counter names custom blocklists. Before C2 (GG1, CD1: yes). Plan `2026-12-27-adguard-check-domain.md` |
+| ~~C2~~ | 8b.2 | **done 2026-12-28:** custom blocklists (see and switch with every sign-in; add with preview and login, edit, remove, update all), a list's details, Report blocking issue (Q7); three corrections to built pages (HH2, GG3, the exception `@@\|\|adguard-dns.io^`). Plan `2026-12-27-adguard-custom-blocklists.md` |
+| ~~C4a~~ | 8b.4a | **done 2026-12-29:** Server actions: export, import, reset, with Undo; a file is laid over the server's settings before it is sent, for a missing switch would turn protection off (JJ1). Plan `2026-12-29-adguard-server-actions.md` |
+| ~~C4b~~ | 8b.4b | **done 2026-12-29:** clear logs and statistics (device, server, account, Logs tab), remove all devices of a server, with what becomes of them. Plan `2026-12-29-adguard-clear-and-remove.md` |
+| ~~C6.1~~ | 8b.5 | **done 2026-12-30:** Logs, Stats, Home and the pause schedule say what is kept and whose clock counts (KK1, KK4), with the way to the setting and back; the account page has log requests or not, both retentions, time zone, e-mail reports. Plan `2026-12-30-adguard-account-settings.md` |
+| ~~F1~~ | — | **done 2026-12-31 (owner's request):** lists come to rest gently and don't jump, *Reduce animations*, the arrow with the accounts, their order (LL1). Plan `2026-12-31-feel-and-account-switcher.md` |
+| ~~C6.2~~ | 10b | **done 2026-12-31:** the log as a file, CSV or JSON, instead of the website's e-mail (KK5, MM1). Plan `2026-12-30-adguard-account-settings.md`, Task 4 |
+| ~~C6c~~ | 8b.4c | **done 2027-01-01:** linked IPv4 address and DDNS, for routers, consoles and TVs without encrypted DNS, asked first where AdGuard links without a word (NN2, NN3); opened from the device's page and from "Set up this device". Plan `2026-12-31-adguard-linked-ip.md`. The new host `linkip.adguard-dns.com` (MM3) is allowed (LI1: yes, 2026-12-31) |
+| ~~W1~~ | — | **done 2027-01-01:** above the month's request limit AdGuard filters nothing; Home, the device's page and *Check a domain* say so instead of "protected" or "blocked". Plan `2027-01-01-adguard-used-up-month.md` |
+| ~~W3, W6, W7~~ | — | **done 2027-01-01 (owner):** the Apple profile with its options, as a file and as a link; what to delete on a device after removing it; a VPN named on Home. With it *DNS Hub colors*: blue for NextDNS, green for AdGuard DNS. Plan `2027-01-01-profile-options-and-start.md` |
+| ~~D3a~~ | 12b | **done 2027-01-01 (owner):** how the app starts and rests: the shield comes to rest, nothing is read each second or in the background, texts and network clients are prepared beside the first frame (OO2). Same plan |
 | W4, W5, W8, W9 | — | *Proposed (owner):* after C6.3, W4 first: "nothing has come from this device" with the test page (W4), protocol and last activity in the list (W5), two rows on the account page (W8), record types explained (W9) |
 | **next, session: C6.3** | 8b.5 | API keys: create, rename, delete (AS2: yes, 2026-12-31). Plan `2026-12-30-adguard-account-settings.md`, Tasks 5–6. The part fewest people need |
 | C7 | 8c | Members and custom domains, the account IP address ("White-label endpoint", W11), assigning a dedicated IPv4 address (CC4), "Respond to blocked domains" on Security and Parental (AA6), when a Team account can be used (*owner*). Proposed: doesn't hold up the release (DD3; *owner*) |
@@ -740,7 +786,7 @@ The rules for every slice, the limits of parity and the performance targets stay
 | Owner, with a phone | The short run, and section AF | everything built since 2026-11-28 is unproven on a phone |
 | Owner | Merge to `main` (DD4: not yet), the dry run (R2), the release key and `CI_*` secrets (1.3), the final name (1.5) | D5 |
 
-*What follows are the reviews that led to this order (seventh to twenty-sixth): history, opened when a row names a finding.*
+*What follows are the reviews that led to this order (seventh to twenty-seventh): history, opened when a row names a finding.*
 
 **Why.** The owner asked again for a critical look at the plan and the next step. Checked at `f816fd7` (GitHub: 90 commits ahead of `main`, 0 behind, no open
 pull request; **CI green on the tip**, run 51272087545): the code 10.3 touches, the website's own code (new build `959f1d2b…`: still the same 128
@@ -1036,6 +1082,17 @@ The website's build is unchanged (`8793a4e9…`, 128 operations). C6c measured f
 | OO7 | **The greatest risk is unchanged: no real phone has run any of this.** Since the last run on an emulator (2026-12-28) eight slices were added, now also the start of the app itself | *Owner:* the first five minutes of `docs/phone-test.md` and section AI **before** the next slice. If no phone is at hand: say "emulator" |
 | *Next step* | C6.3, API keys, stays next for a session; then L (app lock) | — |
 
+**Twenty-seventh review, 2027-01-02 (after W3, W6, W7, at `1b52b5b`; the owner asked what is left for AdGuard, for one row for both services, and whether getting the permission by ADB works well).** CI green on the tip. AdGuard's spec v1.17.4, 48 operations; the website's build `8793a4e9…` and its 128 operations unchanged. Read only; the token is refused (401).
+
+| # | Finding | Resolution |
+|---|---|---|
+| PP1 | **AdGuard parity is nearly complete.** Without API keys (owner: not wanted) 86 of the 90 operations a free plan can use are built; the other four are Setup ID, planned for after the release. What OO3 asked for, comparing **fields** and not only calls, was done for the names: of 341 fields the website's code knows, 146 occur nowhere in the app's. Looked through one by one: payment, trial, Team plans, custom domains, e-mails, Setup ID, addresses for AdGuard's own apps, other spellings of what the official API gives, and the rate limit (W8). **Two small things are new:** the website shows the average requests per day beside the month's number; and it reads the size limit of an own blocklist from the plan, where the app's text always says 5 MB | D2 still compares how each field is **used**; a name that occurs isn't proof |
+| PP2 | **The one way to the permission that was never tried had four faults** (Shizuku: frozen page, stuck for ever after a rotation, a process with shell rights left running, raw error texts). 2,144 tests and 26 reviews hadn't seen them, for no slice had touched that code since the import. Wi-Fi rules, the service behind the notification, tile and start after a reboot are in the same position | P2, before new features (*owner*) |
+| PP3 | The ADB way itself is sound: the command is right, lasts, and takes effect at once; writing Private DNS is two settings and a check | Only the page changed: it says what to switch on first, and rests in the background |
+| PP4 | "NextDNS (Recommended)" in Change Provider opened a new sign-in whenever an AdGuard account was in use | One row for both (D27) |
+| PP5 | W4 and W5 read the same numbers; separately, the list's request would be written twice | One slice |
+| PP6 | **The greatest risk is still the same** (OO7): no real phone. P1 adds the only part an emulator can't easily show, Shizuku | *Owner:* section AJ, five minutes, with AI |
+| *Next step* | P2, then W4 with W5, then L (app lock) | *Owner:* yes? |
 
 ---
 
