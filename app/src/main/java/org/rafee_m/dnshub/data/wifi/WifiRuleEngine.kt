@@ -78,12 +78,12 @@ class WifiRuleEngine {
         }
 
         when (identity) {
-            ConnectedWifiIdentity.PermissionRequired -> return WifiRuleDecision.NoChange(
-                WifiRuleStatus.PermissionRequired
-            )
-            ConnectedWifiIdentity.LocationServicesDisabled -> return WifiRuleDecision.NoChange(
-                WifiRuleStatus.LocationServicesDisabled
-            )
+            // Without location the app can't see which Wi-Fi this is, so protection comes back at once (owner, 2027-01-02). Unlike
+            // `RedactedOrUnknown`, which passes by itself, these two last until the user changes something.
+            ConnectedWifiIdentity.PermissionRequired -> return suspension?.let(::restoreDecision)
+                ?: WifiRuleDecision.NoChange(WifiRuleStatus.PermissionRequired)
+            ConnectedWifiIdentity.LocationServicesDisabled -> return suspension?.let(::restoreDecision)
+                ?: WifiRuleDecision.NoChange(WifiRuleStatus.LocationServicesDisabled)
             ConnectedWifiIdentity.RedactedOrUnknown -> return WifiRuleDecision.NoChange(
                 WifiRuleStatus.IdentityUnavailable
             )

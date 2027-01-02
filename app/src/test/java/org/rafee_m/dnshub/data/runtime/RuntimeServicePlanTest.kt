@@ -61,7 +61,6 @@ class RuntimeServicePlanTest {
                 sdkInt = 28,
                 hasFineLocation = true,
                 hasBackgroundLocation = false,
-                locationServicesEnabled = true,
             )
         )
         assertFalse(
@@ -69,7 +68,6 @@ class RuntimeServicePlanTest {
                 sdkInt = 29,
                 hasFineLocation = true,
                 hasBackgroundLocation = false,
-                locationServicesEnabled = true,
             )
         )
         assertTrue(
@@ -77,7 +75,6 @@ class RuntimeServicePlanTest {
                 sdkInt = 29,
                 hasFineLocation = true,
                 hasBackgroundLocation = true,
-                locationServicesEnabled = true,
             )
         )
         assertFalse(
@@ -85,15 +82,6 @@ class RuntimeServicePlanTest {
                 sdkInt = 36,
                 hasFineLocation = false,
                 hasBackgroundLocation = true,
-                locationServicesEnabled = true,
-            )
-        )
-        assertFalse(
-            canResumeWifiRulesFromBoot(
-                sdkInt = 36,
-                hasFineLocation = true,
-                hasBackgroundLocation = true,
-                locationServicesEnabled = false,
             )
         )
     }
@@ -111,6 +99,50 @@ class RuntimeServicePlanTest {
         assertTrue(plan.shouldRun)
         assertTrue(plan.recoveryRequired)
         assertEquals(emptySet<RuntimeMonitorReason>(), plan.activeReasons)
+    }
+
+    /** Location was switched off, or its permission taken away, in the Wi-Fi where the rule had paused Private DNS. */
+    @Test
+    fun `bringing Private DNS back needs no location`() {
+        val plan = deriveRuntimeServicePlan(
+            preferences = RuntimeMonitoringPreferences(wifiRulesEnabled = true),
+            canRunRuntimeMonitor = true,
+            canUseWifiRules = false,
+            wifiReasonAllowed = true,
+            hasPendingWifiSuspension = true,
+        )
+
+        assertTrue(plan.recoveryRequired)
+        assertTrue(plan.shouldRun)
+    }
+
+    /** After a reboot or an update, without "Allow all the time". */
+    @Test
+    fun `bringing Private DNS back works where the rules may not start`() {
+        val plan = deriveRuntimeServicePlan(
+            preferences = RuntimeMonitoringPreferences(stateNotificationEnabled = true, wifiRulesEnabled = true),
+            canRunRuntimeMonitor = true,
+            canUseWifiRules = true,
+            wifiReasonAllowed = false,
+            hasPendingWifiSuspension = true,
+        )
+
+        assertTrue(plan.recoveryRequired)
+        assertEquals(setOf(RuntimeMonitorReason.StateNotification), plan.activeReasons)
+    }
+
+    @Test
+    fun `rules that run look after their own pause`() {
+        val plan = deriveRuntimeServicePlan(
+            preferences = RuntimeMonitoringPreferences(wifiRulesEnabled = true),
+            canRunRuntimeMonitor = true,
+            canUseWifiRules = true,
+            wifiReasonAllowed = true,
+            hasPendingWifiSuspension = true,
+        )
+
+        assertEquals(setOf(RuntimeMonitorReason.WifiRules), plan.activeReasons)
+        assertFalse(plan.recoveryRequired)
     }
 
     @Test

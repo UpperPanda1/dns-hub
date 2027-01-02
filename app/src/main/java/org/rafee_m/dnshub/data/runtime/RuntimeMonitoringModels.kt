@@ -90,6 +90,11 @@ fun deriveRuntimeMonitoringState(
     )
 }
 
+/**
+ * What the background service has to do right now.
+ *
+ * @param recoveryRequired a Wi-Fi rule has switched Private DNS off, and the rules can't look after it any more: bring it back, then stop.
+ */
 data class RuntimeServicePlan(
     val activeReasons: Set<RuntimeMonitorReason>,
     val recoveryRequired: Boolean,
@@ -98,6 +103,17 @@ data class RuntimeServicePlan(
         get() = activeReasons.isNotEmpty() || recoveryRequired
 }
 
+/**
+ * Why the service runs, if at all.
+ *
+ * **Bringing Private DNS back needs only the permission to write it** ([canRunRuntimeMonitor]). Location is needed to *read the name* of a
+ * Wi-Fi, never to restore. Until 2027-01-02 both asked for location: with Location switched off in a chosen Wi-Fi the service ended, and
+ * Private DNS stayed off everywhere without a word.
+ *
+ * @param canUseWifiRules the permission to write Private DNS **and** the one for the precise location. Not the switch for Location itself:
+ *   with that off the rules keep waiting, so they work again as soon as it is on.
+ * @param wifiReasonAllowed `false` when Android started the app itself and the location permission is only for an open app.
+ */
 fun deriveRuntimeServicePlan(
     preferences: RuntimeMonitoringPreferences,
     canRunRuntimeMonitor: Boolean,
@@ -120,17 +136,20 @@ fun deriveRuntimeServicePlan(
     return RuntimeServicePlan(
         activeReasons = activeReasons,
         recoveryRequired = hasPendingWifiSuspension &&
-            canUseWifiRules &&
-            wifiReasonAllowed,
+            canRunRuntimeMonitor &&
+            RuntimeMonitorReason.WifiRules !in activeReasons,
     )
 }
 
+/**
+ * Whether the rules may run when Android, not the user, starts the app (after a reboot or an update): Android 10 and newer then ask for
+ * "Allow all the time". Location itself may be switched off: the rules wait until it is on again.
+ */
 fun canResumeWifiRulesFromBoot(
     sdkInt: Int,
     hasFineLocation: Boolean,
     hasBackgroundLocation: Boolean,
-    locationServicesEnabled: Boolean,
-): Boolean = hasFineLocation && locationServicesEnabled && (
+): Boolean = hasFineLocation && (
     sdkInt < BACKGROUND_LOCATION_MIN_SDK || hasBackgroundLocation
 )
 

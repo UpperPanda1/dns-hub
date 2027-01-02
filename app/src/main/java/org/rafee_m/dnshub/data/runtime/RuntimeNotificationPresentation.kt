@@ -6,6 +6,7 @@ enum class RuntimeNotificationMessage {
     DnsEnabled,
     DnsDisabled,
     WifiMonitoring,
+    WifiNeedsLocation,
     WifiSuspended,
     WifiExternalChange,
 }
@@ -32,6 +33,8 @@ fun deriveRuntimeNotificationPresentation(
                 RuntimeNotificationMessage.DnsDisabled
             }
         }
+        // With Location off Android hides the Wi-Fi's name: the rules wait, they don't watch.
+        wifiStatus == WifiRuleStatus.LocationServicesDisabled -> RuntimeNotificationMessage.WifiNeedsLocation
         else -> RuntimeNotificationMessage.WifiMonitoring
     }
     return RuntimeNotificationPresentation(

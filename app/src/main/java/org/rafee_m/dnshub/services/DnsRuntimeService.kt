@@ -6,11 +6,9 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
 import androidx.annotation.RequiresApi
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.DnsRepository
@@ -122,7 +120,7 @@ class DnsRuntimeService : Service() {
                 deriveRuntimeServicePlan(
                     preferences = preferences,
                     canRunRuntimeMonitor = capabilities.canRunRuntimeMonitor,
-                    canUseWifiRules = capabilities.canUseWifiRules && canUseLocationRuntime(),
+                    canUseWifiRules = capabilities.canUseWifiRules && hasFineLocation(),
                     wifiReasonAllowed = allowWifi,
                     hasPendingWifiSuspension = rules.suspension != null,
                 )
@@ -222,7 +220,7 @@ class DnsRuntimeService : Service() {
         return deriveRuntimeServicePlan(
             preferences = runtimeRepository.preferences.value,
             canRunRuntimeMonitor = capabilities.canRunRuntimeMonitor,
-            canUseWifiRules = capabilities.canUseWifiRules && canUseLocationRuntime(),
+            canUseWifiRules = capabilities.canUseWifiRules && hasFineLocation(),
             wifiReasonAllowed = wifiReasonAllowed.value,
             hasPendingWifiSuspension = rulesRepository.state.value.suspension != null,
         )
@@ -272,9 +270,9 @@ class DnsRuntimeService : Service() {
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun foregroundServiceType(plan: RuntimeServicePlan): Int {
         var type = 0
-        val needsLocation = (
-            RuntimeMonitorReason.WifiRules in plan.activeReasons || plan.recoveryRequired
-        ) && hasFineLocation()
+        // Only the rules read a Wi-Fi's name. Bringing Private DNS back doesn't, and asking for the type "location" without the right to it
+        // would be refused.
+        val needsLocation = RuntimeMonitorReason.WifiRules in plan.activeReasons && hasFineLocation()
         if (needsLocation) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         }
@@ -288,12 +286,6 @@ class DnsRuntimeService : Service() {
         this,
         Manifest.permission.ACCESS_FINE_LOCATION,
     ) == PackageManager.PERMISSION_GRANTED
-
-    private fun canUseLocationRuntime(): Boolean {
-        if (!hasFineLocation()) return false
-        val locationManager = getSystemService(LocationManager::class.java)
-        return locationManager == null || LocationManagerCompat.isLocationEnabled(locationManager)
-    }
 
     private fun refreshActivationIfNeeded(status: WifiRuleStatus) {
         if (status == WifiRuleStatus.ActivationRequired) {

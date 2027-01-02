@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: a Wi-Fi rule brings Private DNS back without Location too
+
+**What.** In a Wi-Fi you chose, a rule pauses Private DNS. Switch Location off there, take its permission away, or restart the phone without "Allow all the time", and the app can't see any more which Wi-Fi it is. Private DNS now comes back at once (your answer to P2). When Location is on again, the rules go on by themselves, without opening the app. The notification says that the rules wait for Location, instead of that they watch the network.
+**Why.** Until now the service ended in that moment, and after leaving the Wi-Fi Private DNS stayed off everywhere, without a word.
+**How it is built.** Reading a Wi-Fi's *name* needs location; switching Private DNS on needs only its own permission. The code asked for location for both (`deriveRuntimeServicePlan`). `WifiRuleEngine` restores when it can't see the name for good; a name that is only missing for a moment changes nothing, as before. `AndroidConnectedWifiObserver` listens to Android's message that Location was switched.
+**Verified.** Five new tests, four of them seen failing before. Gate and mutation checks: see the newest entry of this day. **Not verified:** phone, emulator; Android's message about the Location switch was never received here.
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 1 to 3.
+
+---
+
 ## 2027-01-02 — Docs: twenty-eighth plan review
 
 **What.** A critical look at the plan (AdGuard plan §0.17, QQ1–QQ10) and a plan for the next slice, `2027-01-02-android-parts.md`. No app code changed.

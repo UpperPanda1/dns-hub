@@ -4,11 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
 import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
 import org.rafee_m.dnshub.data.wifi.WifiRulesRepositories
@@ -34,15 +32,10 @@ object RuntimeServiceController {
             context,
             Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
-        val locationManager = context.getSystemService(LocationManager::class.java)
-        val locationServicesEnabled = locationManager == null ||
-            LocationManagerCompat.isLocationEnabled(locationManager)
         val plan = deriveRuntimeServicePlan(
             preferences = runtime.preferences.value,
             canRunRuntimeMonitor = capabilities.canRunRuntimeMonitor,
-            canUseWifiRules = capabilities.canUseWifiRules &&
-                hasFineLocation &&
-                locationServicesEnabled,
+            canUseWifiRules = capabilities.canUseWifiRules && hasFineLocation,
             wifiReasonAllowed = wifiReasonAllowed,
             hasPendingWifiSuspension = rules.state.value.suspension != null,
         )
@@ -79,16 +72,12 @@ object RuntimeServiceController {
                 context,
                 Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
-        val locationManager = context.getSystemService(LocationManager::class.java)
-        val locationServicesEnabled = locationManager == null ||
-            LocationManagerCompat.isLocationEnabled(locationManager)
         return sync(
             rawContext = context,
             wifiReasonAllowed = canResumeWifiRulesFromBoot(
                 sdkInt = Build.VERSION.SDK_INT,
                 hasFineLocation = hasFineLocation,
                 hasBackgroundLocation = hasBackgroundLocation,
-                locationServicesEnabled = locationServicesEnabled,
             ),
         )
     }

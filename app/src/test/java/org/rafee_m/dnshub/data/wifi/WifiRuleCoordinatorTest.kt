@@ -59,6 +59,18 @@ class WifiRuleCoordinatorTest {
     }
 
     @Test
+    fun `switching Location off ends the pause and switching it on again starts it`() = runTest {
+        val fixture = fixture(PrivateDnsObservation.Off, suspension = activeSuspension())
+
+        val blind = fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.LocationServicesDisabled)
+        val seeing = fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.Known(home))
+
+        assertEquals(WifiRuleStatus.LocationServicesDisabled, blind)
+        assertEquals(WifiRuleStatus.Suspended(home), seeing)
+        assertEquals(listOf("enable:dns.example", "disable:off"), fixture.control.writes)
+    }
+
+    @Test
     fun `external DNS change relinquishes ownership without writing`() = runTest {
         val fixture = fixture(
             PrivateDnsObservation.Hostname("external.example"),

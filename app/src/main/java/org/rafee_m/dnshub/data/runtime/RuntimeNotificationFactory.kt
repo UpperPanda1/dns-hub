@@ -92,6 +92,8 @@ class RuntimeNotificationFactory(
             RuntimeNotificationMessage.DnsDisabled -> R.string.runtime_notification_dns_disabled
             RuntimeNotificationMessage.WifiMonitoring ->
                 R.string.runtime_notification_wifi_monitoring
+            RuntimeNotificationMessage.WifiNeedsLocation ->
+                R.string.wifi_rules_location_disabled
             RuntimeNotificationMessage.WifiSuspended ->
                 R.string.runtime_notification_wifi_suspended
             RuntimeNotificationMessage.WifiExternalChange ->

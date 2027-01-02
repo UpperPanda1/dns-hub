@@ -1,7 +1,10 @@
 package org.rafee_m.dnshub.data.wifi
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.ConnectivityManager
@@ -12,13 +15,16 @@ import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -38,7 +44,34 @@ class AndroidConnectedWifiObserver(
     @Volatile
     private var lastIdentity: ConnectedWifiIdentity? = null
 
-    override val identity: Flow<ConnectedWifiIdentity> = callbackFlow {
+    /**
+     * Starts over whenever Location is switched on or off. Android hides the Wi-Fi's name while it is off and says nothing to a network
+     * callback that is already registered; a new one gets the name, or its absence, at once.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val identity: Flow<ConnectedWifiIdentity> = locationEnabled()
+        .flatMapLatest { networkIdentity() }
+        .distinctUntilChanged()
+
+    /** Whether Location is on, now and after each change. A *broadcast* is a message from Android that any app may listen to. */
+    private fun locationEnabled(): Flow<Boolean> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(isLocationEnabled())
+            }
+        }
+        // Not exported: only Android itself may send it.
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(LocationManager.MODE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        trySend(isLocationEnabled())
+        awaitClose { context.unregisterReceiver(receiver) }
+    }.distinctUntilChanged()
+
+    private fun networkIdentity(): Flow<ConnectedWifiIdentity> = callbackFlow {
         val knownNetworks = mutableMapOf<Network, NetworkCapabilities>()
         var pendingLoss: Job? = null
         var pendingUnknownIdentity: Job? = null
@@ -99,7 +132,7 @@ class AndroidConnectedWifiObserver(
             runCatching { connectivityManager?.unregisterNetworkCallback(callback) }
             lastIdentity = null
         }
-    }.distinctUntilChanged()
+    }
 
     override fun current(): ConnectedWifiIdentity {
         if (!hasFineLocationPermission()) {

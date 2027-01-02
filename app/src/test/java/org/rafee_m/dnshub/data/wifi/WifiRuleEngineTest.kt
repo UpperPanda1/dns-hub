@@ -76,6 +76,24 @@ class WifiRuleEngineTest {
         )
     }
 
+    /** The app can't see any more where the phone is, so it can't notice either when the Wi-Fi is left. */
+    @Test
+    fun `losing sight of the Wi-Fi brings Private DNS back`() {
+        listOf(
+            ConnectedWifiIdentity.LocationServicesDisabled,
+            ConnectedWifiIdentity.PermissionRequired,
+        ).forEach { blind ->
+            val paused = evaluate(identity = blind, current = PrivateDnsObservation.Off, suspension = activeSuspension())
+            val notPaused = evaluate(identity = blind)
+
+            assertEquals(
+                WifiSuspensionPhase.Restoring,
+                (paused as WifiRuleDecision.Restore).suspension.phase,
+            )
+            assertTrue(notPaused is WifiRuleDecision.NoChange)
+        }
+    }
+
     @Test
     fun `leaving restores only while current state is still ADNS applied state`() {
         val active = activeSuspension()

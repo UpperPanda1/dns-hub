@@ -26,6 +26,25 @@ class RuntimeNotificationPresentationTest {
     }
 
     @Test
+    fun `rules that wait for Location don't claim to watch the network`() {
+        val waiting = { reasons: Set<RuntimeMonitorReason> ->
+            deriveRuntimeNotificationPresentation(
+                reasons = reasons,
+                selectedDnsActive = true,
+                wifiStatus = WifiRuleStatus.LocationServicesDisabled,
+                canToggle = true,
+            ).message
+        }
+
+        assertEquals(RuntimeNotificationMessage.WifiNeedsLocation, waiting(setOf(RuntimeMonitorReason.WifiRules)))
+        // Whoever wants to see the state of Private DNS still sees that.
+        assertEquals(
+            RuntimeNotificationMessage.DnsEnabled,
+            waiting(setOf(RuntimeMonitorReason.StateNotification, RuntimeMonitorReason.WifiRules)),
+        )
+    }
+
+    @Test
     fun `wifi only service explains its required notification`() {
         val presentation = deriveRuntimeNotificationPresentation(
             reasons = setOf(RuntimeMonitorReason.WifiRules),
