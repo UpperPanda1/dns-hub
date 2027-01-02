@@ -64,7 +64,8 @@ private enum class ProviderScreenPage {
 fun ProvidersScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    onEnhancedModeClick: (providerId: String) -> Unit = {},
+    /** Opens the accounts of both services, to put one of them on this phone. */
+    onAccounts: () -> Unit = {},
 ) {
     val viewModel: SettingsViewModel = viewModel()
     val currentSelection by viewModel.selectedProvider.collectAsState()
@@ -184,17 +185,7 @@ fun ProvidersScreen(
                                     screen = ProviderScreenPage.Presets
                                 }
 
-                                is ProviderSelectionAction.Apply -> {
-                                    val selection = action.selection
-                                    if (
-                                        selection is DnsProviderSelection.Enhanced &&
-                                        !viewModel.isLoggedIn(selection.providerId)
-                                    ) {
-                                        onEnhancedModeClick(selection.providerId.value)
-                                    } else {
-                                        viewModel.setProvider(selection)
-                                    }
-                                }
+                                is ProviderSelectionAction.Apply -> viewModel.setProvider(action.selection)
                             }
                             isCustomSelected = false
                         },
@@ -210,6 +201,7 @@ fun ProvidersScreen(
                             }
                         },
                         isCustomHostnameValid = normalizedCustomHostname != null,
+                        onAccountsClick = onAccounts,
                     )
                 }
             }

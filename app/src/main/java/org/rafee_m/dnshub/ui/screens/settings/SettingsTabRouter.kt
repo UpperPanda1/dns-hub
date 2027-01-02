@@ -65,7 +65,6 @@ import org.rafee_m.dnshub.viewmodel.SettingsViewModel
 @Composable
 fun SettingsTabRouter(
     modifier: Modifier = Modifier,
-    onNavigateToProvidersActivity: (String) -> Unit,
     onOpenSignIn: (ProviderLoginPurpose) -> Unit,
     onOpenAdGuardSignIn: (target: AccountId?) -> Unit,
     onOpenAdGuardLogs: () -> Unit,
@@ -85,9 +84,8 @@ fun SettingsTabRouter(
         ActivationRepositories.getInstance(context.applicationContext)
     }
     val activationState by activationRepository.state.collectAsState()
-    val capabilities by remember(context) {
-        AppRuntimeRepositories.capabilities(context.applicationContext)
-    }.state.collectAsState()
+    val capabilityRepository = remember(context) { AppRuntimeRepositories.capabilities(context.applicationContext) }
+    val capabilities by capabilityRepository.state.collectAsState()
     val permissionViewModel: OnboardingViewModel = viewModel()
     val permissionAcquisitionState by permissionViewModel.permissionState.collectAsState()
 
@@ -95,9 +93,8 @@ fun SettingsTabRouter(
 
     // The active account, when it is an AdGuard account (screens design §7.0); `adGuardAccount` only while it is signed
     // in. The account store keeps its list in memory, so this is a read of a StateFlow, not a disk or network access.
-    val activeAccount by remember(context) {
-        AccountRepositories.getInstance(context.applicationContext)
-    }.active.collectAsState()
+    val accountRepository = remember(context) { AccountRepositories.getInstance(context.applicationContext) }
+    val activeAccount by accountRepository.active.collectAsState()
     val activeAdGuardAccount = activeAccount?.takeIf { it.service == DnsService.ADGUARD }
     val adGuardAccount = activeAdGuardAccount?.takeIf { it.signedIn }
     val onAdGuardPage = page == SettingsViewModel.Page.ADGUARD_ACCOUNT ||
@@ -121,13 +118,16 @@ fun SettingsTabRouter(
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_CATEGORIES ||
         page == SettingsViewModel.Page.ADGUARD_PARENTAL_SCHEDULE
     // Another account became active (or this one was signed out) while an AdGuard page was open: back to the list.
+    // Both effects ask for the account as it is now: what was collected above can be a moment behind, and a page opened together with a
+    // change of the account (from Change Provider) would be closed again at once.
     LaunchedEffect(adGuardAccount == null, onAdGuardPage) {
-        if (adGuardAccount == null && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
+        val gone = accountRepository.active.value?.takeIf { it.service == DnsService.ADGUARD && it.signedIn } == null
+        if (gone && onAdGuardPage) viewModel.setPage(SettingsViewModel.Page.MAIN)
     }
 
     // The same the other way round: the arrow on the NextDNS page can choose an AdGuard account, whose page this isn't.
     LaunchedEffect(capabilities.showNextDnsSettings, page) {
-        if (!capabilities.showNextDnsSettings && page == SettingsViewModel.Page.ACCOUNT_SETTINGS) {
+        if (!capabilityRepository.current().showNextDnsSettings && page == SettingsViewModel.Page.ACCOUNT_SETTINGS) {
             viewModel.setPage(SettingsViewModel.Page.MAIN)
         }
     }
@@ -202,13 +202,16 @@ fun SettingsTabRouter(
                 BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
                 ProvidersScreen(
                     onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
-                    onEnhancedModeClick = onNavigateToProvidersActivity
+                    onAccounts = viewModel::openAccountsForPhone,
                 )
             }
             SettingsViewModel.Page.ACCOUNTS -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val forPhone by viewModel.accountsForPhone.collectAsState()
+                val back = { viewModel.setPage(if (forPhone) SettingsViewModel.Page.PROVIDERS else SettingsViewModel.Page.MAIN) }
+                BackHandler { back() }
                 AccountsScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = { back() },
+                    onChoiceForPhone = if (forPhone) viewModel::leadToUseOnPhone else null,
                     onAddAccount = { service ->
                         when (service) {
                             DnsService.NEXTDNS -> onOpenSignIn(ProviderLoginPurpose.AddAccount)
@@ -262,9 +265,10 @@ fun SettingsTabRouter(
                 )
             }
             SettingsViewModel.Page.ACCOUNT_SETTINGS -> {
-                BackHandler { viewModel.setPage(SettingsViewModel.Page.MAIN) }
+                val back = { viewModel.backFromAdGuardPage(SettingsViewModel.Page.ACCOUNT_SETTINGS, usual = SettingsViewModel.Page.MAIN) }
+                BackHandler(onBack = back)
                 AccountSettingsScreen(
-                    onBack = { viewModel.setPage(SettingsViewModel.Page.MAIN) },
+                    onBack = back,
                     canControlPrivateDns = capabilities.canControlPrivateDns,
                     privateDnsOn = privateDnsOn,
                     onOpenHome = onOpenHome,

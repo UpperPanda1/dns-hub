@@ -164,8 +164,6 @@
     <string name="setup_adns_shizuku">DNS Hub + Shizuku</string>
     <string name="setup_adns_shizuku_requirements">Android 9 ומעלה, עם Shizuku מופעל או גישת ADB</string>
     <string name="setup_adns_shizuku_step_1">1. התקן את DNS Hub והפעל אותה.</string>
-    <string name="setup_adns_shizuku_step_2">2. שנה את הספק ל-NextDNS (משופר) והתחבר.</string>
-    <string name="setup_adns_shizuku_step_3">3. בחר פרופיל זה כאשר תתבקש.</string>
     <string name="setup_open_configuration_profile">פתח מחולל פרופילי תצורה</string>
     <string name="setup_open_ios_app_store">פתח את NextDNS ל-iOS</string>
     <string name="setup_download_windows">הורד את NextDNS ל-Windows</string>

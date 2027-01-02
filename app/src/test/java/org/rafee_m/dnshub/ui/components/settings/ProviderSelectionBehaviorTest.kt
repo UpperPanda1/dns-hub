@@ -7,6 +7,7 @@ import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.data.provider.ResolverPreset
 import org.rafee_m.dnshub.data.provider.ResolverPresetId
 import org.rafee_m.dnshub.data.provider.StandardProviderDefinition
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -118,18 +119,24 @@ class ProviderSelectionBehaviorTest {
     )
 
     @Test
-    fun `the AdGuard device the phone uses is shown although the lists don't offer it`() {
-        val catalog = DnsProviderCatalog.default
-        val selection = DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT)
-
-        assertEquals(DnsProviderCatalog.ADGUARD_ACCOUNT, currentUnlistedProvider(catalog, selection)?.id)
+    fun `the row for the accounts stands for both services`() {
+        assertEquals(DnsService.NEXTDNS, accountServiceOf(DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS)))
+        assertEquals(DnsService.ADGUARD, accountServiceOf(DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT)))
     }
 
     @Test
-    fun `a listed or missing selection needs no extra row`() {
-        val catalog = DnsProviderCatalog.default
+    fun `AdGuard's public server, another provider or none is no account`() {
+        val adGuardPublic = DnsProviderSelection.Standard(DnsProviderCatalog.ADGUARD, ResolverPresetId("default"))
 
-        assertEquals(null, currentUnlistedProvider(catalog, DnsProviderSelection.Enhanced(DnsProviderCatalog.NEXTDNS)))
-        assertEquals(null, currentUnlistedProvider(catalog, null))
+        assertEquals(null, accountServiceOf(adGuardPublic))
+        assertEquals(null, accountServiceOf(DnsProviderSelection.Custom("dns.example.com")))
+        assertEquals(null, accountServiceOf(null))
+    }
+
+    @Test
+    fun `every account provider of the catalog belongs to a service`() {
+        DnsProviderCatalog.default.enhancedProviders.forEach {
+            assertTrue(it.id.value, accountServiceOf(DnsProviderSelection.Enhanced(it.id)) != null)
+        }
     }
 }

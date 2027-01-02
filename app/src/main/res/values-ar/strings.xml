@@ -162,8 +162,6 @@
     <string name="setup_adns_shizuku">DNS Hub + شيزوكي</string>
     <string name="setup_adns_shizuku_requirements">أندرويد ٩ أو أكثر، مع شيزوكو مفعل أو وصول إلى ADB</string>
     <string name="setup_adns_shizuku_step_1">١. ثبت DNS Hub وتفعيله.</string>
-    <string name="setup_adns_shizuku_step_2">٢. غير المزود إلى \"NextDNS (محسن)\" وسجل دخول.</string>
-    <string name="setup_adns_shizuku_step_3">٣. حدد هذا الملف الشخصي عندما يطلب منك ذلك.</string>
     <string name="setup_open_configuration_profile">افتح أداة إنشاء ملف التكوين</string>
     <string name="setup_open_ios_app_store">إفتح NextDNS للـ iOS</string>
     <string name="setup_download_windows">حمل NextDNS للويندوز</string>

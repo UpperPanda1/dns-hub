@@ -817,6 +817,19 @@ Checks 1 to 5 need only the phone and take five minutes. **Do them first: the st
 11. A device → **Remove device** (one you can lose). *Expected:* the question also says to delete the address, the profile or the app on the device itself.
 12. Largest font, dark, TalkBack: on the profile's page the cross says "Remove" with the name of the entry.
 
+## AJ. One row for both services, and the permission (added 2027-01-02, P1)
+
+1 to 4 need an AdGuard and a NextDNS account in the app. 5 to 7 are the **first** check of Shizuku ever; take the permission away first: `adb shell pm revoke org.rafee_m.dnshub android.permission.WRITE_SECURE_SETTINGS`.
+
+1. Settings → Change Provider. *Expected:* the first row is "NextDNS or AdGuard DNS"; no "NextDNS (Recommended)". With the phone on an account it is selected and says whose.
+2. Tap it → the AdGuard account. *Expected:* Devices opens by itself. This phone's device → Use on this phone. Back three times: device list, accounts, Change Provider. *(After "Use on this phone" the first Back leaves the device's page.)*
+3. Tap it → the NextDNS account. *Expected:* NextDNS settings opens, with Use on this phone; until you tap that, the server on Home is the old one.
+4. Settings → Change Account → choose an account. *Expected:* as before, it only switches, and Back leads to Settings.
+5. Activation → Shizuku, with Shizuku running. *Expected:* it asks, a bar moves, done. In a computer's terminal `adb shell ps -A | grep dnshub` shows no `…:service` afterwards.
+6. Again with Shizuku stopped: "Shizuku is not running", **Retry** after starting it.
+7. Again, turning the phone while Shizuku asks. *Expected:* never stuck.
+8. Activation → ADB Shell. *Expected:* the page names USB debugging first; after the command it goes on by itself. Largest font: everything can be scrolled to.
+
 ## Left out, and why
 
 - 2026-11-28 "Update over an existing signed-in install: the app stays signed in": no data is carried over from older

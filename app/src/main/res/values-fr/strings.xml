@@ -164,14 +164,12 @@
     <string name="setup_profile_required">Sélectionnez un profil NextDNS avant d\'ouvrir la configuration.</string>
     <string name="dnscrypt">DNSCrypt</string>
     <string name="setup_tailscale">Tailscale</string>
-    <string name="setup_adns_shizuku_step_3">3. Sélectionnez ce profil lorsque vous y êtes invité.</string>
     <string name="setup_open_ios_app_store">Ouvrir NextDNS pour iOS</string>
     <string name="setup_open_configuration_profile">Ouvrir le générateur de profils de configuration</string>
     <string name="setup_open_mac_app_store">Ouvrir NextDNS pour macOS</string>
     <string name="setup_download_windows">Télécharger NextDNS pour Windows</string>
     <string name="setup_download_yogadns">Télécharger YogaDNS</string>
     <string name="setup_open_yogadns_instructions">Ouvrir les instructions de YogaDNS</string>
-    <string name="setup_adns_shizuku_step_2">2. Sélectionnez le fournisseur « NextDNS (Enhanced) » et connectez-vous.</string>
     <string name="setup_open_cli_wiki">Ouvrir le guide de l\'interface en ligne de commande (CLI) de NextDNS</string>
     <string name="setup_yogadns">YogaDNS</string>
     <string name="setup_open_tailscale_guide">Ouvrir le guide Tailscale</string>

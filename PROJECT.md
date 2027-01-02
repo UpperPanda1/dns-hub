@@ -227,7 +227,7 @@ notes; pushing a change to it on `master` releases).
   (matching e-mail or key → that account) **before the profile is chosen** and returns only the `AccountId`; the key
   never reaches the ViewModel. API-key accounts have no e-mail; the UI shows `R.string.api_key_account`.
 - **Purposes** (`ProviderLoginPurpose`, intent extra `ProviderLoginPurpose.EXTRA`, read from the `SavedStateHandle`):
-  `SetUp` (Change Provider, onboarding; activates at sign-in, the profile is applied to Private DNS, success screen),
+  `SetUp` (onboarding; until 2027-01-02 Change Provider too; activates at sign-in, the profile is applied to Private DNS, success screen),
   `AddAccount` (stored inactive, activated when the profile is chosen; profile step uses
   `ApiClient.nextDnsApiFor(id)`; no Private DNS write, no success screen), `SignInAgain` (session-expired dialog;
   e-mail prefilled; completes at once if the remembered profile still exists; no Private DNS write). A 21st account
@@ -337,8 +337,9 @@ uses the official OAuth endpoint. Summary of the plan (details and reasons there
   `DnsProviderCatalog.kt:88`); hostname from the chosen device's `dns_over_tls_url` minus `tls://` (AdGuard's
   Android guide says `{device_id}.d.adguard-dns.com`; the spec example has no `.d.`: verified live, it is
   `<id>.d.adguard-dns.com`). **Built 2026-12-15:** the device page's "Use on this phone" selects `adguard_account` with
-  that host in its own slot (`enhanced_url.adguard_account`, D19); Change Provider shows it as the selected top row
-  while it is the phone's choice (`currentUnlistedProvider`), and it is never offered in the lists.
+  that host in its own slot (`enhanced_url.adguard_account`, D19); Change Provider has one row for the accounts of
+  both services (D27, `accountServiceOf`): it opens Change Account, and the account chosen or added there leads on to *NextDNS settings* or *Devices*
+  (`SettingsViewModel.openAccountsForPhone`, `leadToUseOnPhone`, `PhoneAccountChoice`). Only "Use on this phone" there writes Private DNS.
 - **Writes:** `PUT …/dns_servers/{id}/settings` with only the changed nested field (the PUT is partial [live
   2026-11-28]); lists are **replaced** by what is sent [live 2026-11-28], so they are always sent complete
   (read-modify-write); re-read after each write (200 has no body), and the re-read wins.

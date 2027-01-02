@@ -548,6 +548,7 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 | D23 | How parity is reached | **complete 1:1 parity, through the official API or the call the web dashboard makes** (owner, 2026-12-23). Refines D16: where the official answer has less than the page shows, the private call is the source for e-mail/password sign-ins from the first version of a screen, the official one for API keys and as fallback. Every operation has a place: inventory §7. Not built: payment, adverts, survey, contract, website theme and language |
 | D24 | Changing accounts, their order, movement | An **arrow with the list of accounts** on Home (beside "AdGuard DNS"; a row of its own for NextDNS) and beside the title of NextDNS Settings; none with a single account. **Order:** A to Z, Z to A, or custom by dragging, new accounts at the bottom. **Reduce animations** in Appearance stops all movement of the app's own (owner, 2026-12-31; plan `2026-12-31-feel-and-account-switcher.md`) |
 | D25 | *DNS Hub colors* | **Blue with a NextDNS account in use (and without one), green with AdGuard DNS** (owner, 2027-01-01); *System colors* stays as the other choice |
+| D27 | Accounts in Change Provider | **One row, "NextDNS or AdGuard DNS"**, which opens the accounts in the user's order and leads on to the page with "Use on this phone" (owner, 2027-01-02). The first run keeps a row for each |
 
 ## 15. TODO
 

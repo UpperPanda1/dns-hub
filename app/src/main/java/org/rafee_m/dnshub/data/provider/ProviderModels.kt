@@ -46,7 +46,7 @@ data class StandardProviderDefinition(
  * An account-based provider: its hostname comes from the user's account (a NextDNS profile, an AdGuard device) and is
  * saved in the provider's own slot (`ProviderSelectionRepository.setEnhancedHostname`).
  *
- * @property listed shown in the provider lists (onboarding, Change Provider). `false` for a provider that only its
+ * @property listed shown in the provider list of the first run. Change Provider has one row for the accounts of all of them. `false` for a provider that only its
  *   own pages put on the phone, e.g. an AdGuard device ("Use on this phone").
  */
 data class EnhancedProviderDefinition(

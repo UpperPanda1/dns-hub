@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2027-01-02 — Change Provider: one row for NextDNS and AdGuard DNS accounts
+
+**What.** Settings → Change Provider begins with "NextDNS or AdGuard DNS: Use one of your accounts, or add one", instead of "NextDNS (Recommended)". It opens your accounts, of both services, in the order you chose under Change Account. Choosing or adding one leads on to the page with **Use on this phone**: NextDNS settings, or AdGuard's Devices. Back goes the same way in reverse. While the phone is set to an account, the row is selected and says whose it is.
+**Why.** Owner's request. The old row also did the wrong thing: with an AdGuard account in use it opened a new NextDNS sign-in, even with a NextDNS account in the app; and AdGuard only appeared while the phone already used it.
+**How it is built.** `PhoneAccountChoice` (a tested rule) says when the chosen account is ready; a signed-out one opens its sign-in first. Nothing is written to Private DNS on the way: that is still only "Use on this phone". Without the permission the row leads to Activation, as every row there does.
+**Also:** choosing a signed-out NextDNS account under Change Account no longer throws you back to the first page of Settings. The guide "DNS Hub + Shizuku" named the old row; its steps are new, in English for now.
+**Left as it is:** the first set-up keeps a row for each service, NextDNS's with "(Recommended)".
+**Verified.** Gate in two parts from a clean build: **2,158 tests per flavor**, none failed (2,144 before, with both entries of this day); lint no new issues; both release APKs build; the instrumented tests compile. The way was walked with the real pages on the JVM (Robolectric, outside the repository): both services there and back, a signed-out account of each, leaving while it waits, no permission, and the usual Change Account. Mutation checks: an account that is signed out, or was there before, counts as chosen → a test fails; no way back, or AdGuard not recognized → a walk or test fails.
+**Not verified:** not seen on a phone or emulator; an added account was simulated, no real sign-in was made.
+**Size.** foss release APK 5,528,785 → 5,544,649 bytes (+15,864; clean build, both entries of this day together).
+
+**What to test on your phone**
+1. Change Provider → "NextDNS or AdGuard DNS" → an AdGuard account. *Expected:* Devices opens; choose this phone's device → Use on this phone. Back, back, back: device list, accounts, Change Provider, where the row is selected and names AdGuard DNS.
+2. The same with a NextDNS account: NextDNS settings opens.
+3. Change the order (A to Z, Z to A, custom) and open the row again: the same order.
+
+---
+
 ## 2027-01-02 — Fix: getting the permission through Shizuku; the ADB page says what to switch on
 
 **What.** Shizuku: the page no longer freezes while the permission is given; turning the phone or going back while Shizuku asks no longer leaves it waiting for ever; **Retry** when something went wrong; and the helper that Shizuku starts for us ends when it is done. ADB: the page says to turn on USB debugging first, and what to change on Xiaomi, POCO, OPPO and OnePlus phones, where ADB may not give permissions otherwise. It looks for the permission only while you see it.

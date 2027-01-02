@@ -9,7 +9,7 @@ class DnsProviderCatalog(
 ) {
     val providers: List<ProviderDefinition> = enhancedProviders + standardProviders
 
-    /** The providers the lists offer (onboarding, Change Provider): every one except unlisted account providers. */
+    /** The providers the first run offers: every one except unlisted account providers. */
     val listedProviders: List<ProviderDefinition> =
         providers.filter { it !is EnhancedProviderDefinition || it.listed }
 

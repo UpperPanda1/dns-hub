@@ -1,10 +1,13 @@
 package org.rafee_m.dnshub.ui.components.settings
 
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,10 +17,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
@@ -26,10 +31,12 @@ import org.rafee_m.dnshub.data.provider.ProviderDefinition
 import org.rafee_m.dnshub.data.provider.ResolverPresetId
 import org.rafee_m.dnshub.data.provider.StandardProviderDefinition
 import org.rafee_m.dnshub.data.provider.providerId
+import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.ui.components.RadioSettingRow
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.SegmentPosition
 import org.rafee_m.dnshub.ui.components.segmentPosition
+import org.rafee_m.dnshub.ui.theme.AdnsTheme
 
 fun LazyListScope.ProviderSelection(
     catalog: DnsProviderCatalog,
@@ -42,31 +49,30 @@ fun LazyListScope.ProviderSelection(
     onCustomConfirm: () -> Unit,
     isCustomHostnameValid: Boolean,
     showCustomConfirmButton: Boolean = true,
+    /**
+     * Settings only: one row on top for the accounts of both services, which opens them. `null` (first run) lists NextDNS instead, whose
+     * row starts its own sign-in.
+     */
+    onAccountsClick: (() -> Unit)? = null,
     /** First run only: a row below NextDNS that signs in to an AdGuard DNS account; `null` leaves it out. */
     onAdGuardAccountClick: (() -> Unit)? = null,
     adGuardAccountSelected: Boolean = false,
 ) {
-    // The AdGuard device this phone uses (D19) is never offered in the list, but when it is the current choice it is
-    // shown on top as selected, so the page never looks as if nothing were chosen. Choosing it again happens on the
-    // device's page; any row below switches away from it.
-    val unlisted = currentUnlistedProvider(catalog, currentSelection)
-    val offset = if (unlisted != null) 1 else 0
-    val total = offset + catalog.listedProviders.size + 1 + if (onAdGuardAccountClick != null) 1 else 0
-    val nextDnsIndex = catalog.listedProviders.indexOfFirst { it.id == DnsProviderCatalog.NEXTDNS }
-    unlisted?.let { provider ->
-        item(key = provider.id.value) {
-            ResourceSettingRow(
-                title = stringResource(provider.titleRes),
-                description = stringResource(R.string.provider_adguard_device_current),
-                selected = true,
-                leading = { RadioButton(selected = true, onClick = null) },
+    val providers: List<ProviderDefinition> = if (onAccountsClick != null) catalog.standardProviders else catalog.listedProviders
+    val offset = if (onAccountsClick != null) 1 else 0
+    val total = offset + providers.size + 1 + if (onAdGuardAccountClick != null) 1 else 0
+    val nextDnsIndex = providers.indexOfFirst { it.id == DnsProviderCatalog.NEXTDNS }
+    if (onAccountsClick != null) {
+        item(key = "accounts") {
+            AccountsProviderRow(
+                chosen = accountServiceOf(currentSelection).takeIf { !isCustomSelected },
                 position = segmentPosition(0, total),
-                alignment = Alignment.CenterVertically,
+                onClick = onAccountsClick,
             )
         }
     }
 
-    catalog.listedProviders.forEachIndexed { index, provider ->
+    providers.forEachIndexed { index, provider ->
         val selected = currentSelection?.providerId == provider.id && !isCustomSelected
         val rowsAbove = offset + if (onAdGuardAccountClick != null && index > nextDnsIndex) 1 else 0
         item(key = provider.id.value) {
@@ -173,13 +179,34 @@ fun LazyListScope.ProviderSelection(
     }
 }
 
-/** The selected provider when the lists don't offer it (the AdGuard device provider, D19), else `null`. */
-fun currentUnlistedProvider(
-    catalog: DnsProviderCatalog,
-    currentSelection: DnsProviderSelection?,
-): ProviderDefinition? {
-    val selected = currentSelection?.providerId ?: return null
-    return catalog.providers.firstOrNull { it.id == selected && catalog.listedProviders.none { listed -> listed.id == selected } }
+/**
+ * NextDNS and AdGuard DNS in one row, because the accounts of both are managed in one place.
+ *
+ * @param chosen whose account the phone is set to use; `null` when it is another provider.
+ */
+@Composable
+private fun AccountsProviderRow(chosen: DnsService?, position: SegmentPosition, onClick: () -> Unit) {
+    ResourceSettingRow(
+        title = stringResource(R.string.provider_accounts_title),
+        description = when (chosen) {
+            DnsService.NEXTDNS -> stringResource(R.string.provider_accounts_chosen, stringResource(R.string.nextdns_name))
+            DnsService.ADGUARD -> stringResource(R.string.provider_accounts_chosen, stringResource(R.string.adguard_dns_service_name))
+            null -> stringResource(R.string.provider_accounts_description)
+        },
+        selected = chosen != null,
+        onClick = onClick,
+        leading = { RadioButton(selected = chosen != null, onClick = null) },
+        trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        position = position,
+        alignment = Alignment.CenterVertically,
+    )
+}
+
+/** Whose account the phone's provider belongs to; `null` for a public server, a custom hostname or no choice. */
+fun accountServiceOf(selection: DnsProviderSelection?): DnsService? = when ((selection as? DnsProviderSelection.Enhanced)?.providerId) {
+    DnsProviderCatalog.NEXTDNS -> DnsService.NEXTDNS
+    DnsProviderCatalog.ADGUARD_ACCOUNT -> DnsService.ADGUARD
+    else -> null
 }
 
 fun LazyListScope.ProviderPresetSelection(
@@ -250,3 +277,26 @@ fun shouldShowProviderOptionsHint(
 ): Boolean = provider is StandardProviderDefinition &&
     provider.presets.size > 1 &&
     (currentSelection as? DnsProviderSelection.Standard)?.providerId == provider.id
+
+@Preview(name = "Change Provider · light", showBackground = true)
+@Preview(name = "Change Provider · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Change Provider · 200 % font", showBackground = true, fontScale = 2f)
+@Composable
+private fun ProviderSelectionWithAccountsPreview() {
+    AdnsTheme {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ProviderSelection(
+                catalog = DnsProviderCatalog.default,
+                currentSelection = DnsProviderSelection.Enhanced(DnsProviderCatalog.ADGUARD_ACCOUNT),
+                isCustomSelected = false,
+                onProviderClick = {},
+                customHostname = "",
+                onCustomHostnameChange = {},
+                onCustomClick = {},
+                onCustomConfirm = {},
+                isCustomHostnameValid = false,
+                onAccountsClick = {},
+            )
+        }
+    }
+}

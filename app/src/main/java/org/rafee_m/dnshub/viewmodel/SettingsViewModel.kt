@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import org.rafee_m.dnshub.R
+import org.rafee_m.dnshub.data.AppRuntimeRepositories
 import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.dns.DnsConfigurationResult
 import org.rafee_m.dnshub.data.dns.DnsDisableBehavior
@@ -20,14 +21,14 @@ import org.rafee_m.dnshub.data.nextdns.auth.NextDnsSessionManager
 import org.rafee_m.dnshub.data.nextdns.profile.DEFAULT_NEXTDNS_DEVICE_NAME
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.nextdns.resources.NextDnsResourceSpec
-import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.DnsProviderSelection
 import org.rafee_m.dnshub.data.provider.isNextDns
 import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.DnsService
+import org.rafee_m.dnshub.domain.account.PhoneAccountChoice
+import org.rafee_m.dnshub.domain.account.isMade
 import org.rafee_m.dnshub.domain.nextdns.PhoneProfileUse
 import org.rafee_m.dnshub.domain.nextdns.phoneProfileUse
-import org.rafee_m.dnshub.data.provider.ProviderId
 import org.rafee_m.dnshub.domain.ApiResult
 import org.rafee_m.dnshub.domain.nextdns.ProfileCapabilities
 import org.rafee_m.dnshub.domain.nextdns.ProfileRole
@@ -38,11 +39,13 @@ import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListActions
 import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListCalls
 import org.rafee_m.dnshub.viewmodel.nextdns.ProfileListChange
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -179,7 +182,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     profileLoadGeneration++
                     invalidateProfileScopedState()
                     email = null
-                    setPage(Page.MAIN)
+                    // Away from the pages of that account. The list of accounts isn't one: a signed-out account was just chosen there.
+                    if (_page.value != Page.ACCOUNTS) setPage(Page.MAIN)
                     val previous = _profileSessionState.value
                     _profileSessionState.value = previous.copy(
                         loading = false,
@@ -401,9 +405,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshProvider() = Unit
 
-    fun isLoggedIn(providerId: ProviderId): Boolean =
-        providerId == DnsProviderCatalog.NEXTDNS && profileRepository.isSignedIn()
-
     suspend fun getEmail(): String {
         return profileRepository.email()
     }
@@ -413,14 +414,56 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (page == Page.ADGUARD_ADVANCED) adGuardAdvancedParent = Page.MAIN
         if (page == Page.ADGUARD_TIMEZONE) adGuardTimezoneParent = Page.ADGUARD_ACCOUNT
         adGuardCategory = null
+        if (page != Page.ACCOUNTS && page != Page.ACCOUNT_ORDER) phoneAccountJob?.cancel()
+        if (page == Page.MAIN || page == Page.PROVIDERS) _accountsForPhone.value = false
         detour.arrived(page)
         _page.value = page
         return true
     }
 
+    private val _accountsForPhone = MutableStateFlow(false)
+
+    /** Change Provider led to the accounts: Back leads there again, and choosing one leads on to "Use on this phone". */
+    val accountsForPhone: StateFlow<Boolean> = _accountsForPhone.asStateFlow()
+    private var phoneAccountJob: Job? = null
+
+    /** From Change Provider to the accounts of both services; without the permission to Activation, as with every other provider there. */
+    fun openAccountsForPhone() {
+        if (!AppRuntimeRepositories.capabilities(getApplication()).current().canControlPrivateDns) {
+            setPage(Page.ACTIVATION)
+            return
+        }
+        setPage(Page.ACCOUNTS)
+        _accountsForPhone.value = true
+    }
+
+    /**
+     * The user chose an account, or adds one, to put it on this phone: opens the page with "Use on this phone" as soon as that account is
+     * the active one and signed in ([isMade]). Private DNS is not touched here (owner decision S3). Leaving the accounts ends the waiting.
+     */
+    fun leadToUseOnPhone(choice: PhoneAccountChoice) {
+        phoneAccountJob?.cancel()
+        phoneAccountJob = viewModelScope.launch {
+            val account = AccountRepositories.getInstance(getApplication()).active.first { choice.isMade(it) } ?: return@launch
+            val page = when (account.service) {
+                DnsService.NEXTDNS -> {
+                    // Written right after the active account; without it `setPage` would ask to sign in.
+                    nextDnsSessionManager.state.first { it == NextDnsManagementSession.Active }
+                    Page.ACCOUNT_SETTINGS
+                }
+
+                DnsService.ADGUARD -> Page.ADGUARD_DEVICES
+            }
+            // A way that doesn't go through `setPage`, for instance from the log to a category, has led elsewhere meanwhile.
+            if (_page.value != Page.ACCOUNTS) return@launch
+            setPage(page)
+            detour.start(from = Page.ACCOUNTS, to = page)
+        }
+    }
+
     private val detour = SettingsDetour(home = Page.MAIN)
 
-    /** Back from an AdGuard page: to [usual], or to "Check a domain" when that led here. */
+    /** Back from an AdGuard page, or NextDNS settings: to [usual], or to what led here ("Check a domain", or the accounts from Change Provider). */
     fun backFromAdGuardPage(page: Page, usual: Page) {
         setPage(detour.backFrom(page, usual))
     }

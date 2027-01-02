@@ -45,6 +45,7 @@ import org.rafee_m.dnshub.domain.account.AccountId
 import org.rafee_m.dnshub.domain.account.AccountOrder
 import org.rafee_m.dnshub.domain.account.DnsService
 import org.rafee_m.dnshub.domain.account.MAX_ACCOUNTS
+import org.rafee_m.dnshub.domain.account.PhoneAccountChoice
 import org.rafee_m.dnshub.ui.components.ResourceSettingRow
 import org.rafee_m.dnshub.ui.components.dialogs.BaseDialog
 import org.rafee_m.dnshub.ui.components.dialogs.DestructiveConfirmationDialog
@@ -64,6 +65,8 @@ import org.rafee_m.dnshub.viewmodel.AccountsViewModel
  * @param onAddAccount opens the sign-in of the chosen service to add an account.
  *   Choosing a signed-out account opens its sign-in too; `MainActivity` does that for every place where accounts are chosen.
  * @param onCustomOrder opens the page where the accounts are dragged.
+ * @param onChoiceForPhone Change Provider led here, so an account is chosen to put it on this phone; `null` when it is only chosen to
+ *   look at it.
  */
 @Composable
 fun AccountsScreen(
@@ -71,6 +74,7 @@ fun AccountsScreen(
     onAddAccount: (DnsService) -> Unit,
     onCustomOrder: () -> Unit,
     modifier: Modifier = Modifier,
+    onChoiceForPhone: ((PhoneAccountChoice) -> Unit)? = null,
 ) {
     val viewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
     val state by viewModel.state.collectAsState()
@@ -82,7 +86,11 @@ fun AccountsScreen(
 
     AccountsContent(
         state = state,
-        onSelect = viewModel::select,
+        forPhone = onChoiceForPhone != null,
+        onSelect = { id ->
+            viewModel.select(id)
+            onChoiceForPhone?.invoke(PhoneAccountChoice.Chosen(id))
+        },
         onAddAccount = { choosingService = true },
         onRemove = { removing = it },
         onOrder = viewModel::setOrder,
@@ -95,6 +103,7 @@ fun AccountsScreen(
         ServiceChoiceDialog(
             onChoose = { service ->
                 choosingService = false
+                onChoiceForPhone?.invoke(PhoneAccountChoice.Adding(known = state.accounts.map { it.id }.toSet()))
                 onAddAccount(service)
             },
             onDismiss = { choosingService = false },
@@ -177,6 +186,7 @@ fun AccountsContent(
     onRemove: (Account) -> Unit = {},
     onOrder: (AccountOrder) -> Unit = {},
     onCustomOrder: () -> Unit = {},
+    forPhone: Boolean = false,
 ) {
     SettingsScreenLayout(
         title = stringResource(R.string.accounts),
@@ -203,7 +213,7 @@ fun AccountsContent(
             }
             item {
                 Text(
-                    text = stringResource(R.string.accounts_description),
+                    text = stringResource(if (forPhone) R.string.accounts_for_phone_description else R.string.accounts_description),
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
@@ -345,6 +355,15 @@ private val previewState = AccountsUiState(
 private fun AccountsContentPreview() {
     AdnsTheme {
         AccountsContent(state = previewState, onSelect = {}, onAddAccount = {}, onBack = {})
+    }
+}
+
+@Preview(name = "Accounts · for this phone · light", showBackground = true)
+@Preview(name = "Accounts · for this phone · dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AccountsContentForPhonePreview() {
+    AdnsTheme {
+        AccountsContent(state = previewState, onSelect = {}, onAddAccount = {}, onBack = {}, forPhone = true)
     }
 }
 

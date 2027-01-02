@@ -190,7 +190,6 @@
     <string name="nextdns_session_expired_title">NextDNS sesja wygasła</string>
     <string name="nextdns_session_expired_message">Zaloguj się ponownie, aby zarządzać swoimi profilami. Twoja konfiguracja prywatnego DNS nie została zmieniona.</string>
     <string name="sign_in">Zaloguj się</string>
-    <string name="setup_adns_shizuku_step_3">3. Wybierz ten profil, gdy pojawi się monit.</string>
     <string name="setup_open_configuration_profile">Otwórz profil konfiguracyjny Generator</string>
     <string name="setup_open_ios_app_store">Otwórz NextDNS na iOS</string>
     <string name="setup_download_windows">Pobierz NextDNS dla Windows</string>
@@ -360,7 +359,6 @@
     <string name="tile_added">Kafelek dodany!</string>
     <string name="tile_already_added">Kafelek został już dodany!</string>
     <string name="youre_almost_there">Już prawie u celu!</string>
-    <string name="setup_adns_shizuku_step_2">2. Zmień dostawcę na „NextDNS (Wzmocniony)” i zaloguj się.</string>
     <string name="setup_tailscale">Skala ogonowa</string>
     <string name="setup_open_tailscale_guide">Otwórz przewodnik po skali ogonowej</string>
     <string name="setup_systemd_resolved">rozwiązane systemowo</string>

@@ -308,8 +308,6 @@ fun Greeting(
             context.startActivity(ProviderLoginActivity.intent(context, purpose))
         }
     }
-    // Change Provider → NextDNS without an account: ADNS's set-up flow (it applies the chosen profile).
-    val onNavigateToProviders = remember(openSignIn) { { _: String -> openSignIn(ProviderLoginPurpose.SetUp) } }
     val nextDnsSessionManager = remember(context) {
         NextDnsSessionManager.getInstance(context.applicationContext)
     }
@@ -586,7 +584,6 @@ fun Greeting(
 
                     MainTab.Settings -> {
                         SettingsTabRouter(
-                            onNavigateToProvidersActivity = onNavigateToProviders,
                             onOpenSignIn = openSignIn,
                             onOpenAdGuardSignIn = { target ->
                                 context.startActivity(AdGuardSignInActivity.intent(context, target))

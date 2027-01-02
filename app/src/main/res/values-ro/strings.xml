@@ -164,8 +164,6 @@
     <string name="setup_adns_shizuku">DNS Hub + Serviciul Shizuku</string>
     <string name="setup_adns_shizuku_requirements">Android 9 sau mai mare, cu accesul Shizuku activat sau acces la consola ADB</string>
     <string name="setup_adns_shizuku_step_1">1. Instalează DNS Hub și activează-l.</string>
-    <string name="setup_adns_shizuku_step_2">2. Schimbă serviciul la \"NextDNS (Enhanced/Mai Bun)\" și autentifică-te.</string>
-    <string name="setup_adns_shizuku_step_3">3. Selectează acest profil când este cerut.</string>
     <string name="shizuku_permission_denied">Permisiunea la Shizuku a fost respinsă.</string>
     <string name="quad9">Serviciul Quad9</string>
     <string name="the_public_quad9_dns_server">Serverul DNS public Quad9.</string>

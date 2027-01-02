@@ -198,8 +198,8 @@
     <string name="setup_adns_shizuku">DNS Hub + Shizuku</string>
     <string name="setup_adns_shizuku_requirements">Android 9 or higher, with Shizuku activated or ADB access</string>
     <string name="setup_adns_shizuku_step_1">1. Install DNS Hub and activate it.</string>
-    <string name="setup_adns_shizuku_step_2">2. Switch the provider to \"NextDNS (Enhanced)\" and log in.</string>
-    <string name="setup_adns_shizuku_step_3">3. Select this profile when prompted.</string>
+    <string name="setup_adns_shizuku_step_2">2. Add your NextDNS account in Settings → Change Account.</string>
+    <string name="setup_adns_shizuku_step_3">3. Open NextDNS settings, select this profile and tap “Use on this phone”.</string>
     <string name="setup_open_configuration_profile">Open Configuration Profile Generator</string>
     <string name="setup_open_ios_app_store">Open NextDNS for iOS</string>
     <string name="setup_download_windows">Download NextDNS for Windows</string>
@@ -713,7 +713,10 @@
     <string name="adguard_device_error_not_allowed">This account can\'t change this device.</string>
     <string name="adguard_device_error_gone">This device or server no longer exists. Pull down to refresh.</string>
     <string name="adguard_device_error_permission">DNS Hub can\'t change Private DNS yet. Allow it in Settings → Activation.</string>
-    <string name="provider_adguard_device_current">This phone uses an AdGuard DNS device. Change it on the device\'s page in Settings → Devices, or choose another provider below.</string>
+    <string name="provider_accounts_title">NextDNS or AdGuard DNS</string>
+    <string name="provider_accounts_description">Use one of your accounts, or add one</string>
+    <string name="provider_accounts_chosen">Your %1$s account is chosen for this phone</string>
+    <string name="accounts_for_phone_description">Choose the account this phone should use. The page that opens next has “Use on this phone”; until then, Private DNS stays as it is.</string>
     <string name="adguard_device_error_private_dns">Private DNS couldn\'t be changed. Try again.</string>
     <!-- AdGuard Security page (plan 2026-12-17, Slice 8.1). D15: wording read on the AdGuard DNS dashboard's Security page on 2026-12-17 (keys not visible there); the title reuses "security". -->
     <string name="adguard_security_description">Fine-tune your DNS security settings</string>

@@ -159,8 +159,6 @@
     <string name="setup_adns_shizuku">DNS Hub + Shizuku</string>
     <string name="setup_adns_shizuku_requirements">অ্যান্ড্রয়েড ৯ বা তার উপরে, Shizuku সক্রিয় বা ADB এক্সেস সহ</string>
     <string name="setup_adns_shizuku_step_1">১. DNS Hub ইনস্টল করুন এবং এটি সক্রিয় করুন।</string>
-    <string name="setup_adns_shizuku_step_2">২. প্রোভাইডার হিসেবে \"NextDNS (Enhanced)\" সিলেক্ট করুন এবং লগইন করুন।</string>
-    <string name="setup_adns_shizuku_step_3">৩. বলা হলে বা প্রম্পট দেখালে এই প্রোফাইলটি নির্বাচন করুন।</string>
     <string name="setup_open_configuration_profile">কনফিগারেশন প্রোফাইল জেনারেটর খুলুন</string>
     <string name="setup_open_ios_app_store">iOS এর জন্য NextDNS খুলুন</string>
     <string name="setup_download_windows">Windows এর জন্য NextDNS ডাউনলোড করুন</string>
