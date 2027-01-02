@@ -64,7 +64,7 @@ class WifiRulesRepository(
     fun updateRestoreHostname(hostname: String?) {
         val normalized = PrivateDnsHostname.parsePreservingCase(hostname)?.ascii ?: return
         val suspension = _state.value.suspension ?: return
-        if (suspension.restoreTarget !is PrivateDnsObservation.Hostname) return
+        if (!suspension.followsSelection || suspension.restoreTarget !is PrivateDnsObservation.Hostname) return
         setSuspension(
             suspension.copy(restoreTarget = PrivateDnsObservation.Hostname(normalized))
         )

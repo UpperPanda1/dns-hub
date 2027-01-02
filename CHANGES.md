@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: a Wi-Fi rule brings back the server that was there before
+
+**What.** If Private DNS used a server that wasn't set in DNS Hub, for example one typed into Android's settings, a Wi-Fi rule now brings back that one after the pause. Before, the phone had DNS Hub's own provider afterwards.
+**Why.** During a pause the app kept the server to come back up to date with the provider chosen in DNS Hub, so that another choice made meanwhile counts. It didn't ask whether the server had been DNS Hub's choice in the first place.
+**How it is built.** The pause remembers that (`WifiRuleSuspension.followsSelection`), also over the end of the process.
+**Verified.** Tests of the whole way, there and back; the first seen failing before. Gate: see the newest entry of this day. **Not verified:** phone.
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 5.
+
+---
+
 ## 2027-01-02 — Fix: the notification and the Wi-Fi rules go on after an update of the app
 
 **What.** After installing a newer version of DNS Hub the notification and the Wi-Fi rules start again by themselves, as they do after a reboot. If a rule had paused Private DNS, it is looked after or brought back.

@@ -70,6 +70,30 @@ class WifiRuleCoordinatorTest {
         assertEquals(listOf("enable:dns.example", "disable:off"), fixture.control.writes)
     }
 
+    /** Set in Android's settings, not in DNS Hub, whose own provider is another one. */
+    @Test
+    fun `leaving brings back a server that DNS Hub didn't choose`() = runTest {
+        val fixture = fixture(PrivateDnsObservation.Hostname("someone.example"), selectedHostname = "chosen.example")
+
+        fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.Known(home))
+        // The service reports DNS Hub's choice each time Private DNS changes, so also after the rule's own change.
+        fixture.coordinator.updateRestoreHostname("chosen.example")
+        fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.NotOnWifi)
+
+        assertEquals(listOf("disable:off", "enable:someone.example"), fixture.control.writes)
+    }
+
+    @Test
+    fun `another provider chosen during the pause is the one that comes back`() = runTest {
+        val fixture = fixture(PrivateDnsObservation.Hostname("Chosen.example"), selectedHostname = "chosen.example")
+
+        fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.Known(home))
+        fixture.coordinator.updateRestoreHostname("other.example")
+        fixture.coordinator.reconcile(enabled = true, canControl = true, identity = ConnectedWifiIdentity.NotOnWifi)
+
+        assertEquals(listOf("disable:off", "enable:other.example"), fixture.control.writes)
+    }
+
     @Test
     fun `external DNS change relinquishes ownership without writing`() = runTest {
         val fixture = fixture(
@@ -217,6 +241,7 @@ class WifiRuleCoordinatorTest {
         observation: PrivateDnsObservation,
         suspension: WifiRuleSuspension? = null,
         disableBehavior: DnsDisableBehavior = DnsDisableBehavior.Off,
+        selectedHostname: String? = "dns.example",
     ): Fixture {
         val repository = WifiRulesRepository(
             FakeStore(
@@ -238,6 +263,7 @@ class WifiRuleCoordinatorTest {
                 repository = repository,
                 privateDnsControl = control,
                 disableBehavior = { behavior.value },
+                selectedHostname = { selectedHostname },
             ),
         )
     }

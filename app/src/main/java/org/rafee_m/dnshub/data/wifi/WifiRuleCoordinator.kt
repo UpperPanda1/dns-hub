@@ -14,6 +14,8 @@ class WifiRuleCoordinator(
     private val repository: WifiRulesRepository,
     private val privateDnsControl: PrivateDnsControl,
     private val disableBehavior: () -> DnsDisableBehavior,
+    /** The server DNS Hub's chosen provider stands for, whether or not the phone uses it. */
+    private val selectedHostname: () -> String?,
     private val engine: WifiRuleEngine = WifiRuleEngine(),
 ) {
     private val mutex = Mutex()
@@ -37,6 +39,7 @@ class WifiRuleCoordinator(
                     suspensionTarget = disabledState(),
                     suspension = repository.state.value.suspension,
                     relinquishedSsid = repository.state.value.relinquishedSsid,
+                    selectedHostname = selectedHostname(),
                 )
             ) {
                 is WifiRuleDecision.NoChange -> return@withLock publish(decision.status)

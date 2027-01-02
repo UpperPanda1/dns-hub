@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub.data.wifi
 
 import org.rafee_m.dnshub.data.PrivateDnsObservation
+import org.rafee_m.dnshub.data.isSelectedPrivateDnsActive
 
 sealed interface WifiRuleDecision {
     data class NoChange(val status: WifiRuleStatus) : WifiRuleDecision
@@ -25,6 +26,7 @@ class WifiRuleEngine {
         suspensionTarget: PrivateDnsObservation,
         suspension: WifiRuleSuspension?,
         relinquishedSsid: WifiSsid? = null,
+        selectedHostname: String? = null,
     ): WifiRuleDecision {
         if (!canControl || currentDns == PrivateDnsObservation.PermissionMissing) {
             return WifiRuleDecision.NoChange(WifiRuleStatus.ActivationRequired)
@@ -131,6 +133,7 @@ class WifiRuleEngine {
                         restoreTarget = currentDns,
                         stateAppliedByAdns = applied,
                         phase = WifiSuspensionPhase.Applying,
+                        followsSelection = isSelectedPrivateDnsActive(currentDns, selectedHostname),
                     )
                 )
             }

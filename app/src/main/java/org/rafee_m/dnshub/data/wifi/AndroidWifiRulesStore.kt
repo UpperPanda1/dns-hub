@@ -53,6 +53,7 @@ class SharedPreferencesWifiRulesStore(
                     writeObservation(PREVIOUS_APPLIED_PREFIX, previousApplied)
                 }
                 putString(KEY_PHASE, suspension.phase.name)
+                putBoolean(KEY_FOLLOWS_SELECTION, suspension.followsSelection)
             }
         }
         lastSnapshot = snapshot
@@ -73,6 +74,7 @@ class SharedPreferencesWifiRulesStore(
             stateAppliedByAdns = applied,
             phase = phase,
             previousStateAppliedByAdns = previousApplied,
+            followsSelection = preferences.getBoolean(KEY_FOLLOWS_SELECTION, true),
         )
     }
 
@@ -120,6 +122,7 @@ class SharedPreferencesWifiRulesStore(
         private const val PREVIOUS_APPLIED_PREFIX =
             "wifi_rules.suspension.previous_applied"
         private const val KEY_PHASE = "wifi_rules.suspension.phase"
+        private const val KEY_FOLLOWS_SELECTION = "wifi_rules.suspension.follows_selection"
         private const val TYPE_AUTOMATIC = "automatic"
         private const val TYPE_OFF = "off"
         private const val TYPE_PERMISSION_MISSING = "permission_missing"
@@ -133,6 +136,7 @@ class SharedPreferencesWifiRulesStore(
             "$PREVIOUS_APPLIED_PREFIX.type",
             "$PREVIOUS_APPLIED_PREFIX.value",
             KEY_PHASE,
+            KEY_FOLLOWS_SELECTION,
         )
     }
 }

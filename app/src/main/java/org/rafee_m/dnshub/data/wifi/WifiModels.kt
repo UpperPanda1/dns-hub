@@ -44,12 +44,20 @@ enum class WifiSuspensionPhase {
     Restoring,
 }
 
+/**
+ * A pause of Private DNS that a rule has begun and will end.
+ *
+ * @param restoreTarget what was set before, and comes back.
+ * @param followsSelection what was set before was DNS Hub's own choice. Only then another provider chosen during the pause takes its place
+ *   ([WifiRulesRepository.updateRestoreHostname]); a server set in Android's settings or by another app comes back as it was.
+ */
 data class WifiRuleSuspension(
     val matchedSsid: WifiSsid,
     val restoreTarget: PrivateDnsObservation,
     val stateAppliedByAdns: PrivateDnsObservation,
     val phase: WifiSuspensionPhase,
     val previousStateAppliedByAdns: PrivateDnsObservation? = null,
+    val followsSelection: Boolean = true,
 )
 
 data class WifiRulesState(

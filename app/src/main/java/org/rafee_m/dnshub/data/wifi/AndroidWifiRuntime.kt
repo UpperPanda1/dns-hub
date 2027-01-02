@@ -4,6 +4,7 @@ import android.content.Context
 import org.rafee_m.dnshub.data.dns.AndroidPrivateDnsSettings
 import org.rafee_m.dnshub.data.dns.DnsDisableBehaviorRepositories
 import org.rafee_m.dnshub.data.dns.PrivateDnsController
+import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 
 object WifiRuleCoordinators {
     @Volatile
@@ -17,6 +18,7 @@ object WifiRuleCoordinators {
                 AndroidPrivateDnsSettings(context.applicationContext.contentResolver)
             ),
             disableBehavior = { disableBehaviorRepository.behavior.value },
+            selectedHostname = { ProviderSelectionRepositories.getInstance(context).resolvedHostname.value },
         ).also { instance = it }
     }
 }
