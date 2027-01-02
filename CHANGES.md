@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: the notification and the Wi-Fi rules go on after an update of the app
+
+**What.** After installing a newer version of DNS Hub the notification and the Wi-Fi rules start again by themselves, as they do after a reboot. If a rule had paused Private DNS, it is looked after or brought back.
+**Why.** An update ends an app's services, and Android doesn't start them again. Until the app was opened nothing ran, and a pause lasted for ever.
+**How it is built.** `BootReceiver` listens to `MY_PACKAGE_REPLACED` too, a message only Android itself may send. No new way into the app (CLAUDE.md §11).
+**Verified.** A test that compares the manifest with the code, seen failing before. Gate: see the newest entry of this day. **Not verified:** a real update on a phone.
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 4.
+
+---
+
 ## 2027-01-02 — Fix: a Wi-Fi rule brings Private DNS back without Location too
 
 **What.** In a Wi-Fi you chose, a rule pauses Private DNS. Switch Location off there, take its permission away, or restart the phone without "Allow all the time", and the app can't see any more which Wi-Fi it is. Private DNS now comes back at once (your answer to P2). When Location is on again, the rules go on by themselves, without opening the app. The notification says that the rules wait for Location, instead of that they watch the network.
