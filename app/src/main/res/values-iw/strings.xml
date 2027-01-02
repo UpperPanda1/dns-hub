@@ -292,7 +292,6 @@
     <string name="runtime_notification_dns_disabled">Private DNS כבוי.</string>
     <string name="runtime_notification_wifi_monitoring">כללי Wi-Fi מנטרים את הרשת המחוברת.</string>
     <string name="runtime_notification_wifi_suspended">Private DNS מושהה על ידי כלל Wi-Fi.</string>
-    <string name="runtime_notification_wifi_external_change">Private DNS שונה מחוץ ל-DNS Hub; כלל Wi-Fi זה מושהה עד שתתנתק מהרשת.</string>
     <string name="notification_settings">התראות</string>
     <string name="state_notification_description">הצג את מצב ה-Private DNS הנבחר ופעולת מיתוג.</string>
     <string name="notification_permission">הרשאת התראות</string>
@@ -328,7 +327,6 @@
     <string name="wifi_rules_already_disabled">רשת Wi-Fi זו תואמת, אך Private DNS כבר היה כבוי. DNS Hub לא שינתה את המצב.</string>
     <string name="wifi_rules_inactive">כללי Wi-Fi כבויים.</string>
     <string name="wifi_rules_write_failed">Android דחתה את השינוי ב-Private DNS.</string>
-    <string name="wifi_rules_external_change">Private DNS שונה מחוץ ל-DNS Hub. DNS Hub לא תבצע שינויים עד שתתנתק מרשת Wi-Fi זו.</string>
     <string name="wifi_rules_activation_required">הפעל את בקרת ה-DNS במכשיר כדי להשתמש בכללי Wi-Fi.</string>
     <string name="add">הוסף</string>
     <string name="wifi_add_current">הוסף רשת נוכחית</string>

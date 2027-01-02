@@ -299,7 +299,6 @@
     <string name="runtime_notification_dns_disabled">私有 DNS 已关闭。</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi 规则正在监控当前连接的网络。</string>
     <string name="runtime_notification_wifi_suspended">私有 DNS 已根据 Wi-Fi 规则暂停。</string>
-    <string name="runtime_notification_wifi_external_change">私有 DNS 已在 DNS Hub 外部被更改，此 Wi-Fi 规则将暂停，直到您离开当前网络。</string>
     <string name="notification_settings">通知</string>
     <string name="state_notification_description">显示所选的私有 DNS 状态及开关操作。</string>
     <string name="notification_permission">通知权限</string>
@@ -335,7 +334,6 @@
     <string name="wifi_rules_already_disabled">此 Wi-Fi 符合规则，但私有 DNS 已处于关闭状态，DNS Hub 未接管控制。</string>
     <string name="wifi_rules_inactive">Wi-Fi 规则已关闭。</string>
     <string name="wifi_rules_write_failed">Android 拒绝了私有 DNS 更改请求。</string>
-    <string name="wifi_rules_external_change">私有 DNS 已在 DNS Hub 外部被更改，DNS Hub 在离开此 Wi-Fi 网络前将不再覆盖该设置。</string>
     <string name="wifi_rules_activation_required">请先激活设备 DNS 控制，以便使用 Wi-Fi 规则。</string>
     <string name="wifi_add_current">添加当前网络</string>
     <string name="wifi_add_manually">手动添加</string>

@@ -276,7 +276,6 @@
     <string name="runtime_notification_dns_disabled">Prywatny DNS jest wyłączony.</string>
     <string name="runtime_notification_wifi_monitoring">Reguły Wi-Fi monitorują podłączoną sieć.</string>
     <string name="runtime_notification_wifi_suspended">Prywatny DNS został wstrzymany przez regułę Wi-Fi.</string>
-    <string name="runtime_notification_wifi_external_change">Prywatny DNS został zmieniony poza DNS Hub; ta reguła Wi-Fi zostanie wstrzymana do momentu opuszczenia sieci.</string>
     <string name="notification_settings">Powiadomienia</string>
     <string name="state_notification_description">Wyświetl stan wybranego prywatnego DNS oraz przełącznik.</string>
     <string name="notification_permission">Zezwolenie na powiadomienie</string>
@@ -312,7 +311,6 @@
     <string name="wifi_rules_already_disabled">Ta sieć Wi-Fi jest zgodna, ale prywatny DNS został już wyłączony. DNS Hub nie rości sobie praw własności.</string>
     <string name="wifi_rules_inactive">Reguły Wi-Fi są wyłączone.</string>
     <string name="wifi_rules_write_failed">Android odrzucił zmianę dotyczącą prywatnego DNS.</string>
-    <string name="wifi_rules_external_change">Prywatny DNS został zmieniony poza DNS Hub. DNS Hub nie zastąpi go ponownie, dopóki ta sieć Wi-Fi nie zostanie opuszczona.</string>
     <string name="wifi_rules_activation_required">Aby użyć, aktywuj kontrolę DNS urządzenia reguły Wi-Fi.</string>
     <string name="add">Dodaj</string>
     <string name="wifi_add_current">Dodaj bieżący</string>

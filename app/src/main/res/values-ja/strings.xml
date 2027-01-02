@@ -290,7 +290,6 @@
     <string name="runtime_notification_dns_disabled">プライベートDNSは無効になっています。</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fiルールは, 接続されているネットワークを監視しています。</string>
     <string name="runtime_notification_wifi_suspended">プライベートDNSはWi-Fiルールによって一時停止されています。</string>
-    <string name="runtime_notification_wifi_external_change">プライベートDNSがDNS Hub以外で変更されました。このWi-Fiルールは, ネットワークから切断されるまで一時停止されます。</string>
     <string name="notification_settings">通知</string>
     <string name="state_notification_description">選択されたプライベートDNSの状態と切り替えアクションを表示します。</string>
     <string name="notification_permission">通知権限</string>
@@ -326,7 +325,6 @@
     <string name="wifi_rules_already_disabled">このWi-Fiは一致しますが, プライベートDNSは既に無効になっています。DNS Hubは所有権を主張しませんでした。</string>
     <string name="wifi_rules_inactive">Wi-Fi利用に関するルールは無効です。</string>
     <string name="wifi_rules_write_failed">AndroidはプライベートDNSの変更を拒否しました。</string>
-    <string name="wifi_rules_external_change">プライベートDNSはDNS Hub以外で変更されました。このWi-Fiネットワークから離れるまで, DNS Hubは再度この変更を上書きしません。</string>
     <string name="wifi_rules_activation_required">Wi-Fiルールを使用するには, デバイスのDNS制御を有効にしてください。</string>
     <string name="add">追加</string>
     <string name="wifi_add_current">現在のものを追加する</string>

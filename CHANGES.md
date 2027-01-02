@@ -19,6 +19,18 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: the notification's button says what is missing; a sentence that wasn't true
+
+**What.** Without the permission for Private DNS the button in the notification now says "Activation required". In a Wi-Fi with a rule, after you switched Private DNS on yourself, the app said that it "was changed outside DNS Hub"; it says now that you or another app changed it.
+**Why.** The button tried to open the app, which Android has refused since version 12: nothing happened at all.
+**How it is built.** `ToggleReceiver` shows a short message. The two sentences are English for now in every language, because the translations said the wrong thing too. A call to the Quick Settings tile that never did anything is gone; the tile reads the state whenever the panel opens.
+**Verified.** Run on the computer as in the entry below. Gate: see the newest entry of this day. **Not verified:** phone.
+
+**What to test on your phone**
+Section AK of `docs/phone-test.md`, 7.
+
+---
+
 ## 2027-01-02 — Fix: switching the notification or the rules on and off quickly can't crash the app
 
 **What.** Android ends an app whose background service is stopped before it has shown its notification. Switched on and off again within a moment, the app could run into that. It can't any more. And if Android refuses the Wi-Fi rules their right to run, for example after it has started the service again by itself, the notification goes on without them, and a pause is brought to its end.

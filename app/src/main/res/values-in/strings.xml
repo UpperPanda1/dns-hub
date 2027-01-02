@@ -297,7 +297,6 @@
     <string name="runtime_notification_dns_disabled">DNS Privat dinonaktifkan.</string>
     <string name="runtime_notification_wifi_monitoring">Aturan Wi-Fi sedang memantau jaringan yang terhubung.</string>
     <string name="runtime_notification_wifi_suspended">DNS Privat dijeda oleh aturan Wi-Fi.</string>
-    <string name="runtime_notification_wifi_external_change">DNS Privat diubah di luar DNS Hub; aturan Wi-Fi ini dijeda sampai Anda meninggalkan jaringan.</string>
     <string name="notification_settings">Notifikasi</string>
     <string name="state_notification_description">Tampilkan status DNS Privat yang dipilih dan tindakan pengalihan.</string>
     <string name="notification_permission">Izin notifikasi</string>
@@ -333,7 +332,6 @@
     <string name="wifi_rules_already_disabled">Wi-Fi ini cocok, tetapi DNS Privat sudah dinonaktifkan. DNS Hub tidak mengambil alih pengelolaannya.</string>
     <string name="wifi_rules_inactive">Aturan Wi-Fi dinonaktifkan.</string>
     <string name="wifi_rules_write_failed">Android menolak perubahan DNS Privat.</string>
-    <string name="wifi_rules_external_change">DNS Privat diubah di luar DNS Hub. DNS Hub tidak akan mengambil alihnya lagi sampai jaringan Wi-Fi ini ditinggalkan.</string>
     <string name="wifi_rules_activation_required">Aktifkan kontrol DNS perangkat untuk menggunakan aturan Wi-Fi.</string>
     <string name="add">Tambah</string>
     <string name="wifi_add_current">Tambah saat ini</string>

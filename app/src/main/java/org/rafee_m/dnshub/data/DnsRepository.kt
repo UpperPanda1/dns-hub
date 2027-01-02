@@ -1,6 +1,5 @@
 package org.rafee_m.dnshub.data
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -10,7 +9,6 @@ import android.graphics.drawable.Icon
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.service.quicksettings.TileService
 import android.util.Log
 import org.rafee_m.dnshub.R
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
@@ -26,7 +24,6 @@ import org.rafee_m.dnshub.data.provider.ProviderSelectionRepositories
 import org.rafee_m.dnshub.data.provider.ProviderSelectionUpdateResult
 import org.rafee_m.dnshub.data.runtime.RuntimeServiceController
 import org.rafee_m.dnshub.data.wifi.WifiRuleCoordinators
-import org.rafee_m.dnshub.services.AdnsTileService
 import org.rafee_m.dnshub.services.ShortcutToggleActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -251,10 +248,7 @@ class DnsRepository(rawContext: Context) {
                 saveStartTime(System.currentTimeMillis())
             }
             updateShortcuts()
-            TileService.requestListeningState(
-                context,
-                ComponentName(context, AdnsTileService::class.java),
-            )
+            // The tile needs no message: it reads the state whenever the panel opens, and watches it while it is open.
         }
     }
 

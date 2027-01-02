@@ -284,7 +284,6 @@
     <string name="runtime_notification_dns_disabled">Şəxsi DNS deaktiv edilib.</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi qaydaları qoşulmuş şəbəkəni izləyir.</string>
     <string name="runtime_notification_wifi_suspended">Şəxsi DNS Wi-Fi qaydası ilə dayandırılıb.</string>
-    <string name="runtime_notification_wifi_external_change">Şəxsi DNS DNS Hub xaricində dəyişdirildi; bu Wi-Fi qaydası şəbəkədən çıxana qədər dayandırılır.</string>
     <string name="notification_settings">Bildirişlər</string>
     <string name="state_notification_description">Seçilmiş Şəxsi DNS vəziyyətini və dəyişdirmə əməliyyatını göstərin.</string>
     <string name="notification_permission">Bildiriş icazəsi</string>
@@ -320,7 +319,6 @@
     <string name="wifi_rules_already_disabled">Bu Wi-Fi uyğun gəlir, lakin Şəxsi DNS artıq deaktiv edilib. DNS Hub mülkiyyət iddiası irəli sürməyib.</string>
     <string name="wifi_rules_inactive">Wi-Fi qaydaları deaktivdir.</string>
     <string name="wifi_rules_write_failed">Android Şəxsi DNS dəyişikliyini rədd etdi.</string>
-    <string name="wifi_rules_external_change">Şəxsi DNS DNS Hub xaricində dəyişdirildi. Bu Wi-Fi şəbəkəsi qalmayana qədər DNS Hub onu bir daha ləğv etməyəcək.</string>
     <string name="wifi_rules_activation_required">Wi-Fi qaydalarından istifadə etmək üçün cihaz DNS nəzarətini aktivləşdirin.</string>
     <string name="add">Əlavə et</string>
     <string name="wifi_add_current">Cari əlavə edin</string>

@@ -284,7 +284,6 @@
     <string name="runtime_notification_dns_disabled">Частный DNS выключен.</string>
     <string name="runtime_notification_wifi_monitoring">Правила Wi-Fi отслеживают подключенную сеть.</string>
     <string name="runtime_notification_wifi_suspended">Частный DNS приостановлен по правилу Wi-Fi.</string>
-    <string name="runtime_notification_wifi_external_change">Частный DNS был изменен вне приложения DNS Hub; это правило Wi-Fi приостановлено, пока вы не покинете сеть.</string>
     <string name="notification_settings">Уведомления</string>
     <string name="state_notification_description">Показывать состояние выбранного частного DNS и переключатель.</string>
     <string name="notification_permission">Разрешение на уведомления</string>
@@ -320,7 +319,6 @@
     <string name="wifi_rules_already_disabled">Сеть Wi-Fi совпадает, но частный DNS уже был отключен. DNS Hub не вносил изменения.</string>
     <string name="wifi_rules_inactive">Правила Wi-Fi выключены.</string>
     <string name="wifi_rules_write_failed">Android отклонил изменение частного DNS.</string>
-    <string name="wifi_rules_external_change">Частный DNS был изменен вне приложения DNS Hub. DNS Hub не будет переопределять его, пока вы не покинете эту сеть Wi-Fi.</string>
     <string name="wifi_rules_activation_required">Активируйте управление DNS на устройстве, чтобы использовать правила Wi-Fi.</string>
     <string name="add">Добавить</string>
     <string name="wifi_add_current">Добавить текущую</string>

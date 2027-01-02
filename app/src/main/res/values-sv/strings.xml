@@ -284,7 +284,6 @@
     <string name="runtime_notification_dns_disabled">Privat DNS är inaktiverat.</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi-regler övervakar det anslutna nätverket.</string>
     <string name="runtime_notification_wifi_suspended">Privat DNS har pausats av en Wi-Fi-regel.</string>
-    <string name="runtime_notification_wifi_external_change">Privat DNS har ändrats utanför DNS Hub; Wi-Fi-regeln är pausad tills du lämnar nätverket.</string>
     <string name="notification_settings">Aviseringar</string>
     <string name="state_notification_description">Visa valt tillstånd för Privat DNS och en växlingsåtgärd.</string>
     <string name="notification_permission">Aviseringsbehörighet</string>
@@ -320,7 +319,6 @@
     <string name="wifi_rules_already_disabled">Wi-Fi-nätverket matchar, men Privat DNS var redan inaktiverat. DNS Hub tog inte över ägarskapet.</string>
     <string name="wifi_rules_inactive">Wi-Fi-regler är avstängda.</string>
     <string name="wifi_rules_write_failed">Android nekade DNS-ändringen.</string>
-    <string name="wifi_rules_external_change">Privat DNS ändrades utanför DNS Hub. DNS Hub åsidosätter det inte igen förrän Wi-Fi-nätverket lämnas.</string>
     <string name="wifi_rules_activation_required">Aktivera enhetens DNS-styrning för att använda Wi-Fi-regler.</string>
     <string name="add">Lägg till</string>
     <string name="wifi_add_current">Lägg till aktuellt</string>

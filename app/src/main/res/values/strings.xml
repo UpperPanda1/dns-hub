@@ -361,7 +361,7 @@
     <string name="runtime_notification_dns_disabled">Private DNS is disabled.</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi rules are monitoring the connected network.</string>
     <string name="runtime_notification_wifi_suspended">Private DNS is paused by a Wi-Fi rule.</string>
-    <string name="runtime_notification_wifi_external_change">Private DNS was changed outside DNS Hub; this Wi-Fi rule is paused until you leave the network.</string>
+    <string name="runtime_notification_wifi_external_change">You or another app changed Private DNS. This Wi-Fi rule is paused until you leave the network.</string>
     <string name="notification_settings">Notifications</string>
     <string name="state_notification_description">Show the selected Private DNS state and a toggle action.</string>
     <string name="notification_permission">Notification permission</string>
@@ -398,7 +398,7 @@
     <string name="wifi_rules_already_disabled">This Wi-Fi matches, but Private DNS was already disabled. DNS Hub did not claim ownership.</string>
     <string name="wifi_rules_inactive">Wi-Fi rules are off.</string>
     <string name="wifi_rules_write_failed">Android rejected the Private DNS change.</string>
-    <string name="wifi_rules_external_change">Private DNS was changed outside DNS Hub. DNS Hub will not override it again until this Wi-Fi network is left.</string>
+    <string name="wifi_rules_external_change">Private DNS was changed while this Wi-Fi rule was active. DNS Hub leaves it as it is until you leave this network.</string>
     <string name="wifi_rules_activation_required">Activate device DNS control to use Wi-Fi rules.</string>
     <string name="add">Add</string>
     <string name="wifi_add_current">Add current</string>

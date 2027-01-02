@@ -290,7 +290,6 @@
     <string name="notification_permission">Autorisation de notification</string>
     <string name="state_notification_description">Afficher l\'état du DNS privé sélectionné et une action de basculement.</string>
     <string name="app_notification_status">Notifications de l\'application</string>
-    <string name="runtime_notification_wifi_external_change">Le DNS privé a été modifié en dehors d\'DNS Hub ; cette règle Wi-Fi est suspendue jusqu\'à ce que vous quittiez le réseau.</string>
     <string name="app_notifications_disabled_description">Les notifications DNS Hub sont désactivées au niveau de l\'application. Activez-les dans les paramètres Android.</string>
     <string name="notification_permission_required_description">Autoriser les notifications dans les paramètres Android pour afficher l\'état du DNS privé et le statut de surveillance en avant-plan.</string>
     <string name="notification_settings">Notifications</string>
@@ -324,7 +323,6 @@
     <string name="wifi_rules_write_failed">Android a rejeté la modification du DNS privé.</string>
     <string name="wifi_rules_already_disabled">Ce réseau Wi-Fi correspond, mais le DNS privé était déjà désactivé. DNS Hub n\'a pas revendiqué la propriété.</string>
     <string name="add">Ajouter</string>
-    <string name="wifi_rules_external_change">Le DNS privé a été modifié en dehors d\'DNS Hub. DNS Hub ne le remplacera plus tant que vous ne quitterez pas ce réseau Wi-Fi.</string>
     <string name="wifi_rules_activation_required">Activez le contrôle DNS de l\'appareil pour utiliser les règles Wi-Fi.</string>
     <string name="wifi_add_current">Ajouter le réseau actuel</string>
     <string name="wifi_add_manually">Ajouter manuellement</string>

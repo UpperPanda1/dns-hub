@@ -284,7 +284,6 @@
     <string name="runtime_notification_dns_disabled">প্রাইভেট DNS নিষ্ক্রিয় রয়েছে।</string>
     <string name="runtime_notification_wifi_monitoring">ওয়াই-ফাই রুলগুলো সংযুক্ত নেটওয়ার্ক পর্যবেক্ষণ করছে।</string>
     <string name="runtime_notification_wifi_suspended">একটি ওয়াই-ফাই রুলের কারণে প্রাইভেট DNS সাময়িকভাবে স্থগিত করা হয়েছে।</string>
-    <string name="runtime_notification_wifi_external_change">DNS Hub-এর বাইরে প্রাইভেট DNS পরিবর্তিত হয়েছে; আপনি নেটওয়ার্ক ছেড়ে না যাওয়া পর্যন্ত এই ওয়াই-ফাই রুলটি স্থগিত থাকবে।</string>
     <string name="notification_settings">নোটিফিকেশন্স</string>
     <string name="state_notification_description">নির্বাচিত প্রাইভেট DNS স্ট্যাটাস এবং একটি টগল অ্যাকশন দেখান।</string>
     <string name="notification_permission">বিজ্ঞপ্তি প্রদানের অনুমতি</string>
@@ -320,7 +319,6 @@
     <string name="wifi_rules_already_disabled">এই ওয়াই-ফাইটি মিলে গেছে, কিন্তু প্রাইভেট DNS আগে থেকেই বন্ধ ছিল। DNS Hub এর ওপর নিজের অধিকার দাবি করেনি।</string>
     <string name="wifi_rules_inactive">ওয়াই-ফাই রুলস বন্ধ রয়েছে।</string>
     <string name="wifi_rules_write_failed">অ্যান্ড্রয়েড প্রাইভেট DNS পরিবর্তনটি প্রত্যাখ্যান করেছে।</string>
-    <string name="wifi_rules_external_change">DNS Hub-এর বাইরে প্রাইভেট DNS পরিবর্তন করা হয়েছে। এই ওয়াই-ফাই নেটওয়ার্কটি থেকে বিচ্ছিন্ন না হওয়া পর্যন্ত DNS Hub এটি পুনরায় ওভাররাইড করবে না।</string>
     <string name="wifi_rules_activation_required">ওয়াই-ফাই রুলস ব্যবহার করতে ডিভাইসের DNS নিয়ন্ত্রণ চালু করুন।</string>
     <string name="add">যোগ</string>
     <string name="wifi_add_current">বর্তমান নেটওয়ার্ক যুক্ত করুন</string>

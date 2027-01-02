@@ -313,7 +313,6 @@
     <string name="wifi_rules_already_disabled">此 Wi-Fi 符合規則，但私人 DNS 已停用。DNS Hub 沒有接管控制。</string>
     <string name="wifi_rules_inactive">Wi-Fi 規則已關閉。</string>
     <string name="wifi_rules_write_failed">Android 拒絕了私人 DNS 變更的請求。</string>
-    <string name="wifi_rules_external_change">私人 DNS 已於 DNS Hub 外被更改。DNS Hub 在離開此 Wi-Fi 前不會覆寫此設定。</string>
     <string name="wifi_rules_activation_required">欲使用 Wi-Fi 規則，請先啟動 DNS 控制。</string>
     <string name="add">新增</string>
     <string name="wifi_add_current">新增目前的網路</string>

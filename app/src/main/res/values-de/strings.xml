@@ -214,7 +214,6 @@
     <string name="runtime_notification_wifi_monitoring">WLAN-Regeln überwachen das verbundene Netzwerk.</string>
     <string name="wifi_rules_suspended">Privates DNS ist in einem ausgewählten WLAN-Netzwerk pausiert.</string>
     <string name="runtime_notification_wifi_suspended">Privates DNS ist durch eine WLAN-Regel pausiert.</string>
-    <string name="runtime_notification_wifi_external_change">Privates DNS wurde außerhalb von DNS Hub geändert, diese WLAN-Regel ist bis zum Wechsel des Netzwerks deaktiviert.</string>
     <string name="runtime_service_wifi_reason">Der Laufzeitservice ist aktiv, da WLAN-Regeln aktiviert sind.</string>
     <string name="wifi_rules_remove_message">Privates DNS wird für diesen WLAN-Namen nicht mehr deaktiviert.</string>
     <string name="wifi_rules_permission_needed">Standortberechtigung wird ausschließlich zum Auslesen des Namens des verbundenen WLAN-Netzwerks benötigt.</string>
@@ -222,5 +221,4 @@
     <string name="wifi_rules_identity_unavailable">Android blendet den Namen des verbundenen WLAN aus. Es wurden keine Änderungen am DNS vorgenommen.</string>
     <string name="wifi_rules_already_disabled">Dieses WLAN stimmt überein, aber „Privates DNS“ war bereits deaktiviert. DNS Hub hat dies nicht angefordert.</string>
     <string name="wifi_rules_inactive">WLAN-Regeln sind deaktiviert.</string>
-    <string name="wifi_rules_external_change">Privates DNS wurde außerhalb von DNS Hub geändert. DNS Hub wird bis zum Verlassen des WLAN Netzwerks keine Änderungen vornehmen.</string>
 </resources>

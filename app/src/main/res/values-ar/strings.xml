@@ -292,7 +292,6 @@
     <string name="runtime_notification_dns_disabled">نظام أسماء النطاقات الخاص (Private DNS) معطل.</string>
     <string name="runtime_notification_wifi_monitoring">تقوم قواعد Wi-Fi بمراقبة الشبكة المتصلة.</string>
     <string name="runtime_notification_wifi_suspended">نظام أسماء النطاقات الخاص (Private DNS) متوقف بسبب قواعد الشبكة .</string>
-    <string name="runtime_notification_wifi_external_change">تم تغيير نظام أسماء النطاقات الخاص (Private DNS) من خارج DNS Hub؛ تم إيقاف قاعدة الشبكة اللاسلكية (Wi-Fi) هذه مؤقتاً لحين مغادرتك للشبكة.</string>
     <string name="notification_settings">إشعارات</string>
     <string name="state_notification_description">عرض نظام أسماء النطاقات الخاص (Private DNS) المختار وحالته وإجراء التبديل.</string>
     <string name="notification_permission">إذن الإشعارات</string>

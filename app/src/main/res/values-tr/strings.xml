@@ -284,7 +284,6 @@
     <string name="runtime_notification_dns_disabled">Özel DNS kapalı.</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi kuralları bağlı ağı izliyor.</string>
     <string name="runtime_notification_wifi_suspended">Özel DNS bir Wi-Fi kuralı tarafından duraklatıldı.</string>
-    <string name="runtime_notification_wifi_external_change">Özel DNS, DNS Hub dışında değiştirildi; ağdan ayrılana kadar bu Wi-Fi kuralı duraklatıldı.</string>
     <string name="notification_settings">Bildirimler</string>
     <string name="state_notification_description">Seçili Özel DNS durumunu ve bir açma/kapama eylemini göster.</string>
     <string name="notification_permission">Bildirim izni</string>
@@ -320,7 +319,6 @@
     <string name="wifi_rules_already_disabled">Bu Wi-Fi eşleşiyor ancak Özel DNS zaten kapalıydı. DNS Hub sahipliği üstlenmedi.</string>
     <string name="wifi_rules_inactive">Wi-Fi kuralları kapalı.</string>
     <string name="wifi_rules_write_failed">Android Özel DNS değişikliğini reddetti.</string>
-    <string name="wifi_rules_external_change">Özel DNS, DNS Hub dışında değiştirildi. Bu Wi-Fi ağından ayrılana kadar DNS Hub tekrar değiştirmeyecek.</string>
     <string name="wifi_rules_activation_required">Wi-Fi kurallarını kullanmak için cihaz DNS kontrolünü etkinleştirin.</string>
     <string name="add">Ekle</string>
     <string name="wifi_add_current">Mevcut ağı ekle</string>

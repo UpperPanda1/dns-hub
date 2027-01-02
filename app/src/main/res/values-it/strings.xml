@@ -292,7 +292,6 @@
     <string name="runtime_notification_dns_disabled">Il DNS privato è disattivato.</string>
     <string name="runtime_notification_wifi_monitoring">Le regole Wi-Fi stanno monitorando la rete connessa.</string>
     <string name="runtime_notification_wifi_suspended">Il DNS privato è in pausa a causa di una regola Wi-Fi.</string>
-    <string name="runtime_notification_wifi_external_change">Il DNS privato è stato modificato all\'esterno di DNS Hub; questa regola Wi-Fi è in pausa finché non ti disconnetti dalla rete.</string>
     <string name="notification_settings">Notifiche</string>
     <string name="state_notification_description">Mostra lo stato del DNS privato selezionato e un\'azione di attivazione/disattivazione.</string>
     <string name="notification_permission">Autorizzazione notifiche</string>
@@ -327,7 +326,6 @@
     <string name="wifi_rules_already_disabled">Questo Wi-Fi corrisponde, ma il DNS privato è già disattivato. DNS Hub non ha assunto il controllo.</string>
     <string name="wifi_rules_inactive">Le regole Wi-Fi sono disattive.</string>
     <string name="wifi_rules_write_failed">Android ha rifiutato la modifica al DNS privato.</string>
-    <string name="wifi_rules_external_change">Il DNS privato è stato modificato all\'esterno di DNS Hub. L\'app non ne forzerà nuovamente il controllo finché non ti disconnetti da questa rete Wi-Fi.</string>
     <string name="wifi_rules_activation_required">Attiva il controllo del DNS del dispositivo per utilizzare le regole Wi-Fi.</string>
     <string name="add">Aggiungi</string>
     <string name="wifi_add_current">Aggiungi attuale</string>

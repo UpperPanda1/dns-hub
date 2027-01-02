@@ -295,7 +295,6 @@
     <string name="runtime_notification_dns_disabled">Приватниот DNS е оневозможен.</string>
     <string name="runtime_notification_wifi_monitoring">Wi-Fi правилата ја следат поврзаната мрежа.</string>
     <string name="runtime_notification_wifi_suspended">Приватниот DNS е паузиран од Wi-Fi правило.</string>
-    <string name="runtime_notification_wifi_external_change">Приватниот DNS беше променет надвор од DNS Hub; ова Wi-Fi правило е паузирано додека не ја напуштите мрежата.</string>
     <string name="notification_settings">Известувања</string>
     <string name="state_notification_description">Прикажи ја избраната состојба на приватниот DNS и дејство за префрлување.</string>
     <string name="notification_permission">Дозвола за известувања</string>
@@ -331,7 +330,6 @@
     <string name="wifi_rules_already_disabled">Оваа Wi-Fi мрежа се совпаѓа, но приватниот DNS веќе беше оневозможен. DNS Hub не презеде сопственост.</string>
     <string name="wifi_rules_inactive">Wi-Fi правилата се исклучени.</string>
     <string name="wifi_rules_write_failed">Android ја одби промената на приватниот DNS.</string>
-    <string name="wifi_rules_external_change">Приватниот DNS беше променет надвор од DNS Hub. DNS Hub нема да го замени повторно сè додека не ја напуштите оваа Wi-Fi мрежа.</string>
     <string name="wifi_rules_activation_required">Активирајте ја контролата на DNS на уредот за да користите Wi-Fi правила.</string>
     <string name="wifi_add_current">Додади ја тековната</string>
     <string name="wifi_add_manually">Додади рачно</string>
