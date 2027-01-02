@@ -1,27 +1,21 @@
 package org.rafee_m.dnshub.viewmodel
 
-import android.Manifest
 import android.app.Application
-import android.content.ComponentName
-import android.content.ServiceConnection
-import android.content.pm.PackageManager
-import android.os.IBinder
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import org.rafee_m.dnshub.BuildConfig
-import org.rafee_m.dnshub.IPrivilegedService
-import org.rafee_m.dnshub.PrivilegedService
 import org.rafee_m.dnshub.data.DnsRepository
 import org.rafee_m.dnshub.data.account.AccountRepositories
 import org.rafee_m.dnshub.data.activation.ActivationRepositories
+import org.rafee_m.dnshub.data.activation.AndroidShizukuGateway
 import org.rafee_m.dnshub.data.activation.PermissionState
+import org.rafee_m.dnshub.data.activation.ShizukuGateway
 import org.rafee_m.dnshub.data.nextdns.api.NextDnsProfile
 import org.rafee_m.dnshub.data.nextdns.profile.NextDnsProfileRepository
 import org.rafee_m.dnshub.data.provider.DnsProviderCatalog
 import org.rafee_m.dnshub.data.provider.isNextDns
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +23,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.rafee_m.dnshub.domain.account.DnsService
-import rikka.shizuku.Shizuku
 
 sealed interface PermissionAcquisitionState {
     data object Idle : PermissionAcquisitionState
@@ -39,7 +32,9 @@ sealed interface PermissionAcquisitionState {
     data object Granted : PermissionAcquisitionState
     data object ShizukuUnavailable : PermissionAcquisitionState
     data object Denied : PermissionAcquisitionState
-    data class Error(val message: String?) : PermissionAcquisitionState
+
+    /** Shizuku answered, but the permission isn't there. */
+    data object Failed : PermissionAcquisitionState
 }
 
 class OnboardingViewModel(
@@ -80,41 +75,8 @@ class OnboardingViewModel(
     val completion = _completion.asSharedFlow()
 
     private var permissionCheckJob: Job? = null
-    private var listenerRegistered = false
-    private var userServiceArgs: Shizuku.UserServiceArgs? = null
-    private var serviceBound = false
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            serviceBound = true
-            _permissionState.value = PermissionAcquisitionState.Granting
-            val service = IPrivilegedService.Stub.asInterface(binder)
-            try {
-                service.grantWriteSecureSettings(getApplication<Application>().packageName)
-                unbindPrivilegedService()
-                startPermissionCheck()
-            } catch (error: Exception) {
-                _permissionState.value = PermissionAcquisitionState.Error(error.message)
-                unbindPrivilegedService()
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            serviceBound = false
-        }
-    }
-
-    private val permissionResultListener =
-        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-            if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
-                unregisterPermissionListener()
-                if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    bindPrivilegedService()
-                } else {
-                    _permissionState.value = PermissionAcquisitionState.Denied
-                }
-            }
-        }
+    private val shizuku: ShizukuGateway = AndroidShizukuGateway(application)
+    private var shizukuJob: Job? = null
 
     fun dispatch(intent: OnboardingIntent) {
         if (intent == OnboardingIntent.Back) stopPermissionCheck()
@@ -144,17 +106,21 @@ class OnboardingViewModel(
         if (permissionCheckJob?.isActive == true) return
         _permissionState.value = PermissionAcquisitionState.WaitingForAdb
         permissionCheckJob = viewModelScope.launch {
-            while (true) {
-                activationRepository.refreshPermission()
-                if (activationRepository.state.value.permission == PermissionState.Granted) {
-                    _permissionState.value = PermissionAcquisitionState.Granted
-                    flow.dispatch(OnboardingIntent.ActivationGranted)
-                    persistState()
-                    return@launch
-                }
-                delay(PERMISSION_POLL_INTERVAL_MS)
-            }
+            while (!permissionGranted()) delay(PERMISSION_POLL_INTERVAL_MS)
+            onPermissionGranted()
         }
+    }
+
+    /** Asks Android, and tells every screen that shows the state. */
+    private fun permissionGranted(): Boolean {
+        activationRepository.refreshPermission()
+        return activationRepository.state.value.permission == PermissionState.Granted
+    }
+
+    private fun onPermissionGranted() {
+        _permissionState.value = PermissionAcquisitionState.Granted
+        flow.dispatch(OnboardingIntent.ActivationGranted)
+        persistState()
     }
 
     fun stopPermissionCheck() {
@@ -165,35 +131,21 @@ class OnboardingViewModel(
         }
     }
 
+    /** The user left the page. Whatever was going on ends, and the next visit starts from the beginning. */
     fun stopPermissionAcquisition() {
         stopPermissionCheck()
-        unregisterPermissionListener()
-        unbindPrivilegedService()
+        shizukuJob?.cancel()
+        _permissionState.value = PermissionAcquisitionState.Idle
     }
 
+    /** Gets the permission through Shizuku ([shizukuActivation]); also "Retry". */
     fun requestShizukuActivation() {
-        if (_permissionState.value == PermissionAcquisitionState.RequestingShizuku) return
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            _permissionState.value = PermissionAcquisitionState.ShizukuUnavailable
-            return
-        }
-        _permissionState.value = PermissionAcquisitionState.RequestingShizuku
-        val permission = runCatching { Shizuku.checkSelfPermission() }.getOrElse {
-            _permissionState.value = PermissionAcquisitionState.ShizukuUnavailable
-            return
-        }
-        when {
-            permission == PackageManager.PERMISSION_GRANTED -> bindPrivilegedService()
-            runCatching { Shizuku.shouldShowRequestPermissionRationale() }
-                .getOrDefault(false) -> _permissionState.value = PermissionAcquisitionState.Denied
-
-            else -> {
-                registerPermissionListener()
-                runCatching { Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST) }
-                    .onFailure {
-                        unregisterPermissionListener()
-                        _permissionState.value = PermissionAcquisitionState.ShizukuUnavailable
-                    }
+        val previous = shizukuJob
+        shizukuJob = viewModelScope.launch {
+            // Two at once would share one helper process, and the first to end would end it for both.
+            previous?.cancelAndJoin()
+            shizukuActivation(shizuku, ::permissionGranted).collect { state ->
+                if (state == PermissionAcquisitionState.Granted) onPermissionGranted() else _permissionState.value = state
             }
         }
     }
@@ -220,48 +172,6 @@ class OnboardingViewModel(
         }
     }
 
-    private fun bindPrivilegedService() {
-        if (serviceBound) return
-        val context = getApplication<Application>()
-        val componentName = ComponentName(context.packageName, PrivilegedService::class.java.name)
-        val versionCode = runCatching {
-            PackageInfoCompat.getLongVersionCode(
-                context.packageManager.getPackageInfo(context.packageName, 0),
-            )
-                .coerceAtMost(Int.MAX_VALUE.toLong())
-                .toInt()
-        }.getOrDefault(1)
-        val args = Shizuku.UserServiceArgs(componentName)
-            .processNameSuffix("service")
-            .debuggable(BuildConfig.DEBUG)
-            .daemon(false)
-            .version(versionCode)
-        userServiceArgs = args
-        runCatching { Shizuku.bindUserService(args, connection) }
-            .onFailure {
-                _permissionState.value = PermissionAcquisitionState.ShizukuUnavailable
-            }
-    }
-
-    private fun unbindPrivilegedService() {
-        val args = userServiceArgs ?: return
-        runCatching { Shizuku.unbindUserService(args, connection, true) }
-        serviceBound = false
-        userServiceArgs = null
-    }
-
-    private fun registerPermissionListener() {
-        if (listenerRegistered) return
-        Shizuku.addRequestPermissionResultListener(permissionResultListener)
-        listenerRegistered = true
-    }
-
-    private fun unregisterPermissionListener() {
-        if (!listenerRegistered) return
-        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
-        listenerRegistered = false
-    }
-
     private fun persistState() {
         OnboardingStateCodec.encode(state.value).forEach { (key, value) ->
             savedStateHandle[key] = value
@@ -280,7 +190,6 @@ class OnboardingViewModel(
     }
 
     companion object {
-        private const val SHIZUKU_PERMISSION_REQUEST = 1
         private const val PERMISSION_POLL_INTERVAL_MS = 1_000L
 
         private fun restoreState(handle: SavedStateHandle): OnboardingFlowState {

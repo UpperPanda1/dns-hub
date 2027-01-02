@@ -22,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import org.rafee_m.dnshub.ui.components.LoadingSign
 import org.rafee_m.dnshub.ui.components.OnboardingTemplate
 import org.rafee_m.dnshub.ui.theme.pageTitle
@@ -48,9 +48,11 @@ fun AdbActivationScreen(
     // The real package name, not a fixed one: debug builds are `….debug`, and `pm grant` must name this exact app.
     val adbCommand = stringResource(R.string.adb_grant_command, LocalContext.current.packageName)
 
-    DisposableEffect(Unit) {
+    // Asks Android once a second, so only while the page is visible; back from the computer or another app it asks at once.
+    // https://developer.android.com/reference/kotlin/androidx/lifecycle/compose/LifecycleStartEffect.composable
+    LifecycleStartEffect(Unit) {
         onStartMonitoring()
-        onDispose(onStopMonitoring)
+        onStopOrDispose { onStopMonitoring() }
     }
 
     OnboardingTemplate(
@@ -82,6 +84,7 @@ fun AdbActivationScreen(
                 modifier = Modifier.padding(top = 16.dp)
             )
 
+            Text(stringResource(R.string.adb_prepare))
             Text(stringResource(R.string.paste_the_following_command_into_your_terminal))
 
             Card(
@@ -104,6 +107,13 @@ fun AdbActivationScreen(
                     }
                 }
             }
+
+            Text(
+                text = stringResource(R.string.activation_manufacturer_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
         }
     }
 }

@@ -1,6 +1,7 @@
 package org.rafee_m.dnshub
 
 import androidx.annotation.Keep
+import kotlin.system.exitProcess
 
 @Keep
 class PrivilegedService : IPrivilegedService.Stub() {
@@ -22,5 +23,10 @@ class PrivilegedService : IPrivilegedService.Stub() {
             throw RuntimeException("pm grant failed: exit=$code, output=$output")
         }
         return true
+    }
+
+    /** Ends this process: it is the helper's own, started by Shizuku, never the app's. */
+    override fun destroy() {
+        exitProcess(0)
     }
 }

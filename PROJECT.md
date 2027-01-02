@@ -190,7 +190,9 @@ notes; pushing a change to it on `master` releases).
 ### 5.1 Activation and Private DNS control [src]
 
 - `ActivationMode.PrivilegedDnsControl`: Shizuku runs `PrivilegedService.grantWriteSecureSettings(ourPackage)` → `pm
-  grant <pkg> android.permission.WRITE_SECURE_SETTINGS` (refuses any other package). ADB alternative: the user runs
+  grant <pkg> android.permission.WRITE_SECURE_SETTINGS` (refuses any other package). The steps are one cancellable sequence,
+  `shizukuActivation` (`viewmodel/ShizukuActivationFlow.kt`, tested), over `ShizukuGateway`/`AndroidShizukuGateway` (`data/activation/`); the
+  result is read from Android. ADB alternative: the user runs
   the same `pm grant`. Afterwards no Shizuku is needed.
 - `ActivationMode.DashboardOnly` (stored as ADNS's `nextdns_control_only`): no permission; Settings first and no Home tab, except with a signed-in AdGuard
   account: Home first, with the account's part only (`homeShowsPhone = false`).

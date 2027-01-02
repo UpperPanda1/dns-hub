@@ -307,6 +307,9 @@
     <string name="privileged_dns_control_description">Grant DNS Hub permission to switch and observe Android Private DNS.</string>
     <string name="shizuku_unavailable">Shizuku is not running. Start Shizuku and try again.</string>
     <string name="shizuku_permission_denied">Shizuku permission was denied.</string>
+    <string name="shizuku_failed">Shizuku is running, but the permission wasn’t granted.</string>
+    <string name="adb_prepare">On this phone, turn on “USB debugging” in Developer options. Then connect it to a computer with ADB and allow the connection on the phone.</string>
+    <string name="activation_manufacturer_hint">If it doesn’t work, the phone’s manufacturer may restrict ADB. In Developer options, turn on “USB debugging (Security settings)” (Xiaomi, POCO) or turn off “Permission monitoring” (OPPO, OnePlus), then try again.</string>
     <string name="quad9">Quad9</string>
     <string name="the_public_quad9_dns_server">The public Quad9 DNS server.</string>
     <string name="secured">Secured</string>

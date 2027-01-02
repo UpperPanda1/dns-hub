@@ -19,6 +19,21 @@ Template:
 
 ---
 
+## 2027-01-02 — Fix: getting the permission through Shizuku; the ADB page says what to switch on
+
+**What.** Shizuku: the page no longer freezes while the permission is given; turning the phone or going back while Shizuku asks no longer leaves it waiting for ever; **Retry** when something went wrong; and the helper that Shizuku starts for us ends when it is done. ADB: the page says to turn on USB debugging first, and what to change on Xiaomi, POCO, OPPO and OnePlus phones, where ADB may not give permissions otherwise. It looks for the permission only while you see it.
+**Why.** The owner asked whether this works as intended. The ADB command does: it is right, lasts, and counts at once. The Shizuku way had four faults, all from before our import. The helper had the rights of the ADB shell and went on running.
+**How it is built.** One coroutine from the question to the result (`shizukuActivation`), which is cancelled when the page goes, instead of callbacks that note in fields how far they are. Whether it worked is read from Android, not from the helper. `pm`'s own error text is no longer shown.
+**Verified.** The gate, run with the change of Change Provider of the same day: 2,158 tests per flavor, lint no new issues. New tests for each step and each way it can fail, leaving the page included. Mutation checks: believing the helper instead of Android, and another time limit, each made a test fail. Passing the cancellation on can be removed without a test failing, for Kotlin's `flow` stops by itself; it stays because the rule asks for it. `destroy` is in the release APK (R8 kept it). Both pages looked at as pictures, also with the largest font.
+**Not verified:** **Shizuku itself was never run**, neither before nor now; there is none here. ADB was tried on the emulator on 2026-12-28, not with the new page.
+
+**What to test on your phone**
+1. With Shizuku running: Activation → Shizuku. *Expected:* a moving bar, then "done", without the page freezing.
+2. Stop Shizuku first: "Shizuku is not running"; start it, come back, **Retry**.
+3. Turn the phone while Shizuku asks, then allow. *Expected:* it goes on, or asks once more; it never waits for ever.
+
+---
+
 ## 2027-01-01 — NextDNS's settings and texts as they are today
 
 **What.** NextDNS has changed its settings, and the app follows. Security: *Google Safe Browsing*, *DGA domains* and the list of top-level domains are gone; *Algorithmically Generated Domains* is new; the order is the website's, and the "Early Access" marks are gone. The switch against child sexual abuse material (CSAM) stands in Settings now. Parental control knows *Mixed-Content Platforms*. NextDNS's own blocklists against YouTube and Reddit ads have their names. All 42 languages of NextDNS's texts are new, and Swedish and Traditional Chinese have 32 more texts of the app itself.

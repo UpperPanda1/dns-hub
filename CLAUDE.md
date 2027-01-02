@@ -499,6 +499,8 @@ Legend: **[src]** ADNS source at `v2.1.9` · **[live]** live docs/API, with date
 - **"Can't be tried here" is a claim too** [2026-12-31]: it needs the attempt and a label. "AdGuard links only home addresses" came from a help page, stood in the plan for two days and put a wanted slice last; tried, it worked.
 - **Several mutations at once** [2027-01-01]: break rules that different tests guard in one copy of the project and run once; each test has to fail. One build instead of eight.
 - **An answer on port 53 proves nothing here** [run 2026-12-31]: the sandbox answers it itself (`198.51.100.7`, where no server is, answered too). Check DNS over HTTPS.
+- **Shizuku** [src Shizuku-API 2027-01-02]: `onServiceConnected` comes on the **main thread**, so never call the helper there; the helper's process ends only through `destroy` (number 16777114 in the AIDL). Both were wrong until 2027-01-02 (`AndroidShizukuGateway`).
+- **ADB grant** [src AOSP 14]: `pm grant` gives `WRITE_SECURE_SETTINGS` because it is a *development* permission; it lasts, and the running app has it at once. Without `--user` it means the phone's main user. Xiaomi and OPPO/OnePlus may refuse it until a developer option is changed [shizuku.rikka.app/guide/setup].
 - **Not verifiable here:** what only a real phone has (names resolved over DNS-over-TLS, a manufacturer's Android, speed, battery); Shizuku, tile, notifications and Wi-Fi rules weren't tried on the emulator yet. Live API calls need the owner's credentials (D18): never ask for them in chat.
 
 ## 13. Where to find what
